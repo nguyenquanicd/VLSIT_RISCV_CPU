@@ -34,6 +34,8 @@
 // Pass the timing options PARA_TIMING_G2 and PARA_TIMING_G3 to the CPU and coherence tile array.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pass the timing options PARA_TIMING_G4 and PARA_TIMING_G5 to the CPU tile array.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Pass PARA_TIMING_G6 to the CPU tile array; PARA_TIMING_G7 adds a fall-through register on the LLC R channel.
 module m_vlsit_riscv_cluster_core #(
   // Parameter Description: number of active CVA6 harts.
   // Parameter values: 2 or 4; default is 4.
@@ -63,6 +65,14 @@ module m_vlsit_riscv_cluster_core #(
   // Parameter values: 0 = off, 1 = on (same latency and results, fewer logic levels).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G5 = 32'd0,
+  // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G6 = 32'd0,
+  // Parameter Description: compile-time option G7, fall-through register on the LLC read-data channel.
+  // Parameter values: 0 = off, 1 = on (no added cycle; RREADY to the LLC comes from a flip-flop).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G7 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -549,6 +559,12 @@ module m_vlsit_riscv_cluster_core #(
   logic w_llc_axi_rsp_rlast;
   logic w_llc_axi_rsp_rvalid;
   logic w_llc_axi_req_rready;
+  logic [5:0] w_llc_r_raw_id;
+  logic [63:0] w_llc_r_raw_data;
+  logic [1:0] w_llc_r_raw_resp;
+  logic w_llc_r_raw_last;
+  logic w_llc_r_raw_valid;
+  logic w_llc_r_raw_ready;
 
   // Address-table classification and per-hart AXI routing.
   m_vlsit_riscv_cpu_tile_array #(
@@ -559,6 +575,7 @@ module m_vlsit_riscv_cluster_core #(
     .PARA_TIMING_G3(PARA_TIMING_G3),
     .PARA_TIMING_G4(PARA_TIMING_G4),
     .PARA_TIMING_G5(PARA_TIMING_G5),
+    .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_CMO_EN(32'd1),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
@@ -984,6 +1001,33 @@ module m_vlsit_riscv_cluster_core #(
     .o_axi_mmio_rready(o_axi_mmio_rready)
   );
 
+  // G7: a fall-through register on the LLC read-data channel. An empty register passes the beat in the
+  // same clock; it holds a beat only while the memory multiplexer is not ready. RREADY to the LLC is
+  // then a flip-flop output, which opens the LLC -> HPDcache -> RREADY loop. One FIFO keeps the order.
+  if (PARA_TIMING_G7 != 0) begin : gen_llc_r_ft
+    fall_through_register #(
+      .T(logic [72:0])
+    ) u_llc_r_ft (
+      .clk_i(i_clk_cluster),
+      .rst_ni(i_rst_n_cluster),
+      .clr_i(1'b0),
+      .testmode_i(1'b0),
+      .valid_i(w_llc_r_raw_valid),
+      .ready_o(w_llc_r_raw_ready),
+      .data_i({w_llc_r_raw_id, w_llc_r_raw_data, w_llc_r_raw_resp, w_llc_r_raw_last}),
+      .valid_o(w_llc_axi_rsp_rvalid),
+      .ready_i(w_llc_axi_req_rready),
+      .data_o({w_llc_axi_rsp_rid, w_llc_axi_rsp_rdata, w_llc_axi_rsp_rresp, w_llc_axi_rsp_rlast})
+    );
+  end else begin : gen_llc_r_direct
+    assign w_llc_axi_rsp_rid = w_llc_r_raw_id;
+    assign w_llc_axi_rsp_rdata = w_llc_r_raw_data;
+    assign w_llc_axi_rsp_rresp = w_llc_r_raw_resp;
+    assign w_llc_axi_rsp_rlast = w_llc_r_raw_last;
+    assign w_llc_axi_rsp_rvalid = w_llc_r_raw_valid;
+    assign w_llc_r_raw_ready = w_llc_axi_req_rready;
+  end
+
   // LLC uses address range matching to bypass normal-uncached accesses.
   m_vlsit_axi_llc #(
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
@@ -1032,12 +1076,12 @@ module m_vlsit_riscv_cluster_core #(
     .i_axi_cpu_arregion(w_llc_axi_req_arregion),
     .i_axi_cpu_arvalid(w_llc_axi_req_arvalid),
     .o_axi_cpu_arready(w_llc_axi_rsp_arready),
-    .o_axi_cpu_rid(w_llc_axi_rsp_rid),
-    .o_axi_cpu_rdata(w_llc_axi_rsp_rdata),
-    .o_axi_cpu_rresp(w_llc_axi_rsp_rresp),
-    .o_axi_cpu_rlast(w_llc_axi_rsp_rlast),
-    .o_axi_cpu_rvalid(w_llc_axi_rsp_rvalid),
-    .i_axi_cpu_rready(w_llc_axi_req_rready),
+    .o_axi_cpu_rid(w_llc_r_raw_id),
+    .o_axi_cpu_rdata(w_llc_r_raw_data),
+    .o_axi_cpu_rresp(w_llc_r_raw_resp),
+    .o_axi_cpu_rlast(w_llc_r_raw_last),
+    .o_axi_cpu_rvalid(w_llc_r_raw_valid),
+    .i_axi_cpu_rready(w_llc_r_raw_ready),
     .o_axi_mem_awid(o_axi_mem_awid),
     .o_axi_mem_awatop(o_axi_mem_awatop),
     .o_axi_mem_awaddr(o_axi_mem_awaddr),

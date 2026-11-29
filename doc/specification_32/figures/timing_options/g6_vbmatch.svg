@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720" role="img">
+  <title>G6 (PARA_TIMING_G6 = 1): registered victim-line match matrix in the coherence fabric</title>
+  <desc>The 52-bit compares move to the write side; the busy check reads one register bit per context pair</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="720" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G6 (PARA_TIMING_G6 = 1): registered victim-line match matrix in the coherence fabric</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">The 52-bit compares move to the write side; the busy check reads one register bit per context pair</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="118" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#202020">Before</text>
+  <rect x="40" y="140" width="190" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="135.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">reg_ctx_victim_line[s]</text>
+  <text x="135.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">w_ctx_pa_line[o]</text>
+  <text x="135.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(8 + 8 lines)</text>
+  <rect x="270" y="140" width="190" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="365.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">56 compares</text>
+  <text x="365.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">52 bits each</text>
+  <text x="365.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(about 7 gates)</text>
+  <rect x="500" y="140" width="170" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="585.0" y="170.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">AND w_ctx_valid[o],</text>
+  <text x="585.0" y="188.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">OR over o != s</text>
+  <rect x="710" y="140" width="180" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="800.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">w_victim_line_busy</text>
+  <text x="800.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">-&gt; internal pick,</text>
+  <text x="800.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">w_alloc_ready</text>
+  <rect x="930" y="140" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1030.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">allocation and</text>
+  <text x="1030.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">context FSM</text>
+  <text x="1030.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">next state</text>
+  <line x1="230" y1="175.0" x2="268" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="460" y1="175.0" x2="498" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="670" y1="175.0" x2="708" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="890" y1="175.0" x2="928" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="585" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">one clock: 39 gates in the worst measured path (slack -0.476 ns at 1.282 ns)</text>
+  <text x="40" y="300" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#202020">After</text>
+  <rect x="40" y="320" width="200" height="110" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="140.0" y="352.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">write side:</text>
+  <text x="140.0" y="370.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">w_alloc_pa_line,</text>
+  <text x="140.0" y="388.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">w_dir_victim_line[b],</text>
+  <text x="140.0" y="406.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">stored lines</text>
+  <rect x="280" y="320" width="200" height="110" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="380.0" y="352.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">44 compares</text>
+  <text x="380.0" y="370.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">+ zero detects</text>
+  <text x="380.0" y="388.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(operands are flip-flops</text>
+  <text x="380.0" y="406.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">or directory outputs)</text>
+  <rect x="520" y="320" width="170" height="110" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="605.0" y="353.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">select by the late</text>
+  <text x="605.0" y="370.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">enables: allocation,</text>
+  <text x="605.0" y="387.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">lookup response</text>
+  <text x="605.0" y="404.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">(final mux only)</text>
+  <rect x="730" y="340" width="190" height="70" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="825.0" y="380.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG reg_vb_match[8][8]</text>
+  <text x="825.0" y="334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G6</text>
+  <rect x="960" y="335" width="170" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1045.0" y="361.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">AND w_ctx_valid,</text>
+  <text x="1045.0" y="379.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">OR over o != s</text>
+  <text x="1045.0" y="397.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">-&gt; busy</text>
+  <rect x="1170" y="335" width="200" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1270.0" y="361.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">internal pick,</text>
+  <text x="1270.0" y="379.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">allocation, FSM</text>
+  <text x="1270.0" y="397.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(about 7 gates less)</text>
+  <line x1="240" y1="375.0" x2="278" y2="375.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="480" y1="375.0" x2="518" y2="375.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="690" y1="375.0" x2="728" y2="375.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="920" y1="375.0" x2="958" y2="375.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1130" y1="375.0" x2="1168" y2="375.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="480" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">Invariant, checked every clock in simulation: reg_vb_match[s][o] == (reg_ctx_victim_line[s] == w_ctx_pa_line[o]).</text>
+  <text x="40" y="500" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">Only two events write the operands: an allocation (pa_line of the new context, victim line 0) and a directory lookup response</text>
+  <text x="40" y="520" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">(victim line from the bank; it wins over the allocation, as in p_ff_ctx_data). The next matrix value is built from those next values.</text>
+  <text x="40" y="540" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">Reset: all ones (both lines reset to 0). Behavior is cycle-exact: every simulated cycle count is equal with G6 = 0 and 1.</text>
+  <text x="40" y="560" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">Cost: 64 flip-flops; 44 compares instead of 56. New path to check in synthesis: directory response -&gt; compare -&gt; matrix (about 8 gates).</text>
+  <text x="40" y="580" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">File: m_vlsit_riscv_coh_fabric.sv (generate gen_victim_match_reg; G6 = 0 keeps p_com_victim_busy, the original compare).</text>
+</svg>

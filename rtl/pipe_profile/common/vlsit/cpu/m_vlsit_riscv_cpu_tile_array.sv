@@ -19,6 +19,8 @@
  *              Carry PARA_TIMING_G2 to the tiles and PARA_TIMING_G3 to the coherence array.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Carry PARA_TIMING_G4 and PARA_TIMING_G5 to the tiles.
+ * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+ *              Carry PARA_TIMING_G6 to the coherence array.
  */
 `timescale 1ns/1ps
 
@@ -63,6 +65,10 @@ module m_vlsit_riscv_cpu_tile_array #(
   // Parameter values: 0 = off, 1 = on (same latency and results, fewer logic levels).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G5 = 32'd0,
+  // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G6 = 32'd0,
   // Parameter Description: active address regions shared by CVA6 PMA and AXI routing.
   // Parameter values: 1 through 16; default contains the CVA6 cacheable window.
   // Parameter unit: regions.
@@ -265,6 +271,7 @@ module m_vlsit_riscv_cpu_tile_array #(
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
     .PARA_TIMING_G3(PARA_TIMING_G3),
+    .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_CMO_EN(PARA_CMO_EN),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM)
