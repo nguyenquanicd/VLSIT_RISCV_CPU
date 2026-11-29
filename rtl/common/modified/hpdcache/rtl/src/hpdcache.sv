@@ -52,6 +52,10 @@
  *    Export current Stage-1 access and selected victim line observations.
  *  2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
  *    Export CPU replay, miss and pipeline idle for CBO ordering after retired stores.
+ *  2026-11-29 - Quan Nguyen and Codex - VLSI Technology page:
+ *    BUG-002: the flush engine reads the first data word in its allocation clock, before
+ *    flush_busy rises; a refill granted in that clock wrote the data array during the second
+ *    flush read. The miss handler no longer starts a refill in a flush allocation clock.
  */
 `include "hpdcache_typedef.svh"
 
@@ -428,6 +432,8 @@ import hpdcache_pkg::*;
     logic                  flush_check_hit;
     logic                  flush_alloc;
     logic                  flush_alloc_ready;
+    // BUG-002: refill grant seen by the miss handler, withheld in a flush allocation clock
+    logic                  refill_req_ready_mh;
     hpdcache_nline_t       flush_alloc_nline;
     hpdcache_way_vector_t  flush_alloc_way;
     logic                  flush_data_read;
@@ -982,7 +988,7 @@ import hpdcache_pkg::*;
         .mshr_alloc_wdata_i                 (miss_mshr_alloc_wdata),
         .mshr_alloc_be_i                    (miss_mshr_alloc_be),
 
-        .refill_req_ready_i                 (refill_req_ready),
+        .refill_req_ready_i                 (refill_req_ready_mh),
         .refill_req_valid_o                 (refill_req_valid),
         .refill_is_error_o                  (refill_is_error),
         .refill_busy_o                      (refill_busy),
@@ -1258,6 +1264,9 @@ import hpdcache_pkg::*;
     //  {{{
     if (HPDcacheCfg.u.wbEn) begin : gen_flush
         assign ctrl_flush_alloc_ready = flush_alloc_ready;
+        // BUG-002: a flush reads the data array in its allocation clock (before flush_busy
+        // rises), so a refill must not start in that clock; it starts after the flush read.
+        assign refill_req_ready_mh = refill_req_ready & ~(flush_alloc & flush_alloc_ready);
         assign cmo_flush_alloc_ready = flush_alloc_ready & ~ctrl_flush_alloc;
         // Probe allocation reads the first data word in the same cycle. Stop
         // new CPU/replay admission, drain admitted work, then grant the array.
@@ -1333,6 +1342,7 @@ import hpdcache_pkg::*;
         );
     end else begin : gen_no_flush
         //  The flush controller behaves as a black-hole: consumes but do not produce data
+        assign refill_req_ready_mh             = refill_req_ready;
         assign flush_empty                     = 1'b1;
         assign flush_busy                      = 1'b0;
         assign flush_check_hit                 = 1'b0;

@@ -2,7 +2,7 @@
 
 Ngày lập: 2026-11-29. Ngôn ngữ: tiếng Việt, giữ nguyên thuật ngữ và định danh tiếng Anh.
 Phạm vi từ 2026-11-29: **chỉ cluster/core 32-bit**; bản 64-bit không còn được mô phỏng hay lint trong công việc mới (kết quả 64-bit cũ giữ nguyên trong báo cáo).
-Trạng thái repository: đã commit và push đến `b5ad448`; sau đó sửa thêm bảy filelist HPDcache và bổ sung mô phỏng profile 1 và 2, xem commit tiếp theo.
+Trạng thái repository: cập nhật 2026-11-29 sau commit `93772c3` (tùy chọn timing G2 đến G5); bản sửa BUG-002 nằm ở commit kế tiếp.
 
 ## 0. Bảng tổng hợp (bug ID, fix ID, mô tả, đường dẫn RTL)
 
@@ -14,6 +14,7 @@ Cách đọc: **Bug / vấn đề** là mã của vấn đề; **Fix** là mã �
 |---|---|---|---|---|
 | BUG-001a | FIX-001a | Assertion `More then one hit in TLB` trong `cva6_tlb` dừng mô phỏng khi dịch địa chỉ tắt (M-mode sau ECALL) mà hai entry khác ASID cùng khớp địa chỉ; kết quả TLB không được dùng lúc đó nên là assertion kiểm sai điều kiện | **FIXED** | `rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (sửa tại chỗ: +4 −1 dòng) và bản copy `rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` |
 | BUG-001b | FIX-001b | Request "ma" ở HPDcache: `hpdcache_fxarb` giữ quyền cấp khi requester đã rút request (load bị flush lúc `ready` thấp); controller nhận payload rảnh (LOAD, size 3, byte enable 0) và assertion `bad SIZE for request` báo lỗi | **FIXED** (duyệt và cài đặt 2026-11-29) | file mới `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv` (bản copy của file third-party, `gnt_o = wait_q ? (gnt_q & req_i) : gnt`); filelist `rtl/common/filelists/cva6_flush_path/hpdcache_modified.Flist` và `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` trỏ tới bản copy; file third-party giữ nguyên |
+| BUG-002 | FIX-002 | Hai bên cùng dùng mảng data của HPDcache: bộ flush đọc word đầu ngay trong chu kỳ được cấp quyền (trước khi `flush_busy` lên), mà trong cùng chu kỳ đó stage logic cấp quyền cho một refill; chu kỳ sau refill ghi trong lúc flush đọc word thứ hai, assertion `concurrent_data_access_assert` báo lỗi. Thấy với probe flush coherence (002a, test `DIR-SET` ở profile 2, PIPE 1 đến 3); flush đẩy line bị thay ra theo DEC-036 có cùng khe hở (002b, suy ra từ mã nguồn). Sửa: bộ refill không bắt đầu trong chu kỳ có flush được cấp quyền (`refill_req_ready_mh = refill_req_ready & ~(flush_alloc & flush_alloc_ready)`) | **FIXED** (duyệt 2026-11-29; `DIR-SET` từ hỏng thành đạt, RTL gốc 28/28 đạt, hồi quy không đổi số chu kỳ) | `rtl/rv32_profile/hpdcache/hpdcache.sv` (mọi build 32-bit) và `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` (build 64-bit), mỗi file +8 −2 dòng code; spec: REF-001 DEC-048 mục 14.8 và TEST-065, spec RV32 DEC-109 |
 
 ### 0.2 Vấn đề timing (từ báo cáo timing) và các điểm sửa
 

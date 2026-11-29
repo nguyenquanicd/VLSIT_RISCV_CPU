@@ -5567,7 +5567,7 @@ No register change, no software-sequence change.
 
 | ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status |
 |---|---|---|---|---|---|
-| BUG-002 | `common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1337-1344` (`concurrent_data_access_assert`) | Test `DIR-SET` (two harts, 12 lines in one set) stops at 12,415 ns in tile 0: "more than one process is accessing the cache data", on `PARA_TIMING_PROFILE` 2 with `PARA_TIMING_PIPE` 3 and G3 off (with and without G2). It passes at profile 2 PIPE 0, at profile 0 PIPE 3, on the original RTL at profile 0, and with G3 on | At most one requester uses the HPDcache data array per cycle | `verification/pipe_profile/runs/DIR-SET_rv32_2h_tp2_pipe3/sim.log`, `..._g10/sim.log` | PENDING: the user decides whether to diagnose it as a separate corrective item. G3 changes the timing so that the test passes, which **does not** prove that G3 fixes the defect. |
+| BUG-002 (fixed, section 14) | `common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1337-1344` (`concurrent_data_access_assert`) | Test `DIR-SET` (two harts, 12 lines in one set) stops at 12,415 ns in tile 0: "more than one process is accessing the cache data", on `PARA_TIMING_PROFILE` 2 with `PARA_TIMING_PIPE` 3 and G3 off (with and without G2). It passes at profile 2 PIPE 0, at profile 0 PIPE 3, on the original RTL at profile 0, and with G3 on | At most one requester uses the HPDcache data array per cycle | `verification/pipe_profile/runs/DIR-SET_rv32_2h_tp2_pipe3/sim.log`, `..._g10/sim.log` | PENDING: the user decides whether to diagnose it as a separate corrective item. G3 changes the timing so that the test passes, which **does not** prove that G3 fixes the defect. |
 
 ### 13.9 Performance expectations
 
@@ -5618,3 +5618,81 @@ Approval record: the user replied "APPROVE" on 2026-11-29 (G4 strategy A, G5 str
 | Not done | Design Compiler run (timing effect of G4 and G5 unmeasured); 64-bit not linted or simulated |
 
 Status: implemented and verified functionally; timing to be measured by the user's synthesis flow.
+
+## 14. Corrective item BUG-002 (diagnosis and separate plan, version 1)
+
+Status: diagnosis done on 2026-11-29 at the user's request ("Investigate BUG-002 deeply now") **without any RTL edit**; the fix below is plan version 1 and awaits sign-off (RSC-123).
+
+### 14.1 Localization
+
+| Build (32-bit, 2 harts, `DIR-SET`) | Result |
+|---|---|
+| Original RTL (`rtl/rv32_profile`), profile 0 and profile 2 | PASS |
+| Pipeline build, profile 2, PIPE 0 | PASS |
+| Pipeline build, profile 2, PIPE 1, PIPE 2, PIPE 3 (G3 off) | FAIL, same signature: `hpdcache_memctrl.sv:1344` at 12,415 ns, tile 0 |
+| Pipeline build, profile 0, any PIPE; profile 2 with G3 on | PASS |
+| TC-04 and TC-05 at profile 2, PIPE 1 and 2 | PASS |
+
+The failing builds differ from the passing ones only in cycle timing (PIPE >= 1 adds the directory lookup stage; G3 shifts the update timing). The defect is in the HPDcache, which every build uses (`rtl/common/modified/hpdcache`); the pipeline options only make the triggering coincidence happen. [inference from the localization and from 14.2]
+
+### 14.2 Root cause (probe evidence)
+
+Two read-only probes bound into `hpdcache_memctrl` and `hpdcache` (`verification/pipe_profile/diag_bug002/probe_data.sv`, run log `runs/DIR-SET_rv32_2h_tp2_pipe3_diag2/sim.log`) show, in tile 0:
+
+| Time (ns) | Event |
+|---|---|
+| 12,400 | a **coherence-probe flush** is allocated (`flush_alloc` = 1, origin 2 = probe, `probe_flush_array_grant` = 1 because `refill_busy` = 0) and the flush engine reads the first data word in the same clock (`flush_data_read` = 1); **in the same clock the stage logic grants a refill** (`refill_req_valid` = `refill_req_ready` = 1) |
+| 12,410 | the flush engine reads the second word (`FLUSH_SEND`) while the miss handler writes the first refill word (`refill_write_data` = 1): two users of the data array, the assertion fires |
+
+Source facts:
+
+1. The flush engine reads the first data word combinationally in its allocation clock, before `flush_busy_o` rises (`hpdcache_flush.sv:213-224`; `flush_busy_o = (flush_fsm_q != FLUSH_IDLE)`, `:181`).
+2. From the next clock the stage logic gives no grant while `flush_busy_i` is set (`hpdcache_ctrl_pe.sv:432-435`), so the window is exactly the allocation clock.
+3. The probe-flush grant checks only that no refill is running: `probe_flush_array_grant = ctrl_empty & uc_ready & ~refill_busy` (`hpdcache.sv:1264`). It does not see a refill that is **being granted in the same clock**.
+4. The refill grant of the stage logic does not see a flush being allocated in the same clock: the normal branch (`hpdcache_ctrl_pe.sv:1424-1428`) has no flush term, and the DEC-036 branch for an ordinary victim flush (`:439-444`, `ordinary_flush_hold`) explicitly lets refills in while the controller's own flush is allocated (`hpdcache_ctrl.sv:1905`, `flush_alloc_o = st2_flush_alloc_q & ~ordinary_flush_sent_q`).
+
+Conclusion: when a flush allocation (probe flush observed; ordinary victim flush possible by fact 4) and a refill grant fall in the same clock, the refill starts writing in the next clock, which is the flush engine's second read. The CMO flush is not exposed because `cmo_busy` already blocks refills.
+
+| ID | RTL evidence | Status |
+|---|---|---|
+| BUG-002a | `hpdcache.sv:1264` with `hpdcache_ctrl_pe.sv:1424-1428`: probe flush and refill granted in the same clock | CONFIRMED by simulation (probe log) |
+| BUG-002b | `hpdcache_ctrl_pe.sv:439-444` with `hpdcache_ctrl.sv:1905`: ordinary victim flush and refill can be granted in the same clock | SUSPECTED from the source, not observed |
+
+### 14.3 Strategies
+
+| Strategy | Change | Covers | Risk |
+|---|---|---|---|
+| A (recommended): withhold the refill start in a clock in which any flush is allocated: in `hpdcache.sv` the miss handler receives `refill_req_ready & ~(flush_alloc & flush_alloc_ready)` | 1 signal and 1 connection in `hpdcache.sv` | 002a and 002b, and any future flush origin | Low: no combinational loop (the flush allocation does not depend on the refill grant); the refill waits for the end of the two-clock flush read, its data stays in the refill FIFO; `hpdcache_ctrl.sv:1969` (one grant per clock) is unchanged because the stage logic's own output is untouched |
+| B: probe grant also waits for the refill grant: `probe_flush_array_grant &= ~refill_req_ready` | 1 term in `hpdcache.sv:1264` | 002a only | Low, but leaves 002b |
+| C: delay the first flush read by one clock (`flush_busy_o` set before any read) | `hpdcache_flush.sv` FSM | all | Medium: changes the flush engine timing and its write path |
+
+### 14.4 Plan details (strategy A)
+
+- File: `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` (the project's modified copy, used by every build), CRLF and style kept, one dated history line.
+- Change: new signal `refill_req_ready_mh`; the miss handler instance takes `.refill_req_ready_i(refill_req_ready_mh)` instead of `refill_req_ready` (`hpdcache.sv:985`); `assign refill_req_ready_mh = refill_req_ready & ~(flush_alloc & flush_alloc_ready);` inside the write-back generate branch (and `= refill_req_ready` when `wbEn` = 0).
+- Budget: about 6 lines in 1 file; no new module, no register change, no software change.
+- Tests: `DIR-SET` at profile 2, PIPE 1, 2, 3 with G3 off (feature: fails before, passes after); the full `suite_g.py` regression on profile 0 and 2, PIPE 0 and 3 (basic: unchanged results and cycle counts except the refill delay in the collision case); the original RTL build (`--pipe -1`) at profile 0 and 2 with TC-01 to TC-10 and DIR-SET; lint of the original and pipeline 32-bit builds. Expected values come from the program semantics and from the HPDcache assertion itself.
+
+Do you approve plan version 1 of corrective item BUG-002 (strategy A), including the listed RTL file, the defect decisions (002a confirmed, 002b suspected), the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "APPROVE" on 2026-11-29.
+
+### 14.5 Implementation stopped at the approval gate (RSC-048)
+
+After the approved edit of `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` (11 lines added, 1 changed), the filelists showed that **every 32-bit build (original `rtl/rv32_profile` and the pipeline build) compiles a separate copy, `rtl/rv32_profile/hpdcache/hpdcache.sv`** (`rv32_profile/filelists/hpdcache_rv32.Flist:40`, included by `pipe_profile/filelists/cva6_rv32_pipe.Flist:201`). The common file is used by the 64-bit builds only. The statement of 14.4 that the common file is "used by every build" was wrong. The two copies differ in two lines (an RV32-specific `PARA_NLINE_W` connection) and have the same flush and refill wiring, so the defect and the fix apply to both. Editing the RV32 copy is outside the approved file list, so no further change was made and the fix is **not yet effective in any 32-bit build**. Requested decision: approve the same change in `rtl/rv32_profile/hpdcache/hpdcache.sv` (plan version 2 of this item).
+
+Approval record: the user replied "APPROVE" to plan version 2 on 2026-11-29.
+
+### 14.6 Results
+
+| Item | Result |
+|---|---|
+| RTL change | the same change in `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` (64-bit builds) and `rtl/rv32_profile/hpdcache/hpdcache.sv` (all 32-bit builds): signal `refill_req_ready_mh`, the miss handler connection, the assignment in the write-back branch and its tie-off in the no-flush branch, a dated history entry |
+| Change metrics | baseline 325,018 RTL code lines; 8 added, 2 deleted (code lines, comments excluded): **0.003 %** |
+| Lint, Verilator 5.053 | original 32-bit build at profile 0 and 2, and pipeline 32-bit builds (profile 0, 1, 2 x PIPE 0, 3; profile 2 PIPE 3 with all options on): **0 warnings, 0 errors**. The 64-bit builds were not linted (out of scope) |
+| Feature test `DIR-SET`, profile 2, G3 off | before the fix FAIL at PIPE 1, 2, 3 (14.1); after the fix **PASS** at PIPE 1, 2 and 3 |
+| Original RTL (`--pipe -1`), profile 0 and 2 | TC-01 to TC-10, DIR-SET, DIR-PING, ZKN-FUNC, MUL-FUNC: **28 of 28 PASS** |
+| `suite_g.py` profile 2 PIPE 3 and profile 0 PIPE 0, options 0000 and 1111 | **ALL EXPECTATIONS MET**; every cycle count equal to the earlier matrix (for example FP-LAT 67, LD-LAT 339, MUL-LAT 34 / 50 with G4, AES-LAT 18 / 34 with G2) |
+| Logs | `verification/pipe_profile/bug002_verify.log`; diagnosis in `runs/DIR-SET_rv32_2h_tp2_pipe3_diag2/sim.log` |
+
+BUG-002a: fixed and verified. BUG-002b (ordinary victim flush, same clock): covered by the same change by construction, not exercised by a test. Status: completed.
