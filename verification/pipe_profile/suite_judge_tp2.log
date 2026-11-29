@@ -1,0 +1,18 @@
+matrix rv32 2 harts TP2, builds PIPE [-1, 0, 1, 2, 3]
+  basic   TC-01      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-02      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-03      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-04      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-05      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-06      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-07      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-08      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-09      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   TC-10      PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   PMP-NAPOT  PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  basic   ASID-SW    PIPEBASE=PASS  PIPE0=PASS  PIPE1=PASS  PIPE2=PASS  PIPE3=PASS
+  feature FP-LAT     PIPEBASE=51[baseline]  PIPE0=51[baseline]  PIPE1=67[PASS (+16 cycles, expected +16..+16)]  PIPE2=67[PASS (+16 cycles, expected +16..+16)]  PIPE3=67[PASS (+16 cycles, expected +16..+16)]
+  feature MUL-LAT    PIPEBASE=34[baseline]  PIPE0=34[baseline]  PIPE1=34[PASS (+0 cycles, expected +0..+0)]  PIPE2=34[PASS (+0 cycles, expected +0..+0)]  PIPE3=34[PASS (+0 cycles, expected +0..+0)]
+  feature CVT-LAT    PIPEBASE=49[baseline]  PIPE0=49[baseline]  PIPE1=65[PASS (+16 cycles, expected +16..+16)]  PIPE2=65[PASS (+16 cycles, expected +16..+16)]  PIPE3=65[PASS (+16 cycles, expected +16..+16)]
+  feature LD-LAT     PIPEBASE=336[baseline]  PIPE0=336[baseline]  PIPE1=339[PASS (+3 cycles, expected +0..+16)]  PIPE2=339[PASS (+3 cycles, expected +0..+16)]  PIPE3=339[PASS (+3 cycles, expected +0..+16)]
+RESULT: ALL EXPECTATIONS MET

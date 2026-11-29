@@ -1,7 +1,8 @@
 # Báo cáo hợp nhất: vấn đề, điểm sửa và review
 
 Ngày lập: 2026-11-29. Ngôn ngữ: tiếng Việt, giữ nguyên thuật ngữ và định danh tiếng Anh.
-Trạng thái repository khi lập: **chưa commit**. File đã có sẵn bị sửa: `cva6_tlb.sv`, `hpdcache_modified.Flist`, `hpdcache_rv32.Flist`; mọi thứ khác là file hoặc thư mục mới chưa theo dõi (`rtl/pipe_profile/`, `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv`, `verification/pipe_profile/`, các thư mục báo cáo).
+Phạm vi từ 2026-11-29: **chỉ cluster/core 32-bit**; bản 64-bit không còn được mô phỏng hay lint trong công việc mới (kết quả 64-bit cũ giữ nguyên trong báo cáo).
+Trạng thái repository: đã commit và push đến `b5ad448`; sau đó sửa thêm bảy filelist HPDcache và bổ sung mô phỏng profile 1 và 2, xem commit tiếp theo.
 
 ## 0. Bảng tổng hợp (bug ID, fix ID, mô tả, đường dẫn RTL)
 
@@ -127,6 +128,7 @@ FIX-Q3-01: REF-001 rev 0.40 mục 14.4.20 mô tả sáu tham số bảng vùng �
 | Lint Verilator 5.053, 64-bit và 32-bit, `PARA_TIMING_PROFILE` 0/1/2 × `PARA_TIMING_PIPE` 0 đến 3, 2 hart | 24 build, 0 warning, 0 error (chạy lại sau mỗi thay đổi RTL cuối); thêm 4 hart ở hai tổ hợp; `PARA_TIMING_PIPE=4` bị từ chối đúng; RTL gốc đã sửa BUG-001a lint sạch |
 | `PIPE_NONE` so với RTL gốc (32-bit, 2 hart, TP0) | Giống hệt: TC-01..TC-10, PMP-NAPOT, ASID-SW cùng số kiểm tra; số chu kỳ 51, 34, 49, 312 trùng khít |
 | Mô phỏng `PIPE_SAFE`, `PIPE_PMP`, `PIPE_FULL` | Mọi test chức năng PASS; FP và chuyển đổi chậm thêm đúng +1 chu kỳ mỗi phép (+16 trên 16 phép); MUL-LAT giữ nguyên 34; PMP-NAPOT và ASID-SW PASS |
+| Mô phỏng 32-bit ở `PARA_TIMING_PROFILE` 1 và 2 (2026-11-29) | Profile 2: mọi test PASS, FP/CVT +16, MUL +0, LD-LAT +3. Profile 1: mọi test PASS trừ `TC-07` ở `PIPE_SAFE` đến `PIPE_FULL` (cả 15 kiểm tra chức năng pass, chỉ thiếu một assertion bắt buộc `MEM-01` chưa được kích hoạt do thay đổi thời gian, tức hiệu ứng độ phủ của test); LD-LAT +0 ở profile 1; ASID-SW và ASID-BACK trang không global PASS ở cả hai profile |
 | Tham số | 6 kiểm tra `feat_param.py` PASS |
 | Qualification mô hình (campaign [C]) | 10 mô hình và checker đều pass (ví dụ `asm_rv32` 246/246 KAT, 8/8 lỗi chèn bị phát hiện) |
 | Checker cấu trúc báo cáo [B] | PASS (giai đoạn implemented) |
@@ -138,13 +140,14 @@ FIX-Q3-01: REF-001 rev 0.40 mục 14.4.20 mô tả sáu tham số bảng vùng �
 | R1 | Đã xử lý | BUG-001b: request ma được controller HPDcache chấp nhận. Đã sửa bằng FIX-001b và kiểm chứng; tác động lên cache của request ma chưa từng đo (không còn xảy ra trên RTL đã sửa). Các list `hpdcache_flush/filelist.f` và `hpdcache.Flist` chưa được cập nhật | Cân nhắc cập nhật hai list đó nếu còn dùng; commit |
 | R2 | Trung bình | Stage multiplier (S6) gây treo chuỗi MUL phụ thuộc; chỉ phát hiện nhờ test chuỗi phụ thuộc, không phải nhờ test kết quả. Nguyên nhân: issue stage giả định độ trễ MUL một chu kỳ (`issue_read_operands.sv:345-352`) | Đã bỏ S6. Muốn nhanh hơn thì phải sửa `issue_read_operands.sv`, kèm đo CPI |
 | R3 | Đã xử lý | Test `LD-LAT`: stage lookup directory thêm +3 chu kỳ trên 8 lần miss (≈0,4 mỗi lần), thấp hơn kỳ vọng +8 đến +16 của kế hoạch. Người dùng chấp nhận số đo (2026-11-29): dải đổi thành 0 đến +2 chu kỳ mỗi miss, test PASS | Hạn chế còn lại: test chỉ đo miss của một lõi (đọc từ bộ nhớ ngoài); chuyển dòng giữa hai lõi chưa đo |
-| R4 | Trung bình | Phạm vi kiểm chứng còn thiếu: mô phỏng `PARA_TIMING_PROFILE` 1/2, mô phỏng 64-bit, AXI4-Lite (testbench nối cổng bằng 0), độ lệch event counter của `PIPE_FULL`, LEC (có `eqy` và `yosys` nhưng chưa dựng flow), tổng hợp | Làm khi có thời gian và dung lượng đĩa; chưa đo trường hợp một lõi lấy dòng đang nằm ở lõi khác |
+| R4 | Trung bình | Phạm vi kiểm chứng còn thiếu: AXI4-Lite (testbench nối cổng bằng 0), độ lệch event counter của `PIPE_FULL`, LEC (có `eqy` và `yosys` nhưng chưa dựng flow), tổng hợp. Mô phỏng 64-bit không làm nữa (ngoài phạm vi từ 2026-11-29); `PARA_TIMING_PROFILE` 1 và 2 đã mô phỏng (R11) | Làm khi có thời gian; chưa đo trường hợp một lõi lấy dòng đang nằm ở lõi khác |
 | R5 | Trung bình | Lợi ích timing chưa đo: không có DC/Vivado; WNS dự kiến gần như không đổi vì các khối chưa có fix nằm sát WNS | Chạy what-if multicycle trên DC trước khi quyết định bước tiếp |
 | R6 | Thấp | Cờ ASID (S7) chỉ bớt khoảng 4 đến 5 trong 42 tầng của path `satp.asid → npc_q`; không đủ để path đạt chu kỳ | Chấp nhận hoặc bỏ S7 khỏi `PIPE_FULL` |
 | R7 | Thấp | PMP precompute (S4) thêm `lzc` và bộ dịch trên đường ghi CSR; chưa kiểm bằng DC. Gán 24 đến 33% endpoint TLB cho PMP chỉ là suy luận (chỉ 3 path trong danh sách có startpoint `pmpaddr`) | What-if DC |
 | R8 | Thông tin | Những điều chỉnh đã làm trong quá trình: FMA FP32 xấu ngang FP64 (−0,624 so với −0,625 ns) nên phải sửa cả hai; tắt auto clock gating không rút ngắn cone enable (bản đã hiệu chỉnh ở FIX-S9); mẫu 10.000 endpoint chỉ là 10 đến 17% tổng số; kết quả bản 32-bit chỉ là suy luận từ RTL | đã ghi trong [A] và [B] |
 | R9 | Thông tin | Lỗi quy trình đã sửa: bản copy ban đầu bị ghi LF thay vì CRLF (phát hiện nhờ diff báo mọi dòng đổi); số dòng waiver 32-bit bị lệch khi file đổi (đã sinh lại); snapshot baseline trong scratchpad bị mất, dựng lại từ git HEAD (cùng 1.570 file, 311.541 dòng); ngưỡng đĩa build hạ xuống 0,6 GB theo đồng ý của người dùng | không |
 | R10 | Thông tin | Campaign [C]: chưa chạy mô phỏng nào; 14 hàng vplan bị chặn (Q-G0-04, Q-G0-05, Q-G0-13); gate G0 và G1 đã duyệt, G3, G5, G6 còn mở; các mô hình mới qua qualification máy, chưa có review người (R-284); xác nhận R-243 cho thay đổi vector của `chk_region_table` còn chờ | theo dõi trong `verification/rv32_dual` |
+| R11 | Thấp | Mô phỏng 32-bit ở profile 1: `TC-07` báo FAIL trên `PIPE_SAFE` đến `PIPE_FULL` dù 15/15 kiểm tra chức năng pass, vì assertion bắt buộc `MEM-01` (AW ổn định khi AWREADY thấp) không có lần kích hoạt nào; thời gian đổi nên testbench không còn tạo stall ở kênh AW. Đây là hiệu ứng độ phủ của test, không phải lỗi chức năng; chưa sửa judge hay testbench | Quyết định có nới điều kiện "assertion bắt buộc" cho TC-07 ở profile 1, hoặc thêm stall AW vào testbench |
 
 ### 4.3 Ghi chú về cách làm việc
 
@@ -154,9 +157,9 @@ Báo cáo [B] là tài liệu duy nhất theo quy tắc skill, nên ghi bằng t
 
 | # | Việc | Ai | Ghi chú |
 |---|---|---|---|
-| 1 | ~~Duyệt kế hoạch sửa BUG-001b~~ đã duyệt và cài đặt 2026-11-29; còn: quyết định có cập nhật hai list `hpdcache_flush/filelist.f` và `hpdcache.Flist` hay không | Bạn | ngoài kế hoạch đã duyệt |
+| 1 | ~~Duyệt kế hoạch sửa BUG-001b~~ đã duyệt và cài đặt; ~~cập nhật các list HPDcache~~ đã sửa bảy list live ngày 2026-11-29 (list upstream third-party và list snapshot `coherence_fix` giữ nguyên có chủ ý) | Bạn | đã xong |
 | 2 | ~~Dải kỳ vọng độ trễ directory (`LD-LAT`)~~ đã chấp nhận số đo 2026-11-29 | Bạn | đã xong |
-| 3 | Commit các thư mục mới và `cva6_tlb.sv` đã sửa | Bạn | chưa commit gì |
+| 3 | ~~Commit và push~~ đã commit và push đến `b5ad448`; các thay đổi sau đó (bảy filelist, mô phỏng profile 1 và 2, báo cáo) nằm ở commit mới | Bạn | cần push commit mới |
 | 4 | Q-G0-04 (bảng thanh ghi dịch vụ LLC), Q-G0-05 (hook chèn lỗi CSR, thay đổi thiết kế), Q-G0-13 (bảng điểm quan sát SVA) | Chủ đặc tả | đang chặn 14 hàng vplan |
 | 5 | Xác nhận R-243 cho thay đổi vector của `chk_region_table`; điền tên người duyệt trong `signoff.md`; review người R-284 | Bạn | campaign [C] |
 | 6 | Giải phóng dung lượng đĩa (ổ C chỉ còn vài GB; `verification/sim` chiếm 2,8 GB) | Bạn | cần cho build và mô phỏng tiếp |
