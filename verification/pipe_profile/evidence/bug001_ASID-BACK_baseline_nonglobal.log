@@ -1,0 +1,6 @@
+RUN C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/verification/pipe_profile/runs/ASID-BACK_rv32_2h_tp0_pipebase harts=2 profile=0 fault=0 boot_hi=0
+CHECK h0 #0 PASS 11110001
+CHECK h0 #1 PASS 22220002
+[10655000] %Error: hpdcache_ctrl.sv:1986: Assertion failed in tb_rv32_cluster.dut.u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.gen_tile[0].gen_active_tile.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.gen_cache_hpd.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i: ctrl: bad SIZE for request
+%Error: C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/hpdcache/rtl/src\hpdcache_ctrl.sv:1986: Verilog $stop
+Aborting...
