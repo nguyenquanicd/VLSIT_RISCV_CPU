@@ -8,7 +8,7 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinne
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_demux.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fifo_reg.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fifo_reg_initialized.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fxarb.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_lfsr.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_mux.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_prio_1hot_encoder.sv

@@ -2,7 +2,7 @@
 
 Status: Implemented
 
-Verification status: PARTIAL. The RTL is implemented and lint-clean for every profile; PIPE_NONE behaves exactly like the task-start RTL; PIPE_SAFE, PIPE_PMP and PIPE_FULL pass every functional test on the 32-bit, two-hart, `PARA_TIMING_PROFILE=0` testbench and show the approved +1 cycle on FP and conversion operations. Stage S6 (multiplier) was dropped by the user on 2026-11-28 (section 9.1, deviation 5). The directory-lookup latency test measured +3 cycles over eight misses, below the planned +8 to +16; the user accepted the measurement and changed the range to 0 to +2 cycles per miss on 2026-11-29 (section 9.4), and BUG-001a and BUG-001b were fixed (section 10).
+Verification status: PARTIAL. The RTL is implemented and lint-clean for every profile; PIPE_NONE behaves exactly like the task-start RTL; PIPE_SAFE, PIPE_PMP and PIPE_FULL pass every functional test on the 32-bit, two-hart, `PARA_TIMING_PROFILE=0` testbench and show the approved +1 cycle on FP and conversion operations. Stage S6 (multiplier) was dropped by the user on 2026-11-28 (section 9.1, deviation 5). The directory-lookup latency test measured +3 cycles over eight misses, below the planned +8 to +16; the user accepted the measurement and changed the range to 0 to +2 cycles per miss on 2026-11-29 (section 9.4), and BUG-001a and BUG-001b were fixed (section 10). On 2026-11-29 the 32-bit build was also simulated at `PARA_TIMING_PROFILE` 1 and 2 (section 11); from that date the work is limited to the 32-bit cluster and core.
 
 ## 1. Inputs and scope
 
@@ -4907,7 +4907,8 @@ Deviations from plan version 1 (none adds a RTL file, a module or a register to 
 | Simulation, 32-bit, 2 harts, `PARA_TIMING_PROFILE=0`, task-start RTL, PIPE 0, 1, 2, 3 (all rebuilt after S6 was dropped) | `python verification/pipe_profile/suite.py run --pipes 0 1 2 3`, then `suite.py judge` | basic tests PASS on all five builds; FP-LAT and CVT-LAT PASS; MUL-LAT PASS (unchanged); LD-LAT PASS against the range accepted by the user (see 9.4) | `verification/pipe_profile/suite_run_s6dropped.log`, `runs/` |
 | `basic_axil_csr_rw`, `feat_axil_latency` | none | **NOT RUN**: the testbench ties the AXI4-Lite ports to zero; a master would have to be added | n/a |
 | `basic_perf_counters` | none | **NOT RUN**: no test was written for the event-register skew | n/a |
-| Simulation with `PARA_TIMING_PROFILE` 1 or 2, and 64-bit simulation | none | **NOT RUN** | n/a |
+| Simulation with `PARA_TIMING_PROFILE` 1 and 2 (32-bit) | `suite.py run --pipes 0 1 2 3 --profile 1\|2` | DONE on 2026-11-29, see section 11 | `suite_run_tp1.log`, `suite_run_tp2.log` |
+| 64-bit simulation | none | **NOT RUN**: out of scope from 2026-11-29 (user decision: only the 32-bit cluster and core) | n/a |
 | Formal equivalence of PIPE_NONE with the task-start RTL | none | **NOT RUN**: `eqy` and `yosys` exist in the OSS CAD Suite, but no equivalence flow was set up; the evidence is the identical regression and cycle counts of baseline and PIPE_NONE | n/a |
 | Synthesis (timing effect of the profiles) | none | **NOT RUN**: Design Compiler and Vivado are not available here; the percentages of the timing report remain estimates | n/a |
 
@@ -4931,7 +4932,7 @@ Added testbench material (outside the RTL tree, `verification/pipe_profile/`): `
 - **LD-LAT (closed).** The directory request stage adds +3 cycles over eight dependent cold misses (about 0.4 per miss), below the +1 to +2 per transaction of the plan, which was an estimate. Probable cause (not verified): the fabric overlaps the directory lookup with other steps of the miss. The user accepted the measurement on 2026-11-29 and the expected range became 0 to +2 per miss, so the test passes. Remaining limit: a line moving between two harts is not measured. Final matrix after this change: `verification/pipe_profile/suite_judge_ld_range.log`, RESULT: ALL EXPECTATIONS MET (the stored ASID-SW result of the executable from before the BUG-001 fixes was refreshed with the global-pages run, because its last stored run had been the expected non-global failure).
 - **S6 (closed).** Dropped by the user on 2026-11-28 (deviation 5). A later version that wants a faster multiplier must also change `issue_read_operands.sv` (block the shared write-back bus for two cycles after a multiplication) and measure the CPI cost.
 - **BUG-001** (section 8.9) is CONFIRMED by the user (2026-11-28), reported and not fixed here. It decides how the ASID tests are written (global code pages). Its correction is a separate item that still needs its own plan, approval and tests.
-- **Not simulated:** `PARA_TIMING_PROFILE` 1 and 2, the 64-bit core, AXI4-Lite and performance-counter skew; the PMU skew of PIPE_FULL (events counted one clock later) is untested.
+- **Not simulated:** the 64-bit core (out of scope from 2026-11-29), AXI4-Lite and performance-counter skew (`PARA_TIMING_PROFILE` 1 and 2 were simulated later, section 11); the PMU skew of PIPE_FULL (events counted one clock later) is untested.
 - **Not measured:** timing. No synthesis was run, so the share of endpoints addressed by each profile (timing report 5.2) is still an estimate, and without S6 the PIPE_SAFE share falls by the multiplier part (4.0 %), i.e. the targeted share is 33.6, 24.8, 35.1 and 27.8 % of the 10,000 worst endpoints of the four ASIC runs (the timing report figures 37.6, 28.9, 39.0 and 31.8 % minus the multiplier shares 4.0, 4.1, 3.9 and 4.0 %).
 - **Open design points from the plan:** the PMP precompute adds `lzc` and a shifter on the CSR write path (to be checked with a DC what-if); the delayed PLRU write relies on the set reservation (the collision check is a simulation-only `$error`).
 - **Environment:** free disk space was 0.6 to 0.7 GB at the end; the build threshold of the harness was lowered to 0.6 GB with the user's consent (2026-11-28). Reports and code are not committed.
@@ -5050,7 +5051,7 @@ Checks that were run:
 
 Note on the matrix of `suite_run_bug001a.log`: its column PIPEBEFORE shows `ASID-SW = FAIL` because the last run stored for that executable is the non-global run (the expected failure); the global-pages run of the same executable passed (`regress_pipe-2.log`).
 
-The test `basic_regression_after_fix` of the plan is the regression row above. Not run: the multiple-hit check with translation on (no way to build the case, see 10.9), 64-bit simulation, `PARA_TIMING_PROFILE` 1 and 2 simulation.
+The test `basic_regression_after_fix` of the plan is the regression row above. Not run: the multiple-hit check with translation on (no way to build the case, see 10.9), 64-bit simulation, `PARA_TIMING_PROFILE` 1 and 2 simulation (done later, section 11).
 
 ### 10.12 BUG-001b: diagnosis and the decision needed
 
@@ -5142,7 +5143,7 @@ No CSR change. Software sequence unchanged.
 | `basic_regression_after_fix_b` | basic | TC-01 to TC-10, PMP-NAPOT, ASID-SW, FP-LAT, MUL-LAT, CVT-LAT, LD-LAT keep their results and cycle counts on the original RTL and on PIPE_NONE to PIPE_FULL | no other change | pass | pass | observed matrix (cycle counts 51, 34, 49, 312 and 67, 34, 65, 315 for PIPE 1 to 3) |
 | probe check | diagnostic | the diagnostic probe prints no `PROBE-BUG001B` line and no request with `valid[3:0]` = 0000 and a ready bit set at the same time | BUG-001b | prints | silent | observation |
 
-Limits: the plan has no test for the effect of the phantom request on the cache (not measured), and the 64-bit and `PARA_TIMING_PROFILE` 1 and 2 builds are linted but not simulated.
+Limits: the plan has no test for the effect of the phantom request on the cache (not measured), and the 64-bit build is linted but not simulated (out of scope from 2026-11-29); `PARA_TIMING_PROFILE` 1 and 2 were simulated later (section 11).
 
 Validation commands, to be run only after approval: lint of the original 64-bit and 32-bit builds and of the 24 pipeline builds; rebuild of the original RTL (`run.py build --pipe -1`) and of the pipeline profiles (`suite.py run --pipes 0 1 2 3 --keep`); `ASID_NONGLOBAL=1 python verification/pipe_profile/run.py run ASID-SW ASID-BACK --pipe -1`, the same with `--pipe 0 1 2 3`; comparison with the preserved executable `build/rv32_2h_tp0_pipebefore`.
 
@@ -5169,7 +5170,7 @@ Change made (strategy A):
 | `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv` (**new**, a copy of `rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fxarb.sv`, CRLF kept) | `assign gnt_o = wait_q ? (gnt_q & req_i) : gnt;` replaces `assign gnt_o = wait_q ? gnt_q : gnt;`, with a two-line comment and a two-line history entry; the diff against the third-party file is 4 added lines and 1 changed line |
 | `rtl/common/filelists/cva6_flush_path/hpdcache_modified.Flist` (64-bit) and `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` (32-bit) | the `hpdcache_fxarb.sv` entry points to the new copy. The pipeline lists chain these two files (`rtl/pipe_profile/filelists/cva6_pipe.Flist` line 201 and `cva6_rv32_pipe.Flist` line 201), so they need no edit |
 
-The third-party file is unchanged. Two other lists that name the pinned file were not part of the approved plan and were left as they are: the standalone list `rtl/common/filelists/hpdcache_flush/filelist.f` and the upstream list `rtl/common/third_party/hpdcache_cva6_pinned/rtl/hpdcache.Flist` (with the matching `hpdcache/rtl/hpdcache.Flist`); builds that use only those lists still have the old arbiter.
+The third-party file is unchanged. On 2026-11-29 the user asked to fix the remaining lists, and seven more live lists were pointed to the modified copy: `rtl/common/filelists/hpdcache_flush/filelist.f` and the six `rtl/common/filelists/cva6_flush_path/subtop_*/hpdcache_modified.Flist` (csr_regfile, cva6_hpdcache_subsystem, cva6_hpdcache_wrapper, hpdcache, hpdcache_mesi_lint, hpdcache_query_lint). Left unchanged on purpose: the upstream lists `rtl/common/third_party/hpdcache_cva6_pinned/rtl/hpdcache.Flist` and `hpdcache/rtl/hpdcache.Flist` (third-party), the snapshot lists `rtl/coherence_fix/filelists/` (`pre_merge` is the baseline that reproduces the earlier deadlock), generated lint-probe lists and manifests. The seven edited lists were not linted or built (no tool flow is set up for the sub-top lists), only edited.
 
 Checks that were run (the chain script is `verification/pipe_profile/bug001b_chain.sh`):
 
@@ -5183,7 +5184,7 @@ Checks that were run (the chain script is `verification/pipe_profile/bug001b_cha
 | Regression, before against after the fix, original RTL (TC-01 to TC-10, PMP-NAPOT, ASID-SW with global pages, FP-LAT, MUL-LAT, CVT-LAT, LD-LAT) | PASS: identical pass counts and identical cycle counts (51, 34, 49, 312) (`regress_prefix_b.log`, `regress_after_b.log`) |
 | Regression of the four pipeline builds after the fix | the same matrix as in 9.3 and 10.11: basic tests PASS, FP-LAT, CVT-LAT and MUL-LAT PASS, LD-LAT PASS against the accepted range (9.4) (`suite_judge_bug001b.log`; the judge step of `suite.py` crashed on tagged diagnostic folders and was repaired to ignore them) |
 
-The test `basic_regression_after_fix_b` of the plan is the regression rows above. The plan's limits remain: the effect of the phantom request on the cache was never measured (the fix removes the request, so there is nothing left to measure on the fixed RTL), and the 64-bit core and `PARA_TIMING_PROFILE` 1 and 2 are linted but not simulated.
+The test `basic_regression_after_fix_b` of the plan is the regression rows above. The plan's limits remain: the effect of the phantom request on the cache was never measured (the fix removes the request, so there is nothing left to measure on the fixed RTL), and the 64-bit core is linted but not simulated (out of scope from 2026-11-29); `PARA_TIMING_PROFILE` 1 and 2 were simulated later (section 11).
 
 ### 10.16 Completion of the corrective item
 
@@ -5193,3 +5194,30 @@ The test `basic_regression_after_fix_b` of the plan is the regression rows above
 | BUG-001b | fixed and verified (10.15) |
 | Files changed by item 10 as a whole | `rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (in place) and its pipeline copy; new `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv`; the filelists `hpdcache_modified.Flist` and `hpdcache_rv32.Flist`; supporting files under `verification/pipe_profile/` |
 | Committed | no |
+
+## 11. Simulation at `PARA_TIMING_PROFILE` 1 and 2 (32-bit, 2026-11-29)
+
+Scope: the user limited the work to the 32-bit cluster and core on 2026-11-29; the 64-bit build is not simulated. Configuration: 32-bit, two harts, `PARA_TIMING_PROFILE` 1 (tile cuts) and 2 (boundary cuts, synchronous directory read), task-start RTL ("BASE", rebuilt from the repository RTL after the BUG-001 fixes) and `PARA_TIMING_PIPE` 0 to 3. Commands: `python verification/pipe_profile/run.py build --pipe -1 --profile N`, `run.py run <tests> --pipe -1 --profile N`, `python verification/pipe_profile/suite.py run --pipes 0 1 2 3 --profile N` (N = 1, 2). Logs: `verification/pipe_profile/suite_run_tp1.log`, `suite_run_tp2.log`, `suite_judge_tp1.log`, `suite_judge_tp2.log`, `regress_base_tp1.log`, `regress_base_tp2.log`, `nonglobal_tp1_pipe3.log`, `nonglobal_tp2_pipe3.log`, `tc07_tp1_pipe3.log`, `tc07_tp2_pipe3.log`.
+
+### 11.1 Results
+
+| Check | `PARA_TIMING_PROFILE` 1 | `PARA_TIMING_PROFILE` 2 |
+|---|---|---|
+| Basic tests TC-01 to TC-10, PMP-NAPOT, ASID-SW on BASE and PIPE 0 to 3 | PASS everywhere, except TC-07 on PIPE 1, 2 and 3 (see 11.2) | PASS on all five builds |
+| BASE against PIPE_NONE (results and cycle counts: FP 51, MUL 34, conversion 49) | identical; LD-LAT 336 on both | identical; LD-LAT 336 on both |
+| FP-LAT, CVT-LAT on PIPE 1 to 3 | +16 cycles (+1 per operation), PASS | +16 cycles, PASS |
+| MUL-LAT on PIPE 1 to 3 | +0, PASS | +0, PASS |
+| LD-LAT on PIPE 1 to 3 (accepted range 0 to +16) | **+0 cycles** (336), PASS | +3 cycles (339), PASS (same as at profile 0) |
+| `ASID-SW` and `ASID-BACK` with non-global code pages on PIPE_FULL | PASS (4 and 5 checks) | PASS (4 and 5 checks) |
+| Judge result | EXPECTATION NOT MET because of TC-07 | ALL EXPECTATIONS MET |
+
+### 11.2 TC-07 at profile 1 on PIPE 1 to 3
+
+All 15 functional checks of TC-07 pass on the three builds (`checks passed: 15, checks failed: 0`, no assertion failure). The testbench reports FAIL only because one **required** assertion was never exercised: `MEM-01 AW payload stable while AWREADY low (A3.2.1)` had 0 hits, while the BASE and PIPE_NONE runs have 1. The assertion needs a cycle where the memory port presents a write address while the testbench holds `AWREADY` low; the added pipeline stages move the timing so that this stall no longer occurs in this test (the counts of write-channel stall cycles are 3 and 2 instead of 4 and 3 for the W and AWBURST observers). The memory contents and signatures are correct, so this is a coverage effect of the test and not a functional failure. It is reported as found; the judge and the testbench were not changed (RSC-233). At profile 2 and at profile 0 the assertion is exercised and TC-07 passes.
+
+### 11.3 Observations
+
+- At profile 1 the directory request stage adds no cycle in the LD-LAT test (336 on every build), at profile 0 and 2 it adds 3 cycles over eight misses. The cause was not analysed.
+- Profile 1 and 2 give the same functional results as profile 0 on the 32-bit build, apart from the TC-07 coverage effect.
+- Not done: the 64-bit core (out of scope), AXI4-Lite and performance-counter tests (the testbench has no AXI4-Lite master), formal equivalence, synthesis.
+
