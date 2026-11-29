@@ -1,0 +1,461 @@
+{
+ "tp0": {
+  "n": 10000,
+  "range": [
+   -0.6205,
+   -0.5124
+  ],
+  "rows": [
+   [
+    "Directory (PLRU/lookup/read regs)",
+    3172,
+    31.7,
+    -0.61,
+    3172
+   ],
+   [
+    "PMP->TLB entries",
+    3035,
+    30.4,
+    -0.586,
+    3035
+   ],
+   [
+    "PMU counters",
+    1024,
+    10.2,
+    -0.611,
+    1024
+   ],
+   [
+    "AES result loop (scoreboard result, operands, flush addr)",
+    725,
+    7.2,
+    -0.615,
+    725
+   ],
+   [
+    "Directory ICG enable",
+    512,
+    5.1,
+    -0.581,
+    512
+   ],
+   [
+    "LLC",
+    353,
+    3.5,
+    -0.597,
+    353
+   ],
+   [
+    "Frontend / I-cache / commit / CSR regfile",
+    209,
+    2.1,
+    -0.6,
+    209
+   ],
+   [
+    "FPU div/sqrt",
+    188,
+    1.9,
+    -0.564,
+    188
+   ],
+   [
+    "Multiplier / divider",
+    171,
+    1.7,
+    -0.604,
+    171
+   ],
+   [
+    "FPU FMA",
+    154,
+    1.5,
+    -0.608,
+    154
+   ],
+   [
+    "Scoreboard other (rd, cause)",
+    144,
+    1.4,
+    -0.599,
+    144
+   ],
+   [
+    "LSU bypass / load pipe",
+    128,
+    1.3,
+    -0.594,
+    128
+   ],
+   [
+    "CSR block (AXI4-Lite rsp fifo)",
+    68,
+    0.7,
+    -0.621,
+    68
+   ],
+   [
+    "other",
+    52,
+    0.5,
+    -0.617,
+    52
+   ],
+   [
+    "HPDcache (rtab/probe lock ICG)",
+    34,
+    0.3,
+    -0.582,
+    34
+   ],
+   [
+    "CCU fabric (txn table, arb)",
+    31,
+    0.3,
+    -0.603,
+    31
+   ]
+  ],
+  "scen": {
+   "S3+S8 (directory)": [
+    3203,
+    32.0,
+    -0.6205,
+    6797
+   ],
+   "S4 (PMP->TLB)": [
+    3035,
+    30.4,
+    -0.6205,
+    6965
+   ],
+   "S2 (FMA)": [
+    154,
+    1.5,
+    -0.6205,
+    9846
+   ],
+   "S3+S4+S2": [
+    6392,
+    63.9,
+    -0.6205,
+    3608
+   ],
+   "S3+S4+S2+S9+S5": [
+    6972,
+    69.7,
+    -0.6166,
+    3028
+   ]
+  }
+ },
+ "tp1": {
+  "n": 10000,
+  "range": [
+   -0.4553,
+   -0.3708
+  ],
+  "rows": [
+   [
+    "Directory (PLRU/lookup/read regs)",
+    3691,
+    36.9,
+    -0.452,
+    3578
+   ],
+   [
+    "PMP->TLB entries",
+    2450,
+    24.5,
+    -0.446,
+    1595
+   ],
+   [
+    "AES result loop (scoreboard result, operands, flush addr)",
+    759,
+    7.6,
+    -0.455,
+    711
+   ],
+   [
+    "Directory ICG enable",
+    512,
+    5.1,
+    -0.45,
+    512
+   ],
+   [
+    "Frontend / I-cache / commit / CSR regfile",
+    503,
+    5.0,
+    -0.452,
+    446
+   ],
+   [
+    "LSU bypass / load pipe",
+    499,
+    5.0,
+    -0.447,
+    460
+   ],
+   [
+    "LLC",
+    332,
+    3.3,
+    -0.451,
+    317
+   ],
+   [
+    "FPU div/sqrt",
+    325,
+    3.2,
+    -0.45,
+    303
+   ],
+   [
+    "CCU fabric (txn table, arb)",
+    201,
+    2.0,
+    -0.455,
+    168
+   ],
+   [
+    "Multiplier / divider",
+    169,
+    1.7,
+    -0.452,
+    156
+   ],
+   [
+    "FPU FMA",
+    154,
+    1.5,
+    -0.453,
+    154
+   ],
+   [
+    "Scoreboard other (rd, cause)",
+    142,
+    1.4,
+    -0.451,
+    142
+   ],
+   [
+    "HPDcache (rtab/probe lock ICG)",
+    121,
+    1.2,
+    -0.447,
+    100
+   ],
+   [
+    "CSR block (AXI4-Lite rsp fifo)",
+    63,
+    0.6,
+    -0.406,
+    47
+   ],
+   [
+    "other",
+    41,
+    0.4,
+    -0.452,
+    40
+   ],
+   [
+    "PMU counters",
+    38,
+    0.4,
+    -0.454,
+    37
+   ]
+  ],
+  "scen": {
+   "S3+S8 (directory)": [
+    3892,
+    38.9,
+    -0.4553,
+    5020
+   ],
+   "S4 (PMP->TLB)": [
+    2450,
+    24.5,
+    -0.4553,
+    7171
+   ],
+   "S2 (FMA)": [
+    154,
+    1.5,
+    -0.4553,
+    8612
+   ],
+   "S3+S4+S2": [
+    6496,
+    65.0,
+    -0.4553,
+    3271
+   ],
+   "S3+S4+S2+S9+S5": [
+    7071,
+    70.7,
+    -0.4553,
+    2712
+   ]
+  }
+ },
+ "tp2": {
+  "n": 10000,
+  "range": [
+   -0.4817,
+   -0.3036
+  ],
+  "rows": [
+   [
+    "PMP->TLB entries",
+    3185,
+    31.9,
+    -0.466,
+    2537
+   ],
+   [
+    "Directory (PLRU/lookup/read regs)",
+    1455,
+    14.6,
+    -0.479,
+    966
+   ],
+   [
+    "AES result loop (scoreboard result, operands, flush addr)",
+    768,
+    7.7,
+    -0.482,
+    765
+   ],
+   [
+    "Frontend / I-cache / commit / CSR regfile",
+    754,
+    7.5,
+    -0.481,
+    449
+   ],
+   [
+    "HPDcache (rtab/probe lock ICG)",
+    702,
+    7.0,
+    -0.482,
+    322
+   ],
+   [
+    "CCU fabric (txn table, arb)",
+    610,
+    6.1,
+    -0.48,
+    160
+   ],
+   [
+    "LSU bypass / load pipe",
+    574,
+    5.7,
+    -0.474,
+    484
+   ],
+   [
+    "LLC",
+    476,
+    4.8,
+    -0.473,
+    395
+   ],
+   [
+    "FPU div/sqrt",
+    395,
+    4.0,
+    -0.476,
+    328
+   ],
+   [
+    "Directory ICG enable",
+    280,
+    2.8,
+    -0.341,
+    0
+   ],
+   [
+    "Multiplier / divider",
+    212,
+    2.1,
+    -0.482,
+    177
+   ],
+   [
+    "other",
+    204,
+    2.0,
+    -0.481,
+    37
+   ],
+   [
+    "Scoreboard other (rd, cause)",
+    160,
+    1.6,
+    -0.478,
+    144
+   ],
+   [
+    "FPU FMA",
+    154,
+    1.5,
+    -0.482,
+    154
+   ],
+   [
+    "CSR block (AXI4-Lite rsp fifo)",
+    65,
+    0.7,
+    -0.397,
+    33
+   ],
+   [
+    "PMU counters",
+    6,
+    0.1,
+    -0.47,
+    4
+   ]
+  ],
+  "scen": {
+   "S3+S8 (directory)": [
+    2065,
+    20.6,
+    -0.4817,
+    5829
+   ],
+   "S4 (PMP->TLB)": [
+    3185,
+    31.9,
+    -0.4817,
+    4418
+   ],
+   "S2 (FMA)": [
+    154,
+    1.5,
+    -0.4817,
+    6801
+   ],
+   "S3+S4+S2": [
+    5404,
+    54.0,
+    -0.4817,
+    3138
+   ],
+   "S3+S4+S2+S9+S5": [
+    5749,
+    57.5,
+    -0.4817,
+    3105
+   ]
+  }
+ }
+}

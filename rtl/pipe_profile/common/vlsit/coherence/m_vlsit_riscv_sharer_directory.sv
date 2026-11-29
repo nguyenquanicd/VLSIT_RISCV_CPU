@@ -20,6 +20,8 @@
  *              Pipeline-profile copy: PARA_TIMING_PIPE >= 1 adds a lookup request stage in front of
  *              the eligibility check; PARA_TIMING_PIPE == 3 with asynchronous directory read delays
  *              the PLRU write of a lookup hit by one clock.
+ * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+ *              PARA_TIMING_G3 adds an elastic request stage for the update and for the cancel request of each bank.
  */
 `timescale 1ns/1ps
 
@@ -40,6 +42,10 @@ module m_vlsit_riscv_sharer_directory #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
+  // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
   localparam logic [31:0] LPARA_TIMING_PIPE_SAFE = 32'd1,
   localparam logic [31:0] LPARA_TIMING_PIPE_FULL = 32'd3,
   localparam logic [31:0] LPARA_DIR_BANK_NUM = 32'd4,
@@ -118,6 +124,19 @@ module m_vlsit_riscv_sharer_directory #(
   logic [3:0] w_in_lookup_ready;
   logic [3:0][51:0] w_in_lookup_pa_line;
   logic [3:0][LPARA_COH_TAG_W-1:0] w_in_lookup_tag;
+  // Update and cancel requests seen by the directory core: the ports themselves or, with PARA_TIMING_G3, the request stages.
+  logic [3:0] w_in_update_valid;
+  logic [3:0] w_in_update_ready;
+  logic [3:0][LPARA_COH_TAG_W-1:0] w_in_update_tag;
+  logic [3:0][51:0] w_in_update_pa_line;
+  logic [3:0][2:0] w_in_update_way;
+  logic [3:0][PARA_CPU_NUM-1:0] w_in_update_holders;
+  logic [3:0][1:0] w_in_update_owner;
+  logic [3:0][1:0] w_in_update_state;
+  logic [3:0] w_in_cancel_valid;
+  logic [3:0] w_in_cancel_ready;
+  logic [3:0][LPARA_COH_TAG_W-1:0] w_in_cancel_tag;
+  logic [3:0][51:0] w_in_cancel_pa_line;
   // Delayed PLRU write of a lookup hit (PIPE_FULL, asynchronous directory read only).
   logic [3:0] reg_plru_hit_valid;
   logic [3:0][LPARA_DIR_SET_W-1:0] reg_plru_hit_set;
@@ -222,8 +241,83 @@ module m_vlsit_riscv_sharer_directory #(
     assign w_in_lookup_tag = i_lookup_tag;
     assign o_lookup_ready = w_in_lookup_ready;
   end
-  assign w_update_hs = i_update_valid & o_update_ready;
-  assign w_cancel_hs = i_cancel_valid & o_cancel_ready;
+  // PARA_TIMING_G3: one elastic request register per bank in front of the update handling and one in front of the
+  // cancel handling. The set reservation stays valid until the request leaves the stage, so a lookup of the set
+  // is held by w_lookup_set_busy and cannot read the state that the staged operation is about to change.
+  if (PARA_TIMING_G3 != 32'd0) begin : gen_update_cancel_stage
+    logic [3:0] reg_upd_stage_valid;
+    logic [3:0][LPARA_COH_TAG_W-1:0] reg_upd_stage_tag;
+    logic [3:0][51:0] reg_upd_stage_pa_line;
+    logic [3:0][2:0] reg_upd_stage_way;
+    logic [3:0][PARA_CPU_NUM-1:0] reg_upd_stage_holders;
+    logic [3:0][1:0] reg_upd_stage_owner;
+    logic [3:0][1:0] reg_upd_stage_state;
+    logic [3:0] reg_can_stage_valid;
+    logic [3:0][LPARA_COH_TAG_W-1:0] reg_can_stage_tag;
+    logic [3:0][51:0] reg_can_stage_pa_line;
+    assign w_in_update_valid = reg_upd_stage_valid;
+    assign w_in_update_tag = reg_upd_stage_tag;
+    assign w_in_update_pa_line = reg_upd_stage_pa_line;
+    assign w_in_update_way = reg_upd_stage_way;
+    assign w_in_update_holders = reg_upd_stage_holders;
+    assign w_in_update_owner = reg_upd_stage_owner;
+    assign w_in_update_state = reg_upd_stage_state;
+    assign w_in_cancel_valid = reg_can_stage_valid;
+    assign w_in_cancel_tag = reg_can_stage_tag;
+    assign w_in_cancel_pa_line = reg_can_stage_pa_line;
+    assign o_update_ready = ~reg_upd_stage_valid | w_in_update_ready;
+    assign o_cancel_ready = ~reg_can_stage_valid | w_in_cancel_ready;
+    always_ff @(posedge i_clk_cluster, negedge i_rst_n_cluster) begin : p_ff_update_cancel_stage
+      if (!i_rst_n_cluster) begin
+        reg_upd_stage_valid <= '0;
+        reg_upd_stage_tag <= '0;
+        reg_upd_stage_pa_line <= '0;
+        reg_upd_stage_way <= '0;
+        reg_upd_stage_holders <= '0;
+        reg_upd_stage_owner <= '0;
+        reg_upd_stage_state <= '0;
+        reg_can_stage_valid <= '0;
+        reg_can_stage_tag <= '0;
+        reg_can_stage_pa_line <= '0;
+      end else begin
+        for (int bank_idx = 0; bank_idx < LPARA_DIR_BANK_NUM; bank_idx++) begin
+          if (o_update_ready[bank_idx]) begin
+            reg_upd_stage_valid[bank_idx] <= i_update_valid[bank_idx];
+            if (i_update_valid[bank_idx]) begin
+              reg_upd_stage_tag[bank_idx] <= i_update_tag[bank_idx];
+              reg_upd_stage_pa_line[bank_idx] <= i_update_pa_line[bank_idx];
+              reg_upd_stage_way[bank_idx] <= i_update_way[bank_idx];
+              reg_upd_stage_holders[bank_idx] <= i_update_holders[bank_idx];
+              reg_upd_stage_owner[bank_idx] <= i_update_owner[bank_idx];
+              reg_upd_stage_state[bank_idx] <= i_update_state[bank_idx];
+            end
+          end
+          if (o_cancel_ready[bank_idx]) begin
+            reg_can_stage_valid[bank_idx] <= i_cancel_valid[bank_idx];
+            if (i_cancel_valid[bank_idx]) begin
+              reg_can_stage_tag[bank_idx] <= i_cancel_tag[bank_idx];
+              reg_can_stage_pa_line[bank_idx] <= i_cancel_pa_line[bank_idx];
+            end
+          end
+        end
+      end
+    end
+  end else begin : gen_update_cancel_direct
+    assign w_in_update_valid = i_update_valid;
+    assign w_in_update_tag = i_update_tag;
+    assign w_in_update_pa_line = i_update_pa_line;
+    assign w_in_update_way = i_update_way;
+    assign w_in_update_holders = i_update_holders;
+    assign w_in_update_owner = i_update_owner;
+    assign w_in_update_state = i_update_state;
+    assign w_in_cancel_valid = i_cancel_valid;
+    assign w_in_cancel_tag = i_cancel_tag;
+    assign w_in_cancel_pa_line = i_cancel_pa_line;
+    assign o_update_ready = w_in_update_ready;
+    assign o_cancel_ready = w_in_cancel_ready;
+  end
+  assign w_update_hs = w_in_update_valid & w_in_update_ready;
+  assign w_cancel_hs = w_in_cancel_valid & w_in_cancel_ready;
 
   // A bank has an elastic read stage and an independent response register.
   for (genvar bank = 0; bank < LPARA_DIR_BANK_NUM; bank++) begin : gen_dir_bank
@@ -284,10 +378,10 @@ module m_vlsit_riscv_sharer_directory #(
       dir_entry_type_def w_write_entry;
       logic [LPARA_DIR_SET_W-1:0] w_ram_addr;
 
-      assign w_write_way = w_update_hs[bank] & (i_update_way[bank] == 3'(way));
+      assign w_write_way = w_update_hs[bank] & (w_in_update_way[bank] == 3'(way));
       assign w_write_entry = {
-        i_update_pa_line[bank][2 + LPARA_DIR_SET_W +: LPARA_DIR_TAG_W],
-        i_update_holders[bank], i_update_owner[bank], i_update_state[bank]
+        w_in_update_pa_line[bank][2 + LPARA_DIR_SET_W +: LPARA_DIR_TAG_W],
+        w_in_update_holders[bank], w_in_update_owner[bank], w_in_update_state[bank]
       };
       assign w_ram_addr = w_write_way ? w_update_set[bank] : w_lookup_set[bank];
 
@@ -341,28 +435,28 @@ module m_vlsit_riscv_sharer_directory #(
     w_update_count = '0;
     for (int bank_idx = 0; bank_idx < LPARA_DIR_BANK_NUM; bank_idx++) begin
       w_lookup_bank_match[bank_idx] = (w_in_lookup_pa_line[bank_idx][1:0] == 2'(bank_idx));
-      w_update_bank_match[bank_idx] = (i_update_pa_line[bank_idx][1:0] == 2'(bank_idx));
-      w_cancel_bank_match[bank_idx] = (i_cancel_pa_line[bank_idx][1:0] == 2'(bank_idx));
+      w_update_bank_match[bank_idx] = (w_in_update_pa_line[bank_idx][1:0] == 2'(bank_idx));
+      w_cancel_bank_match[bank_idx] = (w_in_cancel_pa_line[bank_idx][1:0] == 2'(bank_idx));
       w_lookup_set[bank_idx] = w_in_lookup_pa_line[bank_idx][2 +: LPARA_DIR_SET_W];
-      w_update_set[bank_idx] = i_update_pa_line[bank_idx][2 +: LPARA_DIR_SET_W];
-      w_cancel_set[bank_idx] = i_cancel_pa_line[bank_idx][2 +: LPARA_DIR_SET_W];
+      w_update_set[bank_idx] = w_in_update_pa_line[bank_idx][2 +: LPARA_DIR_SET_W];
+      w_cancel_set[bank_idx] = w_in_cancel_pa_line[bank_idx][2 +: LPARA_DIR_SET_W];
       w_lookup_tag[bank_idx] = w_in_lookup_pa_line[bank_idx][2 + LPARA_DIR_SET_W +: LPARA_DIR_TAG_W];
       w_lookup_set_busy[bank_idx] = reg_dir_resv_valid[bank_idx][w_lookup_set[bank_idx]];
       w_update_set_busy[bank_idx] = reg_dir_resv_valid[bank_idx][w_update_set[bank_idx]]
                                   & (reg_dir_resv_tag[bank_idx][w_update_set[bank_idx]]
-                                     != i_update_tag[bank_idx]);
+                                     != w_in_update_tag[bank_idx]);
       w_lookup_rsp_slot_ready[bank_idx] = ~reg_lookup_rsp_valid[bank_idx]
                                         | i_lookup_rsp_ready[bank_idx];
       w_update_owner_match[bank_idx] = w_update_bank_match[bank_idx]
                                      & reg_dir_resv_valid[bank_idx][w_update_set[bank_idx]]
                                      & (reg_dir_resv_tag[bank_idx][w_update_set[bank_idx]]
-                                        == i_update_tag[bank_idx]);
+                                        == w_in_update_tag[bank_idx]);
       w_cancel_owner_match[bank_idx] = w_cancel_bank_match[bank_idx]
                                      & reg_dir_resv_valid[bank_idx][w_cancel_set[bank_idx]]
                                      & (reg_dir_resv_tag[bank_idx][w_cancel_set[bank_idx]]
-                                        == i_cancel_tag[bank_idx]);
-      w_owner_terminal_conflict[bank_idx] = i_update_valid[bank_idx]
-                                          & i_cancel_valid[bank_idx]
+                                        == w_in_cancel_tag[bank_idx]);
+      w_owner_terminal_conflict[bank_idx] = w_in_update_valid[bank_idx]
+                                          & w_in_cancel_valid[bank_idx]
                                           & w_update_owner_match[bank_idx]
                                           & w_cancel_owner_match[bank_idx]
                                           & (w_update_set[bank_idx] == w_cancel_set[bank_idx]);
@@ -370,10 +464,10 @@ module m_vlsit_riscv_sharer_directory #(
                                   & w_lookup_bank_match[bank_idx]
                                   & ~w_lookup_set_busy[bank_idx]
                                   & w_read_slot_ready[bank_idx];
-      w_update_eligible[bank_idx] = i_update_valid[bank_idx]
+      w_update_eligible[bank_idx] = w_in_update_valid[bank_idx]
                                   & w_update_bank_match[bank_idx]
                                   & ~w_update_set_busy[bank_idx];
-      w_cancel_eligible[bank_idx] = i_cancel_valid[bank_idx]
+      w_cancel_eligible[bank_idx] = w_in_cancel_valid[bank_idx]
                                   & w_cancel_owner_match[bank_idx];
       for (int way_idx = 0; way_idx < LPARA_DIR_WAY_NUM; way_idx++) begin
         if (w_lookup_valid_ways[bank_idx][way_idx]
@@ -416,18 +510,18 @@ module m_vlsit_riscv_sharer_directory #(
   // Filter ineligible requests before arbitration and let an owner terminal operation escape.
   always_comb begin : p_com_dir_ready
     w_in_lookup_ready = '0;
-    o_update_ready = '0;
-    o_cancel_ready = '0;
+    w_in_update_ready = '0;
+    w_in_cancel_ready = '0;
     w_dir_op_rr_ptr_nxt = reg_dir_op_rr_ptr;
     w_dir_op_selected = '0;
     w_dir_op_selected_valid = '0;
     w_dir_op_scan = '0;
     for (int bank_idx = 0; bank_idx < LPARA_DIR_BANK_NUM; bank_idx++) begin
       if (~w_owner_terminal_conflict[bank_idx]) begin
-        if (w_update_owner_match[bank_idx] & i_update_valid[bank_idx]) begin
+        if (w_update_owner_match[bank_idx] & w_in_update_valid[bank_idx]) begin
           w_dir_op_selected_valid[bank_idx] = 1'b1;
             w_dir_op_selected[bank_idx] = 2'(LPARA_DIR_OP_UPDATE);
-        end else if (w_cancel_owner_match[bank_idx] & i_cancel_valid[bank_idx]) begin
+        end else if (w_cancel_owner_match[bank_idx] & w_in_cancel_valid[bank_idx]) begin
           w_dir_op_selected_valid[bank_idx] = 1'b1;
           w_dir_op_selected[bank_idx] = 2'(LPARA_DIR_OP_CANCEL);
         end else begin
@@ -468,9 +562,9 @@ module m_vlsit_riscv_sharer_directory #(
         2'(LPARA_DIR_OP_LOOKUP):
           w_in_lookup_ready[bank_idx] = w_dir_op_selected_valid[bank_idx];
         2'(LPARA_DIR_OP_UPDATE):
-          o_update_ready[bank_idx] = w_dir_op_selected_valid[bank_idx];
+          w_in_update_ready[bank_idx] = w_dir_op_selected_valid[bank_idx];
         2'(LPARA_DIR_OP_CANCEL):
-          o_cancel_ready[bank_idx] = w_dir_op_selected_valid[bank_idx];
+          w_in_cancel_ready[bank_idx] = w_dir_op_selected_valid[bank_idx];
         default: begin
         end
       endcase
@@ -588,27 +682,27 @@ module m_vlsit_riscv_sharer_directory #(
           reg_dir_resv_tag[bank_idx][w_lookup_set[bank_idx]] <= w_in_lookup_tag[bank_idx];
         end
         if (w_update_hs[bank_idx]) begin
-          case (i_update_state[bank_idx])
+          case (w_in_update_state[bank_idx])
             2'(LPARA_MESI_I):
-              reg_dir_valid[bank_idx][w_update_set[bank_idx]][i_update_way[bank_idx]] <= 1'b0;
+              reg_dir_valid[bank_idx][w_update_set[bank_idx]][w_in_update_way[bank_idx]] <= 1'b0;
             2'(LPARA_MESI_S),
             2'(LPARA_MESI_E),
             2'(LPARA_MESI_M):
-              reg_dir_valid[bank_idx][w_update_set[bank_idx]][i_update_way[bank_idx]] <=
-                |i_update_holders[bank_idx];
+              reg_dir_valid[bank_idx][w_update_set[bank_idx]][w_in_update_way[bank_idx]] <=
+                |w_in_update_holders[bank_idx];
             default:
-              reg_dir_valid[bank_idx][w_update_set[bank_idx]][i_update_way[bank_idx]] <= 1'b0;
+              reg_dir_valid[bank_idx][w_update_set[bank_idx]][w_in_update_way[bank_idx]] <= 1'b0;
           endcase
           reg_dir_plru[bank_idx][w_update_set[bank_idx]] <=
             fun_plru_update(reg_dir_plru[bank_idx][w_update_set[bank_idx]],
-                            i_update_way[bank_idx]);
+                            w_in_update_way[bank_idx]);
           if (reg_dir_resv_valid[bank_idx][w_update_set[bank_idx]]
-              & (reg_dir_resv_tag[bank_idx][w_update_set[bank_idx]] == i_update_tag[bank_idx]))
+              & (reg_dir_resv_tag[bank_idx][w_update_set[bank_idx]] == w_in_update_tag[bank_idx]))
             reg_dir_resv_valid[bank_idx][w_update_set[bank_idx]] <= 1'b0;
         end
         if (w_cancel_hs[bank_idx]
             & reg_dir_resv_valid[bank_idx][w_cancel_set[bank_idx]]
-            & (reg_dir_resv_tag[bank_idx][w_cancel_set[bank_idx]] == i_cancel_tag[bank_idx]))
+            & (reg_dir_resv_tag[bank_idx][w_cancel_set[bank_idx]] == w_in_cancel_tag[bank_idx]))
           reg_dir_resv_valid[bank_idx][w_cancel_set[bank_idx]] <= 1'b0;
       end
     end

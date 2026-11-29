@@ -4,6 +4,7 @@
 #   verification/pipe_profile/run_lint.sh <log_dir> <core: 64|32> <tp list> <pipe list> [cpu_num]
 # Example:
 #   verification/pipe_profile/run_lint.sh /tmp/lint 64 "0 1 2" "0 1 2 3" 2
+# Optional environment: G2, G3, G4, G5 = 0|1 select the timing options PARA_TIMING_G2 .. PARA_TIMING_G5 (default 0).
 # Output: one line per build, "<core> TP<tp> PIPE<pipe> warnings=<n> errors=<n>", and a log file per build.
 # Exit code: 0 when every build has 0 warnings and 0 errors, 1 otherwise, 3 when Verilator is missing.
 set -u
@@ -23,11 +24,11 @@ fi
 rc=0
 for tp in $TPS; do
   for pipe in $PIPES; do
-    out="$LOG/p${CORE}_tp${tp}_pipe${pipe}.log"
+    out="$LOG/p${CORE}_tp${tp}_pipe${pipe}_g${G2:-0}${G3:-0}${G4:-0}${G5:-0}.log"
     "$V" --lint-only --timing --timescale 1ns/1ps --top-module m_vlsit_riscv_cluster_axi_top \
-      -GPARA_CPU_NUM=$CPU -GPARA_TIMING_PROFILE=$tp -GPARA_TIMING_PIPE=$pipe $WAIVER $INC -f "$FL" > "$out" 2>&1
+      -GPARA_CPU_NUM=$CPU -GPARA_TIMING_PROFILE=$tp -GPARA_TIMING_PIPE=$pipe -GPARA_TIMING_G2=${G2:-0} -GPARA_TIMING_G3=${G3:-0} -GPARA_TIMING_G4=${G4:-0} -GPARA_TIMING_G5=${G5:-0} $WAIVER $INC -f "$FL" > "$out" 2>&1
     w=$(grep -c "%Warning" "$out"); e=$(grep -c "%Error" "$out")
-    echo "$CORE TP$tp PIPE$pipe warnings=$w errors=$e"
+    echo "$CORE TP$tp PIPE$pipe G2=${G2:-0} G3=${G3:-0} G4=${G4:-0} G5=${G5:-0} warnings=$w errors=$e"
     if [ "$w" != "0" ] || [ "$e" != "0" ]; then rc=1; fi
   done
 done

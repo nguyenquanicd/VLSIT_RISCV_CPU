@@ -1,0 +1,12 @@
+verilate rc=0 (18s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipebase\verilate.log
+compiled 25/89 (63s)
+compiled 50/89 (97s)
+compiled 75/89 (134s)
+compiled 89/89 (150s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipebase\Vtb_rv32_cluster.exe in 151s
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": -1, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 1}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": -1, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": -1, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": -1, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": -1, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+BASE_ZKN_DONE

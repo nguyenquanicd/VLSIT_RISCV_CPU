@@ -135,7 +135,7 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/cva6_rvfi_probes.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/alu.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/alu_wrapper.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/aes.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/aes.sv
 // Note: depends on fpnew_pkg, above
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/fpu_wrap.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/branch_unit.sv
@@ -155,8 +155,8 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/issue_sta
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/load_unit.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/load_store_unit.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/lsu_bypass.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/mult.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/multiplier.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/mult.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/third_party/cva6/core/multiplier.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/serdiv.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/perf_counters.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/ariane_regfile_ff.sv

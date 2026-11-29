@@ -46,7 +46,9 @@ MIN_FREE_BYTES = int(float(os.environ.get('VLSIT_PIPE_MIN_FREE_GB', '1.0')) * 10
 
 def cfg_name(harts, profile, pipe, xlen):
     tag = os.environ.get('VLSIT_PIPE_TAG', '')          # separate build folder for a diagnostic build
-    return f'rv{xlen}_{harts}h_tp{profile}_pipe' + {-1: 'base', -2: 'before'}.get(pipe, str(pipe)) + (f'_{tag}' if tag else '')
+    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5))       # timing options G2 to G5
+    return (f'rv{xlen}_{harts}h_tp{profile}_pipe' + {-1: 'base', -2: 'before'}.get(pipe, str(pipe))
+            + (f'_g{g[:2] if g[2:] == "00" else g}' if g != '0000' else '') + (f'_{tag}' if tag else ''))
 
 
 def build(harts, profile, pipe, jobs, xlen):
@@ -68,7 +70,7 @@ def build(harts, profile, pipe, jobs, xlen):
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir)]
     base = pipe < 0                      # baseline: original filelist and the testbench without the PIPE parameter
     if not base:
-        cmd.append(f'-GPIPE={pipe}')
+        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5)]
     cmd += [str(BASE_WAIVERS if base else WAIVERS)] if xlen == 32 else ['-DTB_RV64']
     tbdir = LEGACY / 'tb' if base else HERE / 'tb'
     cmd += [f'+incdir+{p.as_posix()}' for p in INCLUDE_DIRS] + [f'+incdir+{tbdir.as_posix()}']

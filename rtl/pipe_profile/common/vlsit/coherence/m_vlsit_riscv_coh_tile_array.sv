@@ -10,6 +10,8 @@
  *                DEC-045: Add optional cluster boundary timing profile support.
  * 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Pipeline-profile copy: carry PARA_TIMING_PIPE to the coherence fabric.
+ * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+ *              Carry PARA_TIMING_G3 to the coherence fabric.
  */
 `timescale 1ns/1ps
 
@@ -38,6 +40,10 @@ module m_vlsit_riscv_coh_tile_array #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
+  // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1
 ) (
@@ -230,6 +236,7 @@ module m_vlsit_riscv_coh_tile_array #(
   m_vlsit_riscv_coh_fabric #(
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
+    .PARA_TIMING_G3(PARA_TIMING_G3),
     .PARA_CMO_EN(PARA_CMO_EN),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM)

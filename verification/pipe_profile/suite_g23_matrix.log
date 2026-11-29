@@ -1,0 +1,529 @@
+=== TP2 PIPE3
+verilate rc=0 (18s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3\verilate.log
+compiled 25/88 (56s)
+compiled 50/88 (88s)
+compiled 75/88 (117s)
+compiled 88/88 (133s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3\Vtb_rv32_cluster.exe in 134s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 0, "failed": -1, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (20s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g10\verilate.log
+compiled 25/88 (49s)
+compiled 50/88 (81s)
+compiled 75/88 (113s)
+compiled 88/88 (132s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g10\Vtb_rv32_cluster.exe in 133s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 0, "failed": -1, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+verilate rc=0 (18s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g01\verilate.log
+compiled 25/89 (50s)
+compiled 50/89 (84s)
+compiled 75/89 (113s)
+compiled 89/89 (127s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g01\Vtb_rv32_cluster.exe in 127s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 1}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 1}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (18s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g11\verilate.log
+compiled 25/89 (43s)
+compiled 50/89 (69s)
+compiled 75/89 (95s)
+compiled 89/89 (109s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g11\Vtb_rv32_cluster.exe in 109s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+matrix rv32 2 harts TP2 PIPE3, options (G2 G3) ['00', '10', '01', '11']
+  func    TC-01      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-02      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-03      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-04      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-05      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-06      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-07      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-08      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-09      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-10      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    PMP-NAPOT  G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ASID-SW    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-FUNC   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-HAZ    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-SET    G00=FAIL  G10=FAIL  G01=PASS  G11=PASS
+  func    DIR-PING   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  latency FP-LAT     G00=67[PASS (+0 cycles, reference)]  G10=67[PASS (+0 cycles, expected +0..+0)]  G01=67[PASS (+0 cycles, expected +0..+0)]  G11=67[PASS (+0 cycles, expected +0..+0)]
+  latency MUL-LAT    G00=34[PASS (+0 cycles, reference)]  G10=34[PASS (+0 cycles, expected +0..+0)]  G01=34[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+0 cycles, expected +0..+0)]
+  latency CVT-LAT    G00=65[PASS (+0 cycles, reference)]  G10=65[PASS (+0 cycles, expected +0..+0)]  G01=65[PASS (+0 cycles, expected +0..+0)]  G11=65[PASS (+0 cycles, expected +0..+0)]
+  latency LD-LAT     G00=339[PASS (+0 cycles, reference)]  G10=339[PASS (+0 cycles, expected +0..+0)]  G01=339[PASS (+0 cycles, expected +0..+16)]  G11=339[PASS (+0 cycles, expected +0..+16)]
+  latency AES-LAT    G00=18[PASS (+0 cycles, reference)]  G10=34[PASS (+16 cycles, expected +16..+32)]  G01=18[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+16 cycles, expected +16..+32)]
+RESULT: EXPECTATION NOT MET
+=== TP2 PIPE0
+verilate rc=0 (16s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0\verilate.log
+compiled 25/87 (42s)
+compiled 50/87 (77s)
+compiled 75/87 (109s)
+compiled 87/87 (125s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0\Vtb_rv32_cluster.exe in 126s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 2}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (19s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g10\verilate.log
+compiled 25/87 (48s)
+compiled 50/87 (81s)
+compiled 75/87 (113s)
+compiled 87/87 (127s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g10\Vtb_rv32_cluster.exe in 127s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 1}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+verilate rc=0 (17s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g01\verilate.log
+compiled 25/86 (44s)
+compiled 50/86 (75s)
+compiled 75/86 (111s)
+compiled 86/86 (123s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g01\Vtb_rv32_cluster.exe in 124s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 1}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (16s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g11\verilate.log
+compiled 25/86 (48s)
+compiled 50/86 (75s)
+compiled 75/86 (105s)
+compiled 86/86 (117s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g11\Vtb_rv32_cluster.exe in 117s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+matrix rv32 2 harts TP2 PIPE0, options (G2 G3) ['00', '10', '01', '11']
+  func    TC-01      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-02      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-03      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-04      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-05      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-06      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-07      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-08      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-09      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-10      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    PMP-NAPOT  G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ASID-SW    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-FUNC   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-HAZ    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-SET    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-PING   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  latency FP-LAT     G00=51[PASS (+0 cycles, reference)]  G10=51[PASS (+0 cycles, expected +0..+0)]  G01=51[PASS (+0 cycles, expected +0..+0)]  G11=51[PASS (+0 cycles, expected +0..+0)]
+  latency MUL-LAT    G00=34[PASS (+0 cycles, reference)]  G10=34[PASS (+0 cycles, expected +0..+0)]  G01=34[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+0 cycles, expected +0..+0)]
+  latency CVT-LAT    G00=49[PASS (+0 cycles, reference)]  G10=49[PASS (+0 cycles, expected +0..+0)]  G01=49[PASS (+0 cycles, expected +0..+0)]  G11=49[PASS (+0 cycles, expected +0..+0)]
+  latency LD-LAT     G00=336[PASS (+0 cycles, reference)]  G10=336[PASS (+0 cycles, expected +0..+0)]  G01=336[PASS (+0 cycles, expected +0..+16)]  G11=336[PASS (+0 cycles, expected +0..+16)]
+  latency AES-LAT    G00=18[PASS (+0 cycles, reference)]  G10=34[PASS (+16 cycles, expected +16..+32)]  G01=18[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+16 cycles, expected +16..+32)]
+RESULT: ALL EXPECTATIONS MET
+=== TP0 PIPE3
+verilate rc=0 (14s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3\verilate.log
+compiled 25/89 (43s)
+compiled 50/89 (69s)
+compiled 75/89 (95s)
+compiled 89/89 (109s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3\Vtb_rv32_cluster.exe in 109s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (14s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g10\verilate.log
+compiled 25/89 (42s)
+compiled 50/89 (69s)
+compiled 75/89 (97s)
+compiled 89/89 (113s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g10\Vtb_rv32_cluster.exe in 114s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+verilate rc=0 (18s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g01\verilate.log
+compiled 25/90 (47s)
+compiled 50/90 (76s)
+compiled 75/90 (108s)
+compiled 90/90 (123s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g01\Vtb_rv32_cluster.exe in 123s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (15s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g11\verilate.log
+compiled 25/90 (43s)
+compiled 50/90 (73s)
+compiled 75/90 (111s)
+compiled 90/90 (125s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g11\Vtb_rv32_cluster.exe in 126s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 67}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 65}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+matrix rv32 2 harts TP0 PIPE3, options (G2 G3) ['00', '10', '01', '11']
+  func    TC-01      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-02      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-03      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-04      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-05      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-06      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-07      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-08      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-09      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-10      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    PMP-NAPOT  G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ASID-SW    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-FUNC   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-HAZ    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-SET    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-PING   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  latency FP-LAT     G00=67[PASS (+0 cycles, reference)]  G10=67[PASS (+0 cycles, expected +0..+0)]  G01=67[PASS (+0 cycles, expected +0..+0)]  G11=67[PASS (+0 cycles, expected +0..+0)]
+  latency MUL-LAT    G00=34[PASS (+0 cycles, reference)]  G10=34[PASS (+0 cycles, expected +0..+0)]  G01=34[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+0 cycles, expected +0..+0)]
+  latency CVT-LAT    G00=65[PASS (+0 cycles, reference)]  G10=65[PASS (+0 cycles, expected +0..+0)]  G01=65[PASS (+0 cycles, expected +0..+0)]  G11=65[PASS (+0 cycles, expected +0..+0)]
+  latency LD-LAT     G00=315[PASS (+0 cycles, reference)]  G10=315[PASS (+0 cycles, expected +0..+0)]  G01=315[PASS (+0 cycles, expected +0..+16)]  G11=315[PASS (+0 cycles, expected +0..+16)]
+  latency AES-LAT    G00=18[PASS (+0 cycles, reference)]  G10=34[PASS (+16 cycles, expected +16..+32)]  G01=18[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+16 cycles, expected +16..+32)]
+RESULT: ALL EXPECTATIONS MET
+=== TP0 PIPE0
+verilate rc=0 (16s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0\verilate.log
+compiled 25/89 (43s)
+compiled 50/89 (69s)
+compiled 75/89 (100s)
+compiled 89/89 (116s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0\Vtb_rv32_cluster.exe in 116s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (16s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g10\verilate.log
+compiled 25/89 (45s)
+compiled 50/89 (75s)
+compiled 75/89 (108s)
+compiled 89/89 (123s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g10\Vtb_rv32_cluster.exe in 123s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+verilate rc=0 (15s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g01\verilate.log
+compiled 25/90 (41s)
+compiled 50/90 (70s)
+compiled 75/90 (96s)
+compiled 90/90 (114s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g01\Vtb_rv32_cluster.exe in 114s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
+verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g11\verilate.log
+compiled 25/90 (39s)
+compiled 50/90 (65s)
+compiled 75/90 (91s)
+compiled 90/90 (107s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g11\Vtb_rv32_cluster.exe in 107s
+{"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
+{"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
+{"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
+{"tc": "TC-04", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 12, "failed": 0, "seconds": 0}
+{"tc": "TC-05", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 9, "failed": 0, "seconds": 0}
+{"tc": "TC-06", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 17, "failed": 0, "seconds": 0}
+{"tc": "TC-07", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 15, "failed": 0, "seconds": 0}
+{"tc": "TC-08", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 18, "failed": 0, "seconds": 0}
+{"tc": "TC-09", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 7, "failed": 0, "seconds": 0}
+{"tc": "TC-10", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 6, "failed": 0, "seconds": 0}
+{"tc": "PMP-NAPOT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 24, "failed": 0, "seconds": 0}
+{"tc": "ASID-SW", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 4, "failed": 0, "seconds": 0}
+{"tc": "ZKN-FUNC", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 130, "failed": 0, "seconds": 0}
+{"tc": "ZKN-HAZ", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-SET", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 26, "failed": 0, "seconds": 0}
+{"tc": "DIR-PING", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 2, "failed": 0, "seconds": 0}
+{"tc": "FP-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"fadd.chain.result": 1099431936, "fadd.chain.cycles": 51}}
+{"tc": "MUL-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"mul.chain.result": 3, "mul.chain.cycles": 34}}
+{"tc": "CVT-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"cvt.chain.result": 3, "cvt.chain.cycles": 49}}
+{"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
+{"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
+matrix rv32 2 harts TP0 PIPE0, options (G2 G3) ['00', '10', '01', '11']
+  func    TC-01      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-02      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-03      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-04      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-05      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-06      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-07      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-08      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-09      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    TC-10      G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    PMP-NAPOT  G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ASID-SW    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-FUNC   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    ZKN-HAZ    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-SET    G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  func    DIR-PING   G00=PASS  G10=PASS  G01=PASS  G11=PASS
+  latency FP-LAT     G00=51[PASS (+0 cycles, reference)]  G10=51[PASS (+0 cycles, expected +0..+0)]  G01=51[PASS (+0 cycles, expected +0..+0)]  G11=51[PASS (+0 cycles, expected +0..+0)]
+  latency MUL-LAT    G00=34[PASS (+0 cycles, reference)]  G10=34[PASS (+0 cycles, expected +0..+0)]  G01=34[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+0 cycles, expected +0..+0)]
+  latency CVT-LAT    G00=49[PASS (+0 cycles, reference)]  G10=49[PASS (+0 cycles, expected +0..+0)]  G01=49[PASS (+0 cycles, expected +0..+0)]  G11=49[PASS (+0 cycles, expected +0..+0)]
+  latency LD-LAT     G00=312[PASS (+0 cycles, reference)]  G10=312[PASS (+0 cycles, expected +0..+0)]  G01=312[PASS (+0 cycles, expected +0..+16)]  G11=312[PASS (+0 cycles, expected +0..+16)]
+  latency AES-LAT    G00=18[PASS (+0 cycles, reference)]  G10=34[PASS (+16 cycles, expected +16..+32)]  G01=18[PASS (+0 cycles, expected +0..+0)]  G11=34[PASS (+16 cycles, expected +16..+32)]
+RESULT: ALL EXPECTATIONS MET
+G23_MATRIX_DONE

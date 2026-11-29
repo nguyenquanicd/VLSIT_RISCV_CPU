@@ -26,11 +26,18 @@
 // Keep inactive second-issue selectors legal in single-issue configurations.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: add VlsitPipe and pass it to the FPU wrapper and LSU; pass the PMP mask/base and next ASID.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Add VlsitG2: register the scalar crypto (Zkn) result and present it one clock later on the fixed-latency write-back port.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Add VlsitG4 (two-stage multiplier: flu_ready_o low while stage 1 holds a multiplication) and VlsitG5 (table S-box).
 module ex_stage
   import ariane_pkg::*;
 #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter int unsigned VlsitPipe = 0,
+    parameter int unsigned VlsitG2 = 0,
+    parameter int unsigned VlsitG4 = 0,
+    parameter int unsigned VlsitG5 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -325,6 +332,15 @@ module ex_stage
   logic csr_ready, mult_ready;
   logic [CVA6Cfg.TRANS_ID_BITS-1:0] mult_trans_id;
   logic mult_valid;
+  // G2 (VlsitG2 = 1): the scalar crypto result is registered and written back one clock after the unit executes,
+  // in the clock in which the multiplier result would appear; flu_ready_o is low while the unit executes so that
+  // the issue stage does not acknowledge another fixed-latency instruction for that clock.
+  logic aes_done_q;
+  // G4 (VlsitG4 = 1): high while the first multiplier stage holds a multiplication; its result reaches the
+  // fixed-latency write-back port in the next clock, so no other fixed-latency instruction may be issued now.
+  logic mult_pending;
+  logic [CVA6Cfg.XLEN-1:0] aes_result_q;
+  logic [CVA6Cfg.TRANS_ID_BITS-1:0] aes_trans_id_q;
 
   fu_data_t [CVA6Cfg.NrALUs-1:0] alu_data;
 
@@ -418,7 +434,33 @@ module ex_stage
       .csr_addr_o
   );
 
-  assign flu_valid_o = |one_cycle_select | mult_valid;
+  if (VlsitG2 != 0) begin : gen_aes_result_reg
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+      if (!rst_ni) begin
+        aes_done_q <= 1'b0;
+        aes_result_q <= '0;
+        aes_trans_id_q <= '0;
+      end else begin
+        aes_done_q <= (|aes_valid_i) & ~flush_i;
+        if (|aes_valid_i) begin
+          aes_result_q <= aes_result;
+          aes_trans_id_q <= one_cycle_data.trans_id;
+        end
+      end
+    end
+    assign flu_valid_o = |(alu_valid_i | branch_valid_i | csr_valid_i) | mult_valid | aes_done_q;
+    // synthesis translate_off
+    always_ff @(posedge clk_i) begin
+      if (rst_ni & aes_done_q & (|(alu_valid_i | branch_valid_i | csr_valid_i) | mult_valid))
+        $error("G2: the registered crypto result collides with another fixed-latency result");
+    end
+    // synthesis translate_on
+  end else begin : gen_aes_result_direct
+    assign aes_done_q = 1'b0;
+    assign aes_result_q = '0;
+    assign aes_trans_id_q = '0;
+    assign flu_valid_o = |one_cycle_select | mult_valid;
+  end
 
   // result MUX
   always_comb begin
@@ -434,14 +476,17 @@ module ex_stage
     end else if (mult_valid) begin
       flu_result_o   = mult_result;
       flu_trans_id_o = mult_trans_id;
-    end else if (|aes_valid_i) begin
+    end else if ((VlsitG2 != 0) & aes_done_q) begin
+      flu_result_o   = aes_result_q;
+      flu_trans_id_o = aes_trans_id_q;
+    end else if ((VlsitG2 == 0) & (|aes_valid_i)) begin
       flu_result_o = aes_result;
     end
   end
 
   // ready flags for FLU
   always_comb begin
-    flu_ready_o = csr_ready & mult_ready;
+    flu_ready_o = csr_ready & mult_ready & ~((VlsitG2 != 0) & (|aes_valid_i)) & ~((VlsitG4 != 0) & mult_pending);
   end
 
   // 4. Multiplication (Sequential)
@@ -458,7 +503,8 @@ module ex_stage
 
   mult #(
       .CVA6Cfg  (CVA6Cfg),
-      .fu_data_t(fu_data_t)
+      .fu_data_t(fu_data_t),
+      .VlsitG4  (VlsitG4)
   ) i_mult (
       .clk_i,
       .rst_ni,
@@ -468,8 +514,18 @@ module ex_stage
       .result_o       (mult_result),
       .mult_valid_o   (mult_valid),
       .mult_ready_o   (mult_ready),
-      .mult_trans_id_o(mult_trans_id)
+      .mult_trans_id_o(mult_trans_id),
+      .mult_pending_o (mult_pending)
   );
+  // synthesis translate_off
+  if (VlsitG4 != 0) begin : gen_mult_collision_check
+    always_ff @(posedge clk_i) begin
+      if (rst_ni & mult_valid & (|(alu_valid_i | branch_valid_i | csr_valid_i) | aes_done_q
+                                 | ((VlsitG2 == 0) & (|aes_valid_i))))
+        $error("G4: the two-stage multiplier result collides with another fixed-latency result");
+    end
+  end
+  // synthesis translate_on
 
   // ----------------
   // FPU
@@ -810,7 +866,8 @@ module ex_stage
     if (CVA6Cfg.ZKN) begin : aes_gen
       aes #(
           .CVA6Cfg  (CVA6Cfg),
-          .fu_data_t(fu_data_t)
+          .fu_data_t(fu_data_t),
+          .VlsitG5  (VlsitG5)
       ) aes_i (
           .clk_i,
           .rst_ni,
