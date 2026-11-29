@@ -1,0 +1,506 @@
+{
+ "600_tp1": {
+  "reg2reg": [
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    438,
+    -0.618,
+    39
+   ],
+   [
+    "_slice/gen_num_lanes_#__active_lane_lane_instance_i_fma_inp_pipe_op_q_reg_#__#  ->  slice/gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#",
+    311,
+    -0.625,
+    38
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#__#",
+    103,
+    -0.624,
+    49
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/mult_valid_q_reg_#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    90,
+    -0.625,
+    26
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/alu_valid_q_reg_#  ->  issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__result__#",
+    73,
+    -0.623,
+    37
+   ],
+   [
+    "sit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#__reg_gnt_slot_reg_#  ->  v_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#__#",
+    62,
+    -0.621,
+    42
+   ],
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  v_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#__#",
+    62,
+    -0.618,
+    39
+   ],
+   [
+    "ts_u_mem_axi_cut_i_reg_b_spill_register_flushable_i_gen_spill_reg_b_full_q_reg  ->  ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#",
+    60,
+    -0.613,
+    38
+   ],
+   [
+    "gen_active_tile_u_vlsit_riscv_cpu_tile/csr_regfile_i/satp_q_reg_asid__#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/i_frontend/npc_q_reg_#",
+    51,
+    -0.62,
+    43
+   ],
+   [
+    "slice/gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#  ->  _lanes_#__active_lane_lane_instance_i_fma_out_pipe_result_q_reg_#__mantissa__#",
+    45,
+    -0.623,
+    56
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  lsu_i/lsu_bypass_i/mem_q_reg_#__vaddr__#",
+    256,
+    -0.512,
+    34
+   ],
+   [
+    "i_rst_n_cluster  ->  lsu_i/lsu_bypass_i/mem_q_reg_#__data__#",
+    256,
+    -0.511,
+    34
+   ],
+   [
+    "i_rst_n_cluster  ->  ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#",
+    130,
+    -0.53,
+    28
+   ],
+   [
+    "i_rst_n_cluster  ->  system/i_dcache/i_cva6_hpdcache_store_if_adapter_cva6_amo_resp_o_reg_result__#",
+    128,
+    -0.471,
+    26
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/commit_stage_i/cmo_fault_vaddr_q_reg_#",
+    128,
+    -0.465,
+    28
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hpdcache/hpdcache_uc_i/lrsc_rsrv_addr_q_reg_#",
+    106,
+    -0.454,
+    23
+   ],
+   [
+    "i_axi_mem_rvalid  ->  nit/i_miss_counters_gen_cmiss_counters_#__i_miss_cnt_i_counter_counter_q_reg_#",
+    75,
+    -0.617,
+    30
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_lock_box_bloom_i_cb_filter/gen_buckets_#__i_bucket_i_counter_counter_q_reg_#",
+    64,
+    -0.608,
+    33
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#",
+    64,
+    -0.601,
+    39
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    64,
+    -0.501,
+    27
+   ]
+  ]
+ },
+ "600_tp2": {
+  "reg2reg": [
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  er_directory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_tag__#",
+    390,
+    -0.632,
+    43
+   ],
+   [
+    "ex_stage_i/fpu_gen_fpu_i/R_#  ->  ex_stage_i/fpu_gen_fpu_i/R_#",
+    372,
+    -0.634,
+    30
+   ],
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  er_directory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_tag__#",
+    88,
+    -0.627,
+    44
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#__#",
+    82,
+    -0.631,
+    51
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/alu_valid_q_reg_#  ->  issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__result__#",
+    71,
+    -0.628,
+    36
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_a__#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    70,
+    -0.632,
+    27
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    59,
+    -0.632,
+    24
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__result__#",
+    58,
+    -0.629,
+    38
+   ],
+   [
+    "lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#__asid__#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/i_frontend/npc_q_reg_#",
+    54,
+    -0.631,
+    42
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/ex_stage_i/vaddr_to_be_flushed_reg_#",
+    48,
+    -0.634,
+    38
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  t_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_resv_tag_reg_#__#__#",
+    822,
+    0.317,
+    6
+   ],
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_#",
+    245,
+    0.034,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_a_data_q_reg_#",
+    240,
+    0.034,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/commit_stage_i/cmo_fault_vaddr_q_reg_#",
+    128,
+    0.159,
+    10
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hpdcache/hpdcache_cmo_i/fence_error_line_o_reg_#",
+    104,
+    0.032,
+    9
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/pending_tag_q_reg_#__tag__#",
+    90,
+    0.284,
+    3
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    68,
+    -0.524,
+    25
+   ],
+   [
+    "i_rst_n_cluster  ->  ll_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_evict_tag__#",
+    48,
+    0.284,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/req_q_reg_tag__#",
+    24,
+    0.284,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/pending_index_q_reg_#__#",
+    24,
+    0.284,
+    3
+   ]
+  ]
+ },
+ "800_tp1": {
+  "reg2reg": [
+   [
+    "_slice/gen_num_lanes_#__active_lane_lane_instance_i_fma_inp_pipe_op_q_reg_#__#  ->  slice/gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#",
+    325,
+    -1.054,
+    58
+   ],
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    233,
+    -1.042,
+    42
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#__#",
+    126,
+    -1.052,
+    47
+   ],
+   [
+    "sit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#__reg_gnt_slot_reg_#  ->  v_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#__#",
+    123,
+    -1.047,
+    40
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    94,
+    -1.052,
+    24
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_a__#",
+    71,
+    -1.052,
+    39
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__imm__#",
+    65,
+    -1.053,
+    39
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#",
+    61,
+    -1.053,
+    39
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/ex_stage_i/vaddr_to_be_flushed_reg_#",
+    59,
+    -1.052,
+    39
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/mult_valid_q_reg_#  ->  ex_stage_i/i_mult_i_div/op_b_q_reg_#",
+    57,
+    -1.048,
+    38
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  lsu_i/lsu_bypass_i/mem_q_reg_#__vaddr__#",
+    256,
+    -0.774,
+    33
+   ],
+   [
+    "i_rst_n_cluster  ->  lsu_i/lsu_bypass_i/mem_q_reg_#__data__#",
+    256,
+    -0.774,
+    33
+   ],
+   [
+    "i_rst_n_cluster  ->  ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#",
+    135,
+    -0.772,
+    30
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/commit_stage_i/cmo_fault_vaddr_q_reg_#",
+    128,
+    -0.761,
+    31
+   ],
+   [
+    "i_rst_n_cluster  ->  system/i_dcache/i_cva6_hpdcache_store_if_adapter_cva6_amo_resp_o_reg_result__#",
+    115,
+    -0.761,
+    28
+   ],
+   [
+    "i_axi_mem_rvalid  ->  nit/i_miss_counters_gen_cmiss_counters_#__i_miss_cnt_i_counter_counter_q_reg_#",
+    96,
+    -1.041,
+    34
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_lock_box_bloom_i_cb_filter/gen_buckets_#__i_bucket_i_counter_counter_q_reg_#",
+    64,
+    -1.051,
+    37
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#",
+    64,
+    -1.038,
+    47
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    64,
+    -0.838,
+    27
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hpdcache/hpdcache_uc_i/lrsc_rsrv_addr_q_reg_#",
+    53,
+    -0.676,
+    25
+   ]
+  ]
+ },
+ "800_tp2": {
+  "reg2reg": [
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  er_directory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_tag__#",
+    649,
+    -1.008,
+    41
+   ],
+   [
+    "ex_stage_i/fpu_gen_fpu_i/R_#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#",
+    256,
+    -1.01,
+    33
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#__#",
+    124,
+    -1.009,
+    51
+   ],
+   [
+    "gen_active_tile_u_vlsit_riscv_cpu_tile/csr_regfile_i/satp_q_reg_asid__#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/i_frontend/npc_q_reg_#",
+    90,
+    -1.01,
+    42
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/ex_stage_i/vaddr_to_be_flushed_reg_#",
+    72,
+    -1.01,
+    37
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    66,
+    -1.009,
+    24
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#",
+    59,
+    -1.008,
+    38
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_a__#",
+    48,
+    -1.008,
+    37
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__imm__#",
+    46,
+    -1.009,
+    37
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/mult_valid_q_reg_#  ->  ex_stage_i/i_mult_i_multiplier/mult_result_q_reg_#",
+    43,
+    -1.01,
+    27
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_#",
+    398,
+    0.018,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_a_data_q_reg_#",
+    392,
+    0.031,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  t_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_resv_tag_reg_#__#__#",
+    260,
+    0.096,
+    5
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/pending_tag_q_reg_#__tag__#",
+    171,
+    0.143,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile/commit_stage_i/cmo_fault_vaddr_q_reg_#",
+    128,
+    0.06,
+    9
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hpdcache/hpdcache_cmo_i/fence_error_line_o_reg_#",
+    104,
+    -0.005,
+    8
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    68,
+    -0.804,
+    27
+   ],
+   [
+    "i_rst_n_cluster  ->  ll_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_evict_tag__#",
+    48,
+    0.143,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  ll_register_spill_register_flushable_i_gen_spill_reg_a_data_q_reg_evict_tag__#",
+    48,
+    0.143,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/pending_index_q_reg_#__#",
+    48,
+    0.151,
+    3
+   ]
+  ]
+ }
+}

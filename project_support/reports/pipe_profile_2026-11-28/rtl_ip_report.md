@@ -1,0 +1,5194 @@
+# RTL IP Report — VLSIT RISC-V CPU cluster — timing-pipeline profiles `PARA_TIMING_PIPE` (PIPE_SAFE, PIPE_PMP, PIPE_FULL) — plan version 1
+
+Status: Implemented
+
+Verification status: PARTIAL. The RTL is implemented and lint-clean for every profile; PIPE_NONE behaves exactly like the task-start RTL; PIPE_SAFE, PIPE_PMP and PIPE_FULL pass every functional test on the 32-bit, two-hart, `PARA_TIMING_PROFILE=0` testbench and show the approved +1 cycle on FP and conversion operations. Stage S6 (multiplier) was dropped by the user on 2026-11-28 (section 9.1, deviation 5). Two open items: the directory-lookup latency test does not meet its expected range (+3 cycles instead of +8 to +16 over eight misses), and BUG-001 awaits the user (section 9.4).
+
+## 1. Inputs and scope
+
+| Item | Value |
+|---|---|
+| RTL directories | `rtl/` (task-start snapshot 1,570 RTL files); scan scope `rtl/non_coherence_cluster`, `rtl/common/vlsit`, `rtl/common/modified`, `rtl/rv32_profile`: 127 files, 120 modules; baseline RTL code lines of the whole `rtl/` tree: 311,541 |
+| Top module | `m_vlsit_riscv_cluster_axi_top`, shared by the 64-bit and the 32-bit cluster (the filelist selects the core). Candidates found by the scan: see `top_candidates` of the scan output |
+| Specification | REF-001 `doc/specification/VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS.md` rev 0.40 (64-bit) and `doc/specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md` rev 0.4 (32-bit); CSR workbook `doc/specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx` |
+| Requirement source | User request of 2026-11-28 in chat, derived from the timing analysis `project_support/reports/timing_analysis_2026-11-28/TIMING_ANALYSIS_REPORT.md` (section 5); the three profile names and the orthogonal parameter `PARA_TIMING_PIPE` were approved by the user on 2026-11-28 |
+| Task-start snapshot | `C:\Users\PC\AppData\Local\Temp\claude\5bf4706331dddb42\50058722-0bf5-4908-b8ac-430db263d4c1\scratchpad\pipe\baseline` (the tree under `rtl/` is unmodified relative to git HEAD, so the snapshot is also recoverable from git) |
+| Tools available | Verilator 5.053 (used by the existing lint and simulation flows of this repository); presence to be confirmed with `vlsit_ip_verify.py tools` after approval. Python 3.12 found. No equivalence-checking tool is known to be installed |
+| Analysis limits | Text-level scan; compiler directives and generate blocks are not elaborated. The scan sees the 64-bit and the 32-bit tile because both trees were scanned; where a module is defined twice the first definition is used (`m_vlsit_riscv_cpu_tile`, `m_vlsit_riscv_hpd_probe_engine`, `hpdcache`, `fpnew_divsqrt_th_64_multi`). Third-party leaf modules (`lzc`, `spill_register`, `pmp*`, `multiplier`, `hpdcache_*`, `axi_*`) are outside the scanned tree and listed as unresolved. Sections 4 and 5 analyse in detail only the instances and modules on the change path; every other instance is listed in sections 2 and 5 by the scan but is not re-analysed because the plan does not touch it |
+| Pre-existing working-tree changes | None under `rtl/` (confirmed again at the end of the task: `git status` shows only the new untracked folders `rtl/pipe_profile/`, `verification/pipe_profile/` and the two report folders). The working tree has one untracked folder outside `rtl/` (`project_support/reports/timing_analysis_2026-11-28/`) |
+
+Free disk space was about 1.85 GB when this report was written, below the 2 GB stop threshold approved for the `rv32_dual` verification campaign. Builds and lint runs of this task are run one at a time, and disk space must be freed before the verification step.
+
+## 2. Hierarchy (top-down)
+
+Output of `vlsit_rtl_ip_scan.py tables` (generated, not hand-written). The first table has one row per instance path; the second gives instance totals per module.
+
+| Level | Instance path | Module | Count at this level | Count basis | Source |
+| --- | --- | --- | --- | --- | --- |
+| 0 | m_vlsit_riscv_cluster_axi_top | m_vlsit_riscv_cluster_axi_top | 1 | top module | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:30 |
+| 1 | u_vlsit_riscv_cluster_core | m_vlsit_riscv_cluster_core | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:528 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cmo_arbiter | m_vlsit_riscv_cmo_arbiter | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:279 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cmo_controller | m_vlsit_riscv_cmo_controller | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:289 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array | m_vlsit_riscv_cpu_tile_array | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:528 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array | m_vlsit_riscv_coh_tile_array | 1 |  | vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv:237 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_tile_coh_adapter | m_vlsit_riscv_tile_coh_adapter | 4 | for(tile_idx < PARA_CPU_NUM) | vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv:150 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_tile_coh_adapter.u_vlsit_riscv_cache_line_locks | m_vlsit_riscv_cache_line_locks | 1 |  | vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv:246 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_coh_fabric | m_vlsit_riscv_coh_fabric | 1 |  | vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv:224 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_coh_fabric.u_vlsit_riscv_coh_txn_table | m_vlsit_riscv_coh_txn_table | 1 |  | vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:735 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_coh_fabric.u_vlsit_riscv_coh_bank_arb | m_vlsit_riscv_coh_bank_arb | 1 |  | vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:791 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_coh_fabric.u_vlsit_riscv_sharer_directory | m_vlsit_riscv_sharer_directory | 1 |  | vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:804 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_coh_tile_array.u_vlsit_riscv_coh_fabric.u_vlsit_riscv_probe_scheduler | m_vlsit_riscv_probe_scheduler | 1 |  | vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:842 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile | m_vlsit_riscv_cpu_tile | 4 | for(tile_idx < 4) if(tile_idx < PARA_CPU_NUM) conditional | vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv:308 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_vlsit_riscv_addr_decode_aw | m_vlsit_riscv_addr_decode | 1 |  | vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:340 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_vlsit_riscv_addr_decode_ar | m_vlsit_riscv_addr_decode | 1 |  | vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:358 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6 | cva6 | 1 |  | vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:377 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i | ex_stage | 1 |  | modified/cva6/core/cva6.sv:1131 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.i_mult | mult | 1 |  | modified/cva6/core/ex_stage.sv:451 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.i_mult.i_div | serdiv | 1 |  | modified/cva6/core/mult.sv:129 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.fpu_i | fpu_wrap | 1 | if(CVA6Cfg.FpPresent) conditional | modified/cva6/core/ex_stage.sv:485 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i | load_store_unit | 1 |  | modified/cva6/core/ex_stage.sv:562 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu | cva6_mmu | 1 | if(CVA6Cfg.MmuPresent) conditional | modified/cva6/core/load_store_unit.sv:287 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_itlb | cva6_tlb | 1 |  | modified/cva6/core/cva6_mmu/cva6_mmu.sv:192 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_dtlb | cva6_tlb | 1 |  | modified/cva6/core/cva6_mmu/cva6_mmu.sv:223 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_shared_tlb | cva6_shared_tlb | 1 |  | modified/cva6/core/cva6_mmu/cva6_mmu.sv:255 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_shared_tlb.i_lfsr | lfsr | 1 |  | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:777 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_shared_tlb.tag_sram | sram | 2 | for(i < SHARED_TLB_WAYS) if(CVA6Cfg.UseSharedTlb) conditional | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:802 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_cva6_mmu.i_shared_tlb.pte_sram | sram | 2 | for(i < SHARED_TLB_WAYS) if(CVA6Cfg.UseSharedTlb) for(a < HYP_EXT + 1) conditional | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:822 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_store_unit | store_unit | 1 |  | modified/cva6/core/load_store_unit.sv:551 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_store_unit.store_buffer_i | store_buffer | 1 |  | modified/cva6/core/store_unit.sv:365 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.i_load_unit | load_unit | 1 |  | modified/cva6/core/load_store_unit.sv:610 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.aes_i | aes | 1 | if(CVA6Cfg.ZKN) conditional | modified/cva6/core/ex_stage.sv:798 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.commit_stage_i | commit_stage | 1 |  | modified/cva6/core/cva6.sv:1305 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.csr_regfile_i | csr_regfile | 1 |  | modified/cva6/core/cva6.sv:1385 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.perf_counters_i | perf_counters | 1 | if(CVA6Cfg.PerfCounterEn) conditional | modified/cva6/core/cva6.sv:1513 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.controller_i | controller | 1 |  | modified/cva6/core/cva6.sv:1562 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem | wt_cache_subsystem | 1 | if(CVA6Cfg.DCacheType == config_pkg::WT) conditional | modified/cva6/core/cva6.sv:1649 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache | cva6_icache | 1 |  | modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:119 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.i_lfsr | lfsr | 1 |  | modified/cva6/core/cache_subsystem/cva6_icache.sv:419 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.tag_sram | sram_cache | ? | for(i < CVA6Cfg.ICACHE_SET_ASSOC) | modified/cva6/core/cache_subsystem/cva6_icache.sv:470 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.tag_sram.data_sram | sram | 1 | else conditional | modified/cva6/common/local/util/sram_cache.sv:108 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.data_sram | sram_cache | ? | for(i < CVA6Cfg.ICACHE_SET_ASSOC) | modified/cva6/core/cache_subsystem/cva6_icache.sv:495 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.data_sram.data_sram | sram | 1 | else conditional | modified/cva6/common/local/util/sram_cache.sv:108 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem | cva6_hpdcache_subsystem | 1 | if(CVA6Cfg.DCacheType == config_pkg::HPDCACHE_WT \|\| CVA6Cfg.DCacheType == config_pkg::HPDCACHE_WB \|\| CVA6Cfg.DCacheType == config_pkg::HPDCACHE_WT_WB) conditional | modified/cva6/core/cva6.sv:1732 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache | cva6_icache | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:239 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.i_lfsr | lfsr | 1 |  | modified/cva6/core/cache_subsystem/cva6_icache.sv:419 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.tag_sram | sram_cache | ? | for(i < CVA6Cfg.ICACHE_SET_ASSOC) | modified/cva6/core/cache_subsystem/cva6_icache.sv:470 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.tag_sram.data_sram | sram | 1 | else conditional | modified/cva6/common/local/util/sram_cache.sv:108 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.data_sram | sram_cache | ? | for(i < CVA6Cfg.ICACHE_SET_ASSOC) | modified/cva6/core/cache_subsystem/cva6_icache.sv:495 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_cva6_icache.data_sram.data_sram | sram | 1 | else conditional | modified/cva6/common/local/util/sram_cache.sv:108 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache | cva6_hpdcache_wrapper | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:380 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_cva6_hpdcache_load_if_adapter | cva6_hpdcache_if_adapter | 3 | for(r < (NumPorts - 1)) | modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:248 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_cva6_hpdcache_store_if_adapter | cva6_hpdcache_if_adapter | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:287 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hwpf_stride_wrapper | hwpf_stride_wrapper | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:347 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hwpf_stride_wrapper.hwpf_stride_i | hwpf_stride | 4 | for(i < NUM_HW_PREFETCH) | modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv:217 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache | hpdcache | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:392 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i | hpdcache_ctrl | 1 |  | modified/hpdcache/rtl/src/hpdcache.sv:605 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i.hpdcache_ctrl_pe_i | hpdcache_ctrl_pe | 1 |  | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:707 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i.hpdcache_rtab_i | hpdcache_rtab | 1 |  | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:988 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i.hpdcache_memctrl_i | hpdcache_memctrl | 1 |  | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:1217 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_miss_handler_i | hpdcache_miss_handler | 1 |  | modified/hpdcache/rtl/src/hpdcache.sv:929 |
+| 9 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_miss_handler_i.hpdcache_mshr_i | hpdcache_mshr | 1 |  | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:939 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_uc_i | hpdcache_uncached | 1 |  | modified/hpdcache/rtl/src/hpdcache.sv:1041 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_cmo_i | hpdcache_cmo | 1 |  | modified/hpdcache/rtl/src/hpdcache.sv:1135 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.u_vlsit_riscv_hpd_probe_engine | m_vlsit_riscv_hpd_probe_engine | 1 |  | modified/hpdcache/rtl/src/hpdcache.sv:1210 |
+| 8 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_dcache.i_hpdcache.flush_i | hpdcache_flush | 1 | if(HPDcacheCfg.u.wbEn) conditional | modified/hpdcache/rtl/src/hpdcache.sv:1279 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_axi_arbiter | cva6_hpdcache_subsystem_axi_arbiter | 1 | else conditional | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:601 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_axi_arbiter.i_icache_hpdcache_data_upsize | hpdcache_data_upsize | 1 | if(CVA6Cfg.AxiDataWidth < CVA6Cfg.ICACHE_LINE_WIDTH) conditional | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:190 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_axi_arbiter.i_mem_resp_read_demux | hpdcache_mem_resp_demux | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:310 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_cache_subsystem.i_axi_arbiter.i_hpdcache_mem_to_axi_write | hpdcache_mem_to_axi_write | 1 |  | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:354 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_pc_fifo | cva6_fifo_v3 | ? | for(i < CVA6Cfg.NrCommitPorts) | modified/cva6/core/cva6.sv:2050 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.i_rr_arb_tree | rr_arb_tree | 1 |  | modified/cva6/core/cva6.sv:2069 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_axi_route | m_vlsit_riscv_axi_route | 4 | for(tile_idx < 4) | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:646 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_axi_mem_mux | m_vlsit_riscv_axi_mem_mux | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:784 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_axi_mmio | m_vlsit_riscv_axi_mmio | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:871 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc | m_vlsit_axi_llc | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:957 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap | axi_llc_reg_wrap | 1 |  | vlsit/cache/m_vlsit_axi_llc.sv:377 |
+| 4 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw | axi_llc_top | 1 |  | modified/axi_llc/src/axi_llc_reg_wrap.sv:324 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_llc_config | axi_llc_config | 1 |  | modified/axi_llc/src/axi_llc_top.sv:461 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_axi_isolate_flush | axi_isolate | 1 |  | modified/axi_llc/src/axi_llc_top.sv:504 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_axi_isolate_flush.i_axi_isolate | axi_isolate_inner | 1 |  | modified/axi_llc_locked/axi/src/axi_isolate.sv:152 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_aw_splitter | axi_llc_chan_splitter | 1 |  | modified/axi_llc/src/axi_llc_top.sv:553 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_aw_splitter.i_burst_cutter | axi_llc_burst_cutter | 1 |  | modified/axi_llc/src/axi_llc_chan_splitter.sv:138 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_ar_splitter | axi_llc_chan_splitter | 1 |  | modified/axi_llc/src/axi_llc_top.sv:576 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_ar_splitter.i_burst_cutter | axi_llc_burst_cutter | 1 |  | modified/axi_llc/src/axi_llc_chan_splitter.sv:138 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_rw_arb_tree | rr_arb_tree | 1 |  | modified/axi_llc/src/axi_llc_top.sv:598 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_hit_miss_unit | axi_llc_hit_miss | 1 |  | modified/axi_llc/src/axi_llc_top.sv:630 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_hit_miss_unit.i_tag_store | axi_llc_tag_store | 1 |  | modified/axi_llc/src/axi_llc_hit_miss.sv:364 |
+| 7 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_hit_miss_unit.i_tag_store.i_tag_store | tc_sram | ? | for(unsigned'(i) < Cfg.SetAssociativity) | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:487 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_hit_miss_unit.i_miss_counters | axi_llc_miss_counters | 1 |  | modified/axi_llc/src/axi_llc_hit_miss.sv:403 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_evict_unit | axi_llc_evict_unit | 1 |  | modified/axi_llc/src/axi_llc_top.sv:678 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_evict_unit.i_aw_master | axi_llc_ax_master | 1 |  | modified/axi_llc/src/axi_llc_evict_unit.sv:114 |
+| 6 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_evict_unit.i_w_master | axi_llc_w_master | 1 |  | modified/axi_llc/src/axi_llc_evict_unit.sv:156 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_write_unit | axi_llc_write_unit | 1 |  | modified/axi_llc/src/axi_llc_top.sv:776 |
+| 5 | u_vlsit_riscv_cluster_core.u_vlsit_axi_llc.u_dont_touch_axi_llc_reg_wrap.i_axi_llc_top_raw.i_read_unit | axi_llc_read_unit | 1 |  | modified/axi_llc/src/axi_llc_top.sv:806 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_fault_record | m_vlsit_riscv_fault_record | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:1082 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu | m_vlsit_riscv_pmu | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:1109 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_hart_evt | m_vlsit_pmu_hart_evt | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:159 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_cluster_evt | m_vlsit_pmu_cluster_evt | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:168 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_aggregate | m_vlsit_pmu_aggregate | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:175 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_evt_sel | m_vlsit_pmu_event_select | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:184 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_cnt_bank | m_vlsit_pmu_counter_bank | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:236 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_snapshot | m_vlsit_pmu_snapshot | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:249 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_pmu.u_vlsit_pmu_irq | m_vlsit_pmu_irq | 1 |  | vlsit/pmu/m_vlsit_riscv_pmu.sv:265 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_riscv_axil_decode | m_vlsit_riscv_axil_decode | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:1154 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr | m_vlsit_cpucl_csr | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:1175 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_rd_cmd_fifo | m_csr_async_fifo | 1 | if(_OUT_SINGLE) begin if (w_ar_hs) reg_axi_accept_rd <= 1'b0; else if (w_wr_reserve) reg_axi_accept_rd <= 1'b1; end end end generate if (PARA_ASYNCHRONOUS == 32'd1) conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:340 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_wr_cmd_fifo | m_csr_async_fifo | 1 | if(_OUT_SINGLE) begin if (w_ar_hs) reg_axi_accept_rd <= 1'b0; else if (w_wr_reserve) reg_axi_accept_rd <= 1'b1; end end end generate if (PARA_ASYNCHRONOUS == 32'd1) conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:343 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_rd_rsp_fifo | m_csr_async_fifo | 1 | if(_OUT_SINGLE) begin if (w_ar_hs) reg_axi_accept_rd <= 1'b0; else if (w_wr_reserve) reg_axi_accept_rd <= 1'b1; end end end generate if (PARA_ASYNCHRONOUS == 32'd1) conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:346 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_wr_rsp_fifo | m_csr_async_fifo | 1 | if(_OUT_SINGLE) begin if (w_ar_hs) reg_axi_accept_rd <= 1'b0; else if (w_wr_reserve) reg_axi_accept_rd <= 1'b1; end end end generate if (PARA_ASYNCHRONOUS == 32'd1) conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:349 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_rd_cmd_fifo | m_csr_sync_fifo | 1 | else conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:353 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_wr_cmd_fifo | m_csr_sync_fifo | 1 | else conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:356 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_rd_rsp_fifo | m_csr_sync_fifo | 1 | else conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:359 |
+| 3 | u_vlsit_riscv_cluster_core.u_vlsit_cpucl_csr.u_axi_wr_rsp_fifo | m_csr_sync_fifo | 1 | else conditional | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:362 |
+| 2 | u_vlsit_riscv_cluster_core.u_vlsit_axil_reg_bridge | m_vlsit_axil_reg_bridge | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:1210 |
+| 1 | u_vlsit_riscv_axi_dw_adapter | m_vlsit_riscv_axi_dw_adapter | 1 |  | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:659 |
+
+### Instance totals under the top
+
+| Module | Total instances under the top | Parent modules | Source |
+| --- | --- | --- | --- |
+| aes | 4 | ex_stage | modified/cva6/core/aes.sv:15 |
+| axi_isolate | 1 | axi_llc_top | modified/axi_llc_locked/axi/src/axi_isolate.sv:42 |
+| axi_isolate_inner | 1 | axi_isolate | modified/axi_llc_locked/axi/src/axi_isolate.sv:168 |
+| axi_llc_ax_master | 1 | axi_llc_evict_unit | modified/axi_llc/src/eviction_refill/axi_llc_ax_master.sv:23 |
+| axi_llc_burst_cutter | 2 | axi_llc_chan_splitter | modified/axi_llc/src/axi_llc_burst_cutter.sv:19 |
+| axi_llc_chan_splitter | 2 | axi_llc_top | modified/axi_llc/src/axi_llc_chan_splitter.sv:13 |
+| axi_llc_config | 1 | axi_llc_top | modified/axi_llc/src/axi_llc_config.sv:171 |
+| axi_llc_evict_unit | 1 | axi_llc_top | modified/axi_llc/src/axi_llc_evict_unit.sv:20 |
+| axi_llc_hit_miss | 1 | axi_llc_top | modified/axi_llc/src/axi_llc_hit_miss.sv:38 |
+| axi_llc_miss_counters | 1 | axi_llc_hit_miss | modified/axi_llc/src/hit_miss_detect/axi_llc_miss_counters.sv:14 |
+| axi_llc_read_unit | 1 | axi_llc_top | modified/axi_llc/src/axi_llc_read_unit.sv:19 |
+| axi_llc_reg_wrap | 1 | m_vlsit_axi_llc | modified/axi_llc/src/axi_llc_reg_wrap.sv:131 |
+| axi_llc_tag_store | 1 | axi_llc_hit_miss | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:39 |
+| axi_llc_top | 1 | axi_llc_reg_wrap | modified/axi_llc/src/axi_llc_top.sv:133 |
+| axi_llc_w_master | 1 | axi_llc_evict_unit | modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv:41 |
+| axi_llc_write_unit | 1 | axi_llc_top | modified/axi_llc/src/axi_llc_write_unit.sv:21 |
+| commit_stage | 4 | cva6 | modified/cva6/core/commit_stage.sv:31 |
+| controller | 4 | cva6 | modified/cva6/core/controller.sv:19 |
+| csr_regfile | 4 | cva6 | modified/cva6/core/csr_regfile.sv:30 |
+| cva6 | 4 | m_vlsit_riscv_cpu_tile | modified/cva6/core/cva6.sv:53 |
+| cva6_fifo_v3 | 0 + unresolved | cva6 | modified/cva6/core/cva6_fifo_v3.sv:18 |
+| cva6_hpdcache_if_adapter | 16 | cva6_hpdcache_wrapper | modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv:20 |
+| cva6_hpdcache_subsystem | 4 | cva6 | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:43 |
+| cva6_hpdcache_subsystem_axi_arbiter | 4 | cva6_hpdcache_subsystem | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:17 |
+| cva6_hpdcache_wrapper | 4 | cva6_hpdcache_subsystem | modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:37 |
+| cva6_icache | 8 | cva6_hpdcache_subsystem, wt_cache_subsystem | modified/cva6/core/cache_subsystem/cva6_icache.sv:36 |
+| cva6_mmu | 4 | load_store_unit | modified/cva6/core/cva6_mmu/cva6_mmu.sv:27 |
+| cva6_shared_tlb | 4 | cva6_mmu | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:25 |
+| cva6_tlb | 8 | cva6_mmu | modified/cva6/core/cva6_mmu/cva6_tlb.sv:28 |
+| ex_stage | 4 | cva6 | modified/cva6/core/ex_stage.sv:27 |
+| fpu_wrap | 4 | ex_stage | modified/cva6/core/fpu_wrap.sv:23 |
+| hpdcache | 4 | cva6_hpdcache_wrapper | modified/hpdcache/rtl/src/hpdcache.sv:64 |
+| hpdcache_cmo | 4 | hpdcache | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv:17 |
+| hpdcache_ctrl | 4 | hpdcache | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:42 |
+| hpdcache_ctrl_pe | 4 | hpdcache_ctrl | modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv:24 |
+| hpdcache_data_upsize | 4 | cva6_hpdcache_subsystem_axi_arbiter | modified/hpdcache_cva6_pinned/rtl/src/common/hpdcache_data_upsize.sv:28 |
+| hpdcache_flush | 4 | hpdcache | modified/hpdcache/rtl/src/hpdcache_flush.sv:35 |
+| hpdcache_mem_resp_demux | 4 | cva6_hpdcache_subsystem_axi_arbiter | modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_resp_demux.sv:28 |
+| hpdcache_mem_to_axi_write | 4 | cva6_hpdcache_subsystem_axi_arbiter | modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_to_axi_write.sv:28 |
+| hpdcache_memctrl | 4 | hpdcache_ctrl | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:27 |
+| hpdcache_miss_handler | 4 | hpdcache | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:46 |
+| hpdcache_mshr | 4 | hpdcache_miss_handler | modified/hpdcache/rtl/src/hpdcache_mshr.sv:30 |
+| hpdcache_rtab | 4 | hpdcache_ctrl | modified/hpdcache/rtl/src/hpdcache_rtab.sv:19 |
+| hpdcache_uncached | 4 | hpdcache | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:18 |
+| hwpf_stride | 16 | hwpf_stride_wrapper | modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv:29 |
+| hwpf_stride_wrapper | 4 | cva6_hpdcache_wrapper | modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv:36 |
+| lfsr | 12 | cva6_icache, cva6_shared_tlb | modified/cva6/vendor/pulp-platform/common_cells/src/lfsr.sv:24 |
+| load_store_unit | 4 | ex_stage | modified/cva6/core/load_store_unit.sv:26 |
+| load_unit | 4 | load_store_unit | modified/cva6/core/load_unit.sv:23 |
+| m_csr_async_fifo | 4 | m_vlsit_cpucl_csr | vlsit/csr/RTL/models/m_csr_async_fifo.sv:13 |
+| m_csr_sync_fifo | 4 | m_vlsit_cpucl_csr | vlsit/csr/RTL/models/m_csr_sync_fifo.sv:13 |
+| m_vlsit_axi_llc | 1 | m_vlsit_riscv_cluster_core | vlsit/cache/m_vlsit_axi_llc.sv:19 |
+| m_vlsit_axil_reg_bridge | 1 | m_vlsit_riscv_cluster_core | vlsit/control/m_vlsit_axil_reg_bridge.sv:15 |
+| m_vlsit_cpucl_csr | 1 | m_vlsit_riscv_cluster_core | vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:13 |
+| m_vlsit_pmu_aggregate | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_aggregate.sv:11 |
+| m_vlsit_pmu_cluster_evt | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_cluster_evt.sv:11 |
+| m_vlsit_pmu_counter_bank | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_counter_bank.sv:11 |
+| m_vlsit_pmu_event_select | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_event_select.sv:13 |
+| m_vlsit_pmu_hart_evt | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_hart_evt.sv:11 |
+| m_vlsit_pmu_irq | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_irq.sv:11 |
+| m_vlsit_pmu_snapshot | 1 | m_vlsit_riscv_pmu | vlsit/pmu/m_vlsit_pmu_snapshot.sv:11 |
+| m_vlsit_riscv_addr_decode | 8 | m_vlsit_riscv_cpu_tile | vlsit/address_map/m_vlsit_riscv_addr_decode.sv:12 |
+| m_vlsit_riscv_axi_dw_adapter | 1 | m_vlsit_riscv_cluster_axi_top | non_coherence_cluster/m_vlsit_riscv_axi_dw_adapter.sv:13 |
+| m_vlsit_riscv_axi_mem_mux | 1 | m_vlsit_riscv_cluster_core | vlsit/interconnect/m_vlsit_riscv_axi_mem_mux.sv:13 |
+| m_vlsit_riscv_axi_mmio | 1 | m_vlsit_riscv_cluster_core | vlsit/interconnect/m_vlsit_riscv_axi_mmio.sv:13 |
+| m_vlsit_riscv_axi_route | 4 | m_vlsit_riscv_cluster_core | vlsit/interconnect/m_vlsit_riscv_axi_route.sv:19 |
+| m_vlsit_riscv_axil_decode | 1 | m_vlsit_riscv_cluster_core | vlsit/control/m_vlsit_riscv_axil_decode.sv:13 |
+| m_vlsit_riscv_cache_line_locks | 4 | m_vlsit_riscv_tile_coh_adapter | vlsit/coherence/m_vlsit_riscv_cache_line_locks.sv:18 |
+| m_vlsit_riscv_cluster_core | 1 | m_vlsit_riscv_cluster_axi_top | non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:31 |
+| m_vlsit_riscv_cmo_arbiter | 1 | m_vlsit_riscv_cluster_core | vlsit/maintenance/m_vlsit_riscv_cmo_arbiter.sv:13 |
+| m_vlsit_riscv_cmo_controller | 1 | m_vlsit_riscv_cluster_core | vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv:23 |
+| m_vlsit_riscv_coh_bank_arb | 1 | m_vlsit_riscv_coh_fabric | vlsit/coherence/m_vlsit_riscv_coh_bank_arb.sv:15 |
+| m_vlsit_riscv_coh_fabric | 1 | m_vlsit_riscv_coh_tile_array | vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:47 |
+| m_vlsit_riscv_coh_tile_array | 1 | m_vlsit_riscv_cpu_tile_array | vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv:14 |
+| m_vlsit_riscv_coh_txn_table | 1 | m_vlsit_riscv_coh_fabric | vlsit/coherence/m_vlsit_riscv_coh_txn_table.sv:19 |
+| m_vlsit_riscv_cpu_tile | 4 | m_vlsit_riscv_cpu_tile_array | vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:34 |
+| m_vlsit_riscv_cpu_tile_array | 1 | m_vlsit_riscv_cluster_core | vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv:19 |
+| m_vlsit_riscv_fault_record | 1 | m_vlsit_riscv_cluster_core | vlsit/diagnostics/m_vlsit_riscv_fault_record.sv:11 |
+| m_vlsit_riscv_hpd_probe_engine | 4 | hpdcache | vlsit/coherence/m_vlsit_riscv_hpd_probe_engine.sv:18 |
+| m_vlsit_riscv_pmu | 1 | m_vlsit_riscv_cluster_core | vlsit/pmu/m_vlsit_riscv_pmu.sv:16 |
+| m_vlsit_riscv_probe_scheduler | 1 | m_vlsit_riscv_coh_fabric | vlsit/coherence/m_vlsit_riscv_probe_scheduler.sv:24 |
+| m_vlsit_riscv_sharer_directory | 1 | m_vlsit_riscv_coh_fabric | vlsit/coherence/m_vlsit_riscv_sharer_directory.sv:22 |
+| m_vlsit_riscv_tile_coh_adapter | 4 | m_vlsit_riscv_coh_tile_array | vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv:27 |
+| mult | 4 | ex_stage | modified/cva6/core/mult.sv:7 |
+| perf_counters | 4 | cva6 | modified/cva6/core/perf_counters.sv:21 |
+| rr_arb_tree | 5 | axi_llc_top, cva6 | modified/cva6/vendor/pulp-platform/common_cells/src/rr_arb_tree.sv:49 |
+| serdiv | 4 | mult | modified/cva6/core/serdiv.sv:20 |
+| sram | 16 + unresolved | cva6_shared_tlb, sram_cache | modified/cva6/common/local/util/sram.sv:23 |
+| sram_cache | 0 + unresolved | cva6_icache | modified/cva6/common/local/util/sram_cache.sv:23 |
+| store_buffer | 4 | store_unit | modified/cva6/core/store_buffer.sv:26 |
+| store_unit | 4 | load_store_unit | modified/cva6/core/store_unit.sv:28 |
+| tc_sram | 0 + unresolved | axi_llc_tag_store | modified/cva6/vendor/pulp-platform/tech_cells_generic/src/rtl/tc_sram.sv:64 |
+| wt_cache_subsystem | 4 | cva6 | modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:25 |
+
+Modules not reachable from the top: alu, ariane_regfile, axi_atop_filter, axi_atop_filter_intf, axi_demux_simple, axi_isolate_intf, axi_llc_r_master, cva6_icache_axi_wrapper, decoder, fpnew_cast_multi, fpnew_divsqrt_th_64_multi, fpnew_fma, fpnew_noncomp, fpnew_opgroup_block, fpnew_opgroup_fmt_slice, fpnew_opgroup_multifmt_slice, id_queue, issue_read_operands, m_csr_sync, m_vlsit_riscv_axi_soc_wrap, m_vlsit_riscv_debug_router, raw_checker, scoreboard, stream_demux, stream_xbar, sub_per_hash
+
+Instances of modules outside the scanned tree:
+
+| Parent | Instance | Module | Source |
+| --- | --- | --- | --- |
+| m_vlsit_riscv_axi_dw_adapter | u_dont_touch_axi_dw_converter | axi_dw_converter | non_coherence_cluster/m_vlsit_riscv_axi_dw_adapter.sv:197 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:375 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:390 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:405 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:420 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:435 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:450 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:465 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:480 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:495 |
+| m_vlsit_riscv_cluster_axi_top | u_dont_touch_spill_register | spill_register | non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:510 |
+| m_vlsit_riscv_axi_mem_mux | u_dont_touch_axi_mux | axi_mux | vlsit/interconnect/m_vlsit_riscv_axi_mem_mux.sv:292 |
+| m_vlsit_riscv_axi_mmio | u_dont_touch_axi_mux | axi_mux | vlsit/interconnect/m_vlsit_riscv_axi_mmio.sv:287 |
+| m_vlsit_riscv_axi_route | u_dont_touch_axi_demux | axi_demux | vlsit/interconnect/m_vlsit_riscv_axi_route.sv:442 |
+| m_vlsit_riscv_axi_route | u_mem_axi_cut | axi_cut | vlsit/interconnect/m_vlsit_riscv_axi_route.sv:477 |
+| m_vlsit_riscv_axi_route | u_mmio_axi_cut | axi_cut | vlsit/interconnect/m_vlsit_riscv_axi_route.sv:495 |
+| m_vlsit_riscv_axi_route | u_dont_touch_axi_err_slv | axi_err_slv | vlsit/interconnect/m_vlsit_riscv_axi_route.sv:520 |
+| id_queue | i_id_ohb_in | onehot_to_bin | modified/axi_llc/common_cells/src/id_queue.sv:153 |
+| id_queue | i_id_ohb_out | onehot_to_bin | modified/axi_llc/common_cells/src/id_queue.sv:159 |
+| id_queue | i_ht_free_lzc | lzc | modified/axi_llc/common_cells/src/id_queue.sv:170 |
+| id_queue | i_ld_free_lzc | lzc | modified/axi_llc/common_cells/src/id_queue.sv:183 |
+| axi_llc_burst_cutter | i_burst_cutter_decode | addr_decode | modified/axi_llc/src/axi_llc_burst_cutter.sv:145 |
+| axi_llc_config | i_aw_addr_decode | addr_decode | modified/axi_llc/src/axi_llc_config.sv:310 |
+| axi_llc_config | i_ar_addr_decode | addr_decode | modified/axi_llc/src/axi_llc_config.sv:325 |
+| axi_llc_config | i_lzc_flush | lzc | modified/axi_llc/src/axi_llc_config.sv:552 |
+| axi_llc_config | i_flush_send_counter | counter | modified/axi_llc/src/axi_llc_config.sv:567 |
+| axi_llc_config | i_flush_recv_counter | counter | modified/axi_llc/src/axi_llc_config.sv:582 |
+| axi_llc_evict_unit | i_stream_fifo_evict | stream_fifo | modified/axi_llc/src/axi_llc_evict_unit.sv:138 |
+| axi_llc_evict_unit | i_stream_fifo_miss_buffer | stream_fifo | modified/axi_llc/src/axi_llc_evict_unit.sv:204 |
+| axi_llc_hit_miss | i_lock_box_bloom | axi_llc_lock_box_bloom | modified/axi_llc/src/axi_llc_hit_miss.sv:424 |
+| axi_llc_read_unit | i_r_meta_fifo | fifo_v3 | modified/axi_llc/src/axi_llc_read_unit.sv:205 |
+| axi_llc_read_unit | i_r_fifo | fifo_v3 | modified/axi_llc/src/axi_llc_read_unit.sv:222 |
+| axi_llc_reg_wrap | i_llc_config_regfile | axi_llc_reg_top | modified/axi_llc/src/axi_llc_reg_wrap.sv:306 |
+| axi_llc_top | i_axi_bypass_demux | axi_demux | modified/axi_llc/src/axi_llc_top.sv:523 |
+| axi_llc_top | i_rw_spill | spill_register | modified/axi_llc/src/axi_llc_top.sv:617 |
+| axi_llc_top | i_refill_unit | axi_llc_refill_unit | modified/axi_llc/src/axi_llc_top.sv:724 |
+| axi_llc_top | i_merge_unit | axi_llc_merge_unit | modified/axi_llc/src/axi_llc_top.sv:753 |
+| axi_llc_top | i_llc_ways | axi_llc_ways | modified/axi_llc/src/axi_llc_top.sv:836 |
+| axi_llc_top | i_axi_bypass_mux | axi_mux | modified/axi_llc/src/axi_llc_top.sv:857 |
+| axi_llc_write_unit | i_w_stream_fifo | stream_fifo | modified/axi_llc/src/axi_llc_write_unit.sv:94 |
+| axi_llc_write_unit | i_spill_register_b | spill_register | modified/axi_llc/src/axi_llc_write_unit.sv:210 |
+| axi_llc_r_master | i_block_offset_counter | counter | modified/axi_llc/src/eviction_refill/axi_llc_r_master.sv:188 |
+| axi_llc_w_master | i_r_data_fifo | fifo_v3 | modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv:324 |
+| axi_llc_w_master | i_block_offset_counter | counter | modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv:346 |
+| axi_llc_w_master | i_w_to_send_counter | counter | modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv:360 |
+| axi_llc_miss_counters | i_miss_cnt | counter | modified/axi_llc/src/hit_miss_detect/axi_llc_miss_counters.sv:96 |
+| axi_llc_miss_counters | i_miss_w_cnt | counter | modified/axi_llc/src/hit_miss_detect/axi_llc_miss_counters.sv:111 |
+| axi_llc_tag_store | i_shift_reg_rvalid | shift_reg | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:507 |
+| axi_llc_tag_store | i_tag_pattern_gen | axi_llc_tag_pattern_gen | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:536 |
+| axi_llc_tag_store | i_shift_reg_bist | shift_reg | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:558 |
+| axi_llc_tag_store | i_evict_box | axi_llc_evict_box | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:571 |
+| axi_llc_tag_store | i_onehot_to_bin | onehot_to_bin | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:586 |
+| axi_llc_tag_store | i_spill_register | spill_register | modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:628 |
+| axi_atop_filter | r_resp_cmd | stream_register | modified/axi_llc_locked/axi/src/axi_atop_filter.sv:350 |
+| axi_demux_simple | i_aw_id_counter | axi_demux_id_counters | modified/axi_llc_locked/axi/src/axi_demux_simple.sv:214 |
+| axi_demux_simple | i_counter_open_w | counter | modified/axi_llc_locked/axi/src/axi_demux_simple.sv:241 |
+| axi_demux_simple | i_ar_id_counter | axi_demux_id_counters | modified/axi_llc_locked/axi/src/axi_demux_simple.sv:362 |
+| axi_isolate | i_axi_demux | axi_demux | modified/axi_llc_locked/axi/src/axi_isolate.sv:97 |
+| axi_isolate | i_axi_err_slv | axi_err_slv | modified/axi_llc_locked/axi/src/axi_isolate.sv:129 |
+| stream_xbar | i_spill_register | spill_register | modified/axi_llc_locked/common_cells/src/stream_xbar.sv:155 |
+| sram | i_tc_sram_wrapper | tc_sram_wrapper | modified/cva6/common/local/util/sram.sv:69 |
+| sram | i_tc_sram_wrapper_user | tc_sram_wrapper | modified/cva6/common/local/util/sram.sv:88 |
+| sram_cache | i_tc_sram_wrapper | tc_sram_wrapper_cache_techno | modified/cva6/common/local/util/sram_cache.sv:57 |
+| sram_cache | i_tc_sram_wrapper | tc_sram_wrapper_cache_techno | modified/cva6/common/local/util/sram_cache.sv:87 |
+| alu | i_cpop_count | popcount | modified/cva6/core/alu.sv:221 |
+| alu | i_clz_64b | lzc | modified/cva6/core/alu.sv:230 |
+| alu | i_clz_32b | lzc | modified/cva6/core/alu.sv:240 |
+| csr_regfile | trigger_module_i | trigger_module | modified/cva6/core/csr_regfile.sv:3120 |
+| cva6 | i_frontend | frontend | modified/cva6/core/cva6.sv:850 |
+| cva6 | id_stage_i | id_stage | modified/cva6/core/cva6.sv:884 |
+| cva6 | issue_stage_i | issue_stage | modified/cva6/core/cva6.sv:1025 |
+| cva6 | i_cache_subsystem | std_cache_subsystem | modified/cva6/core/cva6.sv:1852 |
+| cva6 | i_acc_dispatcher | acc_dispatcher | modified/cva6/core/cva6.sv:1940 |
+| cva6 | instr_tracer_i | instr_tracer | modified/cva6/core/cva6.sv:2100 |
+| cva6 | i_cva6_rvfi_probes | cva6_rvfi_probes | modified/cva6/core/cva6.sv:2201 |
+| cva6_fifo_v3 | fifo_ram | SyncDpRam_ind_r_w | modified/cva6/core/cva6_fifo_v3.sv:184 |
+| cva6_fifo_v3 | fifo_ram | AsyncDpRam | modified/cva6/core/cva6_fifo_v3.sv:197 |
+| decoder | i_accel_decoder | cva6_accel_first_pass_decoder | modified/cva6/core/decoder.sv:159 |
+| ex_stage | alu_wrapper_i | alu_wrapper | modified/cva6/core/ex_stage.sv:357 |
+| ex_stage | branch_unit_i | branch_unit | modified/cva6/core/ex_stage.sv:372 |
+| ex_stage | csr_buffer_i | csr_buffer | modified/cva6/core/ex_stage.sv:398 |
+| ex_stage | cvxif_fu_i | cvxif_fu | modified/cva6/core/ex_stage.sv:682 |
+| fpu_wrap | i_fpnew_bulk | fpnew_top | modified/cva6/core/fpu_wrap.sv:540 |
+| issue_read_operands | i_cvxif_issue_register_commit_if_driver | cvxif_issue_register_commit_if_driver | modified/cva6/core/issue_read_operands.sv:238 |
+| issue_read_operands | i_ariane_regfile_fpga | ariane_regfile_fpga | modified/cva6/core/issue_read_operands.sv:918 |
+| issue_read_operands | i_ariane_fp_regfile_fpga | ariane_regfile_fpga | modified/cva6/core/issue_read_operands.sv:980 |
+| load_store_unit | i_pmp_data_if | pmp_data_if | modified/cva6/core/load_store_unit.sv:417 |
+| load_store_unit | i_pipe_reg_load | shift_reg | modified/cva6/core/load_store_unit.sv:661 |
+| load_store_unit | i_pipe_reg_store | shift_reg | modified/cva6/core/load_store_unit.sv:671 |
+| load_store_unit | lsu_bypass_i | lsu_bypass | modified/cva6/core/load_store_unit.sv:923 |
+| load_unit | lzc_windex_i | lzc | modified/cva6/core/load_unit.sv:147 |
+| mult | i_multiplier | multiplier | modified/cva6/core/mult.sv:62 |
+| serdiv | i_lzc_a | lzc | modified/cva6/core/serdiv.sv:111 |
+| serdiv | i_lzc_b | lzc | modified/cva6/core/serdiv.sv:120 |
+| store_unit | i_amo_buffer | amo_buffer | modified/cva6/core/store_unit.sv:406 |
+| cva6_hpdcache_subsystem | i_l15_adapter | cva6_hpdcache_subsystem_l15_adapter | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:531 |
+| cva6_hpdcache_subsystem_axi_arbiter | i_icache_miss_req_fifo | hpdcache_fifo_reg | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:131 |
+| cva6_hpdcache_subsystem_axi_arbiter | i_icache_refill_meta_fifo | hpdcache_fifo_reg | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:174 |
+| cva6_hpdcache_subsystem_axi_arbiter | i_mem_req_read_arbiter | hpdcache_mem_req_read_arbiter | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:273 |
+| cva6_hpdcache_subsystem_axi_arbiter | i_hpdcache_mem_to_axi_read | hpdcache_mem_to_axi_read | modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:387 |
+| cva6_icache | i_lzc | lzc | modified/cva6/core/cache_subsystem/cva6_icache.sv:410 |
+| cva6_icache | i_lzc_hit | lzc | modified/cva6/core/cache_subsystem/cva6_icache.sv:443 |
+| cva6_icache_axi_wrapper | i_axi_shim | axi_shim | modified/cva6/core/cache_subsystem/cva6_icache_axi_wrapper.sv:142 |
+| wt_cache_subsystem | i_wt_dcache | wt_dcache | modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:152 |
+| wt_cache_subsystem | i_adapter | wt_l15_adapter | modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:190 |
+| wt_cache_subsystem | i_adapter | wt_axi_adapter | modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:213 |
+| cva6_mmu | i_ptw | cva6_ptw | modified/cva6/core/cva6_mmu/cva6_mmu.sv:309 |
+| cva6_shared_tlb | i_lzc | lzc | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:769 |
+| rr_arb_tree | i_lzc_upper | lzc | modified/cva6/vendor/pulp-platform/common_cells/src/rr_arb_tree.sv:220 |
+| rr_arb_tree | i_lzc_lower | lzc | modified/cva6/vendor/pulp-platform/common_cells/src/rr_arb_tree.sv:229 |
+| fpnew_cast_multi | i_fpnew_classifier | fpnew_classifier | modified/cvfpu/src/fpnew_cast_multi.sv:220 |
+| fpnew_cast_multi | i_lzc | lzc | modified/cvfpu/src/fpnew_cast_multi.sv:293 |
+| fpnew_cast_multi | i_fpnew_rounding | fpnew_rounding | modified/cvfpu/src/fpnew_cast_multi.sv:569 |
+| fpnew_divsqrt_th_64_multi | i_ct_vfdsu_top | ct_vfdsu_top | modified/cvfpu/src/fpnew_divsqrt_th_64_multi.sv:348 |
+| fpnew_fma | i_class_inputs | fpnew_classifier | modified/cvfpu/src/fpnew_fma.sv:167 |
+| fpnew_fma | i_lzc | lzc | modified/cvfpu/src/fpnew_fma.sv:523 |
+| fpnew_fma | i_fpnew_rounding | fpnew_rounding | modified/cvfpu/src/fpnew_fma.sv:616 |
+| fpnew_noncomp | i_class_a | fpnew_classifier | modified/cvfpu/src/fpnew_noncomp.sv:152 |
+| fpnew_opgroup_multifmt_slice | i_fpnew_fma_multi | fpnew_fma_multi | modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv:237 |
+| fpnew_opgroup_multifmt_slice | i_fpnew_divsqrt_multi_th | fpnew_divsqrt_th_32 | modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv:276 |
+| fpnew_opgroup_multifmt_slice | i_fpnew_divsqrt_multi | fpnew_divsqrt_multi | modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv:345 |
+| hpdcache | core_req_arbiter_i | hpdcache_core_arbiter | modified/hpdcache/rtl/src/hpdcache.sv:565 |
+| hpdcache | hpdcache_wbuf_i | hpdcache_wbuf | modified/hpdcache/rtl/src/hpdcache.sv:855 |
+| hpdcache | hpdcache_mem_req_read_arbiter_i | hpdcache_mem_req_read_arbiter | modified/hpdcache/rtl/src/hpdcache.sv:1393 |
+| hpdcache | hpdcache_mem_req_write_arbiter_i | hpdcache_mem_req_write_arbiter | modified/hpdcache/rtl/src/hpdcache.sv:1537 |
+| hpdcache_ctrl | dir_hit_way_encoder_i | hpdcache_1hot_to_binary | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:969 |
+| hpdcache_ctrl | refill_way_encoder_i | hpdcache_1hot_to_binary | modified/hpdcache/rtl/src/hpdcache_ctrl.sv:976 |
+| hpdcache_flush | flush_ack_decoder_i | hpdcache_decoder | modified/hpdcache/rtl/src/hpdcache_flush.sv:323 |
+| hpdcache_flush | flush_dir_free_arb_i | hpdcache_fxarb | modified/hpdcache/rtl/src/hpdcache_flush.sv:333 |
+| hpdcache_flush | flush_dir_free_ptr_bin_i | hpdcache_1hot_to_binary | modified/hpdcache/rtl/src/hpdcache_flush.sv:340 |
+| hpdcache_flush | mem_req_meta_fifo_i | hpdcache_fifo_reg | modified/hpdcache/rtl/src/hpdcache_flush.sv:359 |
+| hpdcache_flush | flush_data_resizer_i | hpdcache_data_resize | modified/hpdcache/rtl/src/hpdcache_flush.sv:376 |
+| hpdcache_memctrl | dir_sram | hpdcache_sram | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:459 |
+| hpdcache_memctrl | data_sram | hpdcache_sram_wbyteenable | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:485 |
+| hpdcache_memctrl | i_dir_ways_mux | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:737 |
+| hpdcache_memctrl | hit_tag_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:836 |
+| hpdcache_memctrl | flush_tag_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:854 |
+| hpdcache_memctrl | victim_tag_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:867 |
+| hpdcache_memctrl | victim_sel_i | hpdcache_victim_sel | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:904 |
+| hpdcache_memctrl | data_req_write_be_demux_i | hpdcache_demux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:953 |
+| hpdcache_memctrl | amo_be_demux_i | hpdcache_demux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:972 |
+| hpdcache_memctrl | data_read_req_word_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1169 |
+| hpdcache_memctrl | data_read_req_word_way_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1195 |
+| hpdcache_memctrl | data_read_flush_mux_row_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1264 |
+| hpdcache_memctrl | data_read_flush_mux_way_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1296 |
+| hpdcache_miss_handler | i_refill_core_rsp_buf | hpdcache_fifo_reg | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:726 |
+| hpdcache_miss_handler | data_read_rsp_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:743 |
+| hpdcache_miss_handler | i_r_metadata_fifo | hpdcache_fifo_reg | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:769 |
+| hpdcache_miss_handler | i_data_resize | hpdcache_data_resize | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:785 |
+| hpdcache_miss_handler | victim_way_encoder_i | hpdcache_1hot_to_binary | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:1001 |
+| hpdcache_miss_handler | victim_way_decoder_i | hpdcache_decoder | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:1006 |
+| hpdcache_miss_handler | hpdcache_cbuf_i | hpdcache_cbuf | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:1026 |
+| hpdcache_mshr | mshr_mem | hpdcache_regbank_wbyteenable_1rw | modified/hpdcache/rtl/src/hpdcache_mshr.sv:343 |
+| hpdcache_mshr | mshr_mem | hpdcache_sram_wbyteenable | modified/hpdcache/rtl/src/hpdcache_mshr.sv:358 |
+| hpdcache_mshr | mshr_mem | hpdcache_regbank_wmask_1rw | modified/hpdcache/rtl/src/hpdcache_mshr.sv:389 |
+| hpdcache_mshr | mshr_mem | hpdcache_sram_wmask | modified/hpdcache/rtl/src/hpdcache_mshr.sv:404 |
+| hpdcache_rtab | free_encoder_i | hpdcache_prio_1hot_encoder | modified/hpdcache/rtl/src/hpdcache_rtab.sv:244 |
+| hpdcache_rtab | waiters_mshr_full_arb_i | hpdcache_rrarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:329 |
+| hpdcache_rtab | waiters_dir_unavailable_arb_i | hpdcache_rrarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:340 |
+| hpdcache_rtab | wbuf_rd_pending_arb_i | hpdcache_rrarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:368 |
+| hpdcache_rtab | wbuf_wr_pending_arb_i | hpdcache_rrarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:378 |
+| hpdcache_rtab | wbuf_pending_arb_i | hpdcache_fxarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:391 |
+| hpdcache_rtab | wbuf_pending_addr_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_rtab.sv:404 |
+| hpdcache_rtab | wbuf_pending_is_read_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_rtab.sv:414 |
+| hpdcache_rtab | pop_arb_i | hpdcache_rrarb | modified/hpdcache/rtl/src/hpdcache_rtab.sv:478 |
+| hpdcache_rtab | pop_mux_i | hpdcache_mux | modified/hpdcache/rtl/src/hpdcache_rtab.sv:565 |
+| hwpf_stride_wrapper | hwpf_stride_arb_i | hwpf_stride_arb | modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv:269 |
+| hpdcache_cmo | cmoh_core_rsp_buffer_i | hpdcache_sync_buffer | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv:190 |
+| hpdcache_cmo | flush_req_fifo_i | hpdcache_fifo_reg | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv:530 |
+| hpdcache_uncached | amo_ld_data_mux_i | hpdcache_mux | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:580 |
+| hpdcache_uncached | amo_st_data_mux_i | hpdcache_mux | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:590 |
+| hpdcache_uncached | amo_unit_i | hpdcache_amo | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:612 |
+| hpdcache_uncached | mem_write_be_demux_i | hpdcache_demux | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:793 |
+| hpdcache_uncached | data_read_rsp_mux_i | hpdcache_mux | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:836 |
+| hpdcache_mem_resp_demux | i_resp_valid_demux | hpdcache_demux | modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_resp_demux.sv:71 |
+| hpdcache_mem_resp_demux | i_resp_demux | hpdcache_demux | modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_resp_demux.sv:81 |
+| hpdcache_mem_resp_demux | i_resp_ready_mux | hpdcache_mux | modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_resp_demux.sv:91 |
+
+Unresolved or unreachable modules: 177 instances of modules outside the scanned tree. The most frequent are `hpdcache_mux` (16), `lzc` (15), `spill_register` (14), `counter` (8), `hpdcache_fifo_reg` (6), `hpdcache_demux` (5), `hpdcache_rrarb` (5), `shift_reg` (4), `hpdcache_1hot_to_binary` (4), `axi_mux`, `axi_demux`, `onehot_to_bin`, `addr_decode`, `stream_fifo`, `fifo_v3`, `fpnew_classifier` (3 each). The full list is the `unresolved_instances` field of the scan JSON. `pmp`, `pmp_entry`, `pmp_data_if` and `multiplier` are third-party CVA6 files under `rtl/common/third_party/cva6/core/` and are read directly in sections 4 and 5.
+
+## 3. Block diagrams
+
+Each diagram shows the children of one module. Mermaid is in this report (generated by `vlsit_rtl_ip_scan.py mermaid`).
+
+### 3.1 TOP block diagram: `m_vlsit_riscv_cluster_axi_top`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_riscv_cluster_axi_top (non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv)"]
+    direction LR
+    u_vlsit_riscv_cluster_core["u_vlsit_riscv_cluster_core<br/>m_vlsit_riscv_cluster_core"]
+    u_vlsit_riscv_axi_dw_adapter["u_vlsit_riscv_axi_dw_adapter<br/>m_vlsit_riscv_axi_dw_adapter"]
+  end
+  PIN(["inputs of m_vlsit_riscv_cluster_axi_top"])
+  POUT(["outputs of m_vlsit_riscv_cluster_axi_top"])
+  u_vlsit_riscv_axi_dw_adapter -->|"w_axi_llc_arready, w_axi_llc_awready, w_axi_llc_bid +8"| u_vlsit_riscv_cluster_core
+  u_vlsit_riscv_cluster_core -->|"w_axi_llc_araddr, w_axi_llc_arburst, w_axi_llc_arcache +26"| u_vlsit_riscv_axi_dw_adapter
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_axi_dw_adapter
+  PIN -->|"i_axil_araddr, i_axil_arprot, i_axil_arvalid +18"| u_vlsit_riscv_cluster_core
+  u_vlsit_riscv_cluster_core -->|"o_axil_arready, o_axil_awready, o_axil_bresp +7"| POUT
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_vlsit_riscv_cluster_core,u_vlsit_riscv_axi_dw_adapter inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+### 3.2 Level 1 block diagrams
+
+#### Level 1 block diagram: `m_vlsit_riscv_cluster_core`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_riscv_cluster_core (non_coherence_cluster/m_vlsit_riscv_cluster_core.sv)"]
+    direction LR
+    u_vlsit_riscv_cmo_arbiter["u_vlsit_riscv_cmo_arbiter<br/>m_vlsit_riscv_cmo_arbiter"]
+    u_vlsit_riscv_cmo_controller["u_vlsit_riscv_cmo_controller<br/>m_vlsit_riscv_cmo_controller"]
+    u_vlsit_riscv_cpu_tile_array["u_vlsit_riscv_cpu_tile_array<br/>m_vlsit_riscv_cpu_tile_array"]
+    u_vlsit_riscv_axi_route["u_vlsit_riscv_axi_route<br/>m_vlsit_riscv_axi_route"]
+    u_vlsit_riscv_axi_mem_mux["u_vlsit_riscv_axi_mem_mux<br/>m_vlsit_riscv_axi_mem_mux"]
+    u_vlsit_riscv_axi_mmio["u_vlsit_riscv_axi_mmio<br/>m_vlsit_riscv_axi_mmio"]
+    u_vlsit_axi_llc["u_vlsit_axi_llc<br/>m_vlsit_axi_llc"]
+    u_vlsit_riscv_fault_record["u_vlsit_riscv_fault_record<br/>m_vlsit_riscv_fault_record"]
+    u_vlsit_riscv_pmu["u_vlsit_riscv_pmu<br/>m_vlsit_riscv_pmu"]
+    u_vlsit_riscv_axil_decode["u_vlsit_riscv_axil_decode<br/>m_vlsit_riscv_axil_decode"]
+    u_vlsit_cpucl_csr["u_vlsit_cpucl_csr<br/>m_vlsit_cpucl_csr"]
+    u_vlsit_axil_reg_bridge["u_vlsit_axil_reg_bridge<br/>m_vlsit_axil_reg_bridge"]
+  end
+  PIN(["inputs of m_vlsit_riscv_cluster_core"])
+  POUT(["outputs of m_vlsit_riscv_cluster_core"])
+  u_vlsit_axi_llc -->|"w_llc_reg_rsp_err, w_llc_reg_rsp_rdata, w_llc_reg_rsp_ready"| u_vlsit_axil_reg_bridge
+  u_vlsit_axi_llc -->|"w_llc_axi_rsp_arready, w_llc_axi_rsp_awready, w_llc_axi_rsp_bid +8"| u_vlsit_riscv_axi_mem_mux
+  u_vlsit_axi_llc -->|"w_maint_done, w_maint_error, w_maint_ready"| u_vlsit_riscv_cmo_controller
+  u_vlsit_axi_llc -->|"w_llc_wb_fault_addr, w_llc_wb_fault_event, w_llc_wb_fault_resp"| u_vlsit_riscv_fault_record
+  u_vlsit_axi_llc -->|"w_llc_events"| u_vlsit_riscv_pmu
+  u_vlsit_axil_reg_bridge -->|"w_llc_reg_req_addr, w_llc_reg_req_valid, w_llc_reg_req_wdata +2"| u_vlsit_axi_llc
+  u_vlsit_axil_reg_bridge -->|"w_axil_target_arready, w_axil_target_awready, w_axil_target_bresp +5"| u_vlsit_riscv_axil_decode
+  u_vlsit_cpucl_csr -->|"w_axil_target_arready, w_axil_target_awready, w_axil_target_bresp +5"| u_vlsit_riscv_axil_decode
+  u_vlsit_cpucl_csr -->|"w_irq_en_overflow_en, w_irq_raw_overflow, w_pmu_ctrl_snapshot_req +3"| u_vlsit_riscv_pmu
+  u_vlsit_riscv_axi_mem_mux -->|"w_llc_axi_req_araddr, w_llc_axi_req_arburst, w_llc_axi_req_arcache +26"| u_vlsit_axi_llc
+  u_vlsit_riscv_axi_mem_mux -->|"w_mem_mux_src_arready, w_mem_mux_src_awready, w_mem_mux_src_bid +8"| u_vlsit_riscv_axi_route
+  u_vlsit_riscv_axi_mmio -->|"w_mmio_mux_src_arready, w_mmio_mux_src_awready, w_mmio_mux_src_bid +8"| u_vlsit_riscv_axi_route
+  u_vlsit_riscv_axi_route -->|"w_route_mem_araddr, w_route_mem_arburst, w_route_mem_arcache +26"| u_vlsit_riscv_axi_mem_mux
+  u_vlsit_riscv_axi_route -->|"w_route_mmio_araddr, w_route_mmio_arburst, w_route_mmio_arcache +25"| u_vlsit_riscv_axi_mmio
+  u_vlsit_riscv_axi_route -->|"w_route_arready, w_route_awready, w_route_bid +8"| u_vlsit_riscv_cpu_tile_array
+  u_vlsit_riscv_axi_route -->|"w_route_bresp"| u_vlsit_riscv_fault_record
+  u_vlsit_riscv_axil_decode -->|"w_axil_target_araddr, w_axil_target_arprot, w_axil_target_arvalid +8"| u_vlsit_axil_reg_bridge
+  u_vlsit_riscv_axil_decode -->|"w_axil_target_araddr, w_axil_target_arprot, w_axil_target_arvalid +8"| u_vlsit_cpucl_csr
+  u_vlsit_riscv_cmo_arbiter -->|"w_cmo_hart, w_cmo_op, w_cmo_pa_line +3"| u_vlsit_riscv_cmo_controller
+  u_vlsit_riscv_cmo_arbiter -->|"w_cmo_req_ready, w_cmo_rsp_done, w_cmo_rsp_err"| u_vlsit_riscv_cpu_tile_array
+  u_vlsit_riscv_cmo_controller -->|"w_maint_op, w_maint_pa_line, w_maint_valid"| u_vlsit_axi_llc
+  u_vlsit_riscv_cmo_controller -->|"w_cmo_done, w_cmo_error, w_cmo_ready"| u_vlsit_riscv_cmo_arbiter
+  u_vlsit_riscv_cmo_controller -->|"w_cmo_ccu_begin_hart, w_cmo_ccu_begin_op, w_cmo_ccu_begin_pa_line +6"| u_vlsit_riscv_cpu_tile_array
+  u_vlsit_riscv_cpu_tile_array -->|"w_tile_axi_ar_region_err, w_tile_axi_ar_region_match, w_tile_axi_ar_region_type +32"| u_vlsit_riscv_axi_route
+  u_vlsit_riscv_cpu_tile_array -->|"w_cmo_req_op, w_cmo_req_pa_line, w_cmo_req_pc +2"| u_vlsit_riscv_cmo_arbiter
+  u_vlsit_riscv_cpu_tile_array -->|"w_cmo_ccu_begin_ready, w_cmo_ccu_finish_done, w_cmo_ccu_finish_ready +3"| u_vlsit_riscv_cmo_controller
+  u_vlsit_riscv_cpu_tile_array -->|"w_ccu_evt_count, w_tile_hpdcache_perf_event, w_tile_perf_event"| u_vlsit_riscv_pmu
+  u_vlsit_riscv_fault_record -->|"w_fault_addr_hi, w_fault_addr_lo, w_fault_info +1"| u_vlsit_cpucl_csr
+  u_vlsit_riscv_pmu -->|"w_irq_raw_overflow_wdata, w_irq_raw_overflow_we, w_irq_sts_overflow_pending +5"| u_vlsit_cpucl_csr
+  PIN -->|"i_axi_mem_arready, i_axi_mem_awready, i_axi_mem_bid +10"| u_vlsit_axi_llc
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_axil_reg_bridge
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_cpucl_csr
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_axi_mem_mux
+  PIN -->|"i_axi_mmio_arready, i_axi_mmio_awready, i_axi_mmio_bid +10"| u_vlsit_riscv_axi_mmio
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_axi_route
+  PIN -->|"i_axil_araddr, i_axil_arprot, i_axil_arvalid +10"| u_vlsit_riscv_axil_decode
+  PIN -->|"i_boot_addr, i_clk_cluster, i_hart_debug_req +7"| u_vlsit_riscv_cpu_tile_array
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_fault_record
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_pmu
+  u_vlsit_axi_llc -->|"o_axi_mem_araddr, o_axi_mem_arburst, o_axi_mem_arcache +26"| POUT
+  u_vlsit_riscv_axi_mmio -->|"o_axi_mmio_araddr, o_axi_mmio_arburst, o_axi_mmio_arcache +25"| POUT
+  u_vlsit_riscv_axil_decode -->|"o_axil_arready, o_axil_awready, o_axil_bresp +5"| POUT
+  u_vlsit_riscv_cpu_tile_array -->|"o_hart_debug_mode"| POUT
+  u_vlsit_riscv_pmu -->|"o_int_pmu"| POUT
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_vlsit_riscv_cmo_arbiter,u_vlsit_riscv_cmo_controller,u_vlsit_riscv_cpu_tile_array,u_vlsit_riscv_axi_route,u_vlsit_riscv_axi_mem_mux,u_vlsit_riscv_axi_mmio,u_vlsit_axi_llc,u_vlsit_riscv_fault_record,u_vlsit_riscv_pmu,u_vlsit_riscv_axil_decode,u_vlsit_cpucl_csr,u_vlsit_axil_reg_bridge inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+### 3.3 Level 2 block diagrams
+
+#### Level 2 block diagram: `m_vlsit_axi_llc`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_axi_llc (vlsit/cache/m_vlsit_axi_llc.sv)"]
+    direction LR
+    u_dont_touch_axi_llc_reg_wrap["u_dont_touch_axi_llc_reg_wrap<br/>axi_llc_reg_wrap"]
+  end
+  PIN(["inputs of m_vlsit_axi_llc"])
+  POUT(["outputs of m_vlsit_axi_llc"])
+  PIN -->|"i_cached_end_addr, i_cached_start_addr, i_clk_cluster +5"| u_dont_touch_axi_llc_reg_wrap
+  u_dont_touch_axi_llc_reg_wrap -->|"o_maint_done, o_maint_error, o_maint_ready +4"| POUT
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_dont_touch_axi_llc_reg_wrap inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+#### Level 2 block diagram: `m_vlsit_cpucl_csr`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_cpucl_csr (vlsit/csr/RTL/m_vlsit_cpucl_csr.sv)"]
+    direction LR
+    u_axi_rd_cmd_fifo["u_axi_rd_cmd_fifo<br/>m_csr_async_fifo"]
+    u_axi_wr_cmd_fifo["u_axi_wr_cmd_fifo<br/>m_csr_async_fifo"]
+    u_axi_rd_rsp_fifo["u_axi_rd_rsp_fifo<br/>m_csr_async_fifo"]
+    u_axi_wr_rsp_fifo["u_axi_wr_rsp_fifo<br/>m_csr_async_fifo"]
+    u_axi_rd_cmd_fifo["u_axi_rd_cmd_fifo<br/>m_csr_sync_fifo"]
+    u_axi_wr_cmd_fifo["u_axi_wr_cmd_fifo<br/>m_csr_sync_fifo"]
+    u_axi_rd_rsp_fifo["u_axi_rd_rsp_fifo<br/>m_csr_sync_fifo"]
+    u_axi_wr_rsp_fifo["u_axi_wr_rsp_fifo<br/>m_csr_sync_fifo"]
+  end
+  PIN(["inputs of m_vlsit_cpucl_csr"])
+  POUT(["outputs of m_vlsit_cpucl_csr"])
+  PIN -->|"i_clk_axi, i_rst_n_axi"| u_axi_rd_cmd_fifo
+  PIN -->|"i_clk_axi, i_rst_n_axi"| u_axi_rd_rsp_fifo
+  PIN -->|"i_clk_axi, i_rst_n_axi"| u_axi_wr_cmd_fifo
+  PIN -->|"i_clk_axi, i_rst_n_axi"| u_axi_wr_rsp_fifo
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_axi_rd_cmd_fifo,u_axi_wr_cmd_fifo,u_axi_rd_rsp_fifo,u_axi_wr_rsp_fifo,u_axi_rd_cmd_fifo,u_axi_wr_cmd_fifo,u_axi_rd_rsp_fifo,u_axi_wr_rsp_fifo inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+#### Level 2 block diagram: `m_vlsit_riscv_cpu_tile_array`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_riscv_cpu_tile_array (vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv)"]
+    direction LR
+    u_vlsit_riscv_coh_tile_array["u_vlsit_riscv_coh_tile_array<br/>m_vlsit_riscv_coh_tile_array"]
+    u_vlsit_riscv_cpu_tile["u_vlsit_riscv_cpu_tile<br/>m_vlsit_riscv_cpu_tile"]
+  end
+  PIN(["inputs of m_vlsit_riscv_cpu_tile_array"])
+  POUT(["outputs of m_vlsit_riscv_cpu_tile_array"])
+  u_vlsit_riscv_coh_tile_array -->|"w_tile_gnt_err, w_tile_gnt_id, w_tile_gnt_pa_line +14"| u_vlsit_riscv_cpu_tile
+  u_vlsit_riscv_cpu_tile -->|"w_tile_access_pa_line, w_tile_access_valid, w_tile_gnt_ready +15"| u_vlsit_riscv_coh_tile_array
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_riscv_coh_tile_array
+  PIN -->|"i_axi_arready, i_axi_awready, i_axi_bid +21"| u_vlsit_riscv_cpu_tile
+  u_vlsit_riscv_cpu_tile -->|"o_axi_ar_region_err, o_axi_ar_region_idx, o_axi_ar_region_match +52"| POUT
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_vlsit_riscv_coh_tile_array,u_vlsit_riscv_cpu_tile inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+#### Level 2 block diagram: `m_vlsit_riscv_pmu`
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "clusterBkg": "#ffffff", "clusterBorder": "#6a1b9a", "fontFamily": "Arial"}}}%%
+flowchart LR
+  subgraph TOPBOX["m_vlsit_riscv_pmu (vlsit/pmu/m_vlsit_riscv_pmu.sv)"]
+    direction LR
+    u_vlsit_pmu_hart_evt["u_vlsit_pmu_hart_evt<br/>m_vlsit_pmu_hart_evt"]
+    u_vlsit_pmu_cluster_evt["u_vlsit_pmu_cluster_evt<br/>m_vlsit_pmu_cluster_evt"]
+    u_vlsit_pmu_aggregate["u_vlsit_pmu_aggregate<br/>m_vlsit_pmu_aggregate"]
+    u_vlsit_pmu_evt_sel["u_vlsit_pmu_evt_sel<br/>m_vlsit_pmu_event_select"]
+    u_vlsit_pmu_cnt_bank["u_vlsit_pmu_cnt_bank<br/>m_vlsit_pmu_counter_bank"]
+    u_vlsit_pmu_snapshot["u_vlsit_pmu_snapshot<br/>m_vlsit_pmu_snapshot"]
+    u_vlsit_pmu_irq["u_vlsit_pmu_irq<br/>m_vlsit_pmu_irq"]
+  end
+  PIN(["inputs of m_vlsit_riscv_pmu"])
+  POUT(["outputs of m_vlsit_riscv_pmu"])
+  u_vlsit_pmu_aggregate -->|"w_hart_agg_evt_count"| u_vlsit_pmu_evt_sel
+  u_vlsit_pmu_cluster_evt -->|"w_cluster_evt_count"| u_vlsit_pmu_evt_sel
+  u_vlsit_pmu_cnt_bank -->|"w_pmu_cnt_value"| u_vlsit_pmu_snapshot
+  u_vlsit_pmu_hart_evt -->|"w_hart_evt"| u_vlsit_pmu_aggregate
+  u_vlsit_pmu_hart_evt -->|"w_hart_evt"| u_vlsit_pmu_evt_sel
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_pmu_cnt_bank
+  PIN -->|"i_irq_en_overflow_en, i_irq_raw_overflow"| u_vlsit_pmu_irq
+  PIN -->|"i_clk_cluster, i_rst_n_cluster"| u_vlsit_pmu_snapshot
+  u_vlsit_pmu_irq -->|"o_int_pmu, o_irq_raw_overflow_wdata, o_irq_raw_overflow_we +1"| POUT
+  u_vlsit_pmu_snapshot -->|"o_pmu_count_hi_value, o_pmu_count_lo_value, o_pmu_ctrl_snapshot_done_wdata +2"| POUT
+  classDef inst fill:#ffffff,stroke:#000000,color:#000000;
+  classDef pin fill:#6a1b9a,stroke:#000000,color:#ffffff;
+  class u_vlsit_pmu_hart_evt,u_vlsit_pmu_cluster_evt,u_vlsit_pmu_aggregate,u_vlsit_pmu_evt_sel,u_vlsit_pmu_cnt_bank,u_vlsit_pmu_snapshot,u_vlsit_pmu_irq inst;
+  class PIN,POUT pin;
+  style TOPBOX fill:#ffffff,stroke:#6a1b9a,stroke-width:2px
+```
+
+Leaf modules (no child instance, no block diagram): m_vlsit_riscv_axi_dw_adapter, m_vlsit_axil_reg_bridge, m_vlsit_riscv_axi_mem_mux, m_vlsit_riscv_axi_mmio, m_vlsit_riscv_axi_route, m_vlsit_riscv_axil_decode, m_vlsit_riscv_cmo_arbiter, m_vlsit_riscv_cmo_controller, m_vlsit_riscv_fault_record
+
+### 3.4 draw.io diagram
+
+Not produced at the plan stage. The skill `vlsit-rtl-hierarchy-diagram` is available; the draw.io file can be produced on request at this gate or after approval. The hierarchy is already shown by the tables of section 2 and the Mermaid diagrams above.
+
+## 4. Functional analysis by instance
+
+Scope: the instances on the change path, from the cluster TOP down to the CVA6 leaves that the plan touches. Each row explains the instance through its connections. Instances not listed are unchanged by the plan.
+
+| Instance (path) | Module | Role in the IP | Receives from | Sends to | Behavior across the interface | Evidence |
+|---|---|---|---|---|---|---|
+| `m_vlsit_riscv_cluster_axi_top` | `m_vlsit_riscv_cluster_axi_top` | Cluster wrapper: external AXI4 memory and MMIO, AXI4-Lite CSR, IRQ and debug ports. Applies the timing profile cuts | Ports `i_axi_*`, `i_axil_*`; `u_vlsit_riscv_cluster_core` response channels | `u_vlsit_riscv_cluster_core` request channels; ports `o_axi_*`, `o_axil_*` | With `PARA_TIMING_PROFILE == 2` ten AXI channels go through `spill_register` instances (one cut per channel); AXI4-Lite ports connect directly to the core (no cut) | `non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:224`, `:373-512`, `:558-576` |
+| `u_vlsit_riscv_cluster_core` | `m_vlsit_riscv_cluster_core` | Cluster core: CPU/coherence tile array, LLC, CSR block, PMU, CMO | TOP request channels; tile array; LLC | TOP response channels; tile array | Passes `PARA_DIR_SYNC_READ` and `PARA_REGISTER_RESET_RELEASE` derived from `PARA_TIMING_PROFILE == 2` | `non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:292`, `:529-530`, `:647` |
+| `u_vlsit_cpucl_csr` (inside the core) | `m_vlsit_cpucl_csr` | AXI4-Lite CSR block (PMU control, selectors, counters, fatal record, address map of the cluster) | AXI4-Lite requests from TOP | AXI4-Lite responses to TOP (`axi_rd_rsp_fifo`) | Response path ends at `i_axil_bready` / `i_axil_rready` pops of the response FIFO; timing report A-6 (27 levels, slack -0.80 ns at 800 MHz) | `common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv`; timing report 2.4 A-6 |
+| `u_vlsit_riscv_cpu_tile_array` | `m_vlsit_riscv_cpu_tile_array` | Holds the CPU tiles and the coherence tile array | Core ports; probe and grant buses of the fabric | Tile buses | Instantiates `u_vlsit_riscv_coh_tile_array` and up to four `m_vlsit_riscv_cpu_tile` | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv:237` |
+| `...u_vlsit_riscv_coh_fabric` | `m_vlsit_riscv_coh_fabric` | MESI coherence fabric: transaction slots, bank arbiter, probe scheduler | Tile adapters (own request, probe response) | Tile adapters (grant, probe request); `u_vlsit_riscv_sharer_directory` lookup, update, cancel | Slot in `ENUM_ST_DIR_REQ` issues a lookup via the bank arbiter (`w_dir_lookup_valid`, `w_dir_lookup_line = w_ctx_pa_line[w_bank_gnt_slot]`, `w_bank_gnt_ready = w_dir_lookup_ready`), moves to `ENUM_ST_DIR_WAIT`, and consumes the response by slot tag (`w_dir_lookup_rsp_tag`); the handshake is not used for anything else before the response | `common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:472-486`, `:713-723`, `:811-813` |
+| `...u_vlsit_riscv_sharer_directory` | `m_vlsit_riscv_sharer_directory` | Four-bank, eight-way MESI directory with set reservations (`reg_dir_resv_valid`) and tree PLRU replacement | Fabric lookup, update and cancel channels | Registered lookup response (hit, way, victim, holders, owner, state) | One operation per bank per cycle; lookup eligibility needs the set not reserved (`w_lookup_set_busy`); `PARA_DIR_SYNC_READ == 1` adds an elastic read stage (`gen_read_pipe`) and a synchronous array read; PLRU is updated on a lookup hit (`:506-509`) and on a commit update (`:528-530`) | `common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv:175-258`, `:260-347`, `:468-541` |
+| `u_vlsit_riscv_cpu_tile` | `m_vlsit_riscv_cpu_tile` (64-bit: `common/vlsit/cpu`; 32-bit: `rv32_profile/cpu`) | One hart: CVA6 core, address decoders, coherence adapter ports | Boot address, hart id, interrupts, coherence probe and grant | AXI requests, coherence requests | Instantiates `cva6` as `u_dont_touch_cva6` | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:377-390`; `rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv:423-436` |
+| `u_dont_touch_cva6` | `cva6` | CVA6 core | Tile ports | Tile ports | Contains `ex_stage_i` (`:1131`), `csr_regfile_i` (`:1385`), `perf_counters_i` (`:1513`) | `common/modified/cva6/core/cva6.sv` |
+| `ex_stage_i.fpu_i` | `fpu_wrap` | FPnew wrapper (FMA, cast, divider, non-computational) | `fu_data_i` from the issue stage | FPU result to the issue-stage forwarding and write-back | `PipeConfig = DISTRIBUTED`; `PipeRegs` come from `LAT_COMP_FP32 = 2`, `LAT_COMP_FP64 = 3`, `LAT_CONV = 2`, `LAT_DIVSQRT = 2`, `LAT_NONCOMP = 1`; FPnew splits N registers as `(N+1)/3` input, `(N+2)/3` middle, `N/3` output; `fpu_out_ready` is tied to 1, `fpu_in_ready` back-pressures the issue stage | `common/modified/cva6/core/fpu_wrap.sv:83-100`, `:558-578`; `cvfpu/src/fpnew_fma.sv:85-98`; `ariane_pkg.sv:46-53` |
+| `ex_stage_i.i_mult` | `mult` | Multiply and divide unit | `fu_data_i` (operands, operation, trans id) | Result, valid and trans id to write-back | Multiplication is unconditionally ready; division supports stalling; output arbitration gives precedence to the multiplier (`div_ready_i = ~mul_valid`); `flush_i` gates only the input (`mul_valid_op`) | `common/modified/cva6/core/mult.sv:44-82` |
+| `i_mult.i_multiplier` | `multiplier` | 64x64 (or 32x32) single-stage multiplier | Operands from `mult` | `mult_result_q`, `mult_valid_q`, `trans_id_q` | Header states "relies on retiming features of the synthesizer"; one output register stage `mult_result_q` | `common/third_party/cva6/core/multiplier.sv:14`, `:154-167` |
+| `ex_stage_i.lsu_i.i_cva6_mmu` | `cva6_mmu` | Address translation with `i_itlb`, `i_dtlb`, `i_shared_tlb` | Virtual addresses from fetch and LSU; `satp` fields from the CSR block | Physical address and exceptions | ASID match is combinational per TLB entry | `common/modified/cva6/core/cva6_mmu/cva6_mmu.sv:192-255` |
+| `i_itlb`, `i_dtlb` | `cva6_tlb` | Fully associative TLB | `lu_asid_i`, `lu_vaddr_i` | `lu_hit_o`, PTE content | `match_asid[i] = ((lu_asid_i == tags_q[i].asid \|\| content_q[i].pte.g) && s_st_enbl_i) \|\| !s_st_enbl_i`, combined with the VPN match to produce `lu_hit` | `common/modified/cva6/core/cva6_mmu/cva6_tlb.sv:205-225` |
+| `ex_stage_i.lsu_i.i_pmp_data_if` | `pmp_data_if` | PMP checks for instruction fetch (`i_pmp_if`) and data (`i_pmp_data`) | `pmpcfg_i`, `pmpaddr_i` from `csr_regfile` | Fetch and data access exceptions | Two `pmp` instances, each with `NrPMPEntries` (8) `pmp_entry` | `common/third_party/cva6/core/pmp/src/pmp_data_if.sv:106-116`, `:161-163`; `load_store_unit.sv:417-421` |
+| `i_pmp_*.i_pmp_entry` | `pmp_entry` | One PMP region match | `conf_addr_i`, `conf_addr_prev_i`, `conf_addr_mode_i`, `addr_i` | `match_o` | NAPOT: `trail_ones` from `lzc`, `size = trail_ones + 3`, `mask = '1 << size`, `base = ({2'b0, conf_addr_i} << 2) & mask`, then `(addr_i & mask) == base`; recomputed on every access | `common/third_party/cva6/core/pmp/src/pmp_entry.sv:38-79` |
+| `csr_regfile_i` | `csr_regfile` | CVA6 CSR file | CSR commands, exceptions | CSR values (`pmpaddr`, `pmpcfg`, `satp` fields), `flush_o` | `pmpaddr_q <= pmpaddr_next` at one clock edge; ordinary CSR writes that change translation set `flush_o` (e.g. `satp` write at `:1468-1483`) | `common/modified/cva6/core/csr_regfile.sv:3078-3110`, `:1468-1483` |
+| `perf_counters_i` | `perf_counters` | Hardware performance monitor counters and raw event export | Cache, TLB, issue and frontend event strobes | CSR read data and `perf_event_o[21:0]` | Events are used in the same cycle to increment counters | `common/modified/cva6/core/perf_counters.sv:14-70` |
+
+## 5. Module interfaces and signals
+
+The interface tables below are generated by `vlsit_rtl_ip_scan.py tables` for every scanned module (ports of the 120 modules, parameters, defaults). Four third-party modules on the change path are outside the scanned tree; their ports as read from the source follow first.
+
+### 5.0 Third-party modules on the change path (read from source)
+
+| Module | Ports and parameters relevant to the plan | Evidence |
+|---|---|---|
+| `pmp_entry` | In: `addr_i[PLEN-1:0]`, `conf_addr_i[PLEN-3:0]`, `conf_addr_prev_i[PLEN-3:0]`, `conf_addr_mode_i` (OFF, TOR, NA4, NAPOT). Out: `match_o`. Parameters: `CVA6Cfg`, `PLEN`, `PMP_LEN` | `pmp_entry.sv:15-28` |
+| `pmp` | In: `addr_i`, `access_type_i`, `priv_lvl_i`, `conf_addr_i[NrPMPEntries]`, `conf_i[NrPMPEntries]`. Out: `allow_o` | `pmp.sv:15-30` |
+| `pmp_data_if` | In: IF and LSU address, exception and control signals, `pmpcfg_i`, `pmpaddr_i`. Out: translated address and exception | `pmp_data_if.sv:9-42` |
+| `multiplier` | In: `clk_i`, `rst_ni`, `trans_id_i`, `mult_valid_i`, `operation_i`, `operand_a_i`, `operand_b_i`. Out: `result_o`, `mult_valid_o`, `mult_trans_id_o` | `multiplier.sv:18-42` |
+
+### 5.1 Generated interface tables (all scanned modules)
+
+#### `m_vlsit_riscv_cluster_axi_top` (non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:30)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_TIMING_PROFILE` | `32'd0` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_LLC_WAY_NUM` | `32'd4` | parameter |
+| `PARA_LLC_NO_LINES` | `32'd4096` | parameter |
+| `PARA_LLC_BLOCK_NUM` | `32'd2` | parameter |
+| `PARA_AXIL_BASE_ADDR` | `32'h0000_0000` | parameter |
+| `PARA_AXI_MEM_DATA_W` | `32'd64` | parameter |
+| `PARA_PMU_COUNTER_NUM` | `32'd16` | parameter |
+| `PARA_PMU_COUNTER_W` | `32'd64` | parameter |
+| `PARA_ADDR_REGION_NUM` | `32'd1` | parameter |
+| `LPARA_TIMING_PROFILE_BOUNDARY` | `32'd2` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 97 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 97 |
+| `i_boot_addr` | input | [63:0] | wire | <fill> | 97 |
+| `i_int_msip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_int_mtip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_int_meip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_int_ssip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_int_stip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_int_seip` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `i_hart_debug_req` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 97 |
+| `o_hart_debug_mode` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 97 |
+| `o_int_pmu` | output | 1 | logic | <fill> | 97 |
+| `o_int_fault` | output | 1 | logic | <fill> | 97 |
+| `i_axil_awaddr` | input | [31:0] | wire | <fill> | 97 |
+| `i_axil_awprot` | input | [2:0] | wire | <fill> | 97 |
+| `i_axil_awvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axil_awready` | output | 1 | logic | <fill> | 97 |
+| `i_axil_wdata` | input | [31:0] | wire | <fill> | 97 |
+| `i_axil_wstrb` | input | [3:0] | wire | <fill> | 97 |
+| `i_axil_wvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axil_wready` | output | 1 | logic | <fill> | 97 |
+| `o_axil_bresp` | output | [1:0] | logic | <fill> | 97 |
+| `o_axil_bvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axil_bready` | input | 1 | wire | <fill> | 97 |
+| `i_axil_araddr` | input | [31:0] | wire | <fill> | 97 |
+| `i_axil_arprot` | input | [2:0] | wire | <fill> | 97 |
+| `i_axil_arvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axil_arready` | output | 1 | logic | <fill> | 97 |
+| `o_axil_rdata` | output | [31:0] | logic | <fill> | 97 |
+| `o_axil_rresp` | output | [1:0] | logic | <fill> | 97 |
+| `o_axil_rvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axil_rready` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mmio_awid` | output | [5:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awaddr` | output | [63:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awlen` | output | [7:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awsize` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awburst` | output | [1:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awlock` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mmio_awcache` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awprot` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awqos` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awregion` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_awvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mmio_awready` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mmio_wdata` | output | [63:0] | logic | <fill> | 97 |
+| `o_axi_mmio_wstrb` | output | [7:0] | logic | <fill> | 97 |
+| `o_axi_mmio_wlast` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mmio_wvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mmio_wready` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mmio_bid` | input | [5:0] | wire | <fill> | 97 |
+| `i_axi_mmio_bresp` | input | [1:0] | wire | <fill> | 97 |
+| `i_axi_mmio_bvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mmio_bready` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mmio_arid` | output | [5:0] | logic | <fill> | 97 |
+| `o_axi_mmio_araddr` | output | [63:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arlen` | output | [7:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arsize` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arburst` | output | [1:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arlock` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mmio_arcache` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arprot` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arqos` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arregion` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mmio_arvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mmio_arready` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mmio_rid` | input | [5:0] | wire | <fill> | 97 |
+| `i_axi_mmio_rdata` | input | [63:0] | wire | <fill> | 97 |
+| `i_axi_mmio_rresp` | input | [1:0] | wire | <fill> | 97 |
+| `i_axi_mmio_rlast` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mmio_rvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mmio_rready` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mem_awid` | output | [6:0] | logic | <fill> | 97 |
+| `o_axi_mem_awatop` | output | [5:0] | logic | <fill> | 97 |
+| `o_axi_mem_awaddr` | output | [63:0] | logic | <fill> | 97 |
+| `o_axi_mem_awlen` | output | [7:0] | logic | <fill> | 97 |
+| `o_axi_mem_awsize` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mem_awburst` | output | [1:0] | logic | <fill> | 97 |
+| `o_axi_mem_awlock` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mem_awcache` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_awprot` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mem_awqos` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_awregion` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_awvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mem_awready` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mem_wdata` | output | [PARA_AXI_MEM_DATA_W-1:0] | logic | <fill> | 97 |
+| `o_axi_mem_wstrb` | output | [PARA_AXI_MEM_DATA_W/8-1:0] | logic | <fill> | 97 |
+| `o_axi_mem_wlast` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mem_wvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mem_wready` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mem_bid` | input | [6:0] | wire | <fill> | 97 |
+| `i_axi_mem_bresp` | input | [1:0] | wire | <fill> | 97 |
+| `i_axi_mem_bvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mem_bready` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mem_arid` | output | [6:0] | logic | <fill> | 97 |
+| `o_axi_mem_araddr` | output | [63:0] | logic | <fill> | 97 |
+| `o_axi_mem_arlen` | output | [7:0] | logic | <fill> | 97 |
+| `o_axi_mem_arsize` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mem_arburst` | output | [1:0] | logic | <fill> | 97 |
+| `o_axi_mem_arlock` | output | 1 | logic | <fill> | 97 |
+| `o_axi_mem_arcache` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_arprot` | output | [2:0] | logic | <fill> | 97 |
+| `o_axi_mem_arqos` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_arregion` | output | [3:0] | logic | <fill> | 97 |
+| `o_axi_mem_arvalid` | output | 1 | logic | <fill> | 97 |
+| `i_axi_mem_arready` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mem_rid` | input | [6:0] | wire | <fill> | 97 |
+| `i_axi_mem_rdata` | input | [PARA_AXI_MEM_DATA_W-1:0] | wire | <fill> | 97 |
+| `i_axi_mem_rresp` | input | [1:0] | wire | <fill> | 97 |
+| `i_axi_mem_rlast` | input | 1 | wire | <fill> | 97 |
+| `i_axi_mem_rvalid` | input | 1 | wire | <fill> | 97 |
+| `o_axi_mem_rready` | output | 1 | logic | <fill> | 97 |
+
+#### `aes` (modified/cva6/core/aes.sv:15)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `fu_data_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `axi_isolate` (modified/axi_llc_locked/axi/src/axi_isolate.sv:42)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `NumPending` | `32'd16` | parameter |
+| `TerminateTransaction` | `1'b0` | parameter |
+| `AtopSupport` | `1'b1` | parameter |
+| `AxiAddrWidth` | `32'd0` | parameter |
+| `AxiDataWidth` | `32'd0` | parameter |
+| `AxiIdWidth` | `32'd0` | parameter |
+| `AxiUserWidth` | `32'd0` | parameter |
+| `axi_req_t` | `logic` | parameter |
+| `axi_resp_t` | `logic` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 62 |
+| `rst_ni` | input | 1 | logic | <fill> | 62 |
+| `slv_req_i` | input | 1 | axi_req_t | <fill> | 62 |
+| `slv_resp_o` | output | 1 | axi_resp_t | <fill> | 62 |
+| `mst_req_o` | output | 1 | axi_req_t | <fill> | 62 |
+| `mst_resp_i` | input | 1 | axi_resp_t | <fill> | 62 |
+| `isolate_i` | input | 1 | logic | <fill> | 62 |
+| `isolated_o` | output | 1 | logic | <fill> | 62 |
+
+#### `axi_isolate_inner` (modified/axi_llc_locked/axi/src/axi_isolate.sv:168)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `NumPending` | `32'd16` | parameter |
+| `axi_req_t` | `logic` | parameter |
+| `axi_resp_t` | `logic` | parameter |
+| `CounterWidth` | `$clog2(NumPending + 32'd1) + 32'd1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 172 |
+| `rst_ni` | input | 1 | logic | <fill> | 172 |
+| `slv_req_i` | input | 1 | axi_req_t | <fill> | 172 |
+| `slv_resp_o` | output | 1 | axi_resp_t | <fill> | 172 |
+| `mst_req_o` | output | 1 | axi_req_t | <fill> | 172 |
+| `mst_resp_i` | input | 1 | axi_resp_t | <fill> | 172 |
+| `isolate_i` | input | 1 | logic | <fill> | 172 |
+| `isolated_o` | output | 1 | logic | <fill> | 172 |
+
+#### `axi_llc_ax_master` (modified/axi_llc/src/eviction_refill/axi_llc_ax_master.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `ax_chan_t` | `logic` | parameter |
+| `AddrOffset` | `Cfg.BlockOffsetLength + Cfg.ByteOffsetLength` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 39 |
+| `rst_ni` | input | 1 | logic | <fill> | 39 |
+| `desc_i` | input | 1 | desc_t | <fill> | 39 |
+| `desc_valid_i` | input | 1 | logic | <fill> | 39 |
+| `desc_ready_o` | output | 1 | logic | <fill> | 39 |
+| `desc_o` | output | 1 | desc_t | <fill> | 39 |
+| `desc_valid_o` | output | 1 | logic | <fill> | 39 |
+| `desc_ready_i` | input | 1 | logic | <fill> | 39 |
+| `ax_chan_mst_o` | output | 1 | ax_chan_t | <fill> | 39 |
+| `ax_chan_valid_o` | output | 1 | logic | <fill> | 39 |
+| `ax_chan_ready_i` | input | 1 | logic | <fill> | 39 |
+
+#### `axi_llc_burst_cutter` (modified/axi_llc/src/axi_llc_burst_cutter.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `chan_t` | `logic` | parameter |
+| `Write` | `1'b0` | parameter |
+| `desc_t` | `logic` | parameter |
+| `rule_t` | `axi_pkg::xbar_rule_64_t` | parameter |
+| `LineOffset` | `Cfg.ByteOffsetLength + Cfg.BlockOffsetLength` | localparam |
+| `RuleIndexWidth` | `cf_math_pkg::idx_width(Cfg.SetAssociativity + 32'd1)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 34 |
+| `rst_ni` | input | 1 | logic | <fill> | 34 |
+| `curr_chan_i` | input | 1 | chan_t | <fill> | 34 |
+| `next_chan_o` | output | 1 | chan_t | <fill> | 34 |
+| `desc_o` | output | 1 | desc_t | <fill> | 34 |
+| `cached_rule_i` | input | 1 | rule_t | <fill> | 34 |
+| `spm_rule_i` | input | 1 | rule_t | <fill> | 34 |
+
+#### `axi_llc_chan_splitter` (modified/axi_llc/src/axi_llc_chan_splitter.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `chan_t` | `logic` | parameter |
+| `Write` | `1'b1` | parameter |
+| `desc_t` | `logic` | parameter |
+| `rule_t` | `axi_pkg::xbar_rule_64_t` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 31 |
+| `rst_ni` | input | 1 | logic | <fill> | 31 |
+| `ax_chan_slv_i` | input | 1 | chan_t | <fill> | 31 |
+| `ax_chan_valid_i` | input | 1 | logic | <fill> | 31 |
+| `ax_chan_ready_o` | output | 1 | logic | <fill> | 31 |
+| `desc_o` | output | 1 | desc_t | <fill> | 31 |
+| `desc_valid_o` | output | 1 | logic | <fill> | 31 |
+| `desc_ready_i` | input | 1 | logic | <fill> | 31 |
+| `unit_busy_o` | output | 1 | logic | <fill> | 31 |
+| `cached_rule_i` | input | 1 | rule_t | <fill> | 31 |
+| `spm_rule_i` | input | 1 | rule_t | <fill> | 31 |
+
+#### `axi_llc_config` (modified/axi_llc/src/axi_llc_config.sv:171)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `RegWidth` | `64` | parameter |
+| `conf_regs_d_t` | `logic` | parameter |
+| `conf_regs_q_t` | `logic` | parameter |
+| `desc_t` | `logic` | parameter |
+| `rule_full_t` | `logic` | parameter |
+| `set_asso_t` | `logic` | parameter |
+| `addr_full_t` | `logic` | parameter |
+| `PrintLlcCfg` | `0` | parameter |
+| `SetAssoPadWidth` | `RegWidth - Cfg.SetAssociativity` | localparam |
+| `FlushIdxWidth` | `cf_math_pkg::idx_width(Cfg.SetAssociativity)` | localparam |
+| `FlushAddrShift` | `Cfg.BlockOffsetLength + Cfg.ByteOffsetLength` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 198 |
+| `rst_ni` | input | 1 | logic | <fill> | 198 |
+| `conf_regs_i` | input | 1 | conf_regs_q_t | <fill> | 198 |
+| `conf_regs_o` | output | 1 | conf_regs_d_t | <fill> | 198 |
+| `spm_lock_o` | output | 1 | set_asso_t | <fill> | 198 |
+| `flushed_o` | output | 1 | set_asso_t | <fill> | 198 |
+| `desc_o` | output | 1 | desc_t | <fill> | 198 |
+| `desc_valid_o` | output | 1 | logic | <fill> | 198 |
+| `desc_ready_i` | input | 1 | logic | <fill> | 198 |
+| `slv_aw_addr_i` | input | 1 | addr_full_t | <fill> | 198 |
+| `slv_ar_addr_i` | input | 1 | addr_full_t | <fill> | 198 |
+| `mst_aw_bypass_o` | output | 1 | logic | <fill> | 198 |
+| `mst_ar_bypass_o` | output | 1 | logic | <fill> | 198 |
+| `llc_isolate_o` | output | 1 | logic | <fill> | 198 |
+| `llc_isolated_i` | input | 1 | logic | <fill> | 198 |
+| `aw_unit_busy_i` | input | 1 | logic | <fill> | 198 |
+| `ar_unit_busy_i` | input | 1 | logic | <fill> | 198 |
+| `flush_desc_recv_i` | input | 1 | logic | <fill> | 198 |
+| `bist_res_i` | input | 1 | set_asso_t | <fill> | 198 |
+| `bist_valid_i` | input | 1 | logic | <fill> | 198 |
+| `axi_cached_rule_i` | input | 1 | rule_full_t | <fill> | 198 |
+| `axi_spm_rule_i` | input | 1 | rule_full_t | <fill> | 198 |
+
+#### `axi_llc_evict_unit` (modified/axi_llc/src/axi_llc_evict_unit.sv:20)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `way_inp_t` | `logic` | parameter |
+| `way_oup_t` | `logic` | parameter |
+| `aw_chan_t` | `logic` | parameter |
+| `w_chan_t` | `logic` | parameter |
+| `b_chan_t` | `logic` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 37 |
+| `rst_ni` | input | 1 | logic | <fill> | 37 |
+| `test_i` | input | 1 | logic | <fill> | 37 |
+| `desc_i` | input | 1 | desc_t | <fill> | 37 |
+| `desc_valid_i` | input | 1 | logic | <fill> | 37 |
+| `desc_ready_o` | output | 1 | logic | <fill> | 37 |
+| `desc_o` | output | 1 | desc_t | <fill> | 37 |
+| `desc_valid_o` | output | 1 | logic | <fill> | 37 |
+| `desc_ready_i` | input | 1 | logic | <fill> | 37 |
+| `way_inp_o` | output | 1 | way_inp_t | <fill> | 37 |
+| `way_inp_valid_o` | output | 1 | logic | <fill> | 37 |
+| `way_inp_ready_i` | input | 1 | logic | <fill> | 37 |
+| `way_out_i` | input | 1 | way_oup_t | <fill> | 37 |
+| `way_out_valid_i` | input | 1 | logic | <fill> | 37 |
+| `way_out_ready_o` | output | 1 | logic | <fill> | 37 |
+| `aw_chan_mst_o` | output | 1 | aw_chan_t | <fill> | 37 |
+| `aw_chan_valid_o` | output | 1 | logic | <fill> | 37 |
+| `aw_chan_ready_i` | input | 1 | logic | <fill> | 37 |
+| `w_chan_mst_o` | output | 1 | w_chan_t | <fill> | 37 |
+| `w_chan_valid_o` | output | 1 | logic | <fill> | 37 |
+| `w_chan_ready_i` | input | 1 | logic | <fill> | 37 |
+| `b_chan_mst_i` | input | 1 | b_chan_t | <fill> | 37 |
+| `b_chan_valid_i` | input | 1 | logic | <fill> | 37 |
+| `b_chan_ready_o` | output | 1 | logic | <fill> | 37 |
+| `flush_desc_recv_o` | output | 1 | logic | <fill> | 37 |
+| `wb_commit_o` | output | 1 | logic | <fill> | 37 |
+| `wb_fault_o` | output | 1 | logic | <fill> | 37 |
+| `wb_fault_event_o` | output | 1 | logic | <fill> | 37 |
+| `wb_fault_addr_o` | output | [AxiCfg.AddrWidthFull-1:0] | logic | <fill> | 37 |
+| `wb_fault_resp_o` | output | [1:0] | logic | <fill> | 37 |
+| `wb_error_o` | output | 1 | logic | <fill> | 37 |
+| `maint_wb_done_o` | output | 1 | logic | <fill> | 37 |
+| `maint_wb_error_o` | output | 1 | logic | <fill> | 37 |
+
+#### `axi_llc_hit_miss` (modified/axi_llc/src/axi_llc_hit_miss.sv:38)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `lock_t` | `logic` | parameter |
+| `cnt_t` | `logic` | parameter |
+| `way_ind_t` | `logic` | parameter |
+| `PrintSramCfg` | `0` | parameter |
+| `AxiIdLookupBits` | `32'd0` | parameter |
+| `IndexBase` | `Cfg.ByteOffsetLength + Cfg.BlockOffsetLength` | localparam |
+| `TagBase` | `Cfg.ByteOffsetLength + Cfg.BlockOffsetLength + Cfg.IndexLength` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 66 |
+| `rst_ni` | input | 1 | logic | <fill> | 66 |
+| `test_i` | input | 1 | logic | <fill> | 66 |
+| `flush_commit_i` | input | 1 | logic | <fill> | 66 |
+| `wb_commit_i` | input | 1 | logic | <fill> | 66 |
+| `wb_error_i` | input | 1 | logic | <fill> | 66 |
+| `refill_done_i` | input | 1 | logic | <fill> | 66 |
+| `refill_error_i` | input | 1 | logic | <fill> | 66 |
+| `refill_way_i` | input | 1 | way_ind_t | <fill> | 66 |
+| `refill_index_i` | input | [Cfg.IndexLength-1:0] | logic | <fill> | 66 |
+| `maint_wb_done_i` | input | 1 | logic | <fill> | 66 |
+| `maint_wb_error_i` | input | 1 | logic | <fill> | 66 |
+| `maint_done_o` | output | 1 | logic | <fill> | 66 |
+| `maint_error_o` | output | 1 | logic | <fill> | 66 |
+| `desc_i` | input | 1 | desc_t | <fill> | 66 |
+| `valid_i` | input | 1 | logic | <fill> | 66 |
+| `ready_o` | output | 1 | logic | <fill> | 66 |
+| `desc_o` | output | 1 | desc_t | <fill> | 66 |
+| `miss_valid_o` | output | 1 | logic | <fill> | 66 |
+| `miss_ready_i` | input | 1 | logic | <fill> | 66 |
+| `hit_valid_o` | output | 1 | logic | <fill> | 66 |
+| `hit_ready_i` | input | 1 | logic | <fill> | 66 |
+| `spm_lock_i` | input | 1 | way_ind_t | <fill> | 66 |
+| `flushed_i` | input | 1 | way_ind_t | <fill> | 66 |
+| `w_unlock_i` | input | 1 | lock_t | <fill> | 66 |
+| `w_unlock_req_i` | input | 1 | logic | <fill> | 66 |
+| `w_unlock_gnt_o` | output | 1 | logic | <fill> | 66 |
+| `r_unlock_i` | input | 1 | lock_t | <fill> | 66 |
+| `r_unlock_req_i` | input | 1 | logic | <fill> | 66 |
+| `r_unlock_gnt_o` | output | 1 | logic | <fill> | 66 |
+| `cnt_down_i` | input | 1 | cnt_t | <fill> | 66 |
+| `bist_res_o` | output | 1 | way_ind_t | <fill> | 66 |
+| `bist_valid_o` | output | 1 | logic | <fill> | 66 |
+
+#### `axi_llc_miss_counters` (modified/axi_llc/src/hit_miss_detect/axi_llc_miss_counters.sv:14)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `cnt_t` | `logic` | parameter |
+| `AxiIdLookupBits` | `32'd0` | parameter |
+| `NoCounters` | `2**AxiIdLookupBits` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 27 |
+| `rst_ni` | input | 1 | logic | <fill> | 27 |
+| `cnt_up_i` | input | 1 | cnt_t | <fill> | 27 |
+| `cnt_down_i` | input | 1 | cnt_t | <fill> | 27 |
+| `to_miss_o` | output | 1 | logic | <fill> | 27 |
+| `stall_o` | output | 1 | logic | <fill> | 27 |
+
+#### `axi_llc_read_unit` (modified/axi_llc/src/axi_llc_read_unit.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `way_inp_t` | `logic` | parameter |
+| `way_oup_t` | `logic` | parameter |
+| `lock_t` | `logic` | parameter |
+| `r_chan_t` | `logic` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 34 |
+| `rst_ni` | input | 1 | logic | <fill> | 34 |
+| `test_i` | input | 1 | logic | <fill> | 34 |
+| `desc_i` | input | 1 | desc_t | <fill> | 34 |
+| `desc_valid_i` | input | 1 | logic | <fill> | 34 |
+| `desc_ready_o` | output | 1 | logic | <fill> | 34 |
+| `r_chan_slv_o` | output | 1 | r_chan_t | <fill> | 34 |
+| `r_chan_valid_o` | output | 1 | logic | <fill> | 34 |
+| `r_chan_ready_i` | input | 1 | logic | <fill> | 34 |
+| `way_inp_o` | output | 1 | way_inp_t | <fill> | 34 |
+| `way_inp_valid_o` | output | 1 | logic | <fill> | 34 |
+| `way_inp_ready_i` | input | 1 | logic | <fill> | 34 |
+| `way_out_i` | input | 1 | way_oup_t | <fill> | 34 |
+| `way_out_valid_i` | input | 1 | logic | <fill> | 34 |
+| `way_out_ready_o` | output | 1 | logic | <fill> | 34 |
+| `r_unlock_o` | output | 1 | lock_t | <fill> | 34 |
+| `r_unlock_req_o` | output | 1 | logic | <fill> | 34 |
+| `r_unlock_gnt_i` | input | 1 | logic | <fill> | 34 |
+
+#### `axi_llc_reg_wrap` (modified/axi_llc/src/axi_llc_reg_wrap.sv:131)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `SetAssociativity` | `32'd0` | parameter |
+| `NumLines` | `32'd0` | parameter |
+| `NumBlocks` | `32'd0` | parameter |
+| `AxiIdWidth` | `32'd0` | parameter |
+| `AxiAddrWidth` | `32'd0` | parameter |
+| `AxiDataWidth` | `32'd0` | parameter |
+| `AxiUserWidth` | `32'd0` | parameter |
+| `slv_req_t` | `logic` | parameter |
+| `slv_resp_t` | `logic` | parameter |
+| `mst_req_t` | `logic` | parameter |
+| `mst_resp_t` | `logic` | parameter |
+| `reg_req_t` | `logic` | parameter |
+| `reg_resp_t` | `logic` | parameter |
+| `rule_full_t` | `axi_pkg::xbar_rule_64_t` | parameter |
+| `PrintSramCfg` | `0` | parameter |
+| `axi_addr_t` | `logic[AxiAddrWidth-1:0]` | parameter |
+| `way_ind_t` | `logic[SetAssociativity-1:0]` | parameter |
+| `AxiIdLookupBits` | `(AxiIdWidth < 32'd4) ? AxiIdWidth : 32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `maint_valid_i` | input | 1 | logic | <fill> | 206 |
+| `maint_ready_o` | output | 1 | logic | <fill> | 206 |
+| `maint_op_i` | input | [1:0] | logic | <fill> | 206 |
+| `maint_pa_line_i` | input | [51:0] | logic | <fill> | 206 |
+| `maint_done_o` | output | 1 | logic | <fill> | 206 |
+| `maint_error_o` | output | 1 | logic | <fill> | 206 |
+| `clk_i` | input | 1 | logic | <fill> | 206 |
+| `rst_ni` | input | 1 | logic | <fill> | 206 |
+| `test_i` | input | 1 | logic | <fill> | 206 |
+| `slv_req_i` | input | 1 | slv_req_t | <fill> | 206 |
+| `slv_resp_o` | output | 1 | slv_resp_t | <fill> | 206 |
+| `mst_req_o` | output | 1 | mst_req_t | <fill> | 206 |
+| `mst_resp_i` | input | 1 | mst_resp_t | <fill> | 206 |
+| `conf_req_i` | input | 1 | reg _req_t | <fill> | 206 |
+| `conf_resp_o` | output | 1 | reg _resp_t | <fill> | 206 |
+| `cached_start_addr_i` | input | 1 | axi_addr_t | <fill> | 206 |
+| `cached_end_addr_i` | input | 1 | axi_addr_t | <fill> | 206 |
+| `spm_start_addr_i` | input | 1 | axi_addr_t | <fill> | 206 |
+| `wb_fault_o` | output | 1 | logic | <fill> | 206 |
+| `wb_fault_event_o` | output | 1 | logic | <fill> | 206 |
+| `wb_fault_addr_o` | output | [AxiAddrWidth-1:0] | logic | <fill> | 206 |
+| `wb_fault_resp_o` | output | [1:0] | logic | <fill> | 206 |
+| `axi_llc_events_o` | output | 1 | axi_llc_pkg::events_t | <fill> | 206 |
+
+#### `axi_llc_tag_store` (modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:39)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `way_ind_t` | `logic` | parameter |
+| `store_req_t` | `logic` | parameter |
+| `store_res_t` | `logic` | parameter |
+| `PrintSramCfg` | `0` | parameter |
+| `TagDataLen` | `Cfg.TagLength + 32'd2` | localparam |
+| `BinIndicatorWidth` | `cf_math_pkg::idx_width(Cfg.SetAssociativity)` | localparam |
+| `PendingDepth` | `axi_llc_pkg::EvictFifoDepth` | localparam |
+| `PendingPtrWidth` | `$clog2(PendingDepth)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 51 |
+| `rst_ni` | input | 1 | logic | <fill> | 51 |
+| `test_i` | input | 1 | logic | <fill> | 51 |
+| `flush_commit_i` | input | 1 | logic | <fill> | 51 |
+| `wb_commit_i` | input | 1 | logic | <fill> | 51 |
+| `wb_error_i` | input | 1 | logic | <fill> | 51 |
+| `refill_done_i` | input | 1 | logic | <fill> | 51 |
+| `refill_error_i` | input | 1 | logic | <fill> | 51 |
+| `refill_way_i` | input | 1 | way_ind_t | <fill> | 51 |
+| `refill_index_i` | input | [Cfg.IndexLength-1:0] | logic | <fill> | 51 |
+| `maint_wb_done_i` | input | 1 | logic | <fill> | 51 |
+| `maint_wb_error_i` | input | 1 | logic | <fill> | 51 |
+| `maint_done_o` | output | 1 | logic | <fill> | 51 |
+| `maint_error_o` | output | 1 | logic | <fill> | 51 |
+| `spm_lock_i` | input | 1 | way_ind_t | <fill> | 51 |
+| `flushed_i` | input | 1 | way_ind_t | <fill> | 51 |
+| `req_i` | input | 1 | store_req_t | <fill> | 51 |
+| `valid_i` | input | 1 | logic | <fill> | 51 |
+| `ready_o` | output | 1 | logic | <fill> | 51 |
+| `res_o` | output | 1 | store_res_t | <fill> | 51 |
+| `valid_o` | output | 1 | logic | <fill> | 51 |
+| `ready_i` | input | 1 | logic | <fill> | 51 |
+| `bist_res_o` | output | 1 | way_ind_t | <fill> | 51 |
+| `bist_valid_o` | output | 1 | logic | <fill> | 51 |
+
+#### `axi_llc_top` (modified/axi_llc/src/axi_llc_top.sv:133)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `SetAssociativity` | `32'd0` | parameter |
+| `NumLines` | `32'd0` | parameter |
+| `NumBlocks` | `32'd0` | parameter |
+| `AxiIdWidth` | `32'd0` | parameter |
+| `AxiAddrWidth` | `32'd0` | parameter |
+| `AxiDataWidth` | `32'd0` | parameter |
+| `AxiUserWidth` | `32'd0` | parameter |
+| `RegWidth` | `64` | parameter |
+| `conf_regs_d_t` | `logic` | parameter |
+| `conf_regs_q_t` | `logic` | parameter |
+| `slv_req_t` | `logic` | parameter |
+| `slv_resp_t` | `logic` | parameter |
+| `mst_req_t` | `logic` | parameter |
+| `mst_resp_t` | `logic` | parameter |
+| `rule_full_t` | `axi_pkg::xbar_rule_64_t` | parameter |
+| `PrintSramCfg` | `0` | parameter |
+| `PrintLlcCfg` | `0` | parameter |
+| `axi_addr_t` | `logic[AxiAddrWidth-1:0]` | parameter |
+| `way_ind_t` | `logic[SetAssociativity-1:0]` | parameter |
+| `AxiIdLookupBits` | `(AxiIdWidth < 32'd4) ? AxiIdWidth : 32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `maint_valid_i` | input | 1 | logic | <fill> | 212 |
+| `maint_ready_o` | output | 1 | logic | <fill> | 212 |
+| `maint_op_i` | input | [1:0] | logic | <fill> | 212 |
+| `maint_pa_line_i` | input | [51:0] | logic | <fill> | 212 |
+| `maint_done_o` | output | 1 | logic | <fill> | 212 |
+| `maint_error_o` | output | 1 | logic | <fill> | 212 |
+| `clk_i` | input | 1 | logic | <fill> | 212 |
+| `rst_ni` | input | 1 | logic | <fill> | 212 |
+| `test_i` | input | 1 | logic | <fill> | 212 |
+| `slv_req_i` | input | 1 | slv_req_t | <fill> | 212 |
+| `slv_resp_o` | output | 1 | slv_resp_t | <fill> | 212 |
+| `mst_req_o` | output | 1 | mst_req_t | <fill> | 212 |
+| `mst_resp_i` | input | 1 | mst_resp_t | <fill> | 212 |
+| `conf_regs_i` | input | 1 | conf_regs_q_t | <fill> | 212 |
+| `conf_regs_o` | output | 1 | conf_regs_d_t | <fill> | 212 |
+| `cached_start_addr_i` | input | 1 | axi_addr_t | <fill> | 212 |
+| `cached_end_addr_i` | input | 1 | axi_addr_t | <fill> | 212 |
+| `spm_start_addr_i` | input | 1 | axi_addr_t | <fill> | 212 |
+| `wb_fault_o` | output | 1 | logic | <fill> | 212 |
+| `wb_fault_event_o` | output | 1 | logic | <fill> | 212 |
+| `wb_fault_addr_o` | output | [AxiAddrWidth-1:0] | logic | <fill> | 212 |
+| `wb_fault_resp_o` | output | [1:0] | logic | <fill> | 212 |
+| `axi_llc_events_o` | output | 1 | axi_llc_pkg::events_t | <fill> | 212 |
+
+#### `axi_llc_w_master` (modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv:41)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `way_inp_t` | `logic` | parameter |
+| `way_oup_t` | `logic` | parameter |
+| `w_chan_t` | `logic` | parameter |
+| `b_chan_t` | `logic` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 59 |
+| `rst_ni` | input | 1 | logic | <fill> | 59 |
+| `test_i` | input | 1 | logic | <fill> | 59 |
+| `desc_i` | input | 1 | desc_t | <fill> | 59 |
+| `desc_valid_i` | input | 1 | logic | <fill> | 59 |
+| `desc_ready_o` | output | 1 | logic | <fill> | 59 |
+| `desc_o` | output | 1 | desc_t | <fill> | 59 |
+| `desc_valid_o` | output | 1 | logic | <fill> | 59 |
+| `desc_ready_i` | input | 1 | logic | <fill> | 59 |
+| `w_chan_mst_o` | output | 1 | w_chan_t | <fill> | 59 |
+| `w_chan_valid_o` | output | 1 | logic | <fill> | 59 |
+| `w_chan_ready_i` | input | 1 | logic | <fill> | 59 |
+| `b_chan_mst_i` | input | 1 | b_chan_t | <fill> | 59 |
+| `b_chan_valid_i` | input | 1 | logic | <fill> | 59 |
+| `b_chan_ready_o` | output | 1 | logic | <fill> | 59 |
+| `way_inp_o` | output | 1 | way_inp_t | <fill> | 59 |
+| `way_inp_valid_o` | output | 1 | logic | <fill> | 59 |
+| `way_inp_ready_i` | input | 1 | logic | <fill> | 59 |
+| `way_out_i` | input | 1 | way_oup_t | <fill> | 59 |
+| `way_out_valid_i` | input | 1 | logic | <fill> | 59 |
+| `way_out_ready_o` | output | 1 | logic | <fill> | 59 |
+| `flush_desc_recv_o` | output | 1 | logic | <fill> | 59 |
+| `wb_commit_o` | output | 1 | logic | <fill> | 59 |
+| `wb_fault_o` | output | 1 | logic | <fill> | 59 |
+| `wb_fault_event_o` | output | 1 | logic | <fill> | 59 |
+| `wb_fault_addr_o` | output | [AxiCfg.AddrWidthFull-1:0] | logic | <fill> | 59 |
+| `wb_fault_resp_o` | output | [1:0] | logic | <fill> | 59 |
+| `wb_error_o` | output | 1 | logic | <fill> | 59 |
+| `maint_wb_done_o` | output | 1 | logic | <fill> | 59 |
+| `maint_wb_error_o` | output | 1 | logic | <fill> | 59 |
+
+#### `axi_llc_write_unit` (modified/axi_llc/src/axi_llc_write_unit.sv:21)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `desc_t` | `logic` | parameter |
+| `way_inp_t` | `logic` | parameter |
+| `lock_t` | `logic` | parameter |
+| `w_chan_t` | `logic` | parameter |
+| `b_chan_t` | `logic` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 36 |
+| `rst_ni` | input | 1 | logic | <fill> | 36 |
+| `test_i` | input | 1 | logic | <fill> | 36 |
+| `desc_i` | input | 1 | desc_t | <fill> | 36 |
+| `desc_valid_i` | input | 1 | logic | <fill> | 36 |
+| `desc_ready_o` | output | 1 | logic | <fill> | 36 |
+| `w_chan_slv_i` | input | 1 | w_chan_t | <fill> | 36 |
+| `w_chan_valid_i` | input | 1 | logic | <fill> | 36 |
+| `w_chan_ready_o` | output | 1 | logic | <fill> | 36 |
+| `b_chan_slv_o` | output | 1 | b_chan_t | <fill> | 36 |
+| `b_chan_valid_o` | output | 1 | logic | <fill> | 36 |
+| `b_chan_ready_i` | input | 1 | logic | <fill> | 36 |
+| `way_inp_o` | output | 1 | way_inp_t | <fill> | 36 |
+| `way_inp_valid_o` | output | 1 | logic | <fill> | 36 |
+| `way_inp_ready_i` | input | 1 | logic | <fill> | 36 |
+| `w_unlock_o` | output | 1 | lock_t | <fill> | 36 |
+| `w_unlock_req_o` | output | 1 | logic | <fill> | 36 |
+| `w_unlock_gnt_i` | input | 1 | logic | <fill> | 36 |
+
+#### `commit_stage` (modified/cva6/core/commit_stage.sv:31)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `exception_t` | `logic` | parameter |
+| `scoreboard_entry_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `controller` (modified/cva6/core/controller.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `bp_resolve_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `csr_regfile` (modified/cva6/core/csr_regfile.sv:30)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `exception_t` | `logic` | parameter |
+| `jvt_t` | `logic` | parameter |
+| `irq_ctrl_t` | `logic` | parameter |
+| `scoreboard_entry_t` | `logic` | parameter |
+| `rvfi_probes_csr_t` | `logic` | parameter |
+| `VmidWidth` | `1` | parameter |
+| `MHPMCounterNum` | `6` | parameter |
+| `N_Triggers` | `4 ) ( input logic clk_i` | parameter |
+| `SMODE_STATUS_READ_MASK` | `ariane_pkg::smode_status_read_mask(CVA6Cfg)` | localparam |
+| `HS_DELEG_INTERRUPTS` | `{ {32{1'b0}}, ariane_pkg::hs_deleg_interrupts(CVA6Cfg) }` | localparam |
+| `VS_DELEG_INTERRUPTS` | `{ {32{1'b0}}, ariane_pkg::vs_deleg_interrupts(CVA6Cfg) }` | localparam |
+| `SELECT_COUNTER_WIDTH` | `CVA6Cfg.IS_XLEN64 ? 6 : 5` | localparam |
+| `IsaCode` | `(CVA6Cfg.XLEN'(CVA6Cfg.RVA) << 0) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVB) << 1) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVC) << 2) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVD) << 3) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVF) << 5) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVH) << 7) \| (CVA6Cfg.XLEN'(1) << 8) \| (CVA6Cfg.XLEN'(1) << 12) \| (CVA6Cfg.XLEN'(0) << 13) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVS) << 18) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVU) << 20) \| (CVA6Cfg.XLEN'(CVA6Cfg.RVV) << 21) \| (CVA6Cfg.XLEN'(CVA6Cfg.NSX) << 23) \| ((CVA6Cfg.IS_XLEN64 ? 2 : 1) << CVA6Cfg.XLEN - 2)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `cva6` (modified/cva6/core/cva6.sv:53)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `rvfi_probes_instr_t` | ``RVFI_PROBES_INSTR_T(CVA6Cfg)` | parameter |
+| `rvfi_probes_csr_t` | ``RVFI_PROBES_CSR_T(CVA6Cfg)` | parameter |
+| `rvfi_probes_t` | `struct packed { rvfi_probes_csr_t csr` | parameter |
+| `branchpredict_sbe_t` | `struct packed { logic valid` | localparam |
+| `exception_t` | `struct packed { logic [CVA6Cfg.XLEN-1:0] cause` | parameter |
+| `icache_areq_t` | `struct packed { logic fetch_valid` | localparam |
+| `icache_arsp_t` | `struct packed { logic fetch_req` | localparam |
+| `icache_dreq_t` | `struct packed { logic req` | localparam |
+| `icache_drsp_t` | `struct packed { logic ready` | localparam |
+| `fetch_entry_t` | `struct packed { logic [CVA6Cfg.VLEN-1:0] address` | localparam |
+| `jvt_t` | `struct packed { logic [CVA6Cfg.XLEN-7:0] base` | localparam |
+| `scoreboard_entry_t` | `struct packed { logic [CVA6Cfg.VLEN-1:0] pc` | localparam |
+| `writeback_t` | `struct packed { logic valid` | localparam |
+| `bp_resolve_t` | `struct packed { logic valid` | localparam |
+| `irq_ctrl_t` | `struct packed { logic [CVA6Cfg.XLEN-1:0] mie` | localparam |
+| `lsu_ctrl_t` | `struct packed { logic valid` | localparam |
+| `cbo_t` | `logic [7:0]` | localparam |
+| `fu_data_t` | `struct packed { fu_t fu` | localparam |
+| `icache_req_t` | `struct packed { logic [CVA6Cfg.ICACHE_SET_ASSOC_WIDTH-1:0] way` | localparam |
+| `icache_rtrn_t` | `struct packed { wt_cache_pkg::icache_in_t rtype` | localparam |
+| `dcache_req_i_t` | `struct packed { logic [CVA6Cfg.DCACHE_INDEX_WIDTH-1:0] address_index` | localparam |
+| `dcache_req_o_t` | `struct packed { logic data_gnt` | localparam |
+| `accelerator_req_t` | `logic` | parameter |
+| `accelerator_resp_t` | `logic` | parameter |
+| `acc_mmu_req_t` | `logic` | parameter |
+| `acc_mmu_resp_t` | `logic` | parameter |
+| `axi_ar_chan_t` | `struct packed { logic [CVA6Cfg.AxiIdWidth-1:0] id` | parameter |
+| `axi_aw_chan_t` | `struct packed { logic [CVA6Cfg.AxiIdWidth-1:0] id` | parameter |
+| `axi_w_chan_t` | `struct packed { logic [CVA6Cfg.AxiDataWidth-1:0] data` | parameter |
+| `b_chan_t` | `struct packed { logic [CVA6Cfg.AxiIdWidth-1:0] id` | parameter |
+| `r_chan_t` | `struct packed { logic [CVA6Cfg.AxiIdWidth-1:0] id` | parameter |
+| `noc_req_t` | `struct packed { axi_aw_chan_t aw` | parameter |
+| `noc_resp_t` | `struct packed { logic aw_ready` | parameter |
+| `acc_cfg_t` | `logic` | parameter |
+| `readregflags_t` | ``READREGFLAGS_T(CVA6Cfg)` | parameter |
+| `writeregflags_t` | ``WRITEREGFLAGS_T(CVA6Cfg)` | parameter |
+| `id_t` | ``ID_T(CVA6Cfg)` | parameter |
+| `hartid_t` | ``HARTID_T(CVA6Cfg)` | parameter |
+| `x_compressed_req_t` | ``X_COMPRESSED_REQ_T(CVA6Cfg, hartid_t)` | parameter |
+| `x_compressed_resp_t` | ``X_COMPRESSED_RESP_T(CVA6Cfg)` | parameter |
+| `x_issue_req_t` | ``X_ISSUE_REQ_T(CVA6Cfg, hartid_t, id_t)` | parameter |
+| `x_issue_resp_t` | ``X_ISSUE_RESP_T(CVA6Cfg, writeregflags_t, readregflags_t)` | parameter |
+| `x_register_t` | ``X_REGISTER_T(CVA6Cfg, hartid_t, id_t, readregflags_t)` | parameter |
+| `x_commit_t` | ``X_COMMIT_T(CVA6Cfg, hartid_t, id_t)` | parameter |
+| `x_result_t` | ``X_RESULT_T(CVA6Cfg, hartid_t, id_t, writeregflags_t)` | parameter |
+| `cvxif_req_t` | ``CVXIF_REQ_T(CVA6Cfg, x_compressed_req_t, x_issue_req_t, x_register_t, x_commit_t)` | parameter |
+| `cvxif_resp_t` | ``CVXIF_RESP_T(CVA6Cfg, x_compressed_resp_t, x_issue_resp_t, x_result_t) ) ( input logic clk_i` | parameter |
+| `interrupts_t` | `struct packed { logic [CVA6Cfg.XLEN-1:0] S_SW` | localparam |
+| `NumPorts` | `4` | localparam |
+| `PC_QUEUE_DEPTH` | `16` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `cva6_fifo_v3` (modified/cva6/core/cva6_fifo_v3.sv:18)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `FALL_THROUGH` | `1'b0` | parameter |
+| `FPGA_ALTERA` | `1'b0` | parameter |
+| `DATA_WIDTH` | `32` | parameter |
+| `DEPTH` | `8` | parameter |
+| `dtype` | `logic [DATA_WIDTH-1:0]` | parameter |
+| `FPGA_EN` | `1'b0` | parameter |
+| `ADDR_DEPTH` | `(DEPTH > 1) ? $clog2(DEPTH) : 1` | parameter |
+| `FifoDepth` | `(DEPTH > 0) ? DEPTH : 1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 27 |
+| `rst_ni` | input | 1 | logic | <fill> | 27 |
+| `flush_i` | input | 1 | logic | <fill> | 27 |
+| `testmode_i` | input | 1 | logic | <fill> | 27 |
+| `full_o` | output | 1 | logic | <fill> | 27 |
+| `empty_o` | output | 1 | logic | <fill> | 27 |
+| `usage_o` | output | [ADDR_DEPTH-1:0] | logic | <fill> | 27 |
+| `data_i` | input | 1 | dtype | <fill> | 27 |
+| `push_i` | input | 1 | logic | <fill> | 27 |
+| `data_o` | output | 1 | dtype | <fill> | 27 |
+| `pop_i` | input | 1 | logic | <fill> | 27 |
+
+#### `cva6_hpdcache_if_adapter` (modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv:20)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `InvalidateOnFlush` | `1'b0` | parameter |
+| `IsLoadPort` | `1'b1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 40 |
+| `rst_ni` | input | 1 | logic | <fill> | 40 |
+| `hpdcache_req_sid_i` | input | 1 | hpdcache_req_sid_t | <fill> | 40 |
+| `cva6_req_i` | input | 1 | dcache_req_i_t | <fill> | 40 |
+| `cva6_req_o` | output | 1 | dcache_req_o_t | <fill> | 40 |
+| `cva6_amo_req_i` | input | 1 | ariane_pkg::amo_req_t | <fill> | 40 |
+| `cva6_amo_resp_o` | output | 1 | ariane_pkg::amo_resp_t | <fill> | 40 |
+| `cva6_amo_error_o` | output | 1 | logic | <fill> | 40 |
+| `cva6_dcache_flush_i` | input | 1 | logic | <fill> | 40 |
+| `cva6_dcache_flush_ack_o` | output | 1 | logic | <fill> | 40 |
+| `hpdcache_req_valid_o` | output | 1 | logic | <fill> | 40 |
+| `hpdcache_req_ready_i` | input | 1 | logic | <fill> | 40 |
+| `hpdcache_req_o` | output | 1 | hpdcache_req_t | <fill> | 40 |
+| `hpdcache_req_abort_o` | output | 1 | logic | <fill> | 40 |
+| `hpdcache_req_tag_o` | output | 1 | hpdcache_tag_t | <fill> | 40 |
+| `hpdcache_req_pma_o` | output | 1 | hpdcache_pkg::hpdcache_pma_t | <fill> | 40 |
+| `hpdcache_rsp_valid_i` | input | 1 | logic | <fill> | 40 |
+| `hpdcache_rsp_i` | input | 1 | hpdcache_rsp_t | <fill> | 40 |
+
+#### `cva6_hpdcache_subsystem` (modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem.sv:43)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `icache_req_t` | `logic` | parameter |
+| `icache_rtrn_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `NumPorts` | `4` | parameter |
+| `NrHwPrefetchers` | `4` | parameter |
+| `axi_ar_chan_t` | `logic` | parameter |
+| `axi_aw_chan_t` | `logic` | parameter |
+| `axi_w_chan_t` | `logic` | parameter |
+| `axi_b_chan_t` | `logic` | parameter |
+| `axi_r_chan_t` | `logic` | parameter |
+| `noc_req_t` | `logic` | parameter |
+| `noc_resp_t` | `logic` | parameter |
+| `ICACHE_RDTXID` | `1 << (CVA6Cfg.MEM_TID_WIDTH - 1)` | localparam |
+| `HPDCACHE_NREQUESTERS` | `NumPorts + 1` | localparam |
+| `NUM_PORTS_ADAPTER` | `4` | localparam |
+| `NUM_PORTS_ADAPTER_WIDTH` | `$clog2(NUM_PORTS_ADAPTER)` | localparam |
+| `ICACHE_PORT` | `0` | localparam |
+| `DCACHE_READ_PORT` | `1` | localparam |
+| `DCACHE_WRITE_PORT` | `2` | localparam |
+| `DCACHE_AMO_PORT` | `3` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 71 |
+| `rst_ni` | input | 1 | logic | <fill> | 71 |
+| `noc_req_o` | output | 1 | noc_req_t | <fill> | 71 |
+| `noc_resp_i` | input | 1 | noc_resp_t | <fill> | 71 |
+| `icache_en_i` | input | 1 | logic | <fill> | 71 |
+| `icache_flush_i` | input | 1 | logic | <fill> | 71 |
+| `icache_flush_done_o` | output | 1 | logic | <fill> | 71 |
+| `icache_miss_o` | output | 1 | logic | <fill> | 71 |
+| `icache_areq_i` | input | 1 | icache_areq_t | <fill> | 71 |
+| `icache_areq_o` | output | 1 | icache_arsp_t | <fill> | 71 |
+| `icache_dreq_i` | input | 1 | icache_dreq_t | <fill> | 71 |
+| `icache_dreq_o` | output | 1 | icache_drsp_t | <fill> | 71 |
+| `dcache_enable_i` | input | 1 | logic | <fill> | 71 |
+| `fence_sync_i` | input | 1 | logic | <fill> | 71 |
+| `fence_line_valid_o` | output | 1 | logic | <fill> | 71 |
+| `fence_line_ready_i` | input | 1 | logic | <fill> | 71 |
+| `fence_line_o` | output | [CVA6Cfg.PLEN-5:0] | logic | <fill> | 71 |
+| `fence_line_done_i` | input | 1 | logic | <fill> | 71 |
+| `fence_line_error_i` | input | 1 | logic | <fill> | 71 |
+| `fence_error_o` | output | 1 | logic | <fill> | 71 |
+| `fence_error_line_o` | output | [CVA6Cfg.PLEN-5:0] | logic | <fill> | 71 |
+| `dcache_flush_i` | input | 1 | logic | <fill> | 71 |
+| `dcache_flush_ack_o` | output | 1 | logic | <fill> | 71 |
+| `coh_flush_ack_valid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_flush_ack_nline_o` | output | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_flush_ack_origin_o` | output | [1:0] | logic | <fill> | 71 |
+| `coh_flush_ack_error_o` | output | 1 | logic | <fill> | 71 |
+| `coh_flush_rsp_invalid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_probe_query_valid_i` | input | 1 | logic | <fill> | 71 |
+| `coh_probe_query_nline_i` | input | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_probe_line_busy_o` | output | 1 | logic | <fill> | 71 |
+| `coh_access_line_valid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_access_nline_o` | output | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_victim_line_valid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_victim_nline_o` | output | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_line_lock_valid_i` | input | [15:0] | logic | <fill> | 71 |
+| `coh_line_lock_nline_i` | input | [15:0][CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_probe_req_valid_i` | input | 1 | logic | <fill> | 71 |
+| `coh_probe_req_ready_o` | output | 1 | logic | <fill> | 71 |
+| `coh_probe_req_tag_i` | input | [3:0] | logic | <fill> | 71 |
+| `coh_probe_req_nline_i` | input | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_probe_req_phase_i` | input | [1:0] | logic | <fill> | 71 |
+| `coh_probe_req_target_state_i` | input | [1:0] | logic | <fill> | 71 |
+| `coh_probe_req_wback_en_i` | input | 1 | logic | <fill> | 71 |
+| `coh_probe_rsp_valid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_probe_rsp_ready_i` | input | 1 | logic | <fill> | 71 |
+| `coh_probe_rsp_tag_o` | output | [3:0] | logic | <fill> | 71 |
+| `coh_probe_rsp_nline_o` | output | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_probe_rsp_phase_o` | output | [1:0] | logic | <fill> | 71 |
+| `coh_probe_rsp_state_o` | output | [1:0] | logic | <fill> | 71 |
+| `coh_probe_rsp_err_o` | output | 1 | logic | <fill> | 71 |
+| `coh_probe_rsp_wback_done_o` | output | 1 | logic | <fill> | 71 |
+| `coh_own_req_valid_o` | output | 1 | logic | <fill> | 71 |
+| `coh_own_req_ready_i` | input | 1 | logic | <fill> | 71 |
+| `coh_own_req_id_o` | output | [2:0] | logic | <fill> | 71 |
+| `coh_own_req_nline_o` | output | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_own_req_kind_o` | output | [1:0] | logic | <fill> | 71 |
+| `coh_own_gnt_valid_i` | input | 1 | logic | <fill> | 71 |
+| `coh_own_gnt_ready_o` | output | 1 | logic | <fill> | 71 |
+| `coh_own_gnt_id_i` | input | [2:0] | logic | <fill> | 71 |
+| `coh_own_gnt_nline_i` | input | [CVA6Cfg.PLEN-4-1:0] | logic | <fill> | 71 |
+| `coh_own_gnt_state_i` | input | [1:0] | logic | <fill> | 71 |
+| `coh_own_gnt_err_i` | input | 1 | logic | <fill> | 71 |
+| `dcache_miss_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_perf_event_o` | output | [15:0] | logic | <fill> | 71 |
+| `dcache_scrub_enable_i` | input | 1 | logic | <fill> | 71 |
+| `dcache_scrub_period_i` | input | [5:0] | logic | <fill> | 71 |
+| `dcache_scrub_cycle_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_dat_cor_err_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_dat_unc_err_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_dir_cor_err_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_dir_unc_err_o` | output | 1 | logic | <fill> | 71 |
+| `dcache_amo_req_i` | input | 1 | ariane_pkg::amo_req_t | <fill> | 71 |
+| `dcache_amo_resp_o` | output | 1 | ariane_pkg::amo_resp_t | <fill> | 71 |
+| `dcache_amo_error_o` | output | 1 | logic | <fill> | 71 |
+| `wbuffer_empty_o` | output | 1 | logic | <fill> | 71 |
+| `wbuffer_not_ni_o` | output | 1 | logic | <fill> | 71 |
+| `hwpf_base_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 71 |
+| `hwpf_base_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_base_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_param_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 71 |
+| `hwpf_param_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_param_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_throttle_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 71 |
+| `hwpf_throttle_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_throttle_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 71 |
+| `hwpf_status_o` | output | [ 63:0] | logic | <fill> | 71 |
+
+#### `cva6_hpdcache_subsystem_axi_arbiter` (modified/cva6/core/cache_subsystem/cva6_hpdcache_subsystem_axi_arbiter.sv:17)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_r_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic` | parameter |
+| `icache_req_t` | `logic` | parameter |
+| `icache_rtrn_t` | `logic` | parameter |
+| `AxiAddrWidth` | `1` | parameter |
+| `AxiDataWidth` | `1` | parameter |
+| `AxiIdWidth` | `1` | parameter |
+| `AxiUserWidth` | `1` | parameter |
+| `axi_ar_chan_t` | `logic` | parameter |
+| `axi_aw_chan_t` | `logic` | parameter |
+| `axi_w_chan_t` | `logic` | parameter |
+| `axi_b_chan_t` | `logic` | parameter |
+| `axi_r_chan_t` | `logic` | parameter |
+| `axi_req_t` | `logic` | parameter |
+| `axi_rsp_t` | `logic` | parameter |
+| `MEM_RESP_RT_DEPTH` | `(1 << CVA6Cfg.MEM_TID_WIDTH)` | localparam |
+| `ICACHE_UC_WORD_INDEX` | `CVA6Cfg.AxiDataWidth > 64 ? $clog2( CVA6Cfg.AxiDataWidth / 64 ) : 1` | localparam |
+| `ICACHE_CL_SIZE` | `$clog2(CVA6Cfg.ICACHE_LINE_WIDTH / 8)` | localparam |
+| `ICACHE_WORD_SIZE` | `3` | localparam |
+| `ICACHE_MEM_REQ_CL_LEN` | `(CVA6Cfg.ICACHE_LINE_WIDTH + CVA6Cfg.AxiDataWidth - 1)/CVA6Cfg.AxiDataWidth` | localparam |
+| `ICACHE_MEM_REQ_CL_SIZE` | `(CVA6Cfg.AxiDataWidth <= CVA6Cfg.ICACHE_LINE_WIDTH) ? $clog2( CVA6Cfg.AxiDataWidth / 8 ) : ICACHE_CL_SIZE` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 46 |
+| `rst_ni` | input | 1 | logic | <fill> | 46 |
+| `icache_miss_valid_i` | input | 1 | logic | <fill> | 46 |
+| `icache_miss_ready_o` | output | 1 | logic | <fill> | 46 |
+| `icache_miss_i` | input | 1 | icache_req_t | <fill> | 46 |
+| `icache_miss_id_i` | input | 1 | hpdcache_mem_id_t | <fill> | 46 |
+| `icache_miss_resp_valid_o` | output | 1 | logic | <fill> | 46 |
+| `icache_miss_resp_o` | output | 1 | icache_rtrn_t | <fill> | 46 |
+| `dcache_read_ready_o` | output | 1 | logic | <fill> | 46 |
+| `dcache_read_valid_i` | input | 1 | logic | <fill> | 46 |
+| `dcache_read_i` | input | 1 | hpdcache_mem_req_t | <fill> | 46 |
+| `dcache_read_resp_ready_i` | input | 1 | logic | <fill> | 46 |
+| `dcache_read_resp_valid_o` | output | 1 | logic | <fill> | 46 |
+| `dcache_read_resp_o` | output | 1 | hpdcache_mem_resp_r_t | <fill> | 46 |
+| `dcache_write_ready_o` | output | 1 | logic | <fill> | 46 |
+| `dcache_write_valid_i` | input | 1 | logic | <fill> | 46 |
+| `dcache_write_i` | input | 1 | hpdcache_mem_req_t | <fill> | 46 |
+| `dcache_write_data_ready_o` | output | 1 | logic | <fill> | 46 |
+| `dcache_write_data_valid_i` | input | 1 | logic | <fill> | 46 |
+| `dcache_write_data_i` | input | 1 | hpdcache_mem_req_w_t | <fill> | 46 |
+| `dcache_write_resp_ready_i` | input | 1 | logic | <fill> | 46 |
+| `dcache_write_resp_valid_o` | output | 1 | logic | <fill> | 46 |
+| `dcache_write_resp_o` | output | 1 | hpdcache_mem_resp_w_t | <fill> | 46 |
+| `axi_req_o` | output | 1 | axi_req_t | <fill> | 46 |
+| `axi_resp_i` | input | 1 | axi_rsp_t | <fill> | 46 |
+
+#### `cva6_hpdcache_wrapper` (modified/cva6/core/cache_subsystem/cva6_hpdcache_wrapper.sv:37)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `NumPorts` | `4` | parameter |
+| `NrHwPrefetchers` | `4` | parameter |
+| `hpdcache_mem_addr_t` | `logic` | parameter |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_data_t` | `logic` | parameter |
+| `hpdcache_mem_be_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_r_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_data_word_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `hpdcache_wbuf_timecnt_t` | `logic` | parameter |
+| `hpdcache_data_be_t` | `logic` | parameter |
+| `hpdcache_nline_t` | `logic [HPDcacheCfg.nlineWidth-1:0]` | parameter |
+| `HPDCACHE_NREQUESTERS` | `NumPorts + 1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 74 |
+| `rst_ni` | input | 1 | logic | <fill> | 74 |
+| `dcache_enable_i` | input | 1 | logic | <fill> | 74 |
+| `fence_sync_i` | input | 1 | logic | <fill> | 74 |
+| `fence_line_valid_o` | output | 1 | logic | <fill> | 74 |
+| `fence_line_ready_i` | input | 1 | logic | <fill> | 74 |
+| `fence_line_o` | output | [CVA6Cfg.PLEN-5:0] | logic | <fill> | 74 |
+| `fence_line_done_i` | input | 1 | logic | <fill> | 74 |
+| `fence_line_error_i` | input | 1 | logic | <fill> | 74 |
+| `fence_error_o` | output | 1 | logic | <fill> | 74 |
+| `fence_error_line_o` | output | [CVA6Cfg.PLEN-5:0] | logic | <fill> | 74 |
+| `dcache_flush_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_flush_ack_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_miss_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_perf_event_o` | output | [15:0] | logic | <fill> | 74 |
+| `dcache_amo_req_i` | input | 1 | ariane_pkg::amo_req_t | <fill> | 74 |
+| `dcache_amo_resp_o` | output | 1 | ariane_pkg::amo_resp_t | <fill> | 74 |
+| `dcache_amo_error_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_scrub_enable_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_scrub_period_i` | input | [ 5:0] | logic | <fill> | 74 |
+| `dcache_scrub_cycle_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_dat_cor_err_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_dat_unc_err_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_dir_cor_err_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_dir_unc_err_o` | output | 1 | logic | <fill> | 74 |
+| `wbuffer_empty_o` | output | 1 | logic | <fill> | 74 |
+| `wbuffer_not_ni_o` | output | 1 | logic | <fill> | 74 |
+| `hwpf_base_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 74 |
+| `hwpf_base_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_base_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_param_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 74 |
+| `hwpf_param_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_param_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_throttle_set_i` | input | [NrHwPrefetchers-1:0] | logic | <fill> | 74 |
+| `hwpf_throttle_i` | input | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_throttle_o` | output | [NrHwPrefetchers-1:0][63:0] | logic | <fill> | 74 |
+| `hwpf_status_o` | output | [ 63:0] | logic | <fill> | 74 |
+| `dcache_mem_req_read_ready_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_read_valid_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_read_o` | output | 1 | hpdcache_mem_req_t | <fill> | 74 |
+| `dcache_mem_resp_read_ready_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_mem_resp_read_valid_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_resp_read_i` | input | 1 | hpdcache_mem_resp_r_t | <fill> | 74 |
+| `dcache_mem_resp_read_inval_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_resp_read_inval_nline_i` | input | 1 | hpdcache_nline_t | <fill> | 74 |
+| `dcache_mem_req_write_ready_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_write_valid_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_write_o` | output | 1 | hpdcache_mem_req_t | <fill> | 74 |
+| `dcache_mem_req_write_data_ready_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_write_data_valid_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_mem_req_write_data_o` | output | 1 | hpdcache_mem_req_w_t | <fill> | 74 |
+| `dcache_mem_resp_write_ready_o` | output | 1 | logic | <fill> | 74 |
+| `dcache_mem_resp_write_valid_i` | input | 1 | logic | <fill> | 74 |
+| `dcache_mem_resp_write_i` | input | 1 | hpdcache_mem_resp_w_t | <fill> | 74 |
+| `coh_flush_ack_valid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_flush_ack_nline_o` | output | [HPDcacheCfg.nlineWidth-1:0] | logic | <fill> | 74 |
+| `coh_flush_ack_origin_o` | output | [1:0] | logic | <fill> | 74 |
+| `coh_flush_ack_error_o` | output | 1 | logic | <fill> | 74 |
+| `coh_flush_rsp_invalid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_probe_query_valid_i` | input | 1 | logic | <fill> | 74 |
+| `coh_probe_query_nline_i` | input | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_probe_line_busy_o` | output | 1 | logic | <fill> | 74 |
+| `coh_access_line_valid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_access_nline_o` | output | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_victim_line_valid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_victim_nline_o` | output | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_line_lock_valid_i` | input | [15:0] | logic | <fill> | 74 |
+| `coh_line_lock_nline_i` | input | [15:0][HPDcacheCfg.nlineWidth-1:0] | logic | <fill> | 74 |
+| `coh_probe_req_valid_i` | input | 1 | logic | <fill> | 74 |
+| `coh_probe_req_ready_o` | output | 1 | logic | <fill> | 74 |
+| `coh_probe_req_tag_i` | input | [3:0] | logic | <fill> | 74 |
+| `coh_probe_req_nline_i` | input | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_probe_req_phase_i` | input | [1:0] | logic | <fill> | 74 |
+| `coh_probe_req_target_state_i` | input | [1:0] | logic | <fill> | 74 |
+| `coh_probe_req_wback_en_i` | input | 1 | logic | <fill> | 74 |
+| `coh_probe_rsp_valid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_probe_rsp_ready_i` | input | 1 | logic | <fill> | 74 |
+| `coh_probe_rsp_tag_o` | output | [3:0] | logic | <fill> | 74 |
+| `coh_probe_rsp_nline_o` | output | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_probe_rsp_phase_o` | output | [1:0] | logic | <fill> | 74 |
+| `coh_probe_rsp_state_o` | output | [1:0] | logic | <fill> | 74 |
+| `coh_probe_rsp_err_o` | output | 1 | logic | <fill> | 74 |
+| `coh_probe_rsp_wback_done_o` | output | 1 | logic | <fill> | 74 |
+| `coh_own_req_valid_o` | output | 1 | logic | <fill> | 74 |
+| `coh_own_req_ready_i` | input | 1 | logic | <fill> | 74 |
+| `coh_own_req_id_o` | output | [2:0] | logic | <fill> | 74 |
+| `coh_own_req_nline_o` | output | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_own_req_kind_o` | output | [1:0] | logic | <fill> | 74 |
+| `coh_own_gnt_valid_i` | input | 1 | logic | <fill> | 74 |
+| `coh_own_gnt_ready_o` | output | 1 | logic | <fill> | 74 |
+| `coh_own_gnt_id_i` | input | [2:0] | logic | <fill> | 74 |
+| `coh_own_gnt_nline_i` | input | 1 | hpdcache_nline_t | <fill> | 74 |
+| `coh_own_gnt_state_i` | input | [1:0] | logic | <fill> | 74 |
+| `coh_own_gnt_err_i` | input | 1 | logic | <fill> | 74 |
+
+#### `cva6_icache` (modified/cva6/core/cache_subsystem/cva6_icache.sv:36)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `icache_req_t` | `logic` | parameter |
+| `icache_rtrn_t` | `logic` | parameter |
+| `RdTxId` | `0 ) ( input logic clk_i` | parameter |
+| `ICACHE_OFFSET_WIDTH` | `$clog2(CVA6Cfg.ICACHE_LINE_WIDTH / 8)` | localparam |
+| `ICACHE_NUM_WORDS` | `2 ** (CVA6Cfg.ICACHE_INDEX_WIDTH - ICACHE_OFFSET_WIDTH)` | localparam |
+| `ICACHE_CL_IDX_WIDTH` | `$clog2(ICACHE_NUM_WORDS)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `cva6_mmu` (modified/cva6/core/cva6_mmu/cva6_mmu.sv:27)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `HYP_EXT` | `0 ) ( input logic clk_i` | parameter |
+| `pte_cva6_t` | `struct packed { logic n` | localparam |
+| `tlb_update_cva6_t` | `struct packed { logic valid` | localparam |
+| `PPNWMin` | `(CVA6Cfg.PPNW - 1 > 29) ? 29 : CVA6Cfg.PPNW - 1` | localparam |
+| `MegaPageSubstWidth` | `PPNWMin - (CVA6Cfg.VpnLen / CVA6Cfg.PtLevels) - 8 - CVA6Cfg.PtLevels` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `cva6_shared_tlb` (modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv:25)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `pte_cva6_t` | `logic` | parameter |
+| `tlb_update_cva6_t` | `logic` | parameter |
+| `SHARED_TLB_WAYS` | `2` | parameter |
+| `HYP_EXT` | `0` | parameter |
+| `VPN_SEG_W` | `CVA6Cfg.VpnLen / CVA6Cfg.PtLevels` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 32 |
+| `rst_ni` | input | 1 | logic | <fill> | 32 |
+| `flush_i` | input | 1 | logic | <fill> | 32 |
+| `flush_vvma_i` | input | 1 | logic | <fill> | 32 |
+| `flush_gvma_i` | input | 1 | logic | <fill> | 32 |
+| `s_st_enbl_i` | input | 1 | logic | <fill> | 32 |
+| `g_st_enbl_i` | input | 1 | logic | <fill> | 32 |
+| `v_i` | input | 1 | logic | <fill> | 32 |
+| `s_ld_st_enbl_i` | input | 1 | logic | <fill> | 32 |
+| `g_ld_st_enbl_i` | input | 1 | logic | <fill> | 32 |
+| `ld_st_v_i` | input | 1 | logic | <fill> | 32 |
+| `dtlb_asid_i` | input | [CVA6Cfg.ASID_WIDTH-1:0] | logic | <fill> | 32 |
+| `itlb_asid_i` | input | [CVA6Cfg.ASID_WIDTH-1:0] | logic | <fill> | 32 |
+| `lu_vmid_i` | input | [CVA6Cfg.VMID_WIDTH-1:0] | logic | <fill> | 32 |
+| `itlb_access_i` | input | 1 | logic | <fill> | 32 |
+| `itlb_hit_i` | input | 1 | logic | <fill> | 32 |
+| `itlb_vaddr_i` | input | [CVA6Cfg.VLEN-1:0] | logic | <fill> | 32 |
+| `dtlb_access_i` | input | 1 | logic | <fill> | 32 |
+| `dtlb_hit_i` | input | 1 | logic | <fill> | 32 |
+| `dtlb_vaddr_i` | input | [CVA6Cfg.VLEN-1:0] | logic | <fill> | 32 |
+| `shared_tlb_miss_i` | input | 1 | logic | <fill> | 32 |
+| `asid_to_be_flushed_i` | input | [CVA6Cfg.ASID_WIDTH-1:0] | logic | <fill> | 32 |
+| `vaddr_to_be_flushed_i` | input | [CVA6Cfg.VLEN-1:0] | logic | <fill> | 32 |
+| `vmid_to_be_flushed_i` | input | [CVA6Cfg.VMID_WIDTH-1:0] | logic | <fill> | 32 |
+| `gpaddr_to_be_flushed_i` | input | [CVA6Cfg.GPLEN-1:0] | logic | <fill> | 32 |
+| `itlb_update_o` | output | 1 | tlb_update_cva6_t | <fill> | 32 |
+| `dtlb_update_o` | output | 1 | tlb_update_cva6_t | <fill> | 32 |
+| `itlb_miss_o` | output | 1 | logic | <fill> | 32 |
+| `dtlb_miss_o` | output | 1 | logic | <fill> | 32 |
+| `flush_busy_o` | output | 1 | logic | <fill> | 32 |
+| `shared_tlb_access_o` | output | 1 | logic | <fill> | 32 |
+| `shared_tlb_hit_o` | output | 1 | logic | <fill> | 32 |
+| `shared_tlb_vaddr_o` | output | [CVA6Cfg.VLEN-1:0] | logic | <fill> | 32 |
+| `itlb_req_o` | output | 1 | logic | <fill> | 32 |
+| `shared_tlb_update_i` | input | 1 | tlb_update_cva6_t | <fill> | 32 |
+
+#### `cva6_tlb` (modified/cva6/core/cva6_mmu/cva6_tlb.sv:28)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `pte_cva6_t` | `logic` | parameter |
+| `tlb_update_cva6_t` | `logic` | parameter |
+| `TLB_ENTRIES` | `4` | parameter |
+| `HYP_EXT` | `0 ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `ex_stage` (modified/cva6/core/ex_stage.sv:27)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `bp_resolve_t` | `logic` | parameter |
+| `branchpredict_sbe_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `fu_data_t` | `logic` | parameter |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `lsu_ctrl_t` | `logic` | parameter |
+| `x_result_t` | `logic` | parameter |
+| `acc_mmu_req_t` | `logic` | parameter |
+| `acc_mmu_resp_t` | `logic` | parameter |
+| `cbo_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `fpu_wrap` (modified/cva6/core/fpu_wrap.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `exception_t` | `logic` | parameter |
+| `fu_data_t` | `logic ) ( input logic clk_i` | parameter |
+| `OPBITS` | `fpnew_pkg::OP_BITS` | localparam |
+| `FMTBITS` | `$clog2(fpnew_pkg::NUM_FP_FORMATS)` | localparam |
+| `IFMTBITS` | `$clog2(fpnew_pkg::NUM_INT_FORMATS)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache` (modified/hpdcache/rtl/src/hpdcache.sv:64)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `wbuf_timecnt_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_data_word_t` | `logic` | parameter |
+| `hpdcache_data_be_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `hpdcache_mem_addr_t` | `logic` | parameter |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_data_t` | `logic` | parameter |
+| `hpdcache_mem_be_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_r_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic` | parameter |
+| `hpdcache_nline_t` | `logic [HPDcacheCfg.nlineWidth-1:0] ) ( input logic clk_i` | parameter |
+| `HPDCACHE_UC_READ_ID` | `'1` | localparam |
+| `HPDCACHE_UC_WRITE_ID` | `'1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_cmo` (modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv:17)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_data_word_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `hpdcache_req_addr_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_ctrl` (modified/hpdcache/rtl/src/hpdcache_ctrl.sv:42)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_data_word_t` | `logic` | parameter |
+| `hpdcache_data_be_t` | `logic` | parameter |
+| `hpdcache_dir_entry_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_way_t` | `logic` | parameter |
+| `wbuf_addr_t` | `logic` | parameter |
+| `wbuf_data_t` | `logic` | parameter |
+| `wbuf_be_t` | `logic` | parameter |
+| `hpdcache_access_data_t` | `logic` | parameter |
+| `hpdcache_access_be_t` | `logic` | parameter |
+| `hpdcache_req_addr_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_ctrl_pe` (modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv:24)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic ) ( input logic core_req_valid_i` | parameter |
+| `WRITE_AMO_SUPPORTED` | `HPDcacheCfg.u.wtEn \|\| HPDcacheCfg.u.wbEn` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_data_upsize` (modified/hpdcache_cva6_pinned/rtl/src/common/hpdcache_data_upsize.sv:28)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `WR_WIDTH` | `0` | parameter |
+| `RD_WIDTH` | `0` | parameter |
+| `DEPTH` | `0` | parameter |
+| `wdata_t` | `logic [WR_WIDTH-1:0]` | parameter |
+| `rdata_t` | `logic [RD_WIDTH-1:0] ) ( input logic clk_i` | parameter |
+| `WR_WORDS` | `RD_WIDTH/WR_WIDTH` | localparam |
+| `PTR_WIDTH` | `(DEPTH > 1) ? $clog2(DEPTH) : 1` | localparam |
+| `WORDCNT_WIDTH` | `(WR_WORDS > 1) ? $clog2(WR_WORDS) : 1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_flush` (modified/hpdcache/rtl/src/hpdcache_flush.sv:35)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_access_data_t` | `logic` | parameter |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_data_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic ) ( input logic clk_i` | parameter |
+| `FlushEntries` | `HPDcacheCfg.u.flushEntries` | localparam |
+| `FlushIndexWidth` | `(FlushEntries > 1) ? $clog2(FlushEntries) : 1` | localparam |
+| `FlushMaxEntries` | `2 ** FlushIndexWidth` | localparam |
+| `FlushRespCompareWidth` | `($bits(hpdcache_mem_id_t) > 32) ? $bits(hpdcache_mem_id_t) : 32` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_mem_resp_demux` (modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_resp_demux.sv:28)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `N` | `0` | parameter |
+| `resp_t` | `logic` | parameter |
+| `resp_id_t` | `logic` | parameter |
+| `RT_DEPTH` | `(1 << $bits(resp_id_t))` | parameter |
+| `rt_t` | `resp_id_t [RT_DEPTH-1:0]` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 43 |
+| `rst_ni` | input | 1 | logic | <fill> | 43 |
+| `mem_resp_ready_o` | output | 1 | logic | <fill> | 43 |
+| `mem_resp_valid_i` | input | 1 | logic | <fill> | 43 |
+| `mem_resp_id_i` | input | 1 | resp_id_t | <fill> | 43 |
+| `mem_resp_i` | input | 1 | resp_t | <fill> | 43 |
+| `mem_resp_ready_i` | input | 1 | logic | <fill> | 43 |
+| `mem_resp_valid_o` | output | 1 | logic | <fill> | 43 |
+| `mem_resp_o` | output | 1 | resp_t | <fill> | 43 |
+| `mem_resp_rt_i` | input | 1 | rt_t | <fill> | 43 |
+
+#### `hpdcache_mem_to_axi_write` (modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_to_axi_write.sv:28)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic` | parameter |
+| `aw_chan_t` | `logic` | parameter |
+| `w_chan_t` | `logic` | parameter |
+| `b_chan_t` | `logic ) ( output logic req_ready_o` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_memctrl` (modified/hpdcache/rtl/src/hpdcache_memctrl.sv:27)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_dir_entry_t` | `logic` | parameter |
+| `hpdcache_data_word_t` | `logic` | parameter |
+| `hpdcache_data_be_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_access_data_t` | `logic` | parameter |
+| `hpdcache_access_be_t` | `logic ) ( input logic clk_i` | parameter |
+| `HPDCACHE_DIR_ENTRY_WIDTH` | `$bits(hpdcache_dir_entry_t)` | localparam |
+| `HPDCACHE_DIR_RAM_WIDTH` | `HPDCACHE_DIR_ENTRY_WIDTH` | localparam |
+| `HPDCACHE_DIR_RAM_ADDR_WIDTH` | `$clog2(HPDcacheCfg.u.sets)` | localparam |
+| `HPDCACHE_DATA_RAM_ENTR_PER_SET` | `HPDcacheCfg.u.clWords/ HPDcacheCfg.u.accessWords` | localparam |
+| `HPDCACHE_DATA_RAM_DEPTH` | `HPDcacheCfg.u.sets* HPDCACHE_DATA_RAM_ENTR_PER_SET` | localparam |
+| `HPDCACHE_DATA_RAM_ADDR_WIDTH` | `$clog2(HPDCACHE_DATA_RAM_DEPTH)` | localparam |
+| `HPDCACHE_DATA_REQ_RATIO` | `HPDcacheCfg.u.accessWords/ HPDcacheCfg.u.reqWords` | localparam |
+| `HPDCACHE_DATA_RAM_Y_CUTS` | `HPDcacheCfg.u.ways/ HPDcacheCfg.u.dataWaysPerRamWord` | localparam |
+| `HPDCACHE_DATA_RAM_X_CUTS` | `HPDcacheCfg.u.accessWords` | localparam |
+| `RAM_WAY_IDX_BITS` | `HPDcacheCfg.u.dataWaysPerRamWord > 1 ? $clog2(HPDcacheCfg.u.dataWaysPerRamWord) : 1` | localparam |
+| `LPARA_MESI_I` | `2'd0` | localparam |
+| `LPARA_MESI_S` | `2'd1` | localparam |
+| `LPARA_MESI_E` | `2'd2` | localparam |
+| `LPARA_MESI_M` | `2'd3` | localparam |
+| `DATA_WORD_IDX_WIDTH` | `HPDCACHE_DATA_REQ_RATIO > 1 ? $clog2(HPDCACHE_DATA_REQ_RATIO) : 1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_miss_handler` (modified/hpdcache/rtl/src/hpdcache_miss_handler.sv:46)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_way_t` | `logic` | parameter |
+| `hpdcache_dir_entry_t` | `logic` | parameter |
+| `hpdcache_refill_data_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_resp_r_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_mshr` (modified/hpdcache/rtl/src/hpdcache_mshr.sv:30)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_way_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `mshr_way_t` | `logic` | parameter |
+| `mshr_set_t` | `logic` | parameter |
+| `cbuf_id_t` | `logic ) ( input logic clk_i` | parameter |
+| `HPDCACHE_MSHR_ENTRY_BITS` | `$bits(mshr_entry_t)` | localparam |
+| `HPDCACHE_MSHR_RAM_ENTRY_BITS` | `HPDcacheCfg.u.mshrRamByteEnable ? ((HPDCACHE_MSHR_ENTRY_BITS + 7)/8) * 8 : HPDCACHE_MSHR_ENTRY_BITS` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_rtab` (modified/hpdcache/rtl/src/hpdcache_rtab.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_way_t` | `logic` | parameter |
+| `hpdcache_req_addr_t` | `logic` | parameter |
+| `rtab_ptr_t` | `logic` | parameter |
+| `rtab_cnt_t` | `logic` | parameter |
+| `rtab_entry_t` | `logic ) ( input logic clk_i` | parameter |
+| `N` | `HPDcacheCfg.u.rtabEntries` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hpdcache_uncached` (modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv:18)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_offset_t` | `logic` | parameter |
+| `hpdcache_word_t` | `logic` | parameter |
+| `hpdcache_req_addr_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_way_vector_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic` | parameter |
+| `hpdcache_mem_id_t` | `logic` | parameter |
+| `hpdcache_mem_req_t` | `logic` | parameter |
+| `hpdcache_mem_req_w_t` | `logic` | parameter |
+| `hpdcache_mem_resp_r_t` | `logic` | parameter |
+| `hpdcache_mem_resp_w_t` | `logic ) ( input logic clk_i` | parameter |
+| `AMO_SC_SUCCESS` | `1'b0` | localparam |
+| `AMO_SC_FAILURE` | `1'b1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hwpf_stride` (modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv:29)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `hpdcache_nline_t` | `logic` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_set_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic ) ( input logic clk_i` | parameter |
+| `STRIDE_WIDTH` | `$bits(csr_param_i.stride)` | localparam |
+| `NBLOCKS_WIDTH` | `$bits(csr_param_i.nblocks)` | localparam |
+| `NLINES_WIDTH` | `$bits(csr_param_i.nlines)` | localparam |
+| `NWAIT_WIDTH` | `$bits(csr_throttle_i.nwait)` | localparam |
+| `INFLIGHT_WIDTH` | `$bits(csr_throttle_i.ninflight)` | localparam |
+| `NLINES_CNT_WIDTH` | `NLINES_WIDTH` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `hwpf_stride_wrapper` (modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv:36)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `NUM_HW_PREFETCH` | `4` | parameter |
+| `NUM_SNOOP_PORTS` | `1` | parameter |
+| `hpdcache_tag_t` | `logic` | parameter |
+| `hpdcache_req_offset_t` | `logic` | parameter |
+| `hpdcache_req_data_t` | `logic` | parameter |
+| `hpdcache_req_be_t` | `logic` | parameter |
+| `hpdcache_req_sid_t` | `logic` | parameter |
+| `hpdcache_req_tid_t` | `logic` | parameter |
+| `hpdcache_req_t` | `logic` | parameter |
+| `hpdcache_rsp_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `lfsr` (modified/cva6/vendor/pulp-platform/common_cells/src/lfsr.sv:24)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `LfsrWidth` | `64` | parameter |
+| `OutWidth` | `8` | parameter |
+| `RstVal` | `'1` | parameter |
+| `CipherLayers` | `0` | parameter |
+| `CipherReg` | `1'b1` | parameter |
+| `NumRepl` | `((64+LfsrWidth)/LfsrWidth)` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 32 |
+| `rst_ni` | input | 1 | logic | <fill> | 32 |
+| `en_i` | input | 1 | logic | <fill> | 32 |
+| `out_o` | output | [OutWidth-1:0] | logic | <fill> | 32 |
+
+#### `load_store_unit` (modified/cva6/core/load_store_unit.sv:26)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `fu_data_t` | `logic` | parameter |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `lsu_ctrl_t` | `logic` | parameter |
+| `acc_mmu_req_t` | `logic` | parameter |
+| `acc_mmu_resp_t` | `logic` | parameter |
+| `cbo_t` | `logic` | parameter |
+| `bp_resolve_t` | `logic ) ( input logic clk_i` | parameter |
+| `HYP_EXT` | `CVA6Cfg.RVH ? 1 : 0` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `load_unit` (modified/cva6/core/load_unit.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `lsu_ctrl_t` | `logic ) ( input logic clk_i` | parameter |
+| `LDBUF_FALLTHROUGH` | `(CVA6Cfg.NrLoadBufEntries == 1)` | localparam |
+| `REQ_ID_BITS` | `CVA6Cfg.NrLoadBufEntries > 1 ? $clog2( CVA6Cfg.NrLoadBufEntries ) : 1` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `m_csr_async_fifo` (vlsit/csr/RTL/models/m_csr_async_fifo.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_DATA_W` | `32'd32` | parameter |
+| `PARA_DEPTH` | `32'd2` | parameter |
+| `LPARA_ADDR_W` | `$clog2(PARA_DEPTH)` | parameter |
+| `LPARA_PTR_W` | `LPARA_ADDR_W + 1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_wr` | input | 1 | wire | <fill> | 24 |
+| `i_rst_n_wr` | input | 1 | wire | <fill> | 24 |
+| `i_w_valid` | input | 1 | wire | <fill> | 24 |
+| `o_w_ready` | output | 1 | logic | <fill> | 24 |
+| `i_w_data` | input | [PARA_DATA_W-1:0] | wire | <fill> | 24 |
+| `i_clk_rd` | input | 1 | wire | <fill> | 24 |
+| `i_rst_n_rd` | input | 1 | wire | <fill> | 24 |
+| `o_r_valid` | output | 1 | logic | <fill> | 24 |
+| `i_r_ready` | input | 1 | wire | <fill> | 24 |
+| `o_r_data` | output | [PARA_DATA_W-1:0] | logic | <fill> | 24 |
+
+#### `m_csr_sync_fifo` (vlsit/csr/RTL/models/m_csr_sync_fifo.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_DATA_W` | `32'd32` | parameter |
+| `PARA_DEPTH` | `32'd2` | parameter |
+| `LPARA_PTR_W` | `$clog2(PARA_DEPTH)` | parameter |
+| `LPARA_CNT_W` | `$clog2(PARA_DEPTH + 32'd1)` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_bus` | input | 1 | wire | <fill> | 24 |
+| `i_rst_n_bus` | input | 1 | wire | <fill> | 24 |
+| `i_w_valid` | input | 1 | wire | <fill> | 24 |
+| `o_w_ready` | output | 1 | logic | <fill> | 24 |
+| `i_w_data` | input | [PARA_DATA_W-1:0] | wire | <fill> | 24 |
+| `o_r_valid` | output | 1 | logic | <fill> | 24 |
+| `i_r_ready` | input | 1 | wire | <fill> | 24 |
+| `o_r_data` | output | [PARA_DATA_W-1:0] | logic | <fill> | 24 |
+
+#### `m_vlsit_axi_llc` (vlsit/cache/m_vlsit_axi_llc.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_LLC_WAY_NUM` | `32'd4` | parameter |
+| `PARA_LLC_NO_LINES` | `32'd4096` | parameter |
+| `PARA_LLC_BLOCK_NUM` | `32'd2` | parameter |
+| `LPARA_AXI_ADDR_W` | `32'd64` | parameter |
+| `LPARA_AXI_DATA_W` | `32'd64` | parameter |
+| `LPARA_AXI_SLAVE_ID_W` | `32'd6` | parameter |
+| `LPARA_AXI_MASTER_ID_W` | `32'd7` | parameter |
+| `LPARA_AXI_USER_W` | `32'd1` | parameter |
+| `LPARA_REG_ADDR_W` | `32'd7` | parameter |
+| `LPARA_REG_DATA_W` | `32'd32` | parameter |
+| `LPARA_REG_STRB_W` | `32'd4` | parameter |
+| `LPARA_AXI_ID_LOOKUP_BITS` | `32'd4` | parameter |
+| `LPARA_AXI_LEN_W` | `32'd8` | parameter |
+| `LPARA_AXI_SIZE_W` | `32'd3` | parameter |
+| `LPARA_AXI_BURST_W` | `32'd2` | parameter |
+| `LPARA_AXI_CACHE_W` | `32'd4` | parameter |
+| `LPARA_AXI_PROT_W` | `32'd3` | parameter |
+| `LPARA_AXI_QOS_W` | `32'd4` | parameter |
+| `LPARA_AXI_REGION_W` | `32'd4` | parameter |
+| `LPARA_AXI_ATOP_W` | `32'd6` | parameter |
+| `LPARA_AXI_RESP_W` | `32'd2` | parameter |
+| `LPARA_AXI_LAST_W` | `32'd1` | parameter |
+| `LPARA_AXI_VALID_W` | `32'd1` | parameter |
+| `LPARA_AXI_READY_W` | `32'd1` | parameter |
+| `LPARA_AXI_CHANNEL_NUM` | `32'd3` | parameter |
+| `LPARA_AXI_VALID_CHANNEL_NUM` | `32'd2` | parameter |
+| `LPARA_AXI_BYTE_W` | `32'd8` | parameter |
+| `LPARA_EVENT_NUM_BYTES_W` | `32'd16` | parameter |
+| `LPARA_SLV_R_W` | `32'd74` | parameter |
+| `LPARA_SLV_B_W` | `32'd9` | parameter |
+| `LPARA_MST_AR_W` | `32'd101` | parameter |
+| `LPARA_MST_W_W` | `32'd74` | parameter |
+| `LPARA_MST_AW_W` | `32'd107` | parameter |
+| `LPARA_SLV_RESP_W` | `LPARA_SLV_R_W + LPARA_SLV_B_W + (LPARA_AXI_CHANNEL_NUM * LPARA_AXI_READY_W) + (LPARA_AXI_VALID_CHANNEL_NUM * LPARA_AXI_VALID_W)` | parameter |
+| `LPARA_MST_REQ_W` | `LPARA_MST_AR_W + LPARA_MST_W_W + LPARA_MST_AW_W + (LPARA_AXI_CHANNEL_NUM * LPARA_AXI_VALID_W) + ((LPARA_AXI_CHANNEL_NUM - LPARA_AXI_VALID_W) * LPARA_AXI_READY_W)` | parameter |
+| `LPARA_REG_RSP_W` | `32'd34` | parameter |
+| `LPARA_REG_RSP_CTRL_W` | `LPARA_AXI_READY_W + LPARA_AXI_VALID_W` | parameter |
+| `LPARA_EVENT_W` | `LPARA_EVENT_NUM_BYTES_W + LPARA_AXI_VALID_W` | parameter |
+| `LPARA_LLC_EVENT_NUM` | `32'd24` | parameter |
+| `LPARA_LLC_FLAG_NUM` | `32'd4` | parameter |
+| `LPARA_LLC_EVENT_OUTPUT_NUM` | `LPARA_LLC_EVENT_NUM + LPARA_LLC_FLAG_NUM` | parameter |
+| `LPARA_LLC_FLAG_OFFSET_1` | `32'd1` | parameter |
+| `LPARA_LLC_FLAG_OFFSET_2` | `32'd2` | parameter |
+| `LPARA_AXI_LLC_EVENTS_W` | `(LPARA_LLC_EVENT_NUM * LPARA_EVENT_W) + LPARA_LLC_FLAG_NUM` | parameter |
+| `LPARA_MST_REQ_AR_LSB` | `32'd2` | parameter |
+| `LPARA_MST_REQ_BRDY_BIT` | `32'd103` | parameter |
+| `LPARA_MST_REQ_WVLD_BIT` | `32'd104` | parameter |
+| `LPARA_MST_REQ_W_LSB` | `32'd105` | parameter |
+| `LPARA_MST_REQ_AWVLD_BIT` | `32'd179` | parameter |
+| `LPARA_MST_REQ_AW_LSB` | `32'd180` | parameter |
+| `LPARA_AW_ATOP_LSB` | `32'd1` | parameter |
+| `LPARA_AW_REGION_LSB` | `32'd7` | parameter |
+| `LPARA_AW_QOS_LSB` | `32'd11` | parameter |
+| `LPARA_AW_PROT_LSB` | `32'd15` | parameter |
+| `LPARA_AW_CACHE_LSB` | `32'd18` | parameter |
+| `LPARA_AW_LOCK_LSB` | `32'd22` | parameter |
+| `LPARA_AW_BURST_LSB` | `32'd23` | parameter |
+| `LPARA_AW_SIZE_LSB` | `32'd25` | parameter |
+| `LPARA_AW_LEN_LSB` | `32'd28` | parameter |
+| `LPARA_AW_ADDR_LSB` | `32'd36` | parameter |
+| `LPARA_AW_ID_LSB` | `32'd100` | parameter |
+| `LPARA_AR_REGION_LSB` | `32'd1` | parameter |
+| `LPARA_AR_QOS_LSB` | `32'd5` | parameter |
+| `LPARA_AR_PROT_LSB` | `32'd9` | parameter |
+| `LPARA_AR_CACHE_LSB` | `32'd12` | parameter |
+| `LPARA_AR_LOCK_LSB` | `32'd16` | parameter |
+| `LPARA_AR_BURST_LSB` | `32'd17` | parameter |
+| `LPARA_AR_SIZE_LSB` | `32'd19` | parameter |
+| `LPARA_AR_LEN_LSB` | `32'd22` | parameter |
+| `LPARA_AR_ADDR_LSB` | `32'd30` | parameter |
+| `LPARA_AR_ID_LSB` | `32'd94` | parameter |
+| `LPARA_W_LAST_LSB` | `LPARA_AXI_USER_W` | parameter |
+| `LPARA_W_STRB_LSB` | `LPARA_W_LAST_LSB + LPARA_AXI_LAST_W` | parameter |
+| `LPARA_W_DATA_LSB` | `LPARA_W_STRB_LSB + LPARA_AXI_DATA_W/LPARA_AXI_BYTE_W` | parameter |
+| `LPARA_R_LAST_LSB` | `LPARA_AXI_USER_W` | parameter |
+| `LPARA_R_RESP_LSB` | `LPARA_R_LAST_LSB + LPARA_AXI_LAST_W` | parameter |
+| `LPARA_R_DATA_LSB` | `LPARA_R_RESP_LSB + LPARA_AXI_RESP_W` | parameter |
+| `LPARA_R_ID_LSB` | `LPARA_R_DATA_LSB + LPARA_AXI_DATA_W` | parameter |
+| `LPARA_B_RESP_LSB` | `LPARA_AXI_USER_W` | parameter |
+| `LPARA_B_ID_LSB` | `LPARA_B_RESP_LSB + LPARA_AXI_RESP_W` | parameter |
+| `LPARA_SLV_RESP_R_LSB` | `32'd0` | parameter |
+| `LPARA_SLV_RESP_RVLD_BIT` | `32'd74` | parameter |
+| `LPARA_SLV_RESP_B_LSB` | `32'd75` | parameter |
+| `LPARA_SLV_RESP_BVLD_BIT` | `32'd84` | parameter |
+| `LPARA_SLV_RESP_W_RDY_BIT` | `32'd85` | parameter |
+| `LPARA_SLV_RESP_AR_RDY_BIT` | `32'd86` | parameter |
+| `LPARA_SLV_RESP_AW_RDY_BIT` | `32'd87` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 121 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 121 |
+| `i_test_en` | input | 1 | wire | <fill> | 121 |
+| `i_cached_start_addr` | input | [63:0] | wire | <fill> | 121 |
+| `i_cached_end_addr` | input | [63:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awid` | input | [5:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awatop` | input | [5:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awaddr` | input | [63:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awlen` | input | [7:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awsize` | input | [2:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awburst` | input | [1:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awlock` | input | 1 | wire | <fill> | 121 |
+| `i_axi_cpu_awcache` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awprot` | input | [2:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awqos` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awregion` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_awvalid` | input | 1 | wire | <fill> | 121 |
+| `o_axi_cpu_awready` | output | 1 | logic | <fill> | 121 |
+| `i_axi_cpu_wdata` | input | [63:0] | wire | <fill> | 121 |
+| `i_axi_cpu_wstrb` | input | [7:0] | wire | <fill> | 121 |
+| `i_axi_cpu_wlast` | input | 1 | wire | <fill> | 121 |
+| `i_axi_cpu_wvalid` | input | 1 | wire | <fill> | 121 |
+| `o_axi_cpu_wready` | output | 1 | logic | <fill> | 121 |
+| `o_axi_cpu_bid` | output | [5:0] | logic | <fill> | 121 |
+| `o_axi_cpu_bresp` | output | [1:0] | logic | <fill> | 121 |
+| `o_axi_cpu_bvalid` | output | 1 | logic | <fill> | 121 |
+| `i_axi_cpu_bready` | input | 1 | wire | <fill> | 121 |
+| `i_axi_cpu_arid` | input | [5:0] | wire | <fill> | 121 |
+| `i_axi_cpu_araddr` | input | [63:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arlen` | input | [7:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arsize` | input | [2:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arburst` | input | [1:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arlock` | input | 1 | wire | <fill> | 121 |
+| `i_axi_cpu_arcache` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arprot` | input | [2:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arqos` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arregion` | input | [3:0] | wire | <fill> | 121 |
+| `i_axi_cpu_arvalid` | input | 1 | wire | <fill> | 121 |
+| `o_axi_cpu_arready` | output | 1 | logic | <fill> | 121 |
+| `o_axi_cpu_rid` | output | [5:0] | logic | <fill> | 121 |
+| `o_axi_cpu_rdata` | output | [63:0] | logic | <fill> | 121 |
+| `o_axi_cpu_rresp` | output | [1:0] | logic | <fill> | 121 |
+| `o_axi_cpu_rlast` | output | 1 | logic | <fill> | 121 |
+| `o_axi_cpu_rvalid` | output | 1 | logic | <fill> | 121 |
+| `i_axi_cpu_rready` | input | 1 | wire | <fill> | 121 |
+| `o_axi_mem_awid` | output | [6:0] | logic | <fill> | 121 |
+| `o_axi_mem_awatop` | output | [5:0] | logic | <fill> | 121 |
+| `o_axi_mem_awaddr` | output | [63:0] | logic | <fill> | 121 |
+| `o_axi_mem_awlen` | output | [7:0] | logic | <fill> | 121 |
+| `o_axi_mem_awsize` | output | [2:0] | logic | <fill> | 121 |
+| `o_axi_mem_awburst` | output | [1:0] | logic | <fill> | 121 |
+| `o_axi_mem_awlock` | output | 1 | logic | <fill> | 121 |
+| `o_axi_mem_awcache` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_awprot` | output | [2:0] | logic | <fill> | 121 |
+| `o_axi_mem_awqos` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_awregion` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_awvalid` | output | 1 | logic | <fill> | 121 |
+| `i_axi_mem_awready` | input | 1 | wire | <fill> | 121 |
+| `o_axi_mem_wdata` | output | [63:0] | logic | <fill> | 121 |
+| `o_axi_mem_wstrb` | output | [7:0] | logic | <fill> | 121 |
+| `o_axi_mem_wlast` | output | 1 | logic | <fill> | 121 |
+| `o_axi_mem_wvalid` | output | 1 | logic | <fill> | 121 |
+| `i_axi_mem_wready` | input | 1 | wire | <fill> | 121 |
+| `i_axi_mem_bid` | input | [6:0] | wire | <fill> | 121 |
+| `i_axi_mem_bresp` | input | [1:0] | wire | <fill> | 121 |
+| `i_axi_mem_bvalid` | input | 1 | wire | <fill> | 121 |
+| `o_axi_mem_bready` | output | 1 | logic | <fill> | 121 |
+| `o_axi_mem_arid` | output | [6:0] | logic | <fill> | 121 |
+| `o_axi_mem_araddr` | output | [63:0] | logic | <fill> | 121 |
+| `o_axi_mem_arlen` | output | [7:0] | logic | <fill> | 121 |
+| `o_axi_mem_arsize` | output | [2:0] | logic | <fill> | 121 |
+| `o_axi_mem_arburst` | output | [1:0] | logic | <fill> | 121 |
+| `o_axi_mem_arlock` | output | 1 | logic | <fill> | 121 |
+| `o_axi_mem_arcache` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_arprot` | output | [2:0] | logic | <fill> | 121 |
+| `o_axi_mem_arqos` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_arregion` | output | [3:0] | logic | <fill> | 121 |
+| `o_axi_mem_arvalid` | output | 1 | logic | <fill> | 121 |
+| `i_axi_mem_arready` | input | 1 | wire | <fill> | 121 |
+| `i_axi_mem_rid` | input | [6:0] | wire | <fill> | 121 |
+| `i_axi_mem_rdata` | input | [63:0] | wire | <fill> | 121 |
+| `i_axi_mem_rresp` | input | [1:0] | wire | <fill> | 121 |
+| `i_axi_mem_rlast` | input | 1 | wire | <fill> | 121 |
+| `i_axi_mem_rvalid` | input | 1 | wire | <fill> | 121 |
+| `o_axi_mem_rready` | output | 1 | logic | <fill> | 121 |
+| `i_maint_valid` | input | 1 | wire | <fill> | 121 |
+| `o_maint_ready` | output | 1 | logic | <fill> | 121 |
+| `i_maint_op` | input | [1:0] | wire | <fill> | 121 |
+| `i_maint_pa_line` | input | [51:0] | wire | <fill> | 121 |
+| `o_maint_done` | output | 1 | logic | <fill> | 121 |
+| `o_maint_error` | output | 1 | logic | <fill> | 121 |
+| `i_reg_req_valid` | input | 1 | wire | <fill> | 121 |
+| `i_reg_req_wr` | input | 1 | wire | <fill> | 121 |
+| `i_reg_req_addr` | input | [6:0] | wire | <fill> | 121 |
+| `i_reg_req_wdata` | input | [31:0] | wire | <fill> | 121 |
+| `i_reg_req_wstrb` | input | [3:0] | wire | <fill> | 121 |
+| `o_reg_rsp_ready` | output | 1 | logic | <fill> | 121 |
+| `o_reg_rsp_rdata` | output | [31:0] | logic | <fill> | 121 |
+| `o_reg_rsp_err` | output | 1 | logic | <fill> | 121 |
+| `o_wb_fault` | output | 1 | logic | <fill> | 121 |
+| `o_wb_fault_event` | output | 1 | logic | <fill> | 121 |
+| `o_wb_fault_addr` | output | [63:0] | logic | <fill> | 121 |
+| `o_wb_fault_resp` | output | [1:0] | logic | <fill> | 121 |
+| `o_llc_events` | output | [27:0] | logic | <fill> | 121 |
+
+#### `m_vlsit_axil_reg_bridge` (vlsit/control/m_vlsit_axil_reg_bridge.sv:15)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `LPARA_AXIL_RESP_OKAY` | `32'd0` | parameter |
+| `LPARA_AXIL_RESP_SLVERR` | `32'd2` | parameter |
+| `LPARA_AXIL_RESP_DECERR` | `32'd3` | parameter |
+| `LPARA_LLC_CFG_SPM_LOW` | `32'h00` | parameter |
+| `LPARA_LLC_CFG_SPM_HIGH` | `32'h04` | parameter |
+| `LPARA_LLC_CFG_FLUSH_LOW` | `32'h08` | parameter |
+| `LPARA_LLC_CFG_FLUSH_HIGH` | `32'h0C` | parameter |
+| `LPARA_LLC_COMMIT_CFG` | `32'h10` | parameter |
+| `LPARA_LLC_FLUSHED_LOW` | `32'h18` | parameter |
+| `LPARA_LLC_FLUSHED_HIGH` | `32'h1C` | parameter |
+| `LPARA_LLC_BIST_OUT_LOW` | `32'h20` | parameter |
+| `LPARA_LLC_BIST_OUT_HIGH` | `32'h24` | parameter |
+| `LPARA_LLC_SET_ASSO_LOW` | `32'h28` | parameter |
+| `LPARA_LLC_SET_ASSO_HIGH` | `32'h2C` | parameter |
+| `LPARA_LLC_NUM_LINES_LOW` | `32'h30` | parameter |
+| `LPARA_LLC_NUM_LINES_HIGH` | `32'h34` | parameter |
+| `LPARA_LLC_NUM_BLOCKS_LOW` | `32'h38` | parameter |
+| `LPARA_LLC_NUM_BLOCKS_HIGH` | `32'h3C` | parameter |
+| `LPARA_LLC_VERSION_LOW` | `32'h40` | parameter |
+| `LPARA_LLC_VERSION_HIGH` | `32'h44` | parameter |
+| `LPARA_LLC_BIST_STS` | `32'h48` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 37 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 37 |
+| `i_axil_awaddr` | input | [31:0] | wire | <fill> | 37 |
+| `i_axil_awprot` | input | [2:0] | wire | <fill> | 37 |
+| `i_axil_awvalid` | input | 1 | wire | <fill> | 37 |
+| `o_axil_awready` | output | 1 | logic | <fill> | 37 |
+| `i_axil_wdata` | input | [31:0] | wire | <fill> | 37 |
+| `i_axil_wstrb` | input | [3:0] | wire | <fill> | 37 |
+| `i_axil_wvalid` | input | 1 | wire | <fill> | 37 |
+| `o_axil_wready` | output | 1 | logic | <fill> | 37 |
+| `o_axil_bresp` | output | [1:0] | logic | <fill> | 37 |
+| `o_axil_bvalid` | output | 1 | logic | <fill> | 37 |
+| `i_axil_bready` | input | 1 | wire | <fill> | 37 |
+| `i_axil_araddr` | input | [31:0] | wire | <fill> | 37 |
+| `i_axil_arprot` | input | [2:0] | wire | <fill> | 37 |
+| `i_axil_arvalid` | input | 1 | wire | <fill> | 37 |
+| `o_axil_arready` | output | 1 | logic | <fill> | 37 |
+| `o_axil_rdata` | output | [31:0] | logic | <fill> | 37 |
+| `o_axil_rresp` | output | [1:0] | logic | <fill> | 37 |
+| `o_axil_rvalid` | output | 1 | logic | <fill> | 37 |
+| `i_axil_rready` | input | 1 | wire | <fill> | 37 |
+| `o_reg_req_valid` | output | 1 | logic | <fill> | 37 |
+| `o_reg_req_wr` | output | 1 | logic | <fill> | 37 |
+| `o_reg_req_addr` | output | [6:0] | logic | <fill> | 37 |
+| `o_reg_req_wdata` | output | [31:0] | logic | <fill> | 37 |
+| `o_reg_req_wstrb` | output | [3:0] | logic | <fill> | 37 |
+| `i_reg_rsp_ready` | input | 1 | wire | <fill> | 37 |
+| `i_reg_rsp_rdata` | input | [31:0] | wire | <fill> | 37 |
+| `i_reg_rsp_err` | input | 1 | wire | <fill> | 37 |
+
+#### `m_vlsit_cpucl_csr` (vlsit/csr/RTL/m_vlsit_cpucl_csr.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_ASYNCHRONOUS` | `32'd0` | parameter |
+| `PARA_PMU_EVT_COUNT` | `32'd16` | parameter |
+| `PARA_PMU_COUNT_LO_COUNT` | `32'd16` | parameter |
+| `PARA_PMU_COUNT_HI_COUNT` | `32'd16` | parameter |
+| `PARA_AXI_OUTSTANDING_MODE` | `32'd2` | parameter |
+| `PARA_AXI_RD_DEPTH` | `32'd1` | parameter |
+| `PARA_AXI_WR_DEPTH` | `32'd1` | parameter |
+| `PARA_WSTRB_MODE` | `32'd0` | parameter |
+| `LPARA_ADDR_W` | `32'd32` | parameter |
+| `LPARA_DATA_W` | `32'd32` | parameter |
+| `LPARA_STRB_W` | `32'd4` | parameter |
+| `LPARA_PMU_CTRL_OFFSET` | `32'h0000` | parameter |
+| `LPARA_IRQ_EN_OFFSET` | `32'h0004` | parameter |
+| `LPARA_IRQ_RAW_OFFSET` | `32'h0008` | parameter |
+| `LPARA_IRQ_STS_OFFSET` | `32'h000c` | parameter |
+| `LPARA_CPUCL_COH_OFFSET` | `32'h0010` | parameter |
+| `LPARA_PMU_EVT_BASE_OFFSET` | `32'h1000` | parameter |
+| `LPARA_PMU_EVT_OFFSET_STRIDE` | `32'd4` | parameter |
+| `LPARA_PMU_EVT_MAX_COUNT` | `32'd32` | parameter |
+| `LPARA_PMU_COUNT_LO_BASE_OFFSET` | `32'h2000` | parameter |
+| `LPARA_PMU_CNT_LO_STRIDE` | `32'd4` | parameter |
+| `LPARA_PMU_COUNT_LO_MAX_COUNT` | `32'd32` | parameter |
+| `LPARA_PMU_COUNT_HI_BASE_OFFSET` | `32'h3000` | parameter |
+| `LPARA_PMU_CNT_HI_STRIDE` | `32'd4` | parameter |
+| `LPARA_PMU_COUNT_HI_MAX_COUNT` | `32'd32` | parameter |
+| `LPARA_CPUCL_FAULT_STS_OFFSET` | `32'h4000` | parameter |
+| `LPARA_CPUCL_FAULT_INFO_OFFSET` | `32'h4004` | parameter |
+| `LPARA_CPUCL_FAULT_LO_OFFSET` | `32'h4008` | parameter |
+| `LPARA_CPUCL_FAULT_HI_OFFSET` | `32'h400c` | parameter |
+| `LPARA_AXI_RESP_OKAY` | `32'd0` | parameter |
+| `LPARA_AXI_RESP_SLVERR` | `32'd2` | parameter |
+| `LPARA_AXI_RESP_DECERR` | `32'd3` | parameter |
+| `LPARA_AXI_FIFO_RD_DEPTH` | `(PARA_AXI_RD_DEPTH <= 32'd2) ? 32'd2 : ((PARA_AXI_RD_DEPTH <= 32'd4) ? 32'd4 : 32'd8)` | parameter |
+| `LPARA_AXI_FIFO_WR_DEPTH` | `(PARA_AXI_WR_DEPTH <= 32'd2) ? 32'd2 : ((PARA_AXI_WR_DEPTH <= 32'd4) ? 32'd4 : 32'd8)` | parameter |
+| `LPARA_AXI_RD_LIMIT` | `(PARA_AXI_OUTSTANDING_MODE == 32'd2) ? ((PARA_AXI_RD_DEPTH > 32'd8) ? 32'd8 : ((PARA_AXI_RD_DEPTH < 32'd1) ? 32'd1 : PARA_AXI_RD_DEPTH)) : 32'd1` | parameter |
+| `LPARA_AXI_WR_LIMIT` | `(PARA_AXI_OUTSTANDING_MODE == 32'd2) ? ((PARA_AXI_WR_DEPTH > 32'd8) ? 32'd8 : ((PARA_AXI_WR_DEPTH < 32'd1) ? 32'd1 : PARA_AXI_WR_DEPTH)) : 32'd1` | parameter |
+| `LPARA_AXI_RD_CMD_W` | `32'd32` | parameter |
+| `LPARA_AXI_WR_CMD_W` | `32'd68` | parameter |
+| `LPARA_AXI_RD_RSP_W` | `32'd34` | parameter |
+| `LPARA_AXI_WR_RSP_W` | `32'd2` | parameter |
+| `LPARA_AXI_BYTE_W` | `32'd8` | parameter |
+| `LPARA_AXI_OUT_SINGLE` | `32'd0` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_axi` | input | 1 | wire | <fill> | 80 |
+| `i_rst_n_axi` | input | 1 | wire | <fill> | 80 |
+| `i_clk_reg` | input | 1 | wire | <fill> | 80 |
+| `i_rst_n_reg` | input | 1 | wire | <fill> | 80 |
+| `i_axi_awvalid` | input | 1 | wire | <fill> | 80 |
+| `o_axi_awready` | output | 1 | logic | <fill> | 80 |
+| `i_axi_awaddr` | input | [LPARA_ADDR_W-1:0] | wire | <fill> | 80 |
+| `i_axi_awprot` | input | [2:0] | wire | <fill> | 80 |
+| `i_axi_wvalid` | input | 1 | wire | <fill> | 80 |
+| `o_axi_wready` | output | 1 | logic | <fill> | 80 |
+| `i_axi_wdata` | input | [LPARA_DATA_W-1:0] | wire | <fill> | 80 |
+| `i_axi_wstrb` | input | [LPARA_STRB_W-1:0] | wire | <fill> | 80 |
+| `o_axi_bvalid` | output | 1 | logic | <fill> | 80 |
+| `i_axi_bready` | input | 1 | wire | <fill> | 80 |
+| `o_axi_bresp` | output | [1:0] | logic | <fill> | 80 |
+| `i_axi_arvalid` | input | 1 | wire | <fill> | 80 |
+| `o_axi_arready` | output | 1 | logic | <fill> | 80 |
+| `i_axi_araddr` | input | [LPARA_ADDR_W-1:0] | wire | <fill> | 80 |
+| `i_axi_arprot` | input | [2:0] | wire | <fill> | 80 |
+| `o_axi_rvalid` | output | 1 | logic | <fill> | 80 |
+| `i_axi_rready` | input | 1 | wire | <fill> | 80 |
+| `o_axi_rdata` | output | [LPARA_DATA_W-1:0] | logic | <fill> | 80 |
+| `o_axi_rresp` | output | [1:0] | logic | <fill> | 80 |
+| `o_pmu_ctrl_snapshot_req` | output | 1 | logic | <fill> | 80 |
+| `i_hw_clr_pmu_ctrl_snapshot_req` | input | 1 | wire | <fill> | 80 |
+| `o_pmu_ctrl_snapshot_done` | output | 1 | logic | <fill> | 80 |
+| `i_hw_wdata_pmu_snap_done` | input | 1 | wire | <fill> | 80 |
+| `i_hw_we_pmu_ctrl_snapshot_done` | input | 1 | wire | <fill> | 80 |
+| `o_irq_en_overflow_en` | output | [31:0] | logic | <fill> | 80 |
+| `o_irq_raw_overflow` | output | [31:0] | logic | <fill> | 80 |
+| `i_hw_wdata_irq_raw_overflow` | input | [31:0] | wire | <fill> | 80 |
+| `i_hw_we_irq_raw_overflow` | input | 1 | wire | <fill> | 80 |
+| `i_irq_sts_overflow_pending` | input | [31:0] | wire | <fill> | 80 |
+| `o_cpucl_coh_fault` | output | 1 | logic | <fill> | 80 |
+| `i_hw_wdata_cpucl_coh_fault` | input | 1 | wire | <fill> | 80 |
+| `i_hw_we_cpucl_coh_fault` | input | 1 | wire | <fill> | 80 |
+| `o_pmu_evt_event_id` | output | [PARA_PMU_EVT_COUNT-1:0][15:0] | logic | <fill> | 80 |
+| `o_pmu_evt_scope` | output | [PARA_PMU_EVT_COUNT-1:0][2:0] | logic | <fill> | 80 |
+| `o_pmu_evt_en` | output | [PARA_PMU_EVT_COUNT-1:0] | logic | <fill> | 80 |
+| `i_pmu_count_lo_value` | input | [PARA_PMU_COUNT_LO_COUNT-1:0][31:0] | wire | <fill> | 80 |
+| `i_pmu_count_hi_value` | input | [PARA_PMU_COUNT_HI_COUNT-1:0][31:0] | wire | <fill> | 80 |
+| `i_cpucl_fault_sts_value` | input | [31:0] | wire | <fill> | 80 |
+| `i_cpucl_fault_info_value` | input | [31:0] | wire | <fill> | 80 |
+| `i_cpucl_fault_lo_value` | input | [31:0] | wire | <fill> | 80 |
+| `i_cpucl_fault_hi_value` | input | [31:0] | wire | <fill> | 80 |
+
+#### `m_vlsit_pmu_aggregate` (vlsit/pmu/m_vlsit_pmu_aggregate.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_HART_EVT_NUM` | `32'd38` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_hart_active` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 17 |
+| `i_hart_evt` | input | [PARA_CPU_NUM-1:0][LPARA_HART_EVT_NUM-1:0] | wire | <fill> | 17 |
+| `o_evt_cnt` | output | [LPARA_HART_EVT_NUM-1:0][2:0] | logic | <fill> | 17 |
+
+#### `m_vlsit_pmu_cluster_evt` (vlsit/pmu/m_vlsit_pmu_cluster_evt.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `LPARA_LLC_EVT_NUM` | `32'd28` | parameter |
+| `LPARA_CCU_EVT_NUM` | `32'd12` | parameter |
+| `LPARA_CLUSTER_EVT_NUM` | `32'd40` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_llc_evt` | input | [27:0] | wire | <fill> | 15 |
+| `i_ccu_evt_count` | input | [11:0][2:0] | wire | <fill> | 15 |
+| `o_cluster_evt_count` | output | [LPARA_CLUSTER_EVT_NUM-1:0][2:0] | logic | <fill> | 15 |
+
+#### `m_vlsit_pmu_counter_bank` (vlsit/pmu/m_vlsit_pmu_counter_bank.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_PMU_CNT_NUM` | `32'd16` | parameter |
+| `PARA_PMU_CNT_W` | `32'd64` | parameter |
+| `LPARA_EVT_COUNT_W` | `32'd3` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_pmu_cnt_en` | input | [PARA_PMU_CNT_NUM-1:0] | wire | <fill> | 21 |
+| `i_evt_cnt` | input | [PARA_PMU_CNT_NUM-1:0][LPARA_EVT_COUNT_W-1:0] | wire | <fill> | 21 |
+| `o_pmu_cnt_val` | output | [PARA_PMU_CNT_NUM-1:0][PARA_PMU_CNT_W-1:0] | logic | <fill> | 21 |
+| `o_pmu_cnt_ovf` | output | [PARA_PMU_CNT_NUM-1:0] | logic | <fill> | 21 |
+
+#### `m_vlsit_pmu_event_select` (vlsit/pmu/m_vlsit_pmu_event_select.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_PMU_CNT_NUM` | `32'd16` | parameter |
+| `LPARA_HART_EVT_NUM` | `32'd38` | parameter |
+| `LPARA_CLUSTER_EVT_NUM` | `32'd40` | parameter |
+| `LPARA_SCOPE_HART_0` | `32'd0` | parameter |
+| `LPARA_SCOPE_HART_1` | `32'd1` | parameter |
+| `LPARA_SCOPE_HART_2` | `32'd2` | parameter |
+| `LPARA_SCOPE_HART_3` | `32'd3` | parameter |
+| `LPARA_SCOPE_AGGREGATE` | `32'd4` | parameter |
+| `LPARA_SCOPE_CLUSTER` | `32'd5` | parameter |
+| `LPARA_EVT_GRP_CVA6` | `32'h00` | parameter |
+| `LPARA_EVT_GRP_HPD` | `32'h01` | parameter |
+| `LPARA_EVT_GRP_LLC` | `32'h02` | parameter |
+| `LPARA_EVT_GRP_CCU` | `32'h03` | parameter |
+| `LPARA_EVT_CVA6_FIRST` | `32'h01` | parameter |
+| `LPARA_EVT_CVA6_LAST` | `32'h16` | parameter |
+| `LPARA_EVT_HPD_LAST` | `32'h0F` | parameter |
+| `LPARA_EVT_LLC_LAST` | `32'h17` | parameter |
+| `LPARA_EVT_LLC_EXT_FIRST` | `32'h40` | parameter |
+| `LPARA_EVT_LLC_EXT_LAST` | `32'h43` | parameter |
+| `LPARA_EVT_CCU_LAST` | `32'h0B` | parameter |
+| `LPARA_CVA6_EVT_NUM` | `32'd22` | parameter |
+| `LPARA_LLC_EVT_NUM` | `32'd28` | parameter |
+| `LPARA_LLC_MAIN_NUM` | `32'd24` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_hart_active` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 44 |
+| `i_hart_evt` | input | [PARA_CPU_NUM-1:0][LPARA_HART_EVT_NUM-1:0] | wire | <fill> | 44 |
+| `i_hart_agg_evt_count` | input | [LPARA_HART_EVT_NUM-1:0][2:0] | wire | <fill> | 44 |
+| `i_cluster_evt_count` | input | [LPARA_CLUSTER_EVT_NUM-1:0][2:0] | wire | <fill> | 44 |
+| `i_pmu_evt_id` | input | [PARA_PMU_CNT_NUM-1:0][15:0] | wire | <fill> | 44 |
+| `i_pmu_evt_scope` | input | [PARA_PMU_CNT_NUM-1:0][2:0] | wire | <fill> | 44 |
+| `o_pmu_evt_count` | output | [PARA_PMU_CNT_NUM-1:0][2:0] | logic | <fill> | 44 |
+
+#### `m_vlsit_pmu_hart_evt` (vlsit/pmu/m_vlsit_pmu_hart_evt.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_CVA6_EVT_NUM` | `32'd22` | parameter |
+| `LPARA_HPD_EVT_NUM` | `32'd16` | parameter |
+| `LPARA_HART_EVT_NUM` | `32'd38` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_cva6_evt` | input | [PARA_CPU_NUM-1:0][LPARA_CVA6_EVT_NUM-1:0] | wire | <fill> | 19 |
+| `i_hpdcache_evt` | input | [PARA_CPU_NUM-1:0][LPARA_HPD_EVT_NUM-1:0] | wire | <fill> | 19 |
+| `o_hart_evt` | output | [PARA_CPU_NUM-1:0][LPARA_HART_EVT_NUM-1:0] | logic | <fill> | 19 |
+
+#### `m_vlsit_pmu_irq` (vlsit/pmu/m_vlsit_pmu_irq.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_PMU_CNT_NUM` | `32'd16` | parameter |
+| `LPARA_IRQ_FIELD_W` | `32'd32` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_irq_raw` | input | [LPARA_IRQ_FIELD_W-1:0] | wire | <fill> | 17 |
+| `i_irq_en` | input | [LPARA_IRQ_FIELD_W-1:0] | wire | <fill> | 17 |
+| `i_pmu_cnt_ovf` | input | [PARA_PMU_CNT_NUM-1:0] | wire | <fill> | 17 |
+| `o_irq_raw_wdata` | output | [LPARA_IRQ_FIELD_W-1:0] | logic | <fill> | 17 |
+| `o_irq_raw_we` | output | 1 | logic | <fill> | 17 |
+| `o_irq_pending` | output | [LPARA_IRQ_FIELD_W-1:0] | logic | <fill> | 17 |
+| `o_int_pmu` | output | 1 | logic | <fill> | 17 |
+
+#### `m_vlsit_pmu_snapshot` (vlsit/pmu/m_vlsit_pmu_snapshot.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_PMU_CNT_NUM` | `32'd16` | parameter |
+| `PARA_PMU_CNT_W` | `32'd64` | parameter |
+| `LPARA_CSR_WORD_W` | `32'd32` | parameter |
+| `LPARA_PMU_CNT_W_64` | `32'd64` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 22 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 22 |
+| `i_snapshot_req` | input | 1 | wire | <fill> | 22 |
+| `i_pmu_cnt_val` | input | [PARA_PMU_CNT_NUM-1:0][PARA_PMU_CNT_W-1:0] | wire | <fill> | 22 |
+| `o_pmu_cnt_lo_value` | output | [PARA_PMU_CNT_NUM-1:0][LPARA_CSR_WORD_W-1:0] | logic | <fill> | 22 |
+| `o_pmu_cnt_hi_value` | output | [PARA_PMU_CNT_NUM-1:0][LPARA_CSR_WORD_W-1:0] | logic | <fill> | 22 |
+| `o_snapshot_req_clear` | output | 1 | logic | <fill> | 22 |
+| `o_snapshot_done_wdata` | output | 1 | logic | <fill> | 22 |
+| `o_snapshot_done_we` | output | 1 | logic | <fill> | 22 |
+
+#### `m_vlsit_riscv_addr_decode` (vlsit/address_map/m_vlsit_riscv_addr_decode.sv:12)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_ADDR_REGION_NUM` | `32'd1` | parameter |
+| `LPARA_ADDR_REGION_MAX` | `32'd16` | parameter |
+| `LPARA_REGION_CACHEABLE` | `32'd0` | parameter |
+| `LPARA_REGION_NORMAL_UNCACHED` | `32'd1` | parameter |
+| `LPARA_REGION_MMIO` | `32'd2` | parameter |
+| `LPARA_REGION_INVALID` | `32'd3` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_phys_addr` | input | [63:0] | wire | <fill> | 42 |
+| `i_access_bytes` | input | [11:0] | wire | <fill> | 42 |
+| `i_atomic` | input | 1 | wire | <fill> | 42 |
+| `o_config_valid` | output | 1 | logic | <fill> | 42 |
+| `o_region_match` | output | 1 | logic | <fill> | 42 |
+| `o_region_idx` | output | [3:0] | logic | <fill> | 42 |
+| `o_region_type` | output | [1:0] | logic | <fill> | 42 |
+| `o_access_err` | output | 1 | logic | <fill> | 42 |
+
+#### `m_vlsit_riscv_axi_dw_adapter` (non_coherence_cluster/m_vlsit_riscv_axi_dw_adapter.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_AXI_MEM_DATA_W` | `32'd64` | parameter |
+| `PARA_AXI_MAX_READS` | `32'd8` | parameter |
+| `LPARA_AXI_ADDR_W` | `32'd64` | parameter |
+| `LPARA_AXI_ID_W` | `32'd7` | parameter |
+| `LPARA_AXI_LLC_DATA_W` | `32'd64` | parameter |
+| `LPARA_AXI_USER_W` | `32'd1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 26 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 26 |
+| `i_axi_llc_awid` | input | [LPARA_AXI_ID_W-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_awatop` | input | [5:0] | wire | <fill> | 26 |
+| `i_axi_llc_awaddr` | input | [LPARA_AXI_ADDR_W-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_awlen` | input | [7:0] | wire | <fill> | 26 |
+| `i_axi_llc_awsize` | input | [2:0] | wire | <fill> | 26 |
+| `i_axi_llc_awburst` | input | [1:0] | wire | <fill> | 26 |
+| `i_axi_llc_awlock` | input | 1 | wire | <fill> | 26 |
+| `i_axi_llc_awcache` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_awprot` | input | [2:0] | wire | <fill> | 26 |
+| `i_axi_llc_awqos` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_awregion` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_awvalid` | input | 1 | wire | <fill> | 26 |
+| `o_axi_llc_awready` | output | 1 | logic | <fill> | 26 |
+| `i_axi_llc_wdata` | input | [LPARA_AXI_LLC_DATA_W-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_wstrb` | input | [LPARA_AXI_LLC_DATA_W/8-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_wlast` | input | 1 | wire | <fill> | 26 |
+| `i_axi_llc_wvalid` | input | 1 | wire | <fill> | 26 |
+| `o_axi_llc_wready` | output | 1 | logic | <fill> | 26 |
+| `o_axi_llc_bid` | output | [LPARA_AXI_ID_W-1:0] | logic | <fill> | 26 |
+| `o_axi_llc_bresp` | output | [1:0] | logic | <fill> | 26 |
+| `o_axi_llc_bvalid` | output | 1 | logic | <fill> | 26 |
+| `i_axi_llc_bready` | input | 1 | wire | <fill> | 26 |
+| `i_axi_llc_arid` | input | [LPARA_AXI_ID_W-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_araddr` | input | [LPARA_AXI_ADDR_W-1:0] | wire | <fill> | 26 |
+| `i_axi_llc_arlen` | input | [7:0] | wire | <fill> | 26 |
+| `i_axi_llc_arsize` | input | [2:0] | wire | <fill> | 26 |
+| `i_axi_llc_arburst` | input | [1:0] | wire | <fill> | 26 |
+| `i_axi_llc_arlock` | input | 1 | wire | <fill> | 26 |
+| `i_axi_llc_arcache` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_arprot` | input | [2:0] | wire | <fill> | 26 |
+| `i_axi_llc_arqos` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_arregion` | input | [3:0] | wire | <fill> | 26 |
+| `i_axi_llc_arvalid` | input | 1 | wire | <fill> | 26 |
+| `o_axi_llc_arready` | output | 1 | logic | <fill> | 26 |
+| `o_axi_llc_rid` | output | [LPARA_AXI_ID_W-1:0] | logic | <fill> | 26 |
+| `o_axi_llc_rdata` | output | [LPARA_AXI_LLC_DATA_W-1:0] | logic | <fill> | 26 |
+| `o_axi_llc_rresp` | output | [1:0] | logic | <fill> | 26 |
+| `o_axi_llc_rlast` | output | 1 | logic | <fill> | 26 |
+| `o_axi_llc_rvalid` | output | 1 | logic | <fill> | 26 |
+| `i_axi_llc_rready` | input | 1 | wire | <fill> | 26 |
+| `o_axi_mem_awid` | output | [LPARA_AXI_ID_W-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_awatop` | output | [5:0] | logic | <fill> | 26 |
+| `o_axi_mem_awaddr` | output | [LPARA_AXI_ADDR_W-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_awlen` | output | [7:0] | logic | <fill> | 26 |
+| `o_axi_mem_awsize` | output | [2:0] | logic | <fill> | 26 |
+| `o_axi_mem_awburst` | output | [1:0] | logic | <fill> | 26 |
+| `o_axi_mem_awlock` | output | 1 | logic | <fill> | 26 |
+| `o_axi_mem_awcache` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_awprot` | output | [2:0] | logic | <fill> | 26 |
+| `o_axi_mem_awqos` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_awregion` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_awvalid` | output | 1 | logic | <fill> | 26 |
+| `i_axi_mem_awready` | input | 1 | wire | <fill> | 26 |
+| `o_axi_mem_wdata` | output | [PARA_AXI_MEM_DATA_W-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_wstrb` | output | [PARA_AXI_MEM_DATA_W/8-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_wlast` | output | 1 | logic | <fill> | 26 |
+| `o_axi_mem_wvalid` | output | 1 | logic | <fill> | 26 |
+| `i_axi_mem_wready` | input | 1 | wire | <fill> | 26 |
+| `i_axi_mem_bid` | input | [LPARA_AXI_ID_W-1:0] | wire | <fill> | 26 |
+| `i_axi_mem_bresp` | input | [1:0] | wire | <fill> | 26 |
+| `i_axi_mem_bvalid` | input | 1 | wire | <fill> | 26 |
+| `o_axi_mem_bready` | output | 1 | logic | <fill> | 26 |
+| `o_axi_mem_arid` | output | [LPARA_AXI_ID_W-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_araddr` | output | [LPARA_AXI_ADDR_W-1:0] | logic | <fill> | 26 |
+| `o_axi_mem_arlen` | output | [7:0] | logic | <fill> | 26 |
+| `o_axi_mem_arsize` | output | [2:0] | logic | <fill> | 26 |
+| `o_axi_mem_arburst` | output | [1:0] | logic | <fill> | 26 |
+| `o_axi_mem_arlock` | output | 1 | logic | <fill> | 26 |
+| `o_axi_mem_arcache` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_arprot` | output | [2:0] | logic | <fill> | 26 |
+| `o_axi_mem_arqos` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_arregion` | output | [3:0] | logic | <fill> | 26 |
+| `o_axi_mem_arvalid` | output | 1 | logic | <fill> | 26 |
+| `i_axi_mem_arready` | input | 1 | wire | <fill> | 26 |
+| `i_axi_mem_rid` | input | [LPARA_AXI_ID_W-1:0] | wire | <fill> | 26 |
+| `i_axi_mem_rdata` | input | [PARA_AXI_MEM_DATA_W-1:0] | wire | <fill> | 26 |
+| `i_axi_mem_rresp` | input | [1:0] | wire | <fill> | 26 |
+| `i_axi_mem_rlast` | input | 1 | wire | <fill> | 26 |
+| `i_axi_mem_rvalid` | input | 1 | wire | <fill> | 26 |
+| `o_axi_mem_rready` | output | 1 | logic | <fill> | 26 |
+
+#### `m_vlsit_riscv_axi_mem_mux` (vlsit/interconnect/m_vlsit_riscv_axi_mem_mux.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_CPU_NUM_DUAL` | `32'd2` | parameter |
+| `LPARA_AXI_SRC_NUM` | `32'd4` | parameter |
+| `LPARA_AXI_ID_W` | `32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_axi_src_awid` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awatop` | input | [3:0][5:0] | wire | <fill> | 21 |
+| `i_axi_src_awaddr` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_awlen` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_awsize` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_awburst` | input | [3:0][1:0] | wire | <fill> | 21 |
+| `i_axi_src_awlock` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_awcache` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awprot` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_awqos` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awregion` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_awready` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_wdata` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_wstrb` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_wlast` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_wvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_wready` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_bid` | output | [3:0][3:0] | logic | <fill> | 21 |
+| `o_axi_src_bresp` | output | [3:0][1:0] | logic | <fill> | 21 |
+| `o_axi_src_bvalid` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_bready` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_arid` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_araddr` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_arlen` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_arsize` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_arburst` | input | [3:0][1:0] | wire | <fill> | 21 |
+| `i_axi_src_arlock` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_arcache` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arprot` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_arqos` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arregion` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_arready` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_rid` | output | [3:0][3:0] | logic | <fill> | 21 |
+| `o_axi_src_rdata` | output | [3:0][63:0] | logic | <fill> | 21 |
+| `o_axi_src_rresp` | output | [3:0][1:0] | logic | <fill> | 21 |
+| `o_axi_src_rlast` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_rvalid` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_rready` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_llc_awid` | output | [5:0] | logic | <fill> | 21 |
+| `o_axi_llc_awatop` | output | [5:0] | logic | <fill> | 21 |
+| `o_axi_llc_awaddr` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_llc_awlen` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_llc_awsize` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_llc_awburst` | output | [1:0] | logic | <fill> | 21 |
+| `o_axi_llc_awlock` | output | 1 | logic | <fill> | 21 |
+| `o_axi_llc_awcache` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_awprot` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_llc_awqos` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_awregion` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_awvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_llc_awready` | input | 1 | wire | <fill> | 21 |
+| `o_axi_llc_wdata` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_llc_wstrb` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_llc_wlast` | output | 1 | logic | <fill> | 21 |
+| `o_axi_llc_wvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_llc_wready` | input | 1 | wire | <fill> | 21 |
+| `i_axi_llc_bid` | input | [5:0] | wire | <fill> | 21 |
+| `i_axi_llc_bresp` | input | [1:0] | wire | <fill> | 21 |
+| `i_axi_llc_bvalid` | input | 1 | wire | <fill> | 21 |
+| `o_axi_llc_bready` | output | 1 | logic | <fill> | 21 |
+| `o_axi_llc_arid` | output | [5:0] | logic | <fill> | 21 |
+| `o_axi_llc_araddr` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_llc_arlen` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_llc_arsize` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_llc_arburst` | output | [1:0] | logic | <fill> | 21 |
+| `o_axi_llc_arlock` | output | 1 | logic | <fill> | 21 |
+| `o_axi_llc_arcache` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_arprot` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_llc_arqos` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_arregion` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_llc_arvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_llc_arready` | input | 1 | wire | <fill> | 21 |
+| `i_axi_llc_rid` | input | [5:0] | wire | <fill> | 21 |
+| `i_axi_llc_rdata` | input | [63:0] | wire | <fill> | 21 |
+| `i_axi_llc_rresp` | input | [1:0] | wire | <fill> | 21 |
+| `i_axi_llc_rlast` | input | 1 | wire | <fill> | 21 |
+| `i_axi_llc_rvalid` | input | 1 | wire | <fill> | 21 |
+| `o_axi_llc_rready` | output | 1 | logic | <fill> | 21 |
+
+#### `m_vlsit_riscv_axi_mmio` (vlsit/interconnect/m_vlsit_riscv_axi_mmio.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_CPU_NUM_DUAL` | `32'd2` | parameter |
+| `LPARA_AXI_SRC_NUM` | `32'd4` | parameter |
+| `LPARA_AXI_ID_W` | `32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 21 |
+| `i_axi_src_awid` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awaddr` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_awlen` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_awsize` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_awburst` | input | [3:0][1:0] | wire | <fill> | 21 |
+| `i_axi_src_awlock` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_awcache` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awprot` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_awqos` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awregion` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_awvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_awready` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_wdata` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_wstrb` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_wlast` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_wvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_wready` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_bid` | output | [3:0][3:0] | logic | <fill> | 21 |
+| `o_axi_src_bresp` | output | [3:0][1:0] | logic | <fill> | 21 |
+| `o_axi_src_bvalid` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_bready` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_arid` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_araddr` | input | [3:0][63:0] | wire | <fill> | 21 |
+| `i_axi_src_arlen` | input | [3:0][7:0] | wire | <fill> | 21 |
+| `i_axi_src_arsize` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_arburst` | input | [3:0][1:0] | wire | <fill> | 21 |
+| `i_axi_src_arlock` | input | [3:0] | wire | <fill> | 21 |
+| `i_axi_src_arcache` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arprot` | input | [3:0][2:0] | wire | <fill> | 21 |
+| `i_axi_src_arqos` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arregion` | input | [3:0][3:0] | wire | <fill> | 21 |
+| `i_axi_src_arvalid` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_src_arready` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_rid` | output | [3:0][3:0] | logic | <fill> | 21 |
+| `o_axi_src_rdata` | output | [3:0][63:0] | logic | <fill> | 21 |
+| `o_axi_src_rresp` | output | [3:0][1:0] | logic | <fill> | 21 |
+| `o_axi_src_rlast` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_src_rvalid` | output | [3:0] | logic | <fill> | 21 |
+| `i_axi_src_rready` | input | [3:0] | wire | <fill> | 21 |
+| `o_axi_mmio_awid` | output | [5:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awaddr` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awlen` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awsize` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awburst` | output | [1:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awlock` | output | 1 | logic | <fill> | 21 |
+| `o_axi_mmio_awcache` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awprot` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awqos` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awregion` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_awvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_mmio_awready` | input | 1 | wire | <fill> | 21 |
+| `o_axi_mmio_wdata` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_mmio_wstrb` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_mmio_wlast` | output | 1 | logic | <fill> | 21 |
+| `o_axi_mmio_wvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_mmio_wready` | input | 1 | wire | <fill> | 21 |
+| `i_axi_mmio_bid` | input | [5:0] | wire | <fill> | 21 |
+| `i_axi_mmio_bresp` | input | [1:0] | wire | <fill> | 21 |
+| `i_axi_mmio_bvalid` | input | 1 | wire | <fill> | 21 |
+| `o_axi_mmio_bready` | output | 1 | logic | <fill> | 21 |
+| `o_axi_mmio_arid` | output | [5:0] | logic | <fill> | 21 |
+| `o_axi_mmio_araddr` | output | [63:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arlen` | output | [7:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arsize` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arburst` | output | [1:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arlock` | output | 1 | logic | <fill> | 21 |
+| `o_axi_mmio_arcache` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arprot` | output | [2:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arqos` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arregion` | output | [3:0] | logic | <fill> | 21 |
+| `o_axi_mmio_arvalid` | output | 1 | logic | <fill> | 21 |
+| `i_axi_mmio_arready` | input | 1 | wire | <fill> | 21 |
+| `i_axi_mmio_rid` | input | [5:0] | wire | <fill> | 21 |
+| `i_axi_mmio_rdata` | input | [63:0] | wire | <fill> | 21 |
+| `i_axi_mmio_rresp` | input | [1:0] | wire | <fill> | 21 |
+| `i_axi_mmio_rlast` | input | 1 | wire | <fill> | 21 |
+| `i_axi_mmio_rvalid` | input | 1 | wire | <fill> | 21 |
+| `o_axi_mmio_rready` | output | 1 | logic | <fill> | 21 |
+
+#### `m_vlsit_riscv_axi_route` (vlsit/interconnect/m_vlsit_riscv_axi_route.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_AXI_MAX_TRANS` | `32'd8` | parameter |
+| `PARA_TIMING_PROFILE` | `32'd0` | parameter |
+| `LPARA_TIMING_TILE` | `32'd1` | parameter |
+| `LPARA_TIMING_PROFILE_BOUNDARY` | `32'd2` | parameter |
+| `LPARA_AXI_ID_W` | `32'd4` | parameter |
+| `LPARA_AXI_ROUTE_MEM` | `32'd0` | parameter |
+| `LPARA_AXI_ROUTE_MMIO` | `32'd1` | parameter |
+| `LPARA_AXI_ROUTE_ERR` | `32'd2` | parameter |
+| `LPARA_AXI_MST_PORT_NUM` | `32'd3` | parameter |
+| `LPARA_AXI_ERR_MAX_TRANS` | `32'd2` | parameter |
+| `LPARA_AXI_ATOP_W` | `32'd6` | parameter |
+| `LPARA_AXI_USER_W` | `32'd1` | parameter |
+| `LPARA_AXI_ROUTE_CLASS_W` | `32'd2` | parameter |
+| `LPARA_AXI_AW_W` | `32'd105` | parameter |
+| `LPARA_AXI_W_W` | `32'd73` | parameter |
+| `LPARA_AXI_B_W` | `32'd7` | parameter |
+| `LPARA_AXI_AR_W` | `32'd99` | parameter |
+| `LPARA_AXI_R_W` | `32'd72` | parameter |
+| `LPARA_AXI_AW_MMIO_W` | `32'd97` | parameter |
+| `LPARA_AXI_AR_MMIO_W` | `32'd97` | parameter |
+| `LPARA_AXI_REQ_W` | `32'd282` | parameter |
+| `LPARA_AXI_RESP_W` | `32'd84` | parameter |
+| `LPARA_AXI_LOOK_BITS` | `32'd3` | parameter |
+| `LPARA_AXI_RESP_DECERR` | `32'd3` | parameter |
+| `LPARA_AXI_REQ_R_READY_BIT` | `32'd0` | parameter |
+| `LPARA_AXI_REQ_AR_VALID_BIT` | `32'd1` | parameter |
+| `LPARA_AXI_REQ_AR_LSB` | `32'd2` | parameter |
+| `LPARA_AXI_REQ_AR_MSB` | `LPARA_AXI_REQ_AR_LSB + LPARA_AXI_AR_W - 32'd1` | parameter |
+| `LPARA_AXI_REQ_B_READY_BIT` | `LPARA_AXI_REQ_AR_MSB + 32'd1` | parameter |
+| `LPARA_AXI_REQ_W_VALID_BIT` | `LPARA_AXI_REQ_B_READY_BIT + 32'd1` | parameter |
+| `LPARA_AXI_REQ_W_LSB` | `LPARA_AXI_REQ_W_VALID_BIT + 32'd1` | parameter |
+| `LPARA_AXI_REQ_W_MSB` | `LPARA_AXI_REQ_W_LSB + LPARA_AXI_W_W - 32'd1` | parameter |
+| `LPARA_AXI_REQ_AW_VALID_BIT` | `LPARA_AXI_REQ_W_MSB + 32'd1` | parameter |
+| `LPARA_AXI_REQ_AW_LSB` | `LPARA_AXI_REQ_AW_VALID_BIT + 32'd1` | parameter |
+| `LPARA_AXI_REQ_AW_MSB` | `LPARA_AXI_REQ_AW_LSB + LPARA_AXI_AW_W - 32'd1` | parameter |
+| `LPARA_AXI_RESP_R_VALID_BIT` | `32'd0` | parameter |
+| `LPARA_AXI_RESP_R_LSB` | `32'd1` | parameter |
+| `LPARA_AXI_RESP_R_MSB` | `LPARA_AXI_RESP_R_LSB + LPARA_AXI_R_W - 32'd1` | parameter |
+| `LPARA_AXI_RESP_AR_READY_BIT` | `LPARA_AXI_RESP_R_MSB + 32'd1` | parameter |
+| `LPARA_AXI_RESP_B_VALID_BIT` | `LPARA_AXI_RESP_AR_READY_BIT + 32'd1` | parameter |
+| `LPARA_AXI_RESP_B_LSB` | `LPARA_AXI_RESP_B_VALID_BIT + 32'd1` | parameter |
+| `LPARA_AXI_RESP_B_MSB` | `LPARA_AXI_RESP_B_LSB + LPARA_AXI_B_W - 32'd1` | parameter |
+| `LPARA_AXI_RESP_W_READY_BIT` | `LPARA_AXI_RESP_B_MSB + 32'd1` | parameter |
+| `LPARA_AXI_RESP_AW_READY_BIT` | `LPARA_AXI_RESP_W_READY_BIT + 32'd1` | parameter |
+| `LPARA_AXI_AW_ID_LSB` | `LPARA_AXI_AW_W - LPARA_AXI_ID_W` | parameter |
+| `LPARA_AXI_AW_ADDR_MSB` | `LPARA_AXI_AW_ID_LSB - LPARA_AXI_ATOP_W - 32'd1` | parameter |
+| `LPARA_AXI_AR_ID_LSB` | `LPARA_AXI_AR_W - LPARA_AXI_ID_W` | parameter |
+| `LPARA_AXI_AR_ADDR_MSB` | `LPARA_AXI_AR_ID_LSB - 32'd1` | parameter |
+| `LPARA_REGION_CACHEABLE` | `32'd0` | parameter |
+| `LPARA_REGION_NORMAL_UNCACHED` | `32'd1` | parameter |
+| `LPARA_REGION_MMIO` | `32'd2` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 77 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 77 |
+| `i_awid` | input | [3:0] | wire | <fill> | 77 |
+| `i_awatop` | input | [5:0] | wire | <fill> | 77 |
+| `i_awaddr` | input | [63:0] | wire | <fill> | 77 |
+| `i_awlen` | input | [7:0] | wire | <fill> | 77 |
+| `i_awsize` | input | [2:0] | wire | <fill> | 77 |
+| `i_awburst` | input | [1:0] | wire | <fill> | 77 |
+| `i_awlock` | input | 1 | wire | <fill> | 77 |
+| `i_awcache` | input | [3:0] | wire | <fill> | 77 |
+| `i_awprot` | input | [2:0] | wire | <fill> | 77 |
+| `i_awqos` | input | [3:0] | wire | <fill> | 77 |
+| `i_awregion` | input | [3:0] | wire | <fill> | 77 |
+| `i_awvalid` | input | 1 | wire | <fill> | 77 |
+| `o_awready` | output | 1 | logic | <fill> | 77 |
+| `i_aw_region_match` | input | 1 | wire | <fill> | 77 |
+| `i_aw_region_type` | input | [1:0] | wire | <fill> | 77 |
+| `i_aw_region_err` | input | 1 | wire | <fill> | 77 |
+| `i_wdata` | input | [63:0] | wire | <fill> | 77 |
+| `i_wstrb` | input | [7:0] | wire | <fill> | 77 |
+| `i_wlast` | input | 1 | wire | <fill> | 77 |
+| `i_wvalid` | input | 1 | wire | <fill> | 77 |
+| `o_wready` | output | 1 | logic | <fill> | 77 |
+| `o_bid` | output | [3:0] | logic | <fill> | 77 |
+| `o_bresp` | output | [1:0] | logic | <fill> | 77 |
+| `o_bvalid` | output | 1 | logic | <fill> | 77 |
+| `i_bready` | input | 1 | wire | <fill> | 77 |
+| `i_arid` | input | [3:0] | wire | <fill> | 77 |
+| `i_araddr` | input | [63:0] | wire | <fill> | 77 |
+| `i_arlen` | input | [7:0] | wire | <fill> | 77 |
+| `i_arsize` | input | [2:0] | wire | <fill> | 77 |
+| `i_arburst` | input | [1:0] | wire | <fill> | 77 |
+| `i_arlock` | input | 1 | wire | <fill> | 77 |
+| `i_arcache` | input | [3:0] | wire | <fill> | 77 |
+| `i_arprot` | input | [2:0] | wire | <fill> | 77 |
+| `i_arqos` | input | [3:0] | wire | <fill> | 77 |
+| `i_arregion` | input | [3:0] | wire | <fill> | 77 |
+| `i_arvalid` | input | 1 | wire | <fill> | 77 |
+| `o_arready` | output | 1 | logic | <fill> | 77 |
+| `i_ar_region_match` | input | 1 | wire | <fill> | 77 |
+| `i_ar_region_type` | input | [1:0] | wire | <fill> | 77 |
+| `i_ar_region_err` | input | 1 | wire | <fill> | 77 |
+| `o_rid` | output | [3:0] | logic | <fill> | 77 |
+| `o_rdata` | output | [63:0] | logic | <fill> | 77 |
+| `o_rresp` | output | [1:0] | logic | <fill> | 77 |
+| `o_rlast` | output | 1 | logic | <fill> | 77 |
+| `o_rvalid` | output | 1 | logic | <fill> | 77 |
+| `i_rready` | input | 1 | wire | <fill> | 77 |
+| `o_mem_awid` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_awatop` | output | [5:0] | logic | <fill> | 77 |
+| `o_mem_awaddr` | output | [63:0] | logic | <fill> | 77 |
+| `o_mem_awlen` | output | [7:0] | logic | <fill> | 77 |
+| `o_mem_awsize` | output | [2:0] | logic | <fill> | 77 |
+| `o_mem_awburst` | output | [1:0] | logic | <fill> | 77 |
+| `o_mem_awlock` | output | 1 | logic | <fill> | 77 |
+| `o_mem_awcache` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_awprot` | output | [2:0] | logic | <fill> | 77 |
+| `o_mem_awqos` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_awregion` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_aw_route_class` | output | [1:0] | logic | <fill> | 77 |
+| `o_mem_awvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mem_awready` | input | 1 | wire | <fill> | 77 |
+| `o_mem_wdata` | output | [63:0] | logic | <fill> | 77 |
+| `o_mem_wstrb` | output | [7:0] | logic | <fill> | 77 |
+| `o_mem_wlast` | output | 1 | logic | <fill> | 77 |
+| `o_mem_wvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mem_wready` | input | 1 | wire | <fill> | 77 |
+| `i_mem_bid` | input | [3:0] | wire | <fill> | 77 |
+| `i_mem_bresp` | input | [1:0] | wire | <fill> | 77 |
+| `i_mem_bvalid` | input | 1 | wire | <fill> | 77 |
+| `o_mem_bready` | output | 1 | logic | <fill> | 77 |
+| `o_mem_arid` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_araddr` | output | [63:0] | logic | <fill> | 77 |
+| `o_mem_arlen` | output | [7:0] | logic | <fill> | 77 |
+| `o_mem_arsize` | output | [2:0] | logic | <fill> | 77 |
+| `o_mem_arburst` | output | [1:0] | logic | <fill> | 77 |
+| `o_mem_arlock` | output | 1 | logic | <fill> | 77 |
+| `o_mem_arcache` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_arprot` | output | [2:0] | logic | <fill> | 77 |
+| `o_mem_arqos` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_arregion` | output | [3:0] | logic | <fill> | 77 |
+| `o_mem_ar_route_class` | output | [1:0] | logic | <fill> | 77 |
+| `o_mem_arvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mem_arready` | input | 1 | wire | <fill> | 77 |
+| `i_mem_rid` | input | [3:0] | wire | <fill> | 77 |
+| `i_mem_rdata` | input | [63:0] | wire | <fill> | 77 |
+| `i_mem_rresp` | input | [1:0] | wire | <fill> | 77 |
+| `i_mem_rlast` | input | 1 | wire | <fill> | 77 |
+| `i_mem_rvalid` | input | 1 | wire | <fill> | 77 |
+| `o_mem_rready` | output | 1 | logic | <fill> | 77 |
+| `o_mmio_awid` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_awaddr` | output | [63:0] | logic | <fill> | 77 |
+| `o_mmio_awlen` | output | [7:0] | logic | <fill> | 77 |
+| `o_mmio_awsize` | output | [2:0] | logic | <fill> | 77 |
+| `o_mmio_awburst` | output | [1:0] | logic | <fill> | 77 |
+| `o_mmio_awlock` | output | 1 | logic | <fill> | 77 |
+| `o_mmio_awcache` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_awprot` | output | [2:0] | logic | <fill> | 77 |
+| `o_mmio_awqos` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_awregion` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_awvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mmio_awready` | input | 1 | wire | <fill> | 77 |
+| `o_mmio_wdata` | output | [63:0] | logic | <fill> | 77 |
+| `o_mmio_wstrb` | output | [7:0] | logic | <fill> | 77 |
+| `o_mmio_wlast` | output | 1 | logic | <fill> | 77 |
+| `o_mmio_wvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mmio_wready` | input | 1 | wire | <fill> | 77 |
+| `i_mmio_bid` | input | [3:0] | wire | <fill> | 77 |
+| `i_mmio_bresp` | input | [1:0] | wire | <fill> | 77 |
+| `i_mmio_bvalid` | input | 1 | wire | <fill> | 77 |
+| `o_mmio_bready` | output | 1 | logic | <fill> | 77 |
+| `o_mmio_arid` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_araddr` | output | [63:0] | logic | <fill> | 77 |
+| `o_mmio_arlen` | output | [7:0] | logic | <fill> | 77 |
+| `o_mmio_arsize` | output | [2:0] | logic | <fill> | 77 |
+| `o_mmio_arburst` | output | [1:0] | logic | <fill> | 77 |
+| `o_mmio_arlock` | output | 1 | logic | <fill> | 77 |
+| `o_mmio_arcache` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_arprot` | output | [2:0] | logic | <fill> | 77 |
+| `o_mmio_arqos` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_arregion` | output | [3:0] | logic | <fill> | 77 |
+| `o_mmio_arvalid` | output | 1 | logic | <fill> | 77 |
+| `i_mmio_arready` | input | 1 | wire | <fill> | 77 |
+| `i_mmio_rid` | input | [3:0] | wire | <fill> | 77 |
+| `i_mmio_rdata` | input | [63:0] | wire | <fill> | 77 |
+| `i_mmio_rresp` | input | [1:0] | wire | <fill> | 77 |
+| `i_mmio_rlast` | input | 1 | wire | <fill> | 77 |
+| `i_mmio_rvalid` | input | 1 | wire | <fill> | 77 |
+| `o_mmio_rready` | output | 1 | logic | <fill> | 77 |
+| `o_aw_local_err_event` | output | 1 | logic | <fill> | 77 |
+| `o_ar_local_err_event` | output | 1 | logic | <fill> | 77 |
+
+#### `m_vlsit_riscv_axil_decode` (vlsit/control/m_vlsit_riscv_axil_decode.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_AXIL_BASE_ADDR` | `32'h0000_0000` | parameter |
+| `LPARA_AXIL_CSR_WIN_BYTES` | `32'd20480` | parameter |
+| `LPARA_AXIL_TOTAL_WIN_BYTES` | `32'd24576` | parameter |
+| `LPARA_AXIL_MAX_BASE_ADDR` | `32'hFFFF_A000` | parameter |
+| `LPARA_AXIL_CSR_IDX` | `32'd0` | parameter |
+| `LPARA_AXIL_LLC_IDX` | `32'd1` | parameter |
+| `LPARA_AXI_RESP_SLVERR` | `32'd2` | parameter |
+| `LPARA_AXI_RESP_DECERR` | `32'd3` | parameter |
+| `LPARA_WR_ST_IDLE` | `32'd0` | parameter |
+| `LPARA_WR_ST_DECODE` | `32'd1` | parameter |
+| `LPARA_WR_ST_ISSUE` | `32'd2` | parameter |
+| `LPARA_WR_ST_WAIT_B` | `32'd3` | parameter |
+| `LPARA_WR_ST_LOCAL_B` | `32'd4` | parameter |
+| `LPARA_RD_ST_IDLE` | `32'd0` | parameter |
+| `LPARA_RD_ST_DECODE` | `32'd1` | parameter |
+| `LPARA_RD_ST_ISSUE` | `32'd2` | parameter |
+| `LPARA_RD_ST_WAIT_R` | `32'd3` | parameter |
+| `LPARA_RD_ST_LOCAL_R` | `32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 35 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 35 |
+| `i_axil_awaddr` | input | [31:0] | wire | <fill> | 35 |
+| `i_axil_awprot` | input | [2:0] | wire | <fill> | 35 |
+| `i_axil_awvalid` | input | 1 | wire | <fill> | 35 |
+| `o_axil_awready` | output | 1 | logic | <fill> | 35 |
+| `i_axil_wdata` | input | [31:0] | wire | <fill> | 35 |
+| `i_axil_wstrb` | input | [3:0] | wire | <fill> | 35 |
+| `i_axil_wvalid` | input | 1 | wire | <fill> | 35 |
+| `o_axil_wready` | output | 1 | logic | <fill> | 35 |
+| `o_axil_bresp` | output | [1:0] | logic | <fill> | 35 |
+| `o_axil_bvalid` | output | 1 | logic | <fill> | 35 |
+| `i_axil_bready` | input | 1 | wire | <fill> | 35 |
+| `i_axil_araddr` | input | [31:0] | wire | <fill> | 35 |
+| `i_axil_arprot` | input | [2:0] | wire | <fill> | 35 |
+| `i_axil_arvalid` | input | 1 | wire | <fill> | 35 |
+| `o_axil_arready` | output | 1 | logic | <fill> | 35 |
+| `o_axil_rdata` | output | [31:0] | logic | <fill> | 35 |
+| `o_axil_rresp` | output | [1:0] | logic | <fill> | 35 |
+| `o_axil_rvalid` | output | 1 | logic | <fill> | 35 |
+| `i_axil_rready` | input | 1 | wire | <fill> | 35 |
+| `o_axil_target_awaddr` | output | [1:0][31:0] | logic | <fill> | 35 |
+| `o_axil_target_awprot` | output | [1:0][2:0] | logic | <fill> | 35 |
+| `o_axil_target_awvalid` | output | [1:0] | logic | <fill> | 35 |
+| `i_axil_target_awready` | input | [1:0] | wire | <fill> | 35 |
+| `o_axil_target_wdata` | output | [1:0][31:0] | logic | <fill> | 35 |
+| `o_axil_target_wstrb` | output | [1:0][3:0] | logic | <fill> | 35 |
+| `o_axil_target_wvalid` | output | [1:0] | logic | <fill> | 35 |
+| `i_axil_target_wready` | input | [1:0] | wire | <fill> | 35 |
+| `i_axil_target_bresp` | input | [1:0][1:0] | wire | <fill> | 35 |
+| `i_axil_target_bvalid` | input | [1:0] | wire | <fill> | 35 |
+| `o_axil_target_bready` | output | [1:0] | logic | <fill> | 35 |
+| `o_axil_target_araddr` | output | [1:0][31:0] | logic | <fill> | 35 |
+| `o_axil_target_arprot` | output | [1:0][2:0] | logic | <fill> | 35 |
+| `o_axil_target_arvalid` | output | [1:0] | logic | <fill> | 35 |
+| `i_axil_target_arready` | input | [1:0] | wire | <fill> | 35 |
+| `i_axil_target_rdata` | input | [1:0][31:0] | wire | <fill> | 35 |
+| `i_axil_target_rresp` | input | [1:0][1:0] | wire | <fill> | 35 |
+| `i_axil_target_rvalid` | input | [1:0] | wire | <fill> | 35 |
+| `o_axil_target_rready` | output | [1:0] | logic | <fill> | 35 |
+
+#### `m_vlsit_riscv_cache_line_locks` (vlsit/coherence/m_vlsit_riscv_cache_line_locks.sv:18)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_REGISTER_RESET_RELEASE` | `32'd0` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 29 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 29 |
+| `i_acquire_valid` | input | 1 | wire | <fill> | 29 |
+| `o_acquire_ready` | output | 1 | logic | <fill> | 29 |
+| `i_acquire_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 29 |
+| `i_acquire_pa_line` | input | [51:0] | wire | <fill> | 29 |
+| `i_release_valid` | input | 1 | wire | <fill> | 29 |
+| `i_release_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 29 |
+| `i_release_pa_line` | input | [51:0] | wire | <fill> | 29 |
+| `o_diag_event` | output | 1 | logic | <fill> | 29 |
+| `i_access_valid` | input | 1 | wire | <fill> | 29 |
+| `i_access_pa_line` | input | [51:0] | wire | <fill> | 29 |
+| `o_access_locked` | output | 1 | logic | <fill> | 29 |
+| `i_victim_valid` | input | 1 | wire | <fill> | 29 |
+| `i_victim_pa_line` | input | [51:0] | wire | <fill> | 29 |
+| `o_victim_locked` | output | 1 | logic | <fill> | 29 |
+| `o_line_lock_valid` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 29 |
+| `o_line_lock_pa_line` | output | [PARA_COH_TXN_NUM-1:0][51:0] | logic | <fill> | 29 |
+
+#### `m_vlsit_riscv_cluster_core` (non_coherence_cluster/m_vlsit_riscv_cluster_core.sv:31)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_TIMING_PROFILE` | `32'd0` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_LLC_WAY_NUM` | `32'd4` | parameter |
+| `PARA_LLC_NO_LINES` | `32'd4096` | parameter |
+| `PARA_LLC_BLOCK_NUM` | `32'd2` | parameter |
+| `PARA_AXIL_BASE_ADDR` | `32'h0000_0000` | parameter |
+| `PARA_PMU_COUNTER_NUM` | `32'd16` | parameter |
+| `PARA_PMU_COUNTER_W` | `32'd64` | parameter |
+| `PARA_ADDR_REGION_NUM` | `32'd1` | parameter |
+| `LPARA_TIMING_PROFILE_BOUNDARY` | `32'd2` | parameter |
+| `LPARA_LLC_TEST_EN` | `32'd0` | parameter |
+| `LPARA_CPU_NUM_DUAL` | `32'd2` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 94 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 94 |
+| `i_boot_addr` | input | [63:0] | wire | <fill> | 94 |
+| `i_int_msip` | input | [3:0] | wire | <fill> | 94 |
+| `i_int_mtip` | input | [3:0] | wire | <fill> | 94 |
+| `i_int_meip` | input | [3:0] | wire | <fill> | 94 |
+| `i_int_ssip` | input | [3:0] | wire | <fill> | 94 |
+| `i_int_stip` | input | [3:0] | wire | <fill> | 94 |
+| `i_int_seip` | input | [3:0] | wire | <fill> | 94 |
+| `i_hart_debug_req` | input | [3:0] | wire | <fill> | 94 |
+| `o_hart_debug_mode` | output | [3:0] | logic | <fill> | 94 |
+| `o_int_pmu` | output | 1 | logic | <fill> | 94 |
+| `o_int_fault` | output | 1 | logic | <fill> | 94 |
+| `i_axil_awaddr` | input | [31:0] | wire | <fill> | 94 |
+| `i_axil_awprot` | input | [2:0] | wire | <fill> | 94 |
+| `i_axil_awvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axil_awready` | output | 1 | logic | <fill> | 94 |
+| `i_axil_wdata` | input | [31:0] | wire | <fill> | 94 |
+| `i_axil_wstrb` | input | [3:0] | wire | <fill> | 94 |
+| `i_axil_wvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axil_wready` | output | 1 | logic | <fill> | 94 |
+| `o_axil_bresp` | output | [1:0] | logic | <fill> | 94 |
+| `o_axil_bvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axil_bready` | input | 1 | wire | <fill> | 94 |
+| `i_axil_araddr` | input | [31:0] | wire | <fill> | 94 |
+| `i_axil_arprot` | input | [2:0] | wire | <fill> | 94 |
+| `i_axil_arvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axil_arready` | output | 1 | logic | <fill> | 94 |
+| `o_axil_rdata` | output | [31:0] | logic | <fill> | 94 |
+| `o_axil_rresp` | output | [1:0] | logic | <fill> | 94 |
+| `o_axil_rvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axil_rready` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mmio_awid` | output | [5:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awaddr` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awlen` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awsize` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awburst` | output | [1:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awlock` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mmio_awcache` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awprot` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awqos` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awregion` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_awvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mmio_awready` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mmio_wdata` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mmio_wstrb` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mmio_wlast` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mmio_wvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mmio_wready` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mmio_bid` | input | [5:0] | wire | <fill> | 94 |
+| `i_axi_mmio_bresp` | input | [1:0] | wire | <fill> | 94 |
+| `i_axi_mmio_bvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mmio_bready` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mmio_arid` | output | [5:0] | logic | <fill> | 94 |
+| `o_axi_mmio_araddr` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arlen` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arsize` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arburst` | output | [1:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arlock` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mmio_arcache` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arprot` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arqos` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arregion` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mmio_arvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mmio_arready` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mmio_rid` | input | [5:0] | wire | <fill> | 94 |
+| `i_axi_mmio_rdata` | input | [63:0] | wire | <fill> | 94 |
+| `i_axi_mmio_rresp` | input | [1:0] | wire | <fill> | 94 |
+| `i_axi_mmio_rlast` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mmio_rvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mmio_rready` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mem_awid` | output | [6:0] | logic | <fill> | 94 |
+| `o_axi_mem_awatop` | output | [5:0] | logic | <fill> | 94 |
+| `o_axi_mem_awaddr` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mem_awlen` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mem_awsize` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mem_awburst` | output | [1:0] | logic | <fill> | 94 |
+| `o_axi_mem_awlock` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mem_awcache` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_awprot` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mem_awqos` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_awregion` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_awvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mem_awready` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mem_wdata` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mem_wstrb` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mem_wlast` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mem_wvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mem_wready` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mem_bid` | input | [6:0] | wire | <fill> | 94 |
+| `i_axi_mem_bresp` | input | [1:0] | wire | <fill> | 94 |
+| `i_axi_mem_bvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mem_bready` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mem_arid` | output | [6:0] | logic | <fill> | 94 |
+| `o_axi_mem_araddr` | output | [63:0] | logic | <fill> | 94 |
+| `o_axi_mem_arlen` | output | [7:0] | logic | <fill> | 94 |
+| `o_axi_mem_arsize` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mem_arburst` | output | [1:0] | logic | <fill> | 94 |
+| `o_axi_mem_arlock` | output | 1 | logic | <fill> | 94 |
+| `o_axi_mem_arcache` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_arprot` | output | [2:0] | logic | <fill> | 94 |
+| `o_axi_mem_arqos` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_arregion` | output | [3:0] | logic | <fill> | 94 |
+| `o_axi_mem_arvalid` | output | 1 | logic | <fill> | 94 |
+| `i_axi_mem_arready` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mem_rid` | input | [6:0] | wire | <fill> | 94 |
+| `i_axi_mem_rdata` | input | [63:0] | wire | <fill> | 94 |
+| `i_axi_mem_rresp` | input | [1:0] | wire | <fill> | 94 |
+| `i_axi_mem_rlast` | input | 1 | wire | <fill> | 94 |
+| `i_axi_mem_rvalid` | input | 1 | wire | <fill> | 94 |
+| `o_axi_mem_rready` | output | 1 | logic | <fill> | 94 |
+
+#### `m_vlsit_riscv_cmo_arbiter` (vlsit/maintenance/m_vlsit_riscv_cmo_arbiter.sv:13)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 18 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 18 |
+| `i_req_valid` | input | [3:0] | wire | <fill> | 18 |
+| `o_req_ready` | output | [3:0] | logic | <fill> | 18 |
+| `i_req_op` | input | [3:0][1:0] | wire | <fill> | 18 |
+| `i_req_pa_line` | input | [3:0][51:0] | wire | <fill> | 18 |
+| `i_req_vaddr` | input | [3:0][63:0] | wire | <fill> | 18 |
+| `i_req_pc` | input | [3:0][63:0] | wire | <fill> | 18 |
+| `o_rsp_done` | output | [3:0] | logic | <fill> | 18 |
+| `o_rsp_err` | output | [3:0] | logic | <fill> | 18 |
+| `o_cmo_valid` | output | 1 | logic | <fill> | 18 |
+| `i_cmo_ready` | input | 1 | wire | <fill> | 18 |
+| `o_cmo_op` | output | [1:0] | logic | <fill> | 18 |
+| `o_cmo_pa_line` | output | [51:0] | logic | <fill> | 18 |
+| `o_cmo_vaddr` | output | [63:0] | logic | <fill> | 18 |
+| `o_cmo_pc` | output | [63:0] | logic | <fill> | 18 |
+| `o_cmo_hart` | output | [1:0] | logic | <fill> | 18 |
+| `i_cmo_done` | input | 1 | wire | <fill> | 18 |
+| `i_cmo_err` | input | 1 | wire | <fill> | 18 |
+
+#### `m_vlsit_riscv_cmo_controller` (vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_REGISTER_RESET_RELEASE` | `32'd0` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_CMO_CLEAN` | `32'd0` | parameter |
+| `LPARA_CMO_FLUSH` | `32'd1` | parameter |
+| `LPARA_CMO_INVAL` | `32'd2` | parameter |
+| `LPARA_CMO_FENCE` | `32'd3` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 42 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 42 |
+| `i_cmo_valid` | input | 1 | wire | <fill> | 42 |
+| `o_cmo_ready` | output | 1 | logic | <fill> | 42 |
+| `i_cmo_op` | input | [1:0] | wire | <fill> | 42 |
+| `i_cmo_pa_line` | input | [51:0] | wire | <fill> | 42 |
+| `i_cmo_vaddr` | input | [63:0] | wire | <fill> | 42 |
+| `i_cmo_pc` | input | [63:0] | wire | <fill> | 42 |
+| `i_cmo_hart` | input | [1:0] | wire | <fill> | 42 |
+| `o_cmo_done` | output | 1 | logic | <fill> | 42 |
+| `o_cmo_error` | output | 1 | logic | <fill> | 42 |
+| `o_cmo_vaddr` | output | [63:0] | logic | <fill> | 42 |
+| `o_cmo_pc` | output | [63:0] | logic | <fill> | 42 |
+| `o_cmo_hart` | output | [1:0] | logic | <fill> | 42 |
+| `o_ccu_begin_valid` | output | 1 | logic | <fill> | 42 |
+| `i_ccu_begin_ready` | input | 1 | wire | <fill> | 42 |
+| `o_ccu_begin_op` | output | [1:0] | logic | <fill> | 42 |
+| `o_ccu_begin_pa_line` | output | [51:0] | logic | <fill> | 42 |
+| `o_ccu_begin_hart` | output | [1:0] | logic | <fill> | 42 |
+| `o_ccu_begin_wback_en` | output | 1 | logic | <fill> | 42 |
+| `i_ccu_prepare_valid` | input | 1 | wire | <fill> | 42 |
+| `o_ccu_prepare_ready` | output | 1 | logic | <fill> | 42 |
+| `i_ccu_prepare_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 42 |
+| `i_ccu_prepare_err` | input | 1 | wire | <fill> | 42 |
+| `o_maint_valid` | output | 1 | logic | <fill> | 42 |
+| `i_maint_ready` | input | 1 | wire | <fill> | 42 |
+| `o_maint_op` | output | [1:0] | logic | <fill> | 42 |
+| `o_maint_pa_line` | output | [51:0] | logic | <fill> | 42 |
+| `i_maint_done` | input | 1 | wire | <fill> | 42 |
+| `i_maint_error` | input | 1 | wire | <fill> | 42 |
+| `o_ccu_finish_valid` | output | 1 | logic | <fill> | 42 |
+| `i_ccu_finish_ready` | input | 1 | wire | <fill> | 42 |
+| `o_ccu_finish_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 42 |
+| `o_ccu_finish_commit` | output | 1 | logic | <fill> | 42 |
+| `i_ccu_finish_done` | input | 1 | wire | <fill> | 42 |
+
+#### `m_vlsit_riscv_coh_bank_arb` (vlsit/coherence/m_vlsit_riscv_coh_bank_arb.sv:15)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `LPARA_COH_SLOT_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 22 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 22 |
+| `i_req_valid` | input | [PARA_COH_TXN_NUM-1:0] | wire | <fill> | 22 |
+| `i_req_bank` | input | [PARA_COH_TXN_NUM-1:0][1:0] | wire | <fill> | 22 |
+| `i_gnt_ready` | input | [3:0] | wire | <fill> | 22 |
+| `o_gnt_valid` | output | [3:0] | logic | <fill> | 22 |
+| `o_gnt_slot` | output | [3:0][LPARA_COH_SLOT_W-1:0] | logic | <fill> | 22 |
+| `o_bank_conflict_stall` | output | 1 | logic | <fill> | 22 |
+
+#### `m_vlsit_riscv_coh_fabric` (vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:47)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_CMO_EN` | `32'd0` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_DIR_SYNC_READ` | `32'd0` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_COH_SLOT_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_CPU_IDX_W` | `(PARA_CPU_NUM > 32'd1) ? 32'($clog2(PARA_CPU_NUM)) : 32'd1` | parameter |
+| `LPARA_MESI_I` | `32'd0` | parameter |
+| `LPARA_MESI_S` | `32'd1` | parameter |
+| `LPARA_MESI_E` | `32'd2` | parameter |
+| `LPARA_MESI_M` | `32'd3` | parameter |
+| `LPARA_REQ_SHARED` | `32'd0` | parameter |
+| `LPARA_REQ_EXCLUSIVE` | `32'd1` | parameter |
+| `LPARA_REQ_EVICT` | `32'd7` | parameter |
+| `LPARA_PHASE_PREPARE` | `32'd0` | parameter |
+| `LPARA_PHASE_COMMIT` | `32'd1` | parameter |
+| `LPARA_PHASE_ABORT` | `32'd2` | parameter |
+| `LPARA_SRC_CPU` | `32'd0` | parameter |
+| `LPARA_SRC_CMO` | `32'd1` | parameter |
+| `LPARA_REQ_CMO` | `32'd2` | parameter |
+| `LPARA_CMO_FENCE` | `32'd3` | parameter |
+| `LPARA_CMO_OP_COUNT` | `32'd4` | parameter |
+| `LPARA_SRC_EVICT` | `32'd7` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 86 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 86 |
+| `i_ccu_begin_valid` | input | 1 | wire | <fill> | 86 |
+| `o_ccu_begin_ready` | output | 1 | logic | <fill> | 86 |
+| `i_ccu_begin_op` | input | [1:0] | wire | <fill> | 86 |
+| `i_ccu_begin_pa_line` | input | [51:0] | wire | <fill> | 86 |
+| `i_ccu_begin_hart` | input | [1:0] | wire | <fill> | 86 |
+| `i_ccu_begin_wback_en` | input | 1 | wire | <fill> | 86 |
+| `o_ccu_prepare_valid` | output | 1 | logic | <fill> | 86 |
+| `i_ccu_prepare_ready` | input | 1 | wire | <fill> | 86 |
+| `o_ccu_prepare_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 86 |
+| `o_ccu_prepare_err` | output | 1 | logic | <fill> | 86 |
+| `i_ccu_finish_valid` | input | 1 | wire | <fill> | 86 |
+| `o_ccu_finish_ready` | output | 1 | logic | <fill> | 86 |
+| `i_ccu_finish_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 86 |
+| `i_ccu_finish_commit` | input | 1 | wire | <fill> | 86 |
+| `o_ccu_finish_done` | output | 1 | logic | <fill> | 86 |
+| `i_req_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `o_req_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `i_req_id` | input | [PARA_CPU_NUM-1:0][2:0] | wire | <fill> | 86 |
+| `i_req_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 86 |
+| `i_req_kind` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 86 |
+| `o_gnt_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `i_gnt_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `o_gnt_req_id` | output | [PARA_CPU_NUM-1:0][2:0] | logic | <fill> | 86 |
+| `o_gnt_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 86 |
+| `o_gnt_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 86 |
+| `o_gnt_err` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `o_probe_req_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `i_probe_req_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `o_probe_req_tag` | output | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | logic | <fill> | 86 |
+| `o_probe_req_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 86 |
+| `o_probe_req_phase` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 86 |
+| `o_probe_req_target_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 86 |
+| `o_probe_req_wback_en` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `i_probe_rsp_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `o_probe_rsp_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 86 |
+| `i_probe_rsp_tag` | input | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 86 |
+| `i_probe_rsp_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 86 |
+| `i_probe_rsp_phase` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 86 |
+| `i_probe_rsp_state` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 86 |
+| `i_probe_rsp_err` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `i_probe_rsp_wback_done` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 86 |
+| `i_same_line_lock_stall` | input | 1 | wire | <fill> | 86 |
+| `o_coh_proto_diag_event` | output | 1 | logic | <fill> | 86 |
+| `o_dir_lookup_count` | output | [2:0] | logic | <fill> | 86 |
+| `o_dir_update_count` | output | [2:0] | logic | <fill> | 86 |
+| `o_ccu_evt_count` | output | [11:0][2:0] | logic | <fill> | 86 |
+
+#### `m_vlsit_riscv_coh_tile_array` (vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv:14)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CMO_EN` | `32'd0` | parameter |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_REGISTER_RESET_RELEASE` | `32'd0` | parameter |
+| `PARA_DIR_SYNC_READ` | `32'd0` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_ccu_begin_valid` | input | 1 | wire | <fill> | 37 |
+| `o_ccu_begin_ready` | output | 1 | logic | <fill> | 37 |
+| `i_ccu_begin_op` | input | [1:0] | wire | <fill> | 37 |
+| `i_ccu_begin_pa_line` | input | [51:0] | wire | <fill> | 37 |
+| `i_ccu_begin_hart` | input | [1:0] | wire | <fill> | 37 |
+| `i_ccu_begin_wback_en` | input | 1 | wire | <fill> | 37 |
+| `o_ccu_prepare_valid` | output | 1 | logic | <fill> | 37 |
+| `i_ccu_prepare_ready` | input | 1 | wire | <fill> | 37 |
+| `o_ccu_prepare_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 37 |
+| `o_ccu_prepare_err` | output | 1 | logic | <fill> | 37 |
+| `i_ccu_finish_valid` | input | 1 | wire | <fill> | 37 |
+| `o_ccu_finish_ready` | output | 1 | logic | <fill> | 37 |
+| `i_ccu_finish_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 37 |
+| `i_ccu_finish_commit` | input | 1 | wire | <fill> | 37 |
+| `o_ccu_finish_done` | output | 1 | logic | <fill> | 37 |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 37 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 37 |
+| `i_tile_access_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `i_tile_access_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 37 |
+| `o_tile_access_locked` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_victim_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `i_tile_victim_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 37 |
+| `o_tile_victim_locked` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_req_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_req_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_req_id` | input | [PARA_CPU_NUM-1:0][2:0] | wire | <fill> | 37 |
+| `i_tile_req_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 37 |
+| `i_tile_req_kind` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 37 |
+| `o_tile_gnt_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_gnt_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_gnt_id` | output | [PARA_CPU_NUM-1:0][2:0] | logic | <fill> | 37 |
+| `o_tile_gnt_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 37 |
+| `o_tile_gnt_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 37 |
+| `o_tile_gnt_err` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `o_tile_probe_req_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_probe_req_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_probe_req_tag` | output | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | logic | <fill> | 37 |
+| `o_tile_probe_req_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 37 |
+| `o_tile_probe_req_phase` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 37 |
+| `o_tile_probe_req_target_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 37 |
+| `o_tile_probe_req_wback_en` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_probe_rsp_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_probe_rsp_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `i_tile_probe_rsp_tag` | input | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 37 |
+| `i_tile_probe_rsp_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 37 |
+| `i_tile_probe_rsp_phase` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 37 |
+| `i_tile_probe_rsp_state` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 37 |
+| `i_tile_probe_rsp_err` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `i_tile_probe_rsp_wback_done` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_probe_query_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `o_tile_probe_query_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 37 |
+| `i_tile_probe_line_busy` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 37 |
+| `o_tile_line_lock_valid` | output | [PARA_CPU_NUM-1:0][PARA_COH_TXN_NUM-1:0] | logic | <fill> | 37 |
+| `o_tile_line_lock_pa_line` | output | [PARA_CPU_NUM-1:0][PARA_COH_TXN_NUM-1:0][51:0] | logic | <fill> | 37 |
+| `o_tile_lock_diag_event` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 37 |
+| `o_coh_proto_diag_event` | output | 1 | logic | <fill> | 37 |
+| `o_dir_lookup_count` | output | [2:0] | logic | <fill> | 37 |
+| `o_dir_update_count` | output | [2:0] | logic | <fill> | 37 |
+| `o_ccu_evt_count` | output | [11:0][2:0] | logic | <fill> | 37 |
+
+#### `m_vlsit_riscv_coh_txn_table` (vlsit/coherence/m_vlsit_riscv_coh_txn_table.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_COH_PHASE_PREPARE` | `32'd0` | parameter |
+| `LPARA_COH_PHASE_COMMIT` | `32'd1` | parameter |
+| `LPARA_COH_PHASE_ABORT` | `32'd2` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 33 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 33 |
+| `i_alloc_valid` | input | 1 | wire | <fill> | 33 |
+| `o_alloc_ready` | output | 1 | logic | <fill> | 33 |
+| `i_alloc_src` | input | [2:0] | wire | <fill> | 33 |
+| `i_alloc_req_id` | input | [2:0] | wire | <fill> | 33 |
+| `i_alloc_pa_line` | input | [51:0] | wire | <fill> | 33 |
+| `i_alloc_kind` | input | [1:0] | wire | <fill> | 33 |
+| `i_alloc_target_state` | input | [1:0] | wire | <fill> | 33 |
+| `i_alloc_wback_en` | input | 1 | wire | <fill> | 33 |
+| `o_alloc_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 33 |
+| `i_release_valid` | input | 1 | wire | <fill> | 33 |
+| `i_release_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 33 |
+| `o_release_ready` | output | 1 | logic | <fill> | 33 |
+| `i_phase_start_valid` | input | 1 | wire | <fill> | 33 |
+| `i_phase_start_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 33 |
+| `i_phase_start` | input | [1:0] | wire | <fill> | 33 |
+| `i_phase_expected` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 33 |
+| `o_phase_start_ready` | output | 1 | logic | <fill> | 33 |
+| `i_owner_capture_valid` | input | 1 | wire | <fill> | 33 |
+| `o_owner_capture_ready` | output | 1 | logic | <fill> | 33 |
+| `i_owner_capture_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 33 |
+| `i_owner_capture_present` | input | 1 | wire | <fill> | 33 |
+| `i_owner_capture_hart` | input | [1:0] | wire | <fill> | 33 |
+| `i_ack_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 33 |
+| `o_ack_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 33 |
+| `i_ack_tag` | input | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 33 |
+| `i_ack_phase` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 33 |
+| `i_ack_err` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 33 |
+| `i_ack_wback_done` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 33 |
+| `o_ctx_valid` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_src` | output | [PARA_COH_TXN_NUM-1:0][2:0] | logic | <fill> | 33 |
+| `o_ctx_req_id` | output | [PARA_COH_TXN_NUM-1:0][2:0] | logic | <fill> | 33 |
+| `o_ctx_pa_line` | output | [PARA_COH_TXN_NUM-1:0][51:0] | logic | <fill> | 33 |
+| `o_ctx_kind` | output | [PARA_COH_TXN_NUM-1:0][1:0] | logic | <fill> | 33 |
+| `o_ctx_phase` | output | [PARA_COH_TXN_NUM-1:0][1:0] | logic | <fill> | 33 |
+| `o_ctx_ack_expected` | output | [PARA_COH_TXN_NUM-1:0][PARA_CPU_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_ack_received` | output | [PARA_COH_TXN_NUM-1:0][PARA_CPU_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_phase_active` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_phase_done` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_phase_err` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_owner_wback_done` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_target_state` | output | [PARA_COH_TXN_NUM-1:0][1:0] | logic | <fill> | 33 |
+| `o_ctx_wback_en` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_owner_known` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_owner_present` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_owner_hart` | output | [PARA_COH_TXN_NUM-1:0][1:0] | logic | <fill> | 33 |
+| `o_ctx_txn_err` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_ctx_owner_wback_err` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 33 |
+| `o_coh_proto_diag_event` | output | 1 | logic | <fill> | 33 |
+
+#### `m_vlsit_riscv_cpu_tile` (vlsit/cpu/m_vlsit_riscv_cpu_tile.sv:34)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CMO_EN` | `32'd0` | parameter |
+| `PARA_ADDR_REGION_NUM` | `32'd1` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_AXI_MAX_SIZE` | `32'd3` | parameter |
+| `LPARA_AXI_WRAP_LEN_2` | `32'd1` | parameter |
+| `LPARA_AXI_WRAP_LEN_4` | `32'd3` | parameter |
+| `LPARA_AXI_WRAP_LEN_8` | `32'd7` | parameter |
+| `LPARA_AXI_WRAP_LEN_16` | `32'd15` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_tile` | input | 1 | wire | <fill> | 74 |
+| `i_rst_n_tile` | input | 1 | wire | <fill> | 74 |
+| `i_boot_addr` | input | [63:0] | wire | <fill> | 74 |
+| `i_hart_id` | input | [63:0] | wire | <fill> | 74 |
+| `o_cmo_req_valid` | output | 1 | logic | <fill> | 74 |
+| `i_cmo_req_ready` | input | 1 | wire | <fill> | 74 |
+| `o_cmo_req_op` | output | [1:0] | logic | <fill> | 74 |
+| `o_cmo_req_pa_line` | output | [51:0] | logic | <fill> | 74 |
+| `o_cmo_req_vaddr` | output | [63:0] | logic | <fill> | 74 |
+| `o_cmo_req_pc` | output | [63:0] | logic | <fill> | 74 |
+| `i_cmo_rsp_done` | input | 1 | wire | <fill> | 74 |
+| `i_cmo_rsp_err` | input | 1 | wire | <fill> | 74 |
+| `i_int_msip` | input | 1 | wire | <fill> | 74 |
+| `i_int_mtip` | input | 1 | wire | <fill> | 74 |
+| `i_int_meip` | input | 1 | wire | <fill> | 74 |
+| `i_int_ssip` | input | 1 | wire | <fill> | 74 |
+| `i_int_stip` | input | 1 | wire | <fill> | 74 |
+| `i_int_seip` | input | 1 | wire | <fill> | 74 |
+| `i_hart_debug_req` | input | 1 | wire | <fill> | 74 |
+| `o_hart_debug_mode` | output | 1 | logic | <fill> | 74 |
+| `o_perf_event` | output | [21:0] | logic | <fill> | 74 |
+| `o_hpdcache_perf_event` | output | [15:0] | logic | <fill> | 74 |
+| `o_dcache_flush_ack_valid` | output | 1 | logic | <fill> | 74 |
+| `o_dcache_flush_ack_nline` | output | [51:0] | logic | <fill> | 74 |
+| `o_dcache_flush_ack_origin` | output | [1:0] | logic | <fill> | 74 |
+| `o_dcache_flush_ack_err` | output | 1 | logic | <fill> | 74 |
+| `o_dcache_flush_rsp_invalid` | output | 1 | logic | <fill> | 74 |
+| `o_cmo_entry_valid` | output | 1 | logic | <fill> | 74 |
+| `o_cmo_entry_op` | output | [7:0] | logic | <fill> | 74 |
+| `o_cmo_entry_pa_line` | output | [51:0] | logic | <fill> | 74 |
+| `o_cmo_entry_vaddr` | output | [63:0] | logic | <fill> | 74 |
+| `i_coh_probe_query_valid` | input | 1 | wire | <fill> | 74 |
+| `i_coh_probe_query_nline` | input | [51:0] | wire | <fill> | 74 |
+| `o_coh_probe_line_busy` | output | 1 | logic | <fill> | 74 |
+| `o_coh_access_line_valid` | output | 1 | logic | <fill> | 74 |
+| `o_coh_access_nline` | output | [51:0] | logic | <fill> | 74 |
+| `o_coh_victim_line_valid` | output | 1 | logic | <fill> | 74 |
+| `o_coh_victim_nline` | output | [51:0] | logic | <fill> | 74 |
+| `i_coh_line_lock_valid` | input | [PARA_COH_TXN_NUM-1:0] | wire | <fill> | 74 |
+| `i_coh_line_lock_nline` | input | [PARA_COH_TXN_NUM-1:0][51:0] | wire | <fill> | 74 |
+| `i_coh_probe_req_valid` | input | 1 | wire | <fill> | 74 |
+| `o_coh_probe_req_ready` | output | 1 | logic | <fill> | 74 |
+| `i_coh_probe_req_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 74 |
+| `i_coh_probe_req_nline` | input | [51:0] | wire | <fill> | 74 |
+| `i_coh_probe_req_phase` | input | [1:0] | wire | <fill> | 74 |
+| `i_coh_probe_req_target_state` | input | [1:0] | wire | <fill> | 74 |
+| `i_coh_probe_req_wback_en` | input | 1 | wire | <fill> | 74 |
+| `o_coh_probe_rsp_valid` | output | 1 | logic | <fill> | 74 |
+| `i_coh_probe_rsp_ready` | input | 1 | wire | <fill> | 74 |
+| `o_coh_probe_rsp_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 74 |
+| `o_coh_probe_rsp_nline` | output | [51:0] | logic | <fill> | 74 |
+| `o_coh_probe_rsp_phase` | output | [1:0] | logic | <fill> | 74 |
+| `o_coh_probe_rsp_state` | output | [1:0] | logic | <fill> | 74 |
+| `o_coh_probe_rsp_err` | output | 1 | logic | <fill> | 74 |
+| `o_coh_probe_rsp_wback_done` | output | 1 | logic | <fill> | 74 |
+| `o_coh_cache_req_valid` | output | 1 | logic | <fill> | 74 |
+| `i_coh_cache_req_ready` | input | 1 | wire | <fill> | 74 |
+| `o_coh_cache_req_id` | output | [2:0] | logic | <fill> | 74 |
+| `o_coh_cache_req_nline` | output | [51:0] | logic | <fill> | 74 |
+| `o_coh_cache_req_kind` | output | [1:0] | logic | <fill> | 74 |
+| `i_coh_cache_gnt_valid` | input | 1 | wire | <fill> | 74 |
+| `o_coh_cache_gnt_ready` | output | 1 | logic | <fill> | 74 |
+| `i_coh_cache_gnt_id` | input | [2:0] | wire | <fill> | 74 |
+| `i_coh_cache_gnt_nline` | input | [51:0] | wire | <fill> | 74 |
+| `i_coh_cache_gnt_state` | input | [1:0] | wire | <fill> | 74 |
+| `i_coh_cache_gnt_err` | input | 1 | wire | <fill> | 74 |
+| `o_axi_awid` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_awatop` | output | [5:0] | logic | <fill> | 74 |
+| `o_axi_awaddr` | output | [63:0] | logic | <fill> | 74 |
+| `o_axi_awlen` | output | [7:0] | logic | <fill> | 74 |
+| `o_axi_awsize` | output | [2:0] | logic | <fill> | 74 |
+| `o_axi_awburst` | output | [1:0] | logic | <fill> | 74 |
+| `o_axi_awlock` | output | 1 | logic | <fill> | 74 |
+| `o_axi_awcache` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_awprot` | output | [2:0] | logic | <fill> | 74 |
+| `o_axi_awqos` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_awregion` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_awvalid` | output | 1 | logic | <fill> | 74 |
+| `o_axi_aw_region_match` | output | 1 | logic | <fill> | 74 |
+| `o_axi_aw_region_idx` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_aw_region_type` | output | [1:0] | logic | <fill> | 74 |
+| `o_axi_aw_region_err` | output | 1 | logic | <fill> | 74 |
+| `i_axi_awready` | input | 1 | wire | <fill> | 74 |
+| `o_axi_wdata` | output | [63:0] | logic | <fill> | 74 |
+| `o_axi_wstrb` | output | [7:0] | logic | <fill> | 74 |
+| `o_axi_wlast` | output | 1 | logic | <fill> | 74 |
+| `o_axi_wvalid` | output | 1 | logic | <fill> | 74 |
+| `i_axi_wready` | input | 1 | wire | <fill> | 74 |
+| `i_axi_bid` | input | [3:0] | wire | <fill> | 74 |
+| `i_axi_bresp` | input | [1:0] | wire | <fill> | 74 |
+| `i_axi_bvalid` | input | 1 | wire | <fill> | 74 |
+| `o_axi_bready` | output | 1 | logic | <fill> | 74 |
+| `o_axi_arid` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_araddr` | output | [63:0] | logic | <fill> | 74 |
+| `o_axi_arlen` | output | [7:0] | logic | <fill> | 74 |
+| `o_axi_arsize` | output | [2:0] | logic | <fill> | 74 |
+| `o_axi_arburst` | output | [1:0] | logic | <fill> | 74 |
+| `o_axi_arlock` | output | 1 | logic | <fill> | 74 |
+| `o_axi_arcache` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_arprot` | output | [2:0] | logic | <fill> | 74 |
+| `o_axi_arqos` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_arregion` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_arvalid` | output | 1 | logic | <fill> | 74 |
+| `o_axi_ar_region_match` | output | 1 | logic | <fill> | 74 |
+| `o_axi_ar_region_idx` | output | [3:0] | logic | <fill> | 74 |
+| `o_axi_ar_region_type` | output | [1:0] | logic | <fill> | 74 |
+| `o_axi_ar_region_err` | output | 1 | logic | <fill> | 74 |
+| `o_addr_region_config_valid` | output | 1 | logic | <fill> | 74 |
+| `i_axi_arready` | input | 1 | wire | <fill> | 74 |
+| `i_axi_rid` | input | [3:0] | wire | <fill> | 74 |
+| `i_axi_rdata` | input | [63:0] | wire | <fill> | 74 |
+| `i_axi_rresp` | input | [1:0] | wire | <fill> | 74 |
+| `i_axi_rlast` | input | 1 | wire | <fill> | 74 |
+| `i_axi_rvalid` | input | 1 | wire | <fill> | 74 |
+| `o_axi_rready` | output | 1 | logic | <fill> | 74 |
+
+#### `m_vlsit_riscv_cpu_tile_array` (vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv:19)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CMO_EN` | `32'd0` | parameter |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_REGISTER_RESET_RELEASE` | `32'd0` | parameter |
+| `PARA_DIR_SYNC_READ` | `32'd0` | parameter |
+| `PARA_ADDR_REGION_NUM` | `32'd1` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `o_cmo_req_valid` | output | [3:0] | logic | <fill> | 66 |
+| `i_cmo_req_ready` | input | [3:0] | wire | <fill> | 66 |
+| `o_cmo_req_op` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_cmo_req_pa_line` | output | [3:0][51:0] | logic | <fill> | 66 |
+| `o_cmo_req_vaddr` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `o_cmo_req_pc` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `i_cmo_rsp_done` | input | [3:0] | wire | <fill> | 66 |
+| `i_cmo_rsp_err` | input | [3:0] | wire | <fill> | 66 |
+| `i_ccu_begin_valid` | input | 1 | wire | <fill> | 66 |
+| `o_ccu_begin_ready` | output | 1 | logic | <fill> | 66 |
+| `i_ccu_begin_op` | input | [1:0] | wire | <fill> | 66 |
+| `i_ccu_begin_pa_line` | input | [51:0] | wire | <fill> | 66 |
+| `i_ccu_begin_hart` | input | [1:0] | wire | <fill> | 66 |
+| `i_ccu_begin_wback_en` | input | 1 | wire | <fill> | 66 |
+| `o_ccu_prepare_valid` | output | 1 | logic | <fill> | 66 |
+| `i_ccu_prepare_ready` | input | 1 | wire | <fill> | 66 |
+| `o_ccu_prepare_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 66 |
+| `o_ccu_prepare_err` | output | 1 | logic | <fill> | 66 |
+| `i_ccu_finish_valid` | input | 1 | wire | <fill> | 66 |
+| `o_ccu_finish_ready` | output | 1 | logic | <fill> | 66 |
+| `i_ccu_finish_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 66 |
+| `i_ccu_finish_commit` | input | 1 | wire | <fill> | 66 |
+| `o_ccu_finish_done` | output | 1 | logic | <fill> | 66 |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 66 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 66 |
+| `i_boot_addr` | input | [63:0] | wire | <fill> | 66 |
+| `i_int_msip` | input | [3:0] | wire | <fill> | 66 |
+| `i_int_mtip` | input | [3:0] | wire | <fill> | 66 |
+| `i_int_meip` | input | [3:0] | wire | <fill> | 66 |
+| `i_int_ssip` | input | [3:0] | wire | <fill> | 66 |
+| `i_int_stip` | input | [3:0] | wire | <fill> | 66 |
+| `i_int_seip` | input | [3:0] | wire | <fill> | 66 |
+| `i_hart_debug_req` | input | [3:0] | wire | <fill> | 66 |
+| `o_hart_debug_mode` | output | [3:0] | logic | <fill> | 66 |
+| `o_coh_access_locked` | output | [3:0] | logic | <fill> | 66 |
+| `o_coh_victim_locked` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_awid` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_awatop` | output | [3:0][5:0] | logic | <fill> | 66 |
+| `o_axi_awaddr` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `o_axi_awlen` | output | [3:0][7:0] | logic | <fill> | 66 |
+| `o_axi_awsize` | output | [3:0][2:0] | logic | <fill> | 66 |
+| `o_axi_awburst` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_axi_awlock` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_awcache` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_awprot` | output | [3:0][2:0] | logic | <fill> | 66 |
+| `o_axi_awqos` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_awregion` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_awvalid` | output | [3:0] | logic | <fill> | 66 |
+| `i_axi_awready` | input | [3:0] | wire | <fill> | 66 |
+| `o_axi_wdata` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `o_axi_wstrb` | output | [3:0][7:0] | logic | <fill> | 66 |
+| `o_axi_wlast` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_wvalid` | output | [3:0] | logic | <fill> | 66 |
+| `i_axi_wready` | input | [3:0] | wire | <fill> | 66 |
+| `i_axi_bid` | input | [3:0][3:0] | wire | <fill> | 66 |
+| `i_axi_bresp` | input | [3:0][1:0] | wire | <fill> | 66 |
+| `i_axi_bvalid` | input | [3:0] | wire | <fill> | 66 |
+| `o_axi_bready` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_arid` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_araddr` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `o_axi_arlen` | output | [3:0][7:0] | logic | <fill> | 66 |
+| `o_axi_arsize` | output | [3:0][2:0] | logic | <fill> | 66 |
+| `o_axi_arburst` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_axi_arlock` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_arcache` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_arprot` | output | [3:0][2:0] | logic | <fill> | 66 |
+| `o_axi_arqos` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_arregion` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_arvalid` | output | [3:0] | logic | <fill> | 66 |
+| `i_axi_arready` | input | [3:0] | wire | <fill> | 66 |
+| `i_axi_rid` | input | [3:0][3:0] | wire | <fill> | 66 |
+| `i_axi_rdata` | input | [3:0][63:0] | wire | <fill> | 66 |
+| `i_axi_rresp` | input | [3:0][1:0] | wire | <fill> | 66 |
+| `i_axi_rlast` | input | [3:0] | wire | <fill> | 66 |
+| `i_axi_rvalid` | input | [3:0] | wire | <fill> | 66 |
+| `o_axi_rready` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_aw_region_match` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_aw_region_idx` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_aw_region_type` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_axi_aw_region_err` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_ar_region_match` | output | [3:0] | logic | <fill> | 66 |
+| `o_axi_ar_region_idx` | output | [3:0][3:0] | logic | <fill> | 66 |
+| `o_axi_ar_region_type` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_axi_ar_region_err` | output | [3:0] | logic | <fill> | 66 |
+| `o_tile_region_cfg_valid` | output | [3:0] | logic | <fill> | 66 |
+| `o_region_cfg_valid` | output | 1 | logic | <fill> | 66 |
+| `o_perf_event` | output | [3:0][21:0] | logic | <fill> | 66 |
+| `o_hpdcache_perf_event` | output | [3:0][15:0] | logic | <fill> | 66 |
+| `o_cmo_entry_valid` | output | [3:0] | logic | <fill> | 66 |
+| `o_cmo_entry_op` | output | [3:0][7:0] | logic | <fill> | 66 |
+| `o_cmo_entry_pa_line` | output | [3:0][51:0] | logic | <fill> | 66 |
+| `o_cmo_entry_vaddr` | output | [3:0][63:0] | logic | <fill> | 66 |
+| `o_dcache_flush_ack_valid` | output | [3:0] | logic | <fill> | 66 |
+| `o_dcache_flush_ack_nline` | output | [3:0][51:0] | logic | <fill> | 66 |
+| `o_dcache_flush_ack_origin` | output | [3:0][1:0] | logic | <fill> | 66 |
+| `o_dcache_flush_ack_err` | output | [3:0] | logic | <fill> | 66 |
+| `o_dcache_flush_rsp_invalid` | output | [3:0] | logic | <fill> | 66 |
+| `o_coh_lock_diag_event` | output | [3:0] | logic | <fill> | 66 |
+| `o_coh_proto_diag_event` | output | 1 | logic | <fill> | 66 |
+| `o_dir_lookup_count` | output | [2:0] | logic | <fill> | 66 |
+| `o_dir_update_count` | output | [2:0] | logic | <fill> | 66 |
+| `o_ccu_evt_count` | output | [11:0][2:0] | logic | <fill> | 66 |
+
+#### `m_vlsit_riscv_fault_record` (vlsit/diagnostics/m_vlsit_riscv_fault_record.sv:11)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `LPARA_SRC_L1` | `32'd1` | parameter |
+| `LPARA_SRC_LLC` | `32'd2` | parameter |
+| `LPARA_STS_L1` | `32'h0000_001D` | parameter |
+| `LPARA_STS_LLC` | `32'h0000_0015` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 20 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 20 |
+| `i_l1_fault_valid` | input | [3:0] | wire | <fill> | 20 |
+| `i_l1_fault_addr` | input | [3:0][55:0] | wire | <fill> | 20 |
+| `i_l1_fault_resp` | input | [3:0][1:0] | wire | <fill> | 20 |
+| `i_llc_fault_valid` | input | 1 | wire | <fill> | 20 |
+| `i_llc_fault_addr` | input | [55:0] | wire | <fill> | 20 |
+| `i_llc_fault_resp` | input | [1:0] | wire | <fill> | 20 |
+| `o_fault_sts` | output | [31:0] | logic | <fill> | 20 |
+| `o_fault_info` | output | [31:0] | logic | <fill> | 20 |
+| `o_fault_addr_lo` | output | [31:0] | logic | <fill> | 20 |
+| `o_fault_addr_hi` | output | [31:0] | logic | <fill> | 20 |
+
+#### `m_vlsit_riscv_hpd_probe_engine` (vlsit/coherence/m_vlsit_riscv_hpd_probe_engine.sv:18)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_WAY_NUM` | `32'd8` | parameter |
+| `LPARA_PHASE_PREPARE` | `32'd0` | parameter |
+| `LPARA_PHASE_COMMIT` | `32'd1` | parameter |
+| `LPARA_PHASE_ABORT` | `32'd2` | parameter |
+| `LPARA_MESI_I` | `32'd0` | parameter |
+| `LPARA_MESI_M` | `32'd3` | parameter |
+| `LPARA_ST_IDLE` | `32'd0` | parameter |
+| `LPARA_ST_LOOKUP_REQ` | `32'd1` | parameter |
+| `LPARA_ST_LOOKUP_WAIT` | `32'd2` | parameter |
+| `LPARA_ST_FLUSH_REQ` | `32'd3` | parameter |
+| `LPARA_ST_FLUSH_WAIT` | `32'd4` | parameter |
+| `LPARA_ST_PREPARE_RSP` | `32'd5` | parameter |
+| `LPARA_ST_TERMINAL_WAIT` | `32'd6` | parameter |
+| `LPARA_ST_UPDATE_REQ` | `32'd7` | parameter |
+| `LPARA_ST_TERMINAL_RSP` | `32'd8` | parameter |
+| `LPARA_ST_ERR_RSP` | `32'd9` | parameter |
+| `LPARA_ST_STRAY_RSP` | `32'd10` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cache` | input | 1 | wire | <fill> | 39 |
+| `i_rst_n_cache` | input | 1 | wire | <fill> | 39 |
+| `i_probe_req_valid` | input | 1 | wire | <fill> | 39 |
+| `o_probe_req_ready` | output | 1 | logic | <fill> | 39 |
+| `i_probe_req_tag` | input | [3:0] | wire | <fill> | 39 |
+| `i_probe_req_nline` | input | [51:0] | wire | <fill> | 39 |
+| `i_probe_req_phase` | input | [1:0] | wire | <fill> | 39 |
+| `i_probe_req_target_state` | input | [1:0] | wire | <fill> | 39 |
+| `i_probe_req_wback_en` | input | 1 | wire | <fill> | 39 |
+| `o_probe_rsp_valid` | output | 1 | logic | <fill> | 39 |
+| `i_probe_rsp_ready` | input | 1 | wire | <fill> | 39 |
+| `o_probe_rsp_tag` | output | [3:0] | logic | <fill> | 39 |
+| `o_probe_rsp_nline` | output | [51:0] | logic | <fill> | 39 |
+| `o_probe_rsp_phase` | output | [1:0] | logic | <fill> | 39 |
+| `o_probe_rsp_state` | output | [1:0] | logic | <fill> | 39 |
+| `o_probe_rsp_err` | output | 1 | logic | <fill> | 39 |
+| `o_probe_rsp_wback_done` | output | 1 | logic | <fill> | 39 |
+| `o_lookup_valid` | output | 1 | logic | <fill> | 39 |
+| `i_lookup_ready` | input | 1 | wire | <fill> | 39 |
+| `o_lookup_tag` | output | [3:0] | logic | <fill> | 39 |
+| `o_lookup_nline` | output | [51:0] | logic | <fill> | 39 |
+| `i_lookup_rsp_valid` | input | 1 | wire | <fill> | 39 |
+| `o_lookup_rsp_ready` | output | 1 | logic | <fill> | 39 |
+| `i_lookup_rsp_tag` | input | [3:0] | wire | <fill> | 39 |
+| `i_lookup_rsp_nline` | input | [51:0] | wire | <fill> | 39 |
+| `i_lookup_rsp_way` | input | [PARA_WAY_NUM-1:0] | wire | <fill> | 39 |
+| `i_lookup_rsp_hit` | input | 1 | wire | <fill> | 39 |
+| `i_lookup_rsp_state` | input | [1:0] | wire | <fill> | 39 |
+| `i_lookup_rsp_err` | input | 1 | wire | <fill> | 39 |
+| `o_flush_valid` | output | 1 | logic | <fill> | 39 |
+| `i_flush_ready` | input | 1 | wire | <fill> | 39 |
+| `o_flush_nline` | output | [51:0] | logic | <fill> | 39 |
+| `o_flush_way` | output | [PARA_WAY_NUM-1:0] | logic | <fill> | 39 |
+| `i_flush_ack_valid` | input | 1 | wire | <fill> | 39 |
+| `i_flush_ack_nline` | input | [51:0] | wire | <fill> | 39 |
+| `i_flush_ack_err` | input | 1 | wire | <fill> | 39 |
+| `o_state_update_valid` | output | 1 | logic | <fill> | 39 |
+| `i_state_update_ready` | input | 1 | wire | <fill> | 39 |
+| `o_state_update_nline` | output | [51:0] | logic | <fill> | 39 |
+| `o_state_update_way` | output | [PARA_WAY_NUM-1:0] | logic | <fill> | 39 |
+| `o_state_update_state` | output | [1:0] | logic | <fill> | 39 |
+
+#### `m_vlsit_riscv_pmu` (vlsit/pmu/m_vlsit_riscv_pmu.sv:16)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_PMU_CNT_NUM` | `32'd16` | parameter |
+| `PARA_PMU_CNT_W` | `32'd64` | parameter |
+| `PARA_TIMING_PROFILE` | `32'd0` | parameter |
+| `LPARA_TIMING_TILE` | `32'd1` | parameter |
+| `LPARA_TIMING_PROFILE_BOUNDARY` | `32'd2` | parameter |
+| `LPARA_CVA6_EVT_NUM` | `32'd22` | parameter |
+| `LPARA_HPD_EVT_NUM` | `32'd16` | parameter |
+| `LPARA_HART_EVT_NUM` | `32'd38` | parameter |
+| `LPARA_LLC_EVT_NUM` | `32'd28` | parameter |
+| `LPARA_CCU_EVT_NUM` | `32'd12` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 40 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 40 |
+| `i_hart_active` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 40 |
+| `i_cva6_evt` | input | [PARA_CPU_NUM-1:0][LPARA_CVA6_EVT_NUM-1:0] | wire | <fill> | 40 |
+| `i_hpdcache_evt` | input | [PARA_CPU_NUM-1:0][LPARA_HPD_EVT_NUM-1:0] | wire | <fill> | 40 |
+| `i_llc_evt` | input | [LPARA_LLC_EVT_NUM-1:0] | wire | <fill> | 40 |
+| `i_ccu_evt_count` | input | [LPARA_CCU_EVT_NUM-1:0][2:0] | wire | <fill> | 40 |
+| `i_pmu_evt_event_id` | input | [PARA_PMU_CNT_NUM-1:0][15:0] | wire | <fill> | 40 |
+| `i_pmu_evt_scope` | input | [PARA_PMU_CNT_NUM-1:0][2:0] | wire | <fill> | 40 |
+| `i_pmu_evt_en` | input | [PARA_PMU_CNT_NUM-1:0] | wire | <fill> | 40 |
+| `i_pmu_ctrl_snapshot_req` | input | 1 | wire | <fill> | 40 |
+| `i_irq_en_overflow_en` | input | [31:0] | wire | <fill> | 40 |
+| `i_irq_raw_overflow` | input | [31:0] | wire | <fill> | 40 |
+| `o_pmu_count_lo_value` | output | [PARA_PMU_CNT_NUM-1:0][31:0] | logic | <fill> | 40 |
+| `o_pmu_count_hi_value` | output | [PARA_PMU_CNT_NUM-1:0][31:0] | logic | <fill> | 40 |
+| `o_pmu_ctrl_snapshot_req_clear` | output | 1 | logic | <fill> | 40 |
+| `o_pmu_ctrl_snapshot_done_wdata` | output | 1 | logic | <fill> | 40 |
+| `o_pmu_ctrl_snapshot_done_we` | output | 1 | logic | <fill> | 40 |
+| `o_irq_raw_overflow_wdata` | output | [31:0] | logic | <fill> | 40 |
+| `o_irq_raw_overflow_we` | output | 1 | logic | <fill> | 40 |
+| `o_irq_sts_overflow_pending` | output | [31:0] | logic | <fill> | 40 |
+| `o_int_pmu` | output | 1 | logic | <fill> | 40 |
+
+#### `m_vlsit_riscv_probe_scheduler` (vlsit/coherence/m_vlsit_riscv_probe_scheduler.sv:24)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_COH_PHASE_PREPARE` | `32'd0` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 36 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 36 |
+| `i_ctx_valid` | input | [PARA_COH_TXN_NUM-1:0] | wire | <fill> | 36 |
+| `i_ctx_pa_line` | input | [PARA_COH_TXN_NUM-1:0][51:0] | wire | <fill> | 36 |
+| `i_ctx_phase` | input | [PARA_COH_TXN_NUM-1:0][1:0] | wire | <fill> | 36 |
+| `i_ctx_ack_expected` | input | [PARA_COH_TXN_NUM-1:0][PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `i_ctx_ack_received` | input | [PARA_COH_TXN_NUM-1:0][PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `i_ctx_phase_active` | input | [PARA_COH_TXN_NUM-1:0] | wire | <fill> | 36 |
+| `i_ctx_target_state` | input | [PARA_COH_TXN_NUM-1:0][1:0] | wire | <fill> | 36 |
+| `i_ctx_wback_en` | input | [PARA_COH_TXN_NUM-1:0] | wire | <fill> | 36 |
+| `o_probe_req_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `i_probe_req_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `o_probe_req_tag` | output | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | logic | <fill> | 36 |
+| `o_probe_req_pa_line` | output | [PARA_CPU_NUM-1:0][51:0] | logic | <fill> | 36 |
+| `o_probe_req_phase` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 36 |
+| `o_probe_req_target_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 36 |
+| `o_probe_req_wback_en` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `i_probe_rsp_valid` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `o_probe_rsp_ready` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `i_probe_rsp_tag` | input | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 36 |
+| `i_probe_rsp_pa_line` | input | [PARA_CPU_NUM-1:0][51:0] | wire | <fill> | 36 |
+| `i_probe_rsp_phase` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 36 |
+| `i_probe_rsp_state` | input | [PARA_CPU_NUM-1:0][1:0] | wire | <fill> | 36 |
+| `i_probe_rsp_err` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `i_probe_rsp_wback_done` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `o_ack_valid` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `i_ack_ready` | input | [PARA_CPU_NUM-1:0] | wire | <fill> | 36 |
+| `o_ack_tag` | output | [PARA_CPU_NUM-1:0][LPARA_COH_TAG_W-1:0] | logic | <fill> | 36 |
+| `o_ack_phase` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 36 |
+| `o_ack_state` | output | [PARA_CPU_NUM-1:0][1:0] | logic | <fill> | 36 |
+| `o_ack_err` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `o_ack_wback_done` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+| `o_coh_proto_diag_event` | output | [PARA_CPU_NUM-1:0] | logic | <fill> | 36 |
+
+#### `m_vlsit_riscv_sharer_directory` (vlsit/coherence/m_vlsit_riscv_sharer_directory.sv:22)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_CPU_NUM` | `32'd4` | parameter |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_DIR_SYNC_READ` | `32'd0` | parameter |
+| `LPARA_DIR_BANK_NUM` | `32'd4` | parameter |
+| `LPARA_DIR_WAY_NUM` | `32'd8` | parameter |
+| `LPARA_DIR_SET_NUM` | `PARA_CPU_NUM * 32'd64` | parameter |
+| `LPARA_DIR_SET_W` | `32'($clog2(LPARA_DIR_SET_NUM))` | parameter |
+| `LPARA_DIR_TAG_W` | `32'd52 - 32'd2 - LPARA_DIR_SET_W` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_MESI_I` | `32'd0` | parameter |
+| `LPARA_MESI_S` | `32'd1` | parameter |
+| `LPARA_MESI_E` | `32'd2` | parameter |
+| `LPARA_MESI_M` | `32'd3` | parameter |
+| `LPARA_DIR_OP_LOOKUP` | `32'd0` | parameter |
+| `LPARA_DIR_OP_UPDATE` | `32'd1` | parameter |
+| `LPARA_DIR_OP_CANCEL` | `32'd2` | parameter |
+| `LPARA_DIR_OP_COUNT` | `32'd3` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 50 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 50 |
+| `i_lookup_valid` | input | [3:0] | wire | <fill> | 50 |
+| `o_lookup_ready` | output | [3:0] | logic | <fill> | 50 |
+| `i_lookup_pa_line` | input | [3:0][51:0] | wire | <fill> | 50 |
+| `i_lookup_tag` | input | [3:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 50 |
+| `o_lookup_rsp_valid` | output | [3:0] | logic | <fill> | 50 |
+| `i_lookup_rsp_ready` | input | [3:0] | wire | <fill> | 50 |
+| `o_lookup_hit` | output | [3:0] | logic | <fill> | 50 |
+| `o_lookup_rsp_tag` | output | [3:0][LPARA_COH_TAG_W-1:0] | logic | <fill> | 50 |
+| `o_lookup_way` | output | [3:0][2:0] | logic | <fill> | 50 |
+| `o_lookup_victim_valid` | output | [3:0] | logic | <fill> | 50 |
+| `o_lookup_victim_pa_line` | output | [3:0][51:0] | logic | <fill> | 50 |
+| `o_lookup_holders` | output | [3:0][PARA_CPU_NUM-1:0] | logic | <fill> | 50 |
+| `o_lookup_owner` | output | [3:0][1:0] | logic | <fill> | 50 |
+| `o_lookup_state` | output | [3:0][1:0] | logic | <fill> | 50 |
+| `i_update_valid` | input | [3:0] | wire | <fill> | 50 |
+| `o_update_ready` | output | [3:0] | logic | <fill> | 50 |
+| `i_update_tag` | input | [3:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 50 |
+| `i_update_pa_line` | input | [3:0][51:0] | wire | <fill> | 50 |
+| `i_update_way` | input | [3:0][2:0] | wire | <fill> | 50 |
+| `i_update_holders` | input | [3:0][PARA_CPU_NUM-1:0] | wire | <fill> | 50 |
+| `i_update_owner` | input | [3:0][1:0] | wire | <fill> | 50 |
+| `i_update_state` | input | [3:0][1:0] | wire | <fill> | 50 |
+| `i_cancel_valid` | input | [3:0] | wire | <fill> | 50 |
+| `o_cancel_ready` | output | [3:0] | logic | <fill> | 50 |
+| `i_cancel_tag` | input | [3:0][LPARA_COH_TAG_W-1:0] | wire | <fill> | 50 |
+| `i_cancel_pa_line` | input | [3:0][51:0] | wire | <fill> | 50 |
+| `o_dir_lookup_count` | output | [2:0] | logic | <fill> | 50 |
+| `o_dir_update_count` | output | [2:0] | logic | <fill> | 50 |
+| `o_coh_proto_diag_event` | output | [3:0] | logic | <fill> | 50 |
+
+#### `m_vlsit_riscv_tile_coh_adapter` (vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv:27)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `PARA_COH_TXN_NUM` | `32'd8` | parameter |
+| `PARA_REGISTER_RESET_RELEASE` | `32'd0` | parameter |
+| `LPARA_COH_TAG_W` | `(PARA_COH_TXN_NUM > 32'd1) ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1` | parameter |
+| `LPARA_PHASE_PREPARE` | `32'd0` | parameter |
+| `LPARA_PHASE_COMMIT` | `32'd1` | parameter |
+| `LPARA_PHASE_ABORT` | `32'd2` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `i_clk_cluster` | input | 1 | wire | <fill> | 41 |
+| `i_rst_n_cluster` | input | 1 | wire | <fill> | 41 |
+| `i_cache_access_valid` | input | 1 | wire | <fill> | 41 |
+| `i_cache_access_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `o_cache_access_locked` | output | 1 | logic | <fill> | 41 |
+| `i_cache_victim_valid` | input | 1 | wire | <fill> | 41 |
+| `i_cache_victim_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `o_cache_victim_locked` | output | 1 | logic | <fill> | 41 |
+| `o_cache_line_lock_valid` | output | [PARA_COH_TXN_NUM-1:0] | logic | <fill> | 41 |
+| `o_cache_line_lock_pa_line` | output | [PARA_COH_TXN_NUM-1:0][51:0] | logic | <fill> | 41 |
+| `o_lock_diag_event` | output | 1 | logic | <fill> | 41 |
+| `o_cache_probe_query_valid` | output | 1 | logic | <fill> | 41 |
+| `o_cache_probe_query_nline` | output | [51:0] | logic | <fill> | 41 |
+| `i_cache_probe_line_busy` | input | 1 | wire | <fill> | 41 |
+| `i_cache_req_valid` | input | 1 | wire | <fill> | 41 |
+| `o_cache_req_ready` | output | 1 | logic | <fill> | 41 |
+| `i_cache_req_id` | input | [2:0] | wire | <fill> | 41 |
+| `i_cache_req_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `i_cache_req_kind` | input | [1:0] | wire | <fill> | 41 |
+| `o_req_valid` | output | 1 | logic | <fill> | 41 |
+| `i_req_ready` | input | 1 | wire | <fill> | 41 |
+| `o_req_id` | output | [2:0] | logic | <fill> | 41 |
+| `o_req_pa_line` | output | [51:0] | logic | <fill> | 41 |
+| `o_req_kind` | output | [1:0] | logic | <fill> | 41 |
+| `i_gnt_valid` | input | 1 | wire | <fill> | 41 |
+| `o_gnt_ready` | output | 1 | logic | <fill> | 41 |
+| `i_gnt_id` | input | [2:0] | wire | <fill> | 41 |
+| `i_gnt_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `i_gnt_state` | input | [1:0] | wire | <fill> | 41 |
+| `i_gnt_err` | input | 1 | wire | <fill> | 41 |
+| `o_cache_gnt_valid` | output | 1 | logic | <fill> | 41 |
+| `i_cache_gnt_ready` | input | 1 | wire | <fill> | 41 |
+| `o_cache_gnt_id` | output | [2:0] | logic | <fill> | 41 |
+| `o_cache_gnt_pa_line` | output | [51:0] | logic | <fill> | 41 |
+| `o_cache_gnt_state` | output | [1:0] | logic | <fill> | 41 |
+| `o_cache_gnt_err` | output | 1 | logic | <fill> | 41 |
+| `i_probe_req_valid` | input | 1 | wire | <fill> | 41 |
+| `o_probe_req_ready` | output | 1 | logic | <fill> | 41 |
+| `i_probe_req_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 41 |
+| `i_probe_req_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `i_probe_req_phase` | input | [1:0] | wire | <fill> | 41 |
+| `i_probe_req_target_state` | input | [1:0] | wire | <fill> | 41 |
+| `i_probe_req_wback_en` | input | 1 | wire | <fill> | 41 |
+| `o_cache_probe_req_valid` | output | 1 | logic | <fill> | 41 |
+| `i_cache_probe_req_ready` | input | 1 | wire | <fill> | 41 |
+| `o_cache_probe_req_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 41 |
+| `o_cache_probe_req_pa_line` | output | [51:0] | logic | <fill> | 41 |
+| `o_cache_probe_req_phase` | output | [1:0] | logic | <fill> | 41 |
+| `o_cache_probe_req_target_state` | output | [1:0] | logic | <fill> | 41 |
+| `o_cache_probe_req_wback_en` | output | 1 | logic | <fill> | 41 |
+| `i_cache_probe_rsp_valid` | input | 1 | wire | <fill> | 41 |
+| `o_cache_probe_rsp_ready` | output | 1 | logic | <fill> | 41 |
+| `i_cache_probe_rsp_tag` | input | [LPARA_COH_TAG_W-1:0] | wire | <fill> | 41 |
+| `i_cache_probe_rsp_pa_line` | input | [51:0] | wire | <fill> | 41 |
+| `i_cache_probe_rsp_phase` | input | [1:0] | wire | <fill> | 41 |
+| `i_cache_probe_rsp_state` | input | [1:0] | wire | <fill> | 41 |
+| `i_cache_probe_rsp_err` | input | 1 | wire | <fill> | 41 |
+| `i_cache_probe_rsp_wback_done` | input | 1 | wire | <fill> | 41 |
+| `o_probe_rsp_valid` | output | 1 | logic | <fill> | 41 |
+| `i_probe_rsp_ready` | input | 1 | wire | <fill> | 41 |
+| `o_probe_rsp_tag` | output | [LPARA_COH_TAG_W-1:0] | logic | <fill> | 41 |
+| `o_probe_rsp_pa_line` | output | [51:0] | logic | <fill> | 41 |
+| `o_probe_rsp_phase` | output | [1:0] | logic | <fill> | 41 |
+| `o_probe_rsp_state` | output | [1:0] | logic | <fill> | 41 |
+| `o_probe_rsp_err` | output | 1 | logic | <fill> | 41 |
+| `o_probe_rsp_wback_done` | output | 1 | logic | <fill> | 41 |
+
+#### `mult` (modified/cva6/core/mult.sv:7)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `fu_data_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `perf_counters` (modified/cva6/core/perf_counters.sv:21)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `bp_resolve_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `scoreboard_entry_t` | `logic` | parameter |
+| `NumPorts` | `3 ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `rr_arb_tree` (modified/cva6/vendor/pulp-platform/common_cells/src/rr_arb_tree.sv:49)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `NumIn` | `64` | parameter |
+| `DataWidth` | `32` | parameter |
+| `DataType` | `logic [DataWidth-1:0]` | parameter |
+| `ExtPrio` | `1'b0` | parameter |
+| `AxiVldRdy` | `1'b0` | parameter |
+| `LockIn` | `1'b0` | parameter |
+| `FairArb` | `1'b1` | parameter |
+| `IdxWidth` | `(NumIn > 32'd1) ? unsigned'($clog2(NumIn)) : 32'd1` | parameter |
+| `idx_t` | `logic [IdxWidth-1:0]` | parameter |
+| `NumLevels` | `unsigned'($clog2(NumIn))` | localparam |
+| `Idx0` | `2**level-1+l` | localparam |
+| `Idx1` | `2**(level+1)-1+l*2` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 87 |
+| `rst_ni` | input | 1 | logic | <fill> | 87 |
+| `flush_i` | input | 1 | logic | <fill> | 87 |
+| `rr_i` | input | 1 | idx_t | <fill> | 87 |
+| `req_i` | input | [NumIn-1:0] | logic | <fill> | 87 |
+| `gnt_o` | output | [NumIn-1:0] | logic | <fill> | 87 |
+| `req_o` | output | 1 | logic | <fill> | 87 |
+| `gnt_i` | input | 1 | logic | <fill> | 87 |
+| `data_o` | output | 1 | DataType | <fill> | 87 |
+| `idx_o` | output | 1 | idx_t | <fill> | 87 |
+
+#### `serdiv` (modified/cva6/core/serdiv.sv:20)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `WIDTH` | `64` | parameter |
+| `STABLE_HANDSHAKE` | `0 ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `sram` (modified/cva6/common/local/util/sram.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `DATA_WIDTH` | `64` | parameter |
+| `USER_WIDTH` | `1` | parameter |
+| `USER_EN` | `0` | parameter |
+| `NUM_WORDS` | `1024` | parameter |
+| `SIM_INIT` | `""` | parameter |
+| `OUT_REGS` | `0` | parameter |
+| `DATA_WIDTH_ALIGNED` | `((DATA_WIDTH+63)/64)*64` | localparam |
+| `USER_WIDTH_ALIGNED` | `DATA_WIDTH_ALIGNED` | localparam |
+| `BE_WIDTH_ALIGNED` | `(((DATA_WIDTH+7)/8+7)/8)*8` | localparam |
+| `data_t` | `logic [63:0]` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 30 |
+| `rst_ni` | input | 1 | logic | <fill> | 30 |
+| `req_i` | input | 1 | logic | <fill> | 30 |
+| `we_i` | input | 1 | logic | <fill> | 30 |
+| `addr_i` | input | [$clog2(NUM_WORDS)-1:0] | logic | <fill> | 30 |
+| `wuser_i` | input | [USER_WIDTH-1:0] | logic | <fill> | 30 |
+| `wdata_i` | input | [DATA_WIDTH-1:0] | logic | <fill> | 30 |
+| `be_i` | input | [(DATA_WIDTH+7)/8-1:0] | logic | <fill> | 30 |
+| `ruser_o` | output | [USER_WIDTH-1:0] | logic | <fill> | 30 |
+| `rdata_o` | output | [DATA_WIDTH-1:0] | logic | <fill> | 30 |
+
+#### `sram_cache` (modified/cva6/common/local/util/sram_cache.sv:23)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `DATA_WIDTH` | `64` | parameter |
+| `USER_WIDTH` | `1` | parameter |
+| `USER_EN` | `0` | parameter |
+| `NUM_WORDS` | `1024` | parameter |
+| `SIM_INIT` | `""` | parameter |
+| `BYTE_ACCESS` | `1` | parameter |
+| `TECHNO_CUT` | `0` | parameter |
+| `OUT_REGS` | `0` | parameter |
+| `DATA_AND_USER_WIDTH` | `(USER_EN != 0) ? DATA_WIDTH + USER_WIDTH : DATA_WIDTH` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 32 |
+| `rst_ni` | input | 1 | logic | <fill> | 32 |
+| `req_i` | input | 1 | logic | <fill> | 32 |
+| `we_i` | input | 1 | logic | <fill> | 32 |
+| `addr_i` | input | [$clog2(NUM_WORDS)-1:0] | logic | <fill> | 32 |
+| `wuser_i` | input | [USER_WIDTH-1:0] | logic | <fill> | 32 |
+| `wdata_i` | input | [DATA_WIDTH-1:0] | logic | <fill> | 32 |
+| `be_i` | input | [(DATA_WIDTH+7)/8-1:0] | logic | <fill> | 32 |
+| `ruser_o` | output | [USER_WIDTH-1:0] | logic | <fill> | 32 |
+| `rdata_o` | output | [DATA_WIDTH-1:0] | logic | <fill> | 32 |
+
+#### `store_buffer` (modified/cva6/core/store_buffer.sv:26)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `cbo_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `store_unit` (modified/cva6/core/store_unit.sv:28)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `ExternalCmo` | `1'b0` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `exception_t` | `logic` | parameter |
+| `lsu_ctrl_t` | `logic` | parameter |
+| `cbo_t` | `logic ) ( input logic clk_i` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+#### `tc_sram` (modified/cva6/vendor/pulp-platform/tech_cells_generic/src/rtl/tc_sram.sv:64)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `NumWords` | `32'd1024` | parameter |
+| `DataWidth` | `32'd128` | parameter |
+| `ByteWidth` | `32'd8` | parameter |
+| `NumPorts` | `32'd2` | parameter |
+| `Latency` | `32'd1` | parameter |
+| `SimInit` | `""` | parameter |
+| `PrintSimCfg` | `1'b0` | parameter |
+| `ImplKey` | `""` | parameter |
+| `AddrWidth` | `(NumWords > 32'd1) ? $clog2(NumWords) : 32'd1` | parameter |
+| `BeWidth` | `(DataWidth + ByteWidth - 32'd1) / ByteWidth` | parameter |
+| `addr_t` | `logic [AddrWidth-1:0]` | parameter |
+| `data_t` | `logic [DataWidth-1:0]` | parameter |
+| `be_t` | `logic [BeWidth-1:0]` | parameter |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+| `clk_i` | input | 1 | logic | <fill> | 79 |
+| `rst_ni` | input | 1 | logic | <fill> | 79 |
+| `req_i` | input | [NumPorts-1:0] | logic | <fill> | 79 |
+| `we_i` | input | [NumPorts-1:0] | logic | <fill> | 79 |
+
+#### `wt_cache_subsystem` (modified/cva6/core/cache_subsystem/wt_cache_subsystem.sv:25)
+
+| Parameter | Default | Kind |
+| --- | --- | --- |
+| `icache_areq_t` | `logic` | parameter |
+| `icache_arsp_t` | `logic` | parameter |
+| `icache_dreq_t` | `logic` | parameter |
+| `icache_drsp_t` | `logic` | parameter |
+| `dcache_req_i_t` | `logic` | parameter |
+| `dcache_req_o_t` | `logic` | parameter |
+| `icache_req_t` | `logic` | parameter |
+| `icache_rtrn_t` | `logic` | parameter |
+| `NumPorts` | `4` | parameter |
+| `noc_req_t` | `logic` | parameter |
+| `noc_resp_t` | `logic ) ( input logic clk_i` | parameter |
+| `dcache_inval_t` | `struct packed { logic vld` | localparam |
+| `dcache_req_t` | `struct packed { wt_cache_pkg::dcache_out_t rtype` | localparam |
+| `dcache_rtrn_t` | `struct packed { wt_cache_pkg::dcache_in_t rtype` | localparam |
+
+| Port | Direction | Width | Type | Function (fill from the source) | Line |
+| --- | --- | --- | --- | --- | --- |
+
+## 6. CSR map
+
+Source: the CSR workbook `doc/specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx` (sheets `AXIL_QUEUED`, `Address_Map`, `Review_Notes`, `Event_Map`), analysed read-only with `vlsit_analyze_excel.py`; the table below is generated from the sheet `AXIL_QUEUED` (rows 16 to 45), descriptions abbreviated. Software-visible register workbook written for this task: not needed, no change to the map.
+
+| Offset | Register | Field | Bits | Access | Reset | Function | Evidence |
+|---|---|---|---|---|---|---|---|
+| `0x0000` | `pmu_ctrl` | (register) | | | 0x0 | PMU snapshot command and completion status. | `AXIL_QUEUED` row 16 |
+| `0x0000` | `pmu_ctrl` | `snapshot_req` | [0] | wo | 0x0 | Software writes 1 to request an atomic snapshot. Hardware clears th... | `AXIL_QUEUED` row 17 |
+| `0x0000` | `pmu_ctrl` | `snapshot_done` | [1] | w1c | 0x0 | Sticky snapshot-complete status. Hardware sets it when capture comp... | `AXIL_QUEUED` row 18 |
+| `0x0000` | `pmu_ctrl` | `reserved` | [31:2] | ro | 0x0 | Reserved; reads as zero. | `AXIL_QUEUED` row 19 |
+| `0x0004` | `irq_en` | (register) | | | 0x0 | Per-counter overflow interrupt enables; bit N controls counter N. | `AXIL_QUEUED` row 20 |
+| `0x0004` | `irq_en` | `overflow_en` | [31:0] | rw | 0x0 | Enable each counter's sticky overflow cause to contribute to the ag... | `AXIL_QUEUED` row 21 |
+| `0x0008` | `irq_raw` | (register) | | | 0x0 | Sticky raw PMU overflow causes before interrupt masking. | `AXIL_QUEUED` row 22 |
+| `0x0008` | `irq_raw` | `overflow` | [31:0] | w1c | 0x0 | Hardware sets the corresponding counter bit on wrap; software write... | `AXIL_QUEUED` row 23 |
+| `0x000C` | `irq_sts` | (register) | | | 0x0 | Masked PMU interrupt causes; read-only view of irq_raw AND irq_en. | `AXIL_QUEUED` row 24 |
+| `0x000C` | `irq_sts` | `overflow_pending` | [31:0] | ro | 0x0 | Read-only pending causes. The aggregate level interrupt is asserted... | `AXIL_QUEUED` row 25 |
+| `0x0010` | `cpucl_coh` | (register) | | | 0x0 | Sticky coherence/diagnostic status; fatal eviction IRQ persists unt... | `AXIL_QUEUED` row 26 |
+| `0x0010` | `cpucl_coh` | `fault` | [0] | w1c | 0x0 | Sticky coherence/diagnostic status; fatal eviction IRQ persists unt... | `AXIL_QUEUED` row 27 |
+| `0x0010` | `cpucl_coh` | `reserved` | [31:1] | ro | 0x0 | Reserved; reads zero. | `AXIL_QUEUED` row 28 |
+| `0x1000` | `pmu_evt` (x16, stride 4) | (register) | | | 0x0 | One event selector, hart scope, and enable bit per PMU counter. | `AXIL_QUEUED` row 29 |
+| `0x1000` | `pmu_evt` | `event_id` | [15:0] | rw | 0x0 | Stable 16-bit selector. Confirmed source ranges and a detailed mapp... | `AXIL_QUEUED` row 30 |
+| `0x1000` | `pmu_evt` | `scope` | [18:16] | rw | 0x0 | 0-3 select hart 0-3; 4 aggregates all active harts by summing same-... | `AXIL_QUEUED` row 31 |
+| `0x1000` | `pmu_evt` | `en` | [19] | rw | 0x0 | Enables this counter to accumulate the selected event. | `AXIL_QUEUED` row 32 |
+| `0x1000` | `pmu_evt` | `reserved` | [31:20] | ro | 0x0 | Reserved; reads as zero. | `AXIL_QUEUED` row 33 |
+| `0x2000` | `pmu_count_lo` (x16, stride 4) | (register) | | | 0x0 | Low word of each captured PMU counter value. | `AXIL_QUEUED` row 34 |
+| `0x2000` | `pmu_count_lo` | `value` | [31:0] | ro | 0x0 | Read-only low 32 bits from the stable snapshot bank; live counter c... | `AXIL_QUEUED` row 35 |
+| `0x3000` | `pmu_count_hi` (x16, stride 4) | (register) | | | 0x0 | High word of each captured PMU counter value. | `AXIL_QUEUED` row 36 |
+| `0x3000` | `pmu_count_hi` | `value` | [31:0] | ro | 0x0 | Read-only high 32 bits from the stable snapshot bank. Returns zero ... | `AXIL_QUEUED` row 37 |
+| `0x4000` | `cpucl_fault_sts` | (register) | | | 0x0 | DEC-039/040: RO/reset-only. Bits 0 valid, 1 multiple, 2 addr_valid,... | `AXIL_QUEUED` row 38 |
+| `0x4000` | `cpucl_fault_sts` | `value` | [31:0] | ro | 0x0 | DEC-039/040: RO/reset-only. Bits 0 valid, 1 multiple, 2 addr_valid,... | `AXIL_QUEUED` row 39 |
+| `0x4004` | `cpucl_fault_info` | (register) | | | 0x0 | First fatal: [3:0] source 1=L1, 2=LLC; [5:4] raw BRESP; [9:8] hart ... | `AXIL_QUEUED` row 40 |
+| `0x4004` | `cpucl_fault_info` | `value` | [31:0] | ro | 0x0 | First fatal: [3:0] source 1=L1, 2=LLC; [5:4] raw BRESP; [9:8] hart ... | `AXIL_QUEUED` row 41 |
+| `0x4008` | `cpucl_fault_lo` | (register) | | | 0x0 | Stable first-fatal physical line address bits 31:0; reset zero. No ... | `AXIL_QUEUED` row 42 |
+| `0x4008` | `cpucl_fault_lo` | `value` | [31:0] | ro | 0x0 | Stable first-fatal physical line address bits 31:0; reset zero. No ... | `AXIL_QUEUED` row 43 |
+| `0x400C` | `cpucl_fault_hi` | (register) | | | 0x0 | Stable first-fatal physical line address bits 55:32 in bits 23:0; b... | `AXIL_QUEUED` row 44 |
+| `0x400C` | `cpucl_fault_hi` | `value` | [31:0] | ro | 0x0 | Stable first-fatal physical line address bits 55:32 in bits 23:0; b... | `AXIL_QUEUED` row 45 |
+
+The AXI4-Lite address width is 32 bits with 32-bit data and four write strobes; the cluster aperture is 24 KiB (local window `0x0000-0x4FFF`, native LLC service window `0x5000-0x5FFF`, workbook `Address_Map`). Repeated registers (`pmu_evt`, `pmu_count_lo`, `pmu_count_hi`) are listed once with the stride of the workbook; `PARA_PMU_COUNTER_NUM` (default 16) sets the active count.
+
+## 7. Software sequence (basic configuration)
+
+Taken from REF-001 section 11.2 (steps S01 to S13). `M` is mandatory, `O` is optional.
+
+| Step | Action | Register / offset | Value | Wait or condition | Purpose | Evidence |
+|---|---|---|---|---|---|---|
+| S01 [M] | Stable clock, SoC reset release | none (reset is not a CSR) | n/a | SoC reset contract | Release the one-domain cluster | HDS 11.2 |
+| S02 [M] | Wait for native LLC initialization | LLC window `0x5000-0x5FFF` | read status | Native initialization complete | Do not assume cache service earlier | HDS 11.2 |
+| S04 [O] | Configure PMU observation | `pmu_evt[k].event_id/.scope/.en`, `irq_en.overflow_en` | software choice | before measurement | Select sources | HDS 11.2 |
+| S05 [M] | Run the workload on zero-based active harts | none | n/a | none | Operate | HDS 11.2 |
+| S07 [O] | Snapshot | `pmu_ctrl.snapshot_done` (W1C), `snapshot_req` | 1 | poll `snapshot_done` | Coherent counter capture | HDS 11.2 |
+| S08 [O] | Read snapshot | `pmu_count_lo/hi[k]` | n/a | after S07 done | Read counters | HDS 11.2 |
+| S10 [O] | Clear handled overflow | `irq_raw.overflow` W1C | handled bits | after S09 | Respect priority | HDS 11.2 |
+| S12 [O] | Fatal diagnostics | `cpucl_fault_sts/info/lo/hi` | n/a | only if fatal | Preserve diagnostics | HDS 11.2 |
+
+## 8. Requirement and modification analysis
+
+### 8.1 Requirement
+
+Provide a separate RTL version, under a new folder, that adds three pipeline profiles selected by a new elaboration parameter `PARA_TIMING_PIPE`, orthogonal to the existing `PARA_TIMING_PROFILE` (0, 1, 2). Approved by the user on 2026-11-28 (names and composition):
+
+| `PARA_TIMING_PIPE` | Name | Content |
+|---|---|---|
+| 0 | `PIPE_NONE` | RTL identical in behavior and structure to the current RTL |
+| 1 | `PIPE_SAFE` | S2 FPU output registers, S3 CCU lookup request stage, S5 AXI4-Lite response cut, S6 multiplier output stage |
+| 2 | `PIPE_PMP` | `PIPE_SAFE` plus S4 PMP mask and base precomputed on CSR write |
+| 3 | `PIPE_FULL` | `PIPE_PMP` plus S7 per-entry TLB ASID-match flag, S8 delayed PLRU write (only when `PARA_DIR_SYNC_READ == 0`), S11 registered performance-counter events |
+
+Plan revisions against the proposal approved in chat, found while reading the RTL, each reducing scope and none adding behavior:
+1. The "CSR shadow copies" part of S7 is removed. No measured path starts at `mtvec`, `stvec` or `mstatus`; the measured CSR startpoints are `pmpaddr` (covered by S4) and `satp.asid` (covered by the ASID-match flag).
+2. S6 is implemented in `mult.sv` (after the multiplier arbitration, with `flush_i` gating), so the third-party `multiplier.sv` is not copied.
+3. S4 is computed on the CSR write path inside `csr_regfile.sv`, not in `pmp_entry.sv`: a register inside `pmp_entry` that follows `conf_addr_i` would leave a one-cycle window after a PMP CSR write in which the old mask applies.
+4. The DC option S9 (no automatic clock gating) is delivered only as an optional script, default off, and S1 (profile 2) and S10 (frequency target) are not RTL.
+
+Behavior to preserve: functional equivalence of every profile with the existing RTL (architectural state, memory ordering, coherence protocol, exceptions, CSR values), with the only visible differences being added latency: FP operations +1 cycle, MUL +1 cycle, directory lookup +1 cycle, AXI4-Lite response +1 cycle.
+
+Plan revision after implementation (user decision, 2026-11-28): **S6 is dropped**. PIPE_SAFE therefore contains S2, S3 and S5; PIPE_PMP adds S4; PIPE_FULL adds S7, S8 and S11. The multiplier is left unchanged and `mult.sv` is no longer copied (19 RTL files instead of 20). Reason: section 9.1, deviation 5. The text of this section and of 8.2 to 8.11 is the approved plan version 1 and is kept as written.
+
+Parameter combinations: `PARA_TIMING_PROFILE` (3 values) x `PARA_TIMING_PIPE` (4 values) = 12 per core. Recommended and fully verified: ASIC `PARA_TIMING_PROFILE=2`, FPGA `PARA_TIMING_PROFILE=1`, each with `PARA_TIMING_PIPE` 0 to 3. The other combinations are elaborated and linted only.
+
+### 8.2 Mapping to the RTL
+
+| Requirement item | Module | Code region | Why this location | Evidence |
+|---|---|---|---|---|
+| S2 FPU output registers | `fpu_wrap` | `FPU_IMPLEMENTATION.PipeRegs` table | The only users of the `LAT_*` constants; FPnew already supports the added registers through valid/ready | `fpu_wrap.sv:83-100` |
+| S3 CCU lookup stage | `m_vlsit_riscv_sharer_directory` | `gen_dir_bank` request side, in front of lookup eligibility | Path `slot mux -> set decode -> array read/compare` is the measured critical structure (30-43 levels); the stage keeps the request order per bank | `m_vlsit_riscv_sharer_directory.sv:260-347`; timing report A-2 |
+| S5 AXI4-Lite response cut | `m_vlsit_riscv_cluster_axi_top` | B and R response channels between core and ports | Same `spill_register` cut style as the profile-2 AXI cuts; evidence is the `i_axil_bready` path | `m_vlsit_riscv_cluster_axi_top.sv:373-512`; timing report A-6 |
+| S6 multiplier stage | `mult` | After `i_multiplier`, on `mul_valid`, `mul_trans_id`, `mul_result` | Multiplier is "just a dumb pipelined multiplier" that relies on retiming; a second register stage gives `compile_ultra -retime` room | `mult.sv:44-82`; `multiplier.sv:154-167` |
+| S4 PMP precompute | `csr_regfile`, `pmp_entry` (+ plumbing) | `pmpaddr_next` write block; NAPOT branch of `pmp_entry` | Compute `mask` and `base` at the same clock edge as `pmpaddr_q`, so no stale window | `csr_regfile.sv:3078-3110`; `pmp_entry.sv:72-79` |
+| S7 ASID-match flag | `cva6_tlb` | `match_asid` | The comparison is the first part of the 42-level `satp.asid -> npc_q` path; a flag updated on entry fill and on `satp` change removes it. `satp` writes flush the pipeline | `cva6_tlb.sv:205`; `csr_regfile.sv:1483` |
+| S8 delayed PLRU write | `m_vlsit_riscv_sharer_directory` | `reg_dir_plru` write on lookup hit | PLRU is a replacement hint; sets are reserved from lookup until update, so a one-cycle stale value is unobservable (to be proven by an assertion) | `m_vlsit_riscv_sharer_directory.sv:506-509`, `:512-515` |
+| S11 registered perf events | `perf_counters` | Entry of the counter increment logic | Counters count a cycle later; CSR read and write timing unchanged | `perf_counters.sv:14-70` |
+| Parameter plumbing | TOP, core, tile array, coherence tile array, fabric, tile (64 and 32), `cva6`, `ex_stage`, `load_store_unit`, `cva6_mmu`, `pmp_data_if`, `pmp` | Parameter and port lists | `PARA_TIMING_PIPE` must reach every module above | instance lines in section 4 |
+
+### 8.3 Strategies (at most three, ranked, one recommended)
+
+| Strategy | Functional coverage | RTL change size | Software-flow impact | New module | Interface and compatibility | Risk |
+|---|---|---|---|---|---|---|
+| A (recommended): new folder `rtl/pipe_profile/` holding edited copies of the 20 affected files and two filelists; module parameter `PARA_TIMING_PIPE` (default 0, `VlsitPipe` on CVA6 modules) | All items | About 20 copied files (15.6 thousand lines in total, of which about 600 lines edited) | none | none | Existing RTL, filelists and verified flows untouched; PIPE_NONE shares the interface of the current RTL | Medium: duplicated sources must be kept in step with the originals |
+| B: edit the existing files in place with the same parameter | All items | Same edits, no copies (about 600 lines) | none | none | Changes verified third-party-derived files used by every flow; harder to roll back | Higher: any slip affects every existing profile |
+| C: separate folder, profile chosen by a build `define` read through a package, no parameter plumbing | All items | About 10 copied files | none | `vlsit_pipe_pkg` | Profile is a build define, not a TOP parameter; cannot be combined per instance with `PARA_TIMING_PROFILE` through the TOP | Medium: weaker fit with the repository's `PARA_*` style |
+
+Strategy A deviates from the "modify in place" rule RSC-002 because the user explicitly requested a separate RTL version; every file is still an edited copy of an existing file, nothing is designed from scratch. The user is asked to confirm A at the gate.
+
+### 8.4 Affected files
+
+All paths are new copies under `rtl/pipe_profile/` mirroring the source path; the originals are not edited.
+
+| Module | File (original) | Code region | Proposed change | Reason |
+|---|---|---|---|---|
+| `m_vlsit_riscv_cluster_axi_top` | `non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv` | parameter list `:38`; check `:224`; AXI4-Lite connection `:558-576` | add `PARA_TIMING_PIPE`, range check, pass to core, add B and R `spill_register` cuts when `>= 1` | S5, plumbing |
+| `m_vlsit_riscv_cluster_core` | `non_coherence_cluster/m_vlsit_riscv_cluster_core.sv` | parameter list, `:529-530`, `:647` | add and pass `PARA_TIMING_PIPE` | plumbing |
+| `m_vlsit_riscv_cpu_tile_array` | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv` | instances `:237` and tile loop | pass parameter | plumbing |
+| `m_vlsit_riscv_coh_tile_array` | `common/vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv` | fabric instance | pass parameter | plumbing |
+| `m_vlsit_riscv_coh_fabric` | `common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv` | directory instance `:811` | pass parameter | plumbing |
+| `m_vlsit_riscv_sharer_directory` | `common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv` | `gen_dir_bank`, `p_com_dir_lookup`, `:506-509` | request stage (S3), delayed PLRU write (S8) | S3, S8 |
+| `m_vlsit_riscv_cpu_tile` (64-bit) | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile.sv` | `cva6` instance `:377-390` | pass `VlsitPipe` | plumbing |
+| `m_vlsit_riscv_cpu_tile` (32-bit) | `rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv` | `cva6` instance `:423-436` | pass `VlsitPipe` | plumbing |
+| `cva6` | `common/modified/cva6/core/cva6.sv` | parameter list; `ex_stage_i` `:1131`; `csr_regfile_i` `:1385`; `perf_counters_i` `:1513` | add parameter and PMP precompute ports | S2 to S11 plumbing |
+| `ex_stage` | `common/modified/cva6/core/ex_stage.sv` | `i_mult` `:451`, `fpu_i` `:485`, `lsu_i` `:562` | pass parameter and PMP ports | plumbing |
+| `load_store_unit` | `common/modified/cva6/core/load_store_unit.sv` | `i_cva6_mmu` `:287`, `i_pmp_data_if` `:417` | pass parameter and PMP ports | plumbing |
+| `cva6_mmu` | `common/modified/cva6/core/cva6_mmu/cva6_mmu.sv` | TLB instances `:192-255` | pass parameter | plumbing |
+| `cva6_tlb` | `common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` | `match_asid` `:205` | per-entry ASID-match flag | S7 |
+| `fpu_wrap` | `common/modified/cva6/core/fpu_wrap.sv` | `PipeRegs` `:83-100` | `LAT_COMP_FP32` 3, `LAT_CONV` 3, `LAT_COMP_FP64` 4 when `VlsitPipe >= 1`; `ariane_pkg.sv` untouched | S2 |
+| `mult` | `common/modified/cva6/core/mult.sv` | multiplication branch `:44-82` | extra stage on `mul_valid`, `mul_trans_id`, `mul_result` with `flush_i` gating | S6 |
+| `csr_regfile` | `common/modified/cva6/core/csr_regfile.sv` | `pmpaddr_next` `:3104`, port list | registers and outputs for NAPOT `mask` and `base` per PMP entry | S4 |
+| `perf_counters` | `common/modified/cva6/core/perf_counters.sv` | event inputs | one register per event input before counting | S11 |
+| `pmp_data_if` | `common/third_party/cva6/core/pmp/src/pmp_data_if.sv` | `i_pmp_if` `:106`, `i_pmp_data` `:161` | pass mask and base ports | S4 plumbing |
+| `pmp` | `common/third_party/cva6/core/pmp/src/pmp.sv` | `i_pmp_entry` instance | pass mask and base ports | S4 plumbing |
+| `pmp_entry` | `common/third_party/cva6/core/pmp/src/pmp_entry.sv` | NAPOT branch `:72-79` | use precomputed `mask` and `base` when `VlsitPipe >= 2` | S4 |
+| filelists | new `rtl/pipe_profile/filelist_pipe.f`, `filelist_pipe_rv32.f` | n/a | existing lists with the 20 copies substituted | build |
+
+Supporting files outside the RTL tree (not counted as RTL): an optional DC script for S9, tests under `verification/pipe_profile/`, the specification entry for `PARA_TIMING_PIPE` in REF-001 section 14.4 (only after separate approval, RSC-043).
+
+### 8.5 Style profile
+
+| Convention | Current RTL evidence | Rule applied to the change |
+|---|---|---|
+| Module and file naming | cluster modules `m_vlsit_riscv_*` in `m_vlsit_riscv_*.sv`; CVA6 modules keep upstream names (`common/modified/cva6/core/fpu_wrap.sv`) | keep names; copies keep the original file name |
+| Parameters and locals | cluster: `PARA_*` parameters, `LPARA_*` localparams, `reg_*` registers, `w_*` wires (`m_vlsit_riscv_sharer_directory.sv:26-49`); CVA6: CamelCase (`CVA6Cfg`) | cluster files use `PARA_TIMING_PIPE`, `LPARA_*`; CVA6 modules use `VlsitPipe` |
+| Reset and clock | `always_ff @(posedge i_clk_cluster, negedge i_rst_n_cluster)` with reset block first (`m_vlsit_riscv_sharer_directory.sv:468-470`); CVA6: `@(posedge clk_i or negedge rst_ni)` (`multiplier.sv:154`) | keep each file's own style |
+| Generate blocks and error checks | named `gen_*` blocks; `$error` in a generate `if` (`m_vlsit_riscv_cluster_axi_top.sv:224-225`) | add the range check for `PARA_TIMING_PIPE` in the same form |
+| AXI cuts | `spill_register #(.T(...)) u_dont_touch_spill_register` with `valid_i/ready_o/data_i/valid_o/ready_i/data_o` (`m_vlsit_riscv_cluster_axi_top.sv:373-383`) | reuse for S5 |
+| Header and comments | CVA6 modified files carry `// VLSIT Modification History:` lines with date and author (`perf_counters.sv:14`) | add one dated history line per edited CVA6 file; comments in English |
+| Indentation | two spaces in cluster files; four spaces in `fpu_wrap.sv` | keep per file |
+
+Format change requested by the user: none.
+
+### 8.6 Minimal-change rationale
+
+- Every edit is guarded by `VlsitPipe`/`PARA_TIMING_PIPE`; the original statement is kept as the `else` (or the zero-valued path) so `PIPE_NONE` elaborates to the same logic. This can be checked mechanically (a script that lists every added construct) and by regression.
+- S2 changes only the numbers that feed `PipeRegs`; FPnew already handles the extra registers.
+- S3 places the stage in front of the eligibility/reservation check inside the directory so the fabric handshake stays valid/ready and the per-bank request order is kept; from the fabric side only `o_lookup_ready` and the response time change.
+- S4 computes at the write edge (no stale window) rather than one cycle later.
+- S6 is implemented in `mult.sv` rather than the third-party `multiplier.sv`, with the flush gating the new stage.
+- Related code deliberately left unchanged: the C910 divider (`ct_vfdsu`), scoreboard, LSU, `issue_read_operands`, LLC and HPDcache (no safe zero-cost fix, see the timing report 5.2), `ariane_pkg.sv`, the CVA6 configuration packages, `multiplier.sv`, the profile-2 AXI cuts, and every CSR.
+- Expected effect (timing report 5.2 and 5.4): PIPE_SAFE targets 37.6, 28.9, 39.0 and 31.8% of the 10,000 worst endpoints of the four ASIC runs (600_tp1, 600_tp2, 800_tp1, 800_tp2), PIPE_PMP up to 62.1, 62.3, 68.7 and 62.4%, PIPE_FULL up to 68.5, 66.4, 76.5 and 66.5%. The ASIC WNS is expected to stay near the current value because the uncovered blocks remain within 3 to 25 ps of it. The S7 flag removes only about 4 to 5 of the 42 levels of the `satp.asid -> npc_q` path, so it reduces but does not remove that path.
+- Design points to settle during implementation, each with a proof obligation in section 8.10: PLRU delayed write must never collide with a commit write on the same set (assertion); the PMP precompute logic added to the CSR write path must meet the cycle (DC what-if); the S3 stage must preserve the reservation order (`SVA-104`/`SVA-105` re-run).
+
+### 8.7 CSR delta
+
+No CSR change. `PARA_TIMING_PIPE` is an elaboration parameter and adds no register, field or address; no version-register change applies (RSC-134 is not triggered).
+
+### 8.8 Software-sequence delta
+
+Unchanged. The AXI4-Lite response gains one clock of latency under `PIPE_SAFE` and above; no sequence step, register or wait condition changes.
+
+### 8.9 Pre-existing defects
+
+None found in the code regions read for this plan. Regions not read were not reviewed for defects.
+
+Found later, during verification of the implementation (2026-11-28); not part of the approved scope and not fixed (RSC-123). The user confirmed BUG-001 on 2026-11-28. A confirmed defect needs its own corrective item with its own plan, approval and tests (RSC-123); none has been planned yet, and this task changes nothing for it:
+
+| ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status | Decision date |
+|---|---|---|---|---|---|---|
+| BUG-001 | `common/modified/cva6/core/cva6_mmu/cva6_tlb.sv:532` (instruction TLB assertion); `common/modified/hpdcache/rtl/src/hpdcache_ctrl.sv:1986` | On the task-start RTL (not on the pipeline copies only), an S-mode program that changes `satp` to another ASID without SFENCE.VMA, with **non-global** code pages, stops the simulation: `cva6_tlb.sv:532 More then one hit in TLB` in `i_itlb` (ASID-SW variant) or `hpdcache_ctrl.sv:1986 ctrl: bad SIZE for request` (ASID-BACK variant). With the code and MMIO superpages marked global both tests pass | The privileged specification allows several translations of one address under different ASIDs; no assertion should fire. The cause was not analysed (M-mode with translation off ignores the ASID in `match_asid`, so two stale entries match; the HPDcache message is unexplained) | `verification/pipe_profile/evidence/bug001_ASID-SW_baseline_nonglobal.log`, `bug001_ASID-BACK_baseline_nonglobal.log`; reproduce with `ASID_NONGLOBAL=1 python run.py run ASID-SW --pipe -1` | CONFIRMED | 2026-11-28 |
+
+### 8.10 Test plan
+
+Verification lives outside the RTL tree under `verification/pipe_profile/`, on top of the existing Verilator infrastructure (`verification/rv32_profile`, `verification/non_coherence_cluster`). The `matrix` tool compares the baseline tree with the modified tree; the modified side is built from `filelist_pipe.f` / `filelist_pipe_rv32.f` with `-GPARA_TIMING_PIPE=<n>`. Behavior-preserving items cannot "fail on baseline", so they are `basic` tests; the `feature` tests check the new parameter and the added latencies.
+
+| Test | Kind | What it checks | Requirement item | Expected on baseline | Expected on modified | Source of the expected value |
+|---|---|---|---|---|---|---|
+| `basic_pipe_none_regression` | basic | Existing suites TC-01 to TC-10 (`rv32_profile`) and the 64-bit suites give identical results and cycle counts with `PARA_TIMING_PIPE=0` | PIPE_NONE equivalence | pass | pass | Observed baseline behavior |
+| `basic_fp_results` | basic | FP add, mul, fma, convert, compare results for all rounding modes under PIPE 0 to 3 | S2 | pass | pass | RISC-V F/D semantics, baseline results |
+| `basic_mul_div_results` | basic | MUL, MULH, MULHU, MULHSU, DIV, REM results, including a flush while MUL is in flight | S6 | pass | pass | RISC-V M semantics, baseline results |
+| `basic_pmp_napot_update` | basic | After a write of `pmpaddr`/`pmpcfg`, the first fetch and data access use the new region (NAPOT sizes 8 B to the full range, TOR, OFF) | S4 | pass | pass | RISC-V privileged spec, baseline results |
+| `basic_asid_switch` | basic | After a `satp` write with another ASID, TLB hits and misses follow the ASID; global pages hit | S7 | pass | pass | RISC-V privileged spec, baseline results |
+| `basic_coherence_tc07_and_dir` | basic | TC-07 and the directory tests (lookup, update, cancel, replacement order) under PIPE 0 to 3 and both directory read modes | S3, S8 | pass | pass | Baseline results; REF-001 MESI rules |
+| `basic_axil_csr_rw` | basic | Reads and writes of the CSR windows through AXI4-Lite give the baseline values | S5 | pass | pass | Workbook reset values, baseline results |
+| `basic_perf_counters` | basic | Event counts over a long window equal the baseline within the documented one-cycle skew | S11 | pass | pass | Baseline counts |
+| `feat_param_accept` | feature | `PARA_TIMING_PIPE` 0 to 3 elaborates; the baseline tree has no such parameter | parameter | fail | pass | Approved requirement |
+| `feat_param_range_error` | feature | `PARA_TIMING_PIPE=4` stops elaboration with the range error | parameter | fail | pass | Approved requirement |
+| `feat_fp_latency` | feature | FP32 FMA, FP64 FMA and convert take exactly one more cycle under PIPE 1 to 3 than under PIPE 0 | S2 | fail | pass | Approved requirement (+1 cycle), baseline latency |
+| `feat_mul_latency` | feature | MUL takes one more cycle under PIPE 1 to 3 | S6 | fail | pass | Approved requirement |
+| `feat_dir_lookup_latency` | feature | A coherence transaction takes one to two more cycles under PIPE 1 to 3 (baseline 12 cycles with an ideal cache, REF-001 section 13) | S3 | fail | pass | Approved requirement, baseline 12 cycles |
+| `feat_axil_latency` | feature | AXI4-Lite response appears one cycle later under PIPE 1 to 3 | S5 | fail | pass | Approved requirement |
+
+Validation commands (run only after approval, one build at a time, `--jobs 3`, disk above 2 GB):
+
+```text
+vlsit_ip_verify.py tools
+vlsit_ip_verify.py lint-diff --baseline <SNAPSHOT_DIR> --modified rtl --top m_vlsit_riscv_cluster_axi_top --out-dir <LOG_DIR>
+vlsit_ip_verify.py matrix --baseline <SNAPSHOT_DIR> --modified rtl --tests tests.json --out-dir <LOG_DIR>
+vlsit_rtl_change_metrics.py compare <SNAPSHOT_DIR> rtl
+```
+
+Lint is run for the 64-bit and the 32-bit cluster at `PIPE_NONE`, `PIPE_SAFE`, `PIPE_PMP` and `PIPE_FULL` with `PARA_TIMING_PROFILE` 1 and 2 and `PARA_CPU_NUM=2`. Equivalence of `PIPE_NONE` with the current RTL is shown by `basic_pipe_none_regression` and by a script check that every added construct sits under the parameter guard; a formal equivalence run is added only if a tool is installed (none is known; it is reported as NOT RUN otherwise).
+
+### 8.11 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | 6 % of the baseline RTL code lines. By RSC-060 a copied file counts fully as added lines, so the measured percentage is dominated by the copies (the 20 files total 15.6 thousand lines including comments and blank lines; expected 3.5 to 5 %); the lines actually edited inside the copies are about 600 |
+| Baseline RTL code lines | 311,541 |
+| Maximum files changed | 20 RTL files copied and edited, 2 filelists added; no original file edited |
+| New modules | none (`spill_register` already used in the TOP is reused) |
+| Register policy | no register change |
+
+Open points for the user at this gate: (1) confirm strategy A (new folder, parameter) against B and C; (2) confirm that the S7 "CSR shadow" part is dropped; (3) confirm the optional DC script for S9 (default off); (4) draw.io diagram: produce now or not.
+
+Do you approve plan version 1, including the listed RTL files, the defect decisions, the proposed behavior, the tests and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "APPROVE" on 2026-11-28. The reply named no change to the four open points, so the recommended defaults were applied: strategy A, the S7 "CSR shadow" part dropped, the S9 DC script written as an optional file (default off), and the draw.io diagram not produced.
+
+## 9. Implementation results
+
+### 9.1 Traceability and changed files
+
+All files are edited copies under `rtl/pipe_profile/` (the originals are unchanged). Line numbers refer to the copies.
+
+| Requirement item | Module | `file:line` | Summary of the change |
+|---|---|---|---|
+| Parameter, range check | `m_vlsit_riscv_cluster_axi_top` | `non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv:236` | `PARA_TIMING_PIPE` (0..3), `$error` outside the range, passed to the core |
+| Parameter plumbing | `m_vlsit_riscv_cluster_core`, `m_vlsit_riscv_cpu_tile_array`, `m_vlsit_riscv_coh_tile_array`, `m_vlsit_riscv_coh_fabric`, both `m_vlsit_riscv_cpu_tile` | one parameter and one connection each | `PARA_TIMING_PIPE` reaches the directory and, as `VlsitPipe`, CVA6 |
+| S5 AXI4-Lite cut | `m_vlsit_riscv_cluster_axi_top` | `...axi_top.sv:545`, `:560` | B and R response channels through `spill_register` when `PARA_TIMING_PIPE >= 1`; direct assignment otherwise |
+| S3 lookup stage | `m_vlsit_riscv_sharer_directory` | `...sharer_directory.sv:194` | per-bank request register in front of the eligibility check; the lookup logic reads `w_in_lookup_*` |
+| S8 delayed PLRU | `m_vlsit_riscv_sharer_directory` | `...sharer_directory.sv:565` | PLRU write of a lookup hit one clock later when `PARA_TIMING_PIPE >= 3` and `PARA_DIR_SYNC_READ == 0`; collision `$error` |
+| S2 FPU registers | `fpu_wrap` | `fpu_wrap.sv:87-89` | `VLSIT_LAT_COMP_FP32 = 3`, `VLSIT_LAT_COMP_FP64 = 4`, `VLSIT_LAT_CONV = 3` when `VlsitPipe >= 1` |
+| S6 multiplier stage | `mult` | none | **dropped by the user**: `mult.sv` is not copied and `ex_stage` does not pass `VlsitPipe` to the multiplier (see deviation 5) |
+| S4 PMP precompute | `csr_regfile`, `pmp_entry` (+ `cva6`, `ex_stage`, `load_store_unit`, `pmp_data_if`, `pmp`) | `csr_regfile.sv:3129`; `pmp_entry.sv:83-84` | NAPOT mask and base computed from `pmpaddr_next` and registered; `pmp_entry` selects them when `VlsitPipe >= 2`; ports `napot_mask_i`/`napot_base_i` default to 0 so the unmodified PTW instance of `pmp` still compiles |
+| S7 ASID-match flag | `cva6_tlb` (+ `csr_regfile`, `cva6`, `ex_stage`, `load_store_unit`, `cva6_mmu`) | `cva6_tlb.sv:195`; `csr_regfile.sv:2832` | per-entry flag `reg_asid_eq` computed from `satp_d.asid` (next ASID) and `tags_n`, active when `VlsitPipe >= 3` without the hypervisor extension |
+| S11 event register | `perf_counters` | `perf_counters.sv:245` | selected events registered before the counters when `VlsitPipe >= 3` |
+
+Deviations from plan version 1 (none adds a RTL file, a module or a register to the approved list; S6 removes one file):
+1. **S7:** the plan argued that the one-cycle lag of a flag computed from the current ASID is hidden by the flush that every `satp` write causes. The implementation computes the flag from the **next** ASID (`satp_d`) and the next tag instead, so it always equals the comparison; this needed `asid_next_o` in `csr_regfile` and `asid_next_i` ports down to the TLB.
+2. **S4:** `pmp_entry` keeps its `lzc` for the assertions; only `mask` and `base` are selected from the ports.
+3. **Filelists:** besides `filelist_pipe.f` and `filelist_pipe_rv32.f`, four chained list copies (`rtl/pipe_profile/filelists/`) and one shifted waiver file for the 32-bit lint (`rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt`: every waiver line moved to its new line number) are needed to build; they are build support, not RTL.
+4. **Line endings:** the originals use CRLF; the edit scripts first wrote LF, which was found when the diff showed every line changed, and was corrected so the copies keep CRLF (RSC-044).
+5. **S6 dropped (user decision, 2026-11-28).** With an extra register in `mult.sv`, a chain of dependent `mul` instructions never completes (testbench watchdog, `MUL-LAT` on PIPE 1 to 3), and removing the `flush_i` gating of the new stage did not help. Cause, from the source: `issue_read_operands.sv:345-352` blocks ALU, AES, control-flow and CSR issue for exactly one cycle after a multiplication ("otherwise we will get contentions on the fixed latency bus"), so a two-cycle multiplier can collide with a following ALU result on the shared write-back bus. A correct S6 would need a change in `issue_read_operands.sv`, a file outside the approved list (RSC-048). The user chose to drop S6 entirely: the copy of `mult.sv` was deleted, the filelists use the original `mult.sv`, and `ex_stage.sv` no longer passes `VlsitPipe` to `mult`. PIPE_SAFE, PIPE_PMP and PIPE_FULL contain no multiplier change (the 4.0 % multiplier share of the timing report is therefore not addressed). `MUL-LAT` stays as a guard that the multiplier latency is unchanged.
+6. **Baseline snapshot:** the first snapshot (scratchpad) was partly lost during the task (its folder held 18 of 1,570 files at the end, probably a scratchpad clean-up under disk pressure). A new snapshot was taken from git HEAD, which equals the task-start tree because `git status` showed no change under `rtl/`: 1,570 files, 311,541 code lines, the same figures as the first snapshot.
+
+### 9.2 Change metrics
+
+| Metric | Value |
+|---|---|
+| Baseline RTL code lines | 311,541 |
+| Added code lines | 12,730 (the 19 new copies count fully, RSC-060) |
+| Deleted code lines | 0 |
+| Change percentage | 4.09 % (budget 6 %) |
+| Lines actually edited inside the copies (diff against the originals, comments included) | 384 added, 32 removed |
+| Changed files | 19 new RTL files under `rtl/pipe_profile/`, no original file modified |
+| New modules | none |
+
+### 9.3 Checks
+
+| Check | Command | Result | Log |
+|---|---|---|---|
+| Lint, 64-bit and 32-bit, `PARA_TIMING_PROFILE` 0, 1, 2 x `PARA_TIMING_PIPE` 0 to 3, two harts | `verification/pipe_profile/run_lint.sh LOG_DIR CORE "TP_LIST" "PIPE_LIST" 2` with CORE 64 or 32 (Verilator 5.053) | PASS: 24 builds, 0 warnings, 0 errors; also 4 harts at 64-bit TP2 PIPE3 and 32-bit TP1 PIPE3. After the last RTL change (S6 dropped) all 24 builds were re-linted (12 at 32-bit, 12 at 64-bit): PASS, 0 warnings, 0 errors | scratchpad `pipe/lint*` |
+| Lint, diagnostics added by the change | skill command `lint-diff` | NOT USED: it compiles whole directories and the repository builds from filelists; the equivalent is the clean lint above, the task-start RTL being clean with the same command (README, 2026-11-28) | n/a |
+| `feat_param_accept`, `feat_param_range_error` | `python verification/pipe_profile/feat_param.py` | PASS (6 checks) | console |
+| Simulation, 32-bit, 2 harts, `PARA_TIMING_PROFILE=0`, task-start RTL, PIPE 0, 1, 2, 3 (all rebuilt after S6 was dropped) | `python verification/pipe_profile/suite.py run --pipes 0 1 2 3`, then `suite.py judge` | basic tests PASS on all five builds; FP-LAT and CVT-LAT PASS; MUL-LAT PASS (unchanged); **LD-LAT FAIL** (see 9.4) | `verification/pipe_profile/suite_run_s6dropped.log`, `runs/` |
+| `basic_axil_csr_rw`, `feat_axil_latency` | none | **NOT RUN**: the testbench ties the AXI4-Lite ports to zero; a master would have to be added | n/a |
+| `basic_perf_counters` | none | **NOT RUN**: no test was written for the event-register skew | n/a |
+| Simulation with `PARA_TIMING_PROFILE` 1 or 2, and 64-bit simulation | none | **NOT RUN** | n/a |
+| Formal equivalence of PIPE_NONE with the task-start RTL | none | **NOT RUN**: `eqy` and `yosys` exist in the OSS CAD Suite, but no equivalence flow was set up; the evidence is the identical regression and cycle counts of baseline and PIPE_NONE | n/a |
+| Synthesis (timing effect of the profiles) | none | **NOT RUN**: Design Compiler and Vivado are not available here; the percentages of the timing report remain estimates | n/a |
+
+Test matrix (printed by `suite.py judge`; PIPE BASE is the task-start RTL, `cycles` are mcycle counts of one measured chain):
+
+```
+  basic   TC-01 .. TC-10, PMP-NAPOT, ASID-SW : PASS on BASE, PIPE0, PIPE1, PIPE2, PIPE3 (all twelve, each build)
+  feature FP-LAT   BASE=51  PIPE0=51   PIPE1=67 PIPE2=67 PIPE3=67   PASS (+16 = +1 per FADD.S, 16 operations)
+  feature CVT-LAT  BASE=49  PIPE0=49   PIPE1=65 PIPE2=65 PIPE3=65   PASS (+16 = +1 per conversion, 16 conversions)
+  feature MUL-LAT  BASE=34  PIPE0=34   PIPE1=34 PIPE2=34 PIPE3=34   PASS (unchanged: S6 dropped)
+  feature LD-LAT   BASE=312 PIPE0=312  PIPE1=315 PIPE2=315 PIPE3=315 FAIL (+3 cycles over 8 dependent cold misses, expected +8..+16)
+  RESULT: EXPECTATION NOT MET (LD-LAT)
+```
+
+What the passes show: PIPE_NONE matches the task-start RTL (identical results and identical cycle counts); the FPU registers add exactly one cycle per operation; the PMP precompute (PIPE2, PIPE3) gives the right fault on the first access after each PMP CSR write for four NAPOT sizes (`PMP-NAPOT`); the ASID flag (PIPE3) keeps ASID-tagged translations correct without SFENCE.VMA (`ASID-SW`); the directory request stage and the delayed PLRU write (PIPE3, asynchronous directory read) keep the coherence and AMO tests TC-04 to TC-07 passing. The one failing expectation is reported as found, and its expected value was not changed (RSC-233).
+
+Added testbench material (outside the RTL tree, `verification/pipe_profile/`): `run.py`, `suite.py`, `tests_pipe.py` (FP-LAT, MUL-LAT, CVT-LAT, LD-LAT, PMP-NAPOT, ASID-SW, ASID-BACK), `feat_param.py`, `run_lint.sh`, `tb/` (testbench copy with the `PIPE` parameter), `dc/s9_exclude_directory_clock_gating.tcl` (untested, default off), `evidence/` (BUG-001 logs).
+
+### 9.4 Remaining risks and completion
+
+- **LD-LAT (finding).** The directory request stage adds +3 cycles over eight dependent cold misses (about 0.4 per miss), below the +1 to +2 per transaction of the plan, which was an estimate. Probable cause (not verified): the fabric overlaps the directory lookup with other steps of the miss. Not a risk to performance (smaller cost than approved); the expected range of the test needs the user's decision: accept the observation and change the range to 0 to +2 per miss, or investigate the overlap first.
+- **S6 (closed).** Dropped by the user on 2026-11-28 (deviation 5). A later version that wants a faster multiplier must also change `issue_read_operands.sv` (block the shared write-back bus for two cycles after a multiplication) and measure the CPI cost.
+- **BUG-001** (section 8.9) is CONFIRMED by the user (2026-11-28), reported and not fixed here. It decides how the ASID tests are written (global code pages). Its correction is a separate item that still needs its own plan, approval and tests.
+- **Not simulated:** `PARA_TIMING_PROFILE` 1 and 2, the 64-bit core, AXI4-Lite and performance-counter skew; the PMU skew of PIPE_FULL (events counted one clock later) is untested.
+- **Not measured:** timing. No synthesis was run, so the share of endpoints addressed by each profile (timing report 5.2) is still an estimate, and without S6 the PIPE_SAFE share falls by the multiplier part (4.0 %), i.e. the targeted share is 33.6, 24.8, 35.1 and 27.8 % of the 10,000 worst endpoints of the four ASIC runs (the timing report figures 37.6, 28.9, 39.0 and 31.8 % minus the multiplier shares 4.0, 4.1, 3.9 and 4.0 %).
+- **Open design points from the plan:** the PMP precompute adds `lzc` and a shifter on the CSR write path (to be checked with a DC what-if); the delayed PLRU write relies on the set reservation (the collision check is a simulation-only `$error`).
+- **Environment:** free disk space was 0.6 to 0.7 GB at the end; the build threshold of the harness was lowered to 0.6 GB with the user's consent (2026-11-28). Reports and code are not committed.
+- **Completion status:** implementation complete (S6 dropped by decision); verification partial as listed.
+
+
+## 10. Corrective item BUG-001 (separate plan, version 1)
+
+Status of this item: plan version 1 approved by the user on 2026-11-28 (reply APPROVE). BUG-001a is implemented and verified (10.11). BUG-001b was diagnosed without any RTL edit (10.12); on 2026-11-29 the diagnosis continued as the user chose and found the root cause (10.14); plan version 2 was approved the same day and BUG-001b is implemented and verified (10.15). Sections 1 to 9 above are the pipeline-profile task; this section is the separate corrective item that RSC-123 requires for a confirmed defect.
+
+### 10.1 Requirement
+
+The user confirmed BUG-001 on 2026-11-28 and asked for it to be fixed ("fix BUG-001", 2026-11-28). The request is not an approval of a plan (RSC-034).
+
+Required behavior: the S-mode scenario of the tests `ASID-SW` and `ASID-BACK` with non-global code pages (`ASID_NONGLOBAL=1`) must run to completion on the RTL, without a simulation assertion stopping it, and no other behavior of the RTL may change. BUG-001 has two observed symptoms; they are treated as two items because their causes are different in kind.
+
+| Item | Symptom on the task-start RTL | Cause known from the source |
+|---|---|---|
+| BUG-001a | `cva6_tlb.sv:532` assertion "More then one hit in TLB!" in `i_itlb` (test `ASID-SW`, simulation stops at 10,585 ns) | Yes, see 10.2 |
+| BUG-001b | `hpdcache_ctrl.sv:1986` assertion "ctrl: bad SIZE for request" (test `ASID-BACK`, simulation stops at 10,655 ns) | **No**; see 10.2 |
+
+### 10.2 Mapping to the RTL
+
+| Item | Module | Code region | Why this location | Evidence |
+|---|---|---|---|---|
+| BUG-001a | `cva6_tlb` | assertion block at the end of the module, `cva6_tlb.sv:532-535` (and the lookup logic `:205`, `:221`) | The assertion is evaluated at every clock edge, whatever the lookup is. `match_asid[i]` is forced to 1 when `s_st_enbl_i` is 0 (`:205`), so with translation off (M-mode after the ECALL) every valid entry whose VPN matches the fetch address hits, and two entries of different ASIDs hit together. `cva6_mmu.sv:402` only uses the translation result when `enable_translation_i` or `enable_g_translation_i` is set, so the multiple hit has no effect on the data path, but the assertion stops the simulation | `verification/pipe_profile/evidence/bug001_ASID-SW_baseline_nonglobal.log`; the same assertion exists in the upstream CVA6 TLB |
+| BUG-001b | `hpdcache_ctrl` (assertion) and an unknown requester | `hpdcache_ctrl.sv:1974-1986` (`prop_core_req_size_max`: `2**size <= reqDataBytes`) | The 32-bit build has `wordWidth = XLEN = 32` and `reqWords = 1` (`cva6_hpdcache_subsystem.sv:285-289`), so `reqDataBytes` is 4 and a request with size field 3 (8 bytes) violates the property. The page-table walker uses size `PtLevels = 2` (`cva6_ptw.sv:308`, `build_config_pkg.sv:30`), and the unused LSU port 0 has `data_req = 0` (`load_store_unit.sv:394-404`), so neither explains it. A size-3 request therefore comes from a load or store unit (`extract_transfer_size`) or from a corrupted request; which one cannot be told from the source | `verification/pipe_profile/evidence/bug001_ASID-BACK_baseline_nonglobal.log` |
+
+### 10.3 Strategies (at most three, ranked, one recommended)
+
+BUG-001a:
+
+| Strategy | Functional coverage | RTL change size | Software-flow impact | New module | Interface and compatibility | Risk |
+|---|---|---|---|---|---|---|
+| A (recommended): qualify the multiple-hit assertion with the lookup being a translation, `(s_st_enbl_i \|\| g_st_enbl_i) \|-> (countSetBits(lu_hit) <= 1)`; the `replace_en` assertion is unchanged | Removes the false stop; still checks every translating lookup | 1 statement in 1 file (plus the same statement in the pipeline copy) | none | none | Simulation-only construct; no synthesis effect, no port change | Low: a multiple hit while translation is on is still reported. In a hypervisor build with only the G-stage on, ASID is ignored and the check stays active (the previous behavior) |
+| B: force `lu_hit` to 0 when translation is off | Same | About 3 statements | none | none | Changes `lu_hit_o` and the replacement update, which the MMU and shared TLB consume | Medium: a miss with translation off could start a page walk |
+| C: remove the assertion | Same | 4 lines | none | none | none | High loss of checking |
+
+BUG-001b: no RTL strategy can be chosen yet. The proposed step is a **diagnosis without any RTL edit** (strategy D): run the confirmed reproduction on the task-start build with a probe, bound from the verification folder, that prints the requester, operation, address and size field at the cycle of the violation. Its result decides the fix and returns to this gate with a specific plan (RSC-042); the fix is not part of this approval.
+
+### 10.4 Affected files
+
+| Module | File | Code region | Proposed change | Reason |
+|---|---|---|---|---|
+| `cva6_tlb` | `rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (original, edited in place) | assertion at `:532-535` | add the translation qualifier of strategy A to the multiple-hit assertion | BUG-001a |
+| `cva6_tlb` | `rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (pipeline copy) | same assertion | the same statement, so that the pipeline build does not differ in this respect | BUG-001a; the copy is otherwise identical to the original except the S7 flag |
+| (BUG-001b) | none yet | none | none | diagnosis first |
+
+Supporting files outside the RTL tree (not counted as RTL): the probe and its run script under `verification/pipe_profile/diag_bug001b/`.
+
+### 10.5 Style profile
+
+Same file, same form as the existing assertions: `assert property (@(posedge clk_i) ...) else begin $error("..."); $stop(); end` (`cva6_tlb.sv:532-535`); CRLF line endings are kept; one dated line is added to the file header comment (`// 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:`). Format change requested by the user: none.
+
+### 10.6 Minimal-change rationale
+
+The assertion is the only part that is wrong: it checks a condition that does not apply when translation is off, and it is upstream code. Strategy A edits one statement and leaves the lookup, the replacement logic and every port as they are, so the hardware behavior is unchanged. Related code deliberately left unchanged: `match_asid` (its ASID-independence when translation is off is correct), the replacement assertion, the HPDcache and everything of BUG-001b until it is diagnosed.
+
+### 10.7 CSR delta, software-sequence delta
+
+No CSR change. Software sequence unchanged.
+
+### 10.8 Defects
+
+| ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status | Decision date |
+|---|---|---|---|---|---|---|
+| BUG-001a | `cva6_tlb.sv:532` | multiple-hit assertion stops the simulation when translation is off and two valid entries of different ASIDs match the fetch address | the assertion must not fire for a lookup that is not a translation | evidence log above | CONFIRMED (part of BUG-001) | 2026-11-28 |
+| BUG-001b | `hpdcache_ctrl.sv:1986` | a request with an 8-byte size reaches a 4-byte-wide HPDcache | no request larger than `reqDataBytes` | evidence log above | CONFIRMED (part of BUG-001); cause unknown | 2026-11-28 |
+
+### 10.9 Test plan
+
+Tests live in `verification/pipe_profile/` and reuse its harness. Expected values come from the privileged specification (the scenario must complete, with the loaded values 0x11110001 and 0x22220002) and from the observed baseline behavior (the stop).
+
+| Test | Kind | What it checks | Requirement item | Expected on baseline | Expected on modified | Source of the expected value |
+|---|---|---|---|---|---|---|
+| `ASID-SW` with `ASID_NONGLOBAL=1` | feature | the scenario with non-global code pages completes and its four checks pass | BUG-001a | fail (assertion stop) | pass | privileged specification, observed baseline stop |
+| `basic_regression_after_fix` | basic | TC-01 to TC-10, PMP-NAPOT and `ASID-SW` (global pages) keep their results and cycle counts | no other change | pass | pass | observed baseline behavior (current matrix) |
+| `ASID-BACK` with `ASID_NONGLOBAL=1` | diagnostic | whether BUG-001b still occurs once BUG-001a is fixed; it is neither a pass nor a fail criterion of this plan | BUG-001b | fail (HPDcache assertion) | unknown | observation only |
+
+Limit: the plan has no test that a multiple hit with translation on is still reported, because building two valid entries that both match with translation on contradicts the ASID rule (it needs two global pages for the same address).
+
+Validation commands, to be run only after approval: lint of the 24 builds (`run_lint.sh`), `python verification/pipe_profile/suite.py run --pipes 0 1 2 3` (builds the pipeline profiles), then a new build of the edited original (the 'after' side) compared with the existing executable `verification/pipe_profile/build/rv32_2h_tp0_pipebase`, which is kept unchanged as the 'before' side, `ASID_NONGLOBAL=1 python verification/pipe_profile/run.py run ASID-SW ASID-BACK --pipe -1` and `--pipe 0`, and the diagnostic run of strategy D.
+
+### 10.10 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | under 0.01 % of the baseline RTL code lines (about 3 added lines and 1 removed line in the original, the same in the copy) |
+| Baseline RTL code lines | 311,541 |
+| Maximum files changed | 2 RTL files (the original `cva6_tlb.sv` and its pipeline copy); none for BUG-001b before the diagnosis |
+| New modules | none |
+| Register policy | no register change |
+
+Do you approve plan version 1 of this corrective item, including the listed RTL files, the defect decisions, the proposed behavior, the tests and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "APPROVE" on 2026-11-28.
+
+### 10.11 Results of the approved plan
+
+Change made (strategy A, 4 added and 1 removed lines in each of the two files, CRLF kept; the dated comment sits above the assertion so that no line that the 32-bit waiver file refers to moves):
+
+| File | Change |
+|---|---|
+| `rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (original, edited in place; `git diff`: 4 insertions, 1 deletion) | `assert property (@(posedge clk_i) ((s_st_enbl_i \|\| g_st_enbl_i) \|-> (countSetBits(lu_hit) <= 1)))` replaces the unconditional form, with a three-line dated comment above it |
+| `rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (pipeline copy) | the same statement and comment |
+
+Checks that were run:
+
+| Check | Result |
+|---|---|
+| Lint of the edited original, 64-bit (`rtl/non_coherence_cluster/filelist.f`) and 32-bit (`rtl/rv32_profile/filelist_rv32.f` with its waiver file), two harts, profile 0 | PASS: 0 warnings, 0 errors in both |
+| Lint of the 24 pipeline builds (32-bit and 64-bit, `PARA_TIMING_PROFILE` 0, 1, 2 x `PARA_TIMING_PIPE` 0 to 3) | PASS: 0 warnings, 0 errors (`verification/pipe_profile/lint_bug001.log`) |
+| `ASID-SW` with non-global code pages (`ASID_NONGLOBAL=1`), 32-bit, 2 harts, `PARA_TIMING_PROFILE=0` | **before the fix: FAIL** (assertion stop, preserved executable `build/rv32_2h_tp0_pipebefore`); **after the fix: PASS** on the edited original and on `PARA_TIMING_PIPE` 0, 1, 2, 3 (4 checks each) (`nonglobal_before.log`, `nonglobal_after.log`, `nonglobal_pipes.log`) |
+| Regression, before against after the fix (TC-01 to TC-10, PMP-NAPOT, ASID-SW with global pages, FP-LAT, MUL-LAT, CVT-LAT, LD-LAT) | PASS: identical pass counts and identical cycle counts (51, 34, 49, 312) (`regress_pipe-2.log`, `regress_pipe-1.log`) |
+| Regression of the four pipeline builds after the fix | the same matrix as in 9.3: basic tests PASS; FP-LAT, CVT-LAT and MUL-LAT PASS; LD-LAT FAIL as reported in 9.4 (`suite_run_bug001a.log`) |
+
+Note on the matrix of `suite_run_bug001a.log`: its column PIPEBEFORE shows `ASID-SW = FAIL` because the last run stored for that executable is the non-global run (the expected failure); the global-pages run of the same executable passed (`regress_pipe-2.log`).
+
+The test `basic_regression_after_fix` of the plan is the regression row above. Not run: the multiple-hit check with translation on (no way to build the case, see 10.9), 64-bit simulation, `PARA_TIMING_PROFILE` 1 and 2 simulation.
+
+### 10.12 BUG-001b: diagnosis and the decision needed
+
+The diagnosis of strategy D ran without any RTL edit. A probe bound from `verification/pipe_profile/diag_bug001b/probe.sv` into `hpdcache_ctrl` and `load_unit` was used on a diagnostic build of the (fixed) original RTL, running `ASID-BACK` with non-global pages. After the BUG-001a fix, `ASID-BACK` still stops, so BUG-001b is independent of BUG-001a.
+
+What the probe shows (`verification/pipe_profile/evidence/bug001b_probe_ASID-BACK_after_fix_a.log`):
+
+| Time (ns) | Observation |
+|---|---|
+| 10,600 | the load unit drives a data request (`LW`, byte enable 0x0f, trans id 5) while its `flush_i` is 1: the ECALL trap flush |
+| 10,610 | the load unit goes to state 7 and asserts `kill_req` with the tag valid: that load is killed |
+| 10,650 | **the HPDcache core interface accepts a request from requester 1 (the load port) with operation LOAD, size field 3 (8 bytes), byte enable 0x0000 and address offset 0**; the assertion `prop_core_req_size_max` fails (`reqDataBytes` is 4 on a 32-bit core) |
+
+Findings from the source and the probe:
+- Requester 1 is the load unit (`cva6.sv:1620`: cache port 1 is the load unit's port; requests with this sid at 10,360 and 10,450 coincide with the load unit's own `data_req`).
+- At 10,650 the load unit itself drives no data request, no kill and no tag-valid (the probe prints nothing for it), although the HPDcache sees a valid request with this sid.
+- The payload (size 3, no byte enable, offset 0) is not that of any load of the program (no load follows the ECALL). Size 3 is the default result of `extract_transfer_size` for an operation that is not a memory operation (`ariane_pkg.sv:814`), and byte enable 0 is the idle value of `lsu_ctrl_i.be`, so the payload looks like that of an idle load unit.
+- On the load port the adapter forwards the request unchanged (`cva6_hpdcache_if_adapter.sv`, `hpdcache_req_valid_o = cva6_req_i.data_req`), so the request is probably held or replayed inside the HPDcache request path after the killed load (core request buffer, arbiter or replay table, `hpdcache.sv` around lines 561 to 640 and `hpdcache_ctrl.sv:576-597`). This is a hypothesis; it was not verified.
+
+It is not known whether this request has an effect on the cache (a spurious read of the line at offset 0) or is only a stale presentation that the HPDcache discards. Therefore no RTL fix is proposed yet (RSC-042). Options for the user:
+
+1. **Continue the diagnosis inside the HPDcache** (read-only): probe the request buffer, the arbiter output and the replay table at 10,600 to 10,650 ns, and check whether the request changes any cache state. Outcome: a specific fix plan, or the finding that it is harmless.
+2. **Close BUG-001b as an open defect**, without a fix: keep it CONFIRMED in 8.9 and 10.8 with the reproduction `ASID_NONGLOBAL=1 python run.py run ASID-BACK --pipe -1`.
+3. **Relax the assertion** (for example ignore requests with byte enable 0). Not recommended: it hides a request whose effect is unknown.
+
+### 10.13 Completion
+
+| Item | Status |
+|---|---|
+| BUG-001a | fixed and verified (10.11); CONFIRMED defect closed |
+| BUG-001b | fixed and verified (10.15); CONFIRMED defect closed |
+| Files changed by this item | the original `cva6_tlb.sv` (in place) and its pipeline copy; no other RTL file; supporting files under `verification/pipe_profile/` (`diag_bug001b/probe.sv`, `run.py` options `--pipe -2`, `VLSIT_PIPE_TAG`, `VLSIT_PIPE_EXTRA_SV`) |
+| Committed | no |
+
+### 10.14 BUG-001b: root cause and corrective plan (version 2)
+
+The user chose "continue the diagnosis" (2026-11-29). Two more probes were bound from `verification/pipe_profile/diag_bug001b/probe.sv` (no RTL edit): one prints every cycle of 10,590 to 10,660 ns at the HPDcache core interface (valid and ready of each requester, size and byte enable of requester 1), the other the state of the load unit in the same cycles. Evidence: `verification/pipe_profile/evidence/bug001b_probe_cycles.log`.
+
+#### 10.14.1 Root cause (verified by the probes)
+
+| Time (ns) | Load unit | HPDcache core interface |
+|---|---|---|
+| 10,600 | drives `data_req` for a `LW` while `flush_i` = 1 (the trap flush of the ECALL); in the same time step `data_req` drops to 0 (the unit has gone idle) | requester 1 `valid` = 1 and `ready` = 0, then `valid` = 0: **the request is withdrawn before it was accepted** |
+| 10,610 | state 7, `kill_req` = 1 | `abort` of requester 1 = 1 |
+| 10,620 to 10,640 | idle | no valid request, `ready` = 0 |
+| 10,650 | idle, drives nothing | `valid[3:0]` = 0000 and `ready[3:0]` = 0010: **requester 1 is granted and accepted with no request**; the controller sees a LOAD of size field 3, byte enable 0, offset 0 and the assertion fails |
+
+Why it happens, from the source: `hpdcache_fxarb.sv` latches the grant when a request is present and `ready_i` is low (`wait_q`, `gnt_q`) and then outputs `gnt_o = wait_q ? gnt_q : gnt`, that is, it keeps the grant until `ready_i` without checking that the request is still asserted. `hpdcache_core_arbiter.sv` derives `arb_req_valid_o = |arb_req_gnt_d` and multiplexes the request of the granted requester with that grant. When the load unit withdraws a request that the cache has not accepted (a flush), the stale grant survives, and when `ready_i` rises the controller accepts the **idle payload** of requester 1 (size 3 is the default of `extract_transfer_size`, byte enable 0 is the idle value of `lsu_ctrl_i.be`). The arbiter therefore assumes that a valid request is held until it is accepted; the CVA6 load unit does not keep that rule when a flush cancels the load.
+
+Effect: the controller treats the phantom request as a real LOAD of requester 1 (it passes the `valid && ready` condition of the controller). With the stop of the assertion disabled (`+verilator+error+limit+200` on the diagnostic executable) the program of `ASID-BACK` completes and all five checks pass, so no architectural effect shows in this test. What the phantom request does inside the cache (a directory lookup, a possible refill, a response to the load unit with transaction id 0) was **not** measured. A response to the load unit with an id that matches an outstanding load would be a real hazard, so the defect is treated as functional, not only as an assertion problem.
+
+#### 10.14.2 Strategies (at most three, ranked)
+
+| Strategy | Functional coverage | RTL change size | Software-flow impact | New module | Interface and compatibility | Risk |
+|---|---|---|---|---|---|---|
+| A (recommended): drop a held grant whose request has been withdrawn, `assign gnt_o = wait_q ? (gnt_q & req_i) : gnt;` in `hpdcache_fxarb` | Removes the phantom grant for every requester | 1 statement in 1 file (a modified copy, see 10.14.3) | none | none | No port change. Identical behavior while a requester keeps its request until it is accepted, which is the protocol rule; differs only when a granted requester withdraws | Low to medium: after a withdrawal the arbiter waits for `ready_i` before it grants another requester (`wait_q` is kept), so another requester can lose one cycle; throughput of conforming requesters is unchanged |
+| B: make the CVA6 side hold the request until it is accepted (hold register in `cva6_hpdcache_if_adapter`, load port) | Fixes the protocol violation at its origin | About 15 lines in one modified CVA6 file | none | none | The held load is then accepted and killed through `abort`; a flushed load still costs a cache lookup | Medium: more logic on a performance path and a new state to verify |
+| C: leave the RTL as it is and document the defect | none | none | none | none | none | Unknown effect of the phantom request stays in the design |
+
+#### 10.14.3 Affected files
+
+| Module | File | Code region | Proposed change | Reason |
+|---|---|---|---|---|
+| `hpdcache_fxarb` | `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv` (**new**: a modified copy of `rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fxarb.sv`, following the repository convention of `common/modified/hpdcache/`; the third-party file stays unchanged) | the `gnt_o` assignment | strategy A, plus a dated history comment | BUG-001b |
+| filelists | `rtl/common/filelists/cva6_flush_path/hpdcache_modified.Flist` (64-bit) and `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` (32-bit): the `hpdcache_fxarb.sv` entry points to the modified copy; the same entry in the lists chained by `rtl/pipe_profile/filelists/cva6_pipe.Flist` and `cva6_rv32_pipe.Flist` if they list it directly | one line each | use the copy | build |
+
+Supporting files outside the RTL tree: none beyond the probe already written.
+
+#### 10.14.4 Style profile, minimal-change rationale
+
+The copy keeps the original file, header, 4-space indentation and CRLF/LF style of the third-party file (to be read before the edit); only the assignment changes. The arbiter is the only place where a withdrawn request keeps its grant, and the grant is its own output, so this is the smallest change that makes the controller see only real requests. Left unchanged: `hpdcache_core_arbiter`, `hpdcache_ctrl` and its assertion (the assertion is correct and is what found the defect), the CVA6 load unit and adapter, the third-party `hpdcache_fxarb.sv`.
+
+#### 10.14.5 CSR delta, software-sequence delta
+
+No CSR change. Software sequence unchanged.
+
+#### 10.14.6 Defects
+
+| ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status | Decision date |
+|---|---|---|---|---|---|---|
+| BUG-001b | `hpdcache_fxarb.sv` (`gnt_o = wait_q ? gnt_q : gnt`); `cva6.sv:1620` (load unit port 1); `hpdcache_ctrl.sv:1986` | a request withdrawn before acceptance leaves a held grant, and the controller later accepts an idle payload as a LOAD | the arbiter must not grant a requester that has no request | `bug001b_probe_cycles.log`, section 10.14.1 | CONFIRMED; root cause found | 2026-11-29 |
+
+#### 10.14.7 Test plan
+
+| Test | Kind | What it checks | Requirement item | Expected on baseline | Expected on modified | Source of the expected value |
+|---|---|---|---|---|---|---|
+| `ASID-BACK` with `ASID_NONGLOBAL=1`, run **without** raising the error limit | feature | the scenario completes with its five checks and no assertion stops it | BUG-001b | fail (assertion stop, observed) | pass | privileged specification; observed baseline stop |
+| `ASID-SW` with `ASID_NONGLOBAL=1` | basic | still passes (BUG-001a stays fixed) | no regression | pass | pass | observed after the BUG-001a fix |
+| `basic_regression_after_fix_b` | basic | TC-01 to TC-10, PMP-NAPOT, ASID-SW, FP-LAT, MUL-LAT, CVT-LAT, LD-LAT keep their results and cycle counts on the original RTL and on PIPE_NONE to PIPE_FULL | no other change | pass | pass | observed matrix (cycle counts 51, 34, 49, 312 and 67, 34, 65, 315 for PIPE 1 to 3) |
+| probe check | diagnostic | the diagnostic probe prints no `PROBE-BUG001B` line and no request with `valid[3:0]` = 0000 and a ready bit set at the same time | BUG-001b | prints | silent | observation |
+
+Limits: the plan has no test for the effect of the phantom request on the cache (not measured), and the 64-bit and `PARA_TIMING_PROFILE` 1 and 2 builds are linted but not simulated.
+
+Validation commands, to be run only after approval: lint of the original 64-bit and 32-bit builds and of the 24 pipeline builds; rebuild of the original RTL (`run.py build --pipe -1`) and of the pipeline profiles (`suite.py run --pipes 0 1 2 3 --keep`); `ASID_NONGLOBAL=1 python verification/pipe_profile/run.py run ASID-SW ASID-BACK --pipe -1`, the same with `--pipe 0 1 2 3`; comparison with the preserved executable `build/rv32_2h_tp0_pipebefore`.
+
+#### 10.14.8 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | under 0.03 % of the baseline RTL code lines (one new file of 85 lines, about 55 code lines, counted as added by RSC-060, one statement changed) |
+| Baseline RTL code lines | 311,541 |
+| Maximum files changed | 1 new RTL file and 2 to 4 filelist lines |
+| New modules | none (a modified copy of an existing module) |
+| Register policy | no register change |
+
+Do you approve plan version 2 of this corrective item (BUG-001b, strategy A), including the listed RTL file and filelists, the defect decision, the proposed behavior, the tests and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "Duyệt fix FIX-001b (BUG-001b)" on 2026-11-29.
+
+### 10.15 Results of plan version 2 (BUG-001b)
+
+Change made (strategy A):
+
+| File | Change |
+|---|---|
+| `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv` (**new**, a copy of `rtl/common/third_party/hpdcache_cva6_pinned/rtl/src/common/hpdcache_fxarb.sv`, CRLF kept) | `assign gnt_o = wait_q ? (gnt_q & req_i) : gnt;` replaces `assign gnt_o = wait_q ? gnt_q : gnt;`, with a two-line comment and a two-line history entry; the diff against the third-party file is 4 added lines and 1 changed line |
+| `rtl/common/filelists/cva6_flush_path/hpdcache_modified.Flist` (64-bit) and `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` (32-bit) | the `hpdcache_fxarb.sv` entry points to the new copy. The pipeline lists chain these two files (`rtl/pipe_profile/filelists/cva6_pipe.Flist` line 201 and `cva6_rv32_pipe.Flist` line 201), so they need no edit |
+
+The third-party file is unchanged. Two other lists that name the pinned file were not part of the approved plan and were left as they are: the standalone list `rtl/common/filelists/hpdcache_flush/filelist.f` and the upstream list `rtl/common/third_party/hpdcache_cva6_pinned/rtl/hpdcache.Flist` (with the matching `hpdcache/rtl/hpdcache.Flist`); builds that use only those lists still have the old arbiter.
+
+Checks that were run (the chain script is `verification/pipe_profile/bug001b_chain.sh`):
+
+| Check | Result |
+|---|---|
+| Lint of the two original builds (64-bit `rtl/non_coherence_cluster/filelist.f`, 32-bit `rtl/rv32_profile/filelist_rv32.f` with its waiver file), two harts | PASS: 0 diagnostics each (`lint_bug001b_original.log`) |
+| Lint of the 24 pipeline builds (32-bit and 64-bit, `PARA_TIMING_PROFILE` 0, 1, 2 x `PARA_TIMING_PIPE` 0 to 3) | PASS: 24 builds, 0 warnings, 0 errors (`lint_bug001b.log`) |
+| `ASID-BACK` with non-global code pages (`ASID_NONGLOBAL=1`), 32-bit, 2 harts, `PARA_TIMING_PROFILE=0`, **error limit not raised** | **before the fix: FAIL** (the HPDcache assertion stops it, executable `build/rv32_2h_tp0_pipebase_prefix`); **after the fix: PASS** (5 checks) on the original RTL and on `PARA_TIMING_PIPE` 0, 1, 2, 3 (`nonglobal_prefix_b.log`, `nonglobal_after_b.log`, `nonglobal_pipes_b.log`) |
+| `ASID-SW` with non-global code pages | PASS before and after the fix, and on `PARA_TIMING_PIPE` 0 to 3 (BUG-001a stays fixed) |
+| Probe check (the diagnostic probes of 10.14 bound into the fixed build, `ASID-BACK` non-global) | silent: no `PROBE-BUG001B` line; at 10,650 ns `ready[3:0]` = 0000 (before the fix it was 0010 with no valid request), so the phantom grant no longer occurs (`evidence/bug001b_probe_after_fix.log`) |
+| Regression, before against after the fix, original RTL (TC-01 to TC-10, PMP-NAPOT, ASID-SW with global pages, FP-LAT, MUL-LAT, CVT-LAT, LD-LAT) | PASS: identical pass counts and identical cycle counts (51, 34, 49, 312) (`regress_prefix_b.log`, `regress_after_b.log`) |
+| Regression of the four pipeline builds after the fix | the same matrix as in 9.3 and 10.11: basic tests PASS, FP-LAT, CVT-LAT and MUL-LAT PASS, LD-LAT FAIL as reported in 9.4 (`suite_judge_bug001b.log`; the judge step of `suite.py` crashed on tagged diagnostic folders and was repaired to ignore them) |
+
+The test `basic_regression_after_fix_b` of the plan is the regression rows above. The plan's limits remain: the effect of the phantom request on the cache was never measured (the fix removes the request, so there is nothing left to measure on the fixed RTL), and the 64-bit core and `PARA_TIMING_PROFILE` 1 and 2 are linted but not simulated.
+
+### 10.16 Completion of the corrective item
+
+| Item | Status |
+|---|---|
+| BUG-001a | fixed and verified (10.11) |
+| BUG-001b | fixed and verified (10.15) |
+| Files changed by item 10 as a whole | `rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv` (in place) and its pipeline copy; new `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv`; the filelists `hpdcache_modified.Flist` and `hpdcache_rv32.Flist`; supporting files under `verification/pipe_profile/` |
+| Committed | no |
