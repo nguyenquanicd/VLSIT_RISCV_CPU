@@ -13,6 +13,8 @@ csr_spec: "VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V Dual/Quad CPU Cluster Design Specification
 
 
+**Revision 0.42, 2026-11-29.** Section 8.3 points to RV32 HDS Section 8.4 for the internal timing options of the pipeline build (`PARA_TIMING_PIPE`, `PARA_TIMING_G2` to `PARA_TIMING_G5`).
+
 **Revision 0.41, 2026-11-29.** Adds DEC-048, Section 14.8 and TEST-065: the HPDcache data-array conflict when a flush allocation and a refill grant fall in the same clock (found as BUG-002 by the RV32 pipeline-profile regression), its root cause and the fix in both copies of `hpdcache.sv`.
 
 **Revision 0.40, 2026-11-28.** Adds the exact TOP address-region parameter declarations, class encoding, table validity rules and an example parameter set to Section 14.4.20 (owner-approved, verification question Q-G3-01). Documents existing RTL behaviour; no design change.
@@ -1063,6 +1065,8 @@ Profile 1 also registers the selected PMU event count and enable before the coun
 The PMU samples native events together with the selector configuration and hart mask, registers the selected counts and registers overflow before it updates the CSR. A snapshot request first sampled at edge E captures the counters at E+2, including source samples before E. The generated CSR retains its existing hardware-write/software-clear priority.
 
 Each directory bank accepts one lookup or update per cycle subject to arbitration and reservation. At E a lookup reserves its set and reads all ways. At E+1 an available response register captures the result. A different unreserved set may be read at E+1. Backpressure holds both stages once full. Owner UPDATE and CANCEL remain eligible independently of lookup backpressure. Payload uses synchronous 1RW storage per way with independently reset valid bits. Physical SRAM macro mapping remains a synthesis dependency. Compare IPC and memory response latency against profile 0.
+
+**Internal timing options (pipeline build).** `rtl/pipe_profile` adds options orthogonal to `PARA_TIMING_PROFILE` that cut paths inside the CPU tile and the sharer directory: `PARA_TIMING_PIPE` (items S2 to S11) and `PARA_TIMING_G2` to `PARA_TIMING_G5`. They are specified, with block diagrams, in Section 8.4 of the RV32 HDS (`../specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md`); they are verified on the 32-bit build only.
 
 #### 8.3.1 Pipeline placement and timing endpoints
 

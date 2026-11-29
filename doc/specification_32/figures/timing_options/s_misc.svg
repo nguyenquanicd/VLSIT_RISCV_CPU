@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="760" viewBox="0 0 1500 760" role="img">
+  <title>S2, S5, S7 and S11: the remaining PIPE items</title>
+  <desc>One register stage each, at the end of a measured long path; latency cost only where stated</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="760" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">S2, S5, S7 and S11: the remaining PIPE items</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">One register stage each, at the end of a measured long path; latency cost only where stated</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="118" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#202020">S2 (PIPE &gt;= 1): FPU output register</text>
+  <rect x="40" y="135" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="160.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">FMA / conversion</text>
+  <text x="120.0" y="178.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">logic</text>
+  <rect x="240" y="140" width="130" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="305.0" y="170.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG out</text>
+  <text x="305.0" y="134" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">S2</text>
+  <rect x="410" y="135" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="490.0" y="160.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">FPU result</text>
+  <text x="490.0" y="178.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">arbiter / wb</text>
+  <line x1="200" y1="165.0" x2="238" y2="165.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="370" y1="165.0" x2="408" y2="165.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="600" y="150" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">FPnew pipeline depth: FP32 compute 2 -&gt; 3, conversion 2 -&gt; 3 (FP64 3 -&gt; 4, not in the RV32 build).</text>
+  <text x="600" y="169" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Retiming may rebalance the three FMA stages. Cost: +1 cycle per FP operation (FP-LAT +16, CVT-LAT +16).</text>
+  <text x="40" y="268" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#202020">S5 (PIPE &gt;= 1): AXI4-Lite response cut</text>
+  <rect x="40" y="285" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="310.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">cluster CSR</text>
+  <text x="120.0" y="328.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">block</text>
+  <rect x="240" y="290" width="130" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="305.0" y="320.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG B / R spill</text>
+  <text x="305.0" y="284" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">S5</text>
+  <rect x="410" y="285" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="490.0" y="310.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">AXI4-Lite</text>
+  <text x="490.0" y="328.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">TOP ports</text>
+  <line x1="200" y1="315.0" x2="238" y2="315.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="370" y1="315.0" x2="408" y2="315.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="600" y="300" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Two-entry spill register on the B and R channels; breaks the i_axil_bready -&gt; CSR FIFO path.</text>
+  <text x="600" y="319" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Cost: +1 cycle per AXI4-Lite response (software-visible only as access latency; not simulated: no AXI4-Lite master in the testbench).</text>
+  <text x="40" y="418" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#202020">S7 (PIPE 3): per-entry TLB ASID-match flag</text>
+  <rect x="40" y="435" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="460.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">satp_d (next ASID),</text>
+  <text x="120.0" y="477.8333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">tags_n (entry fill)</text>
+  <rect x="240" y="440" width="130" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="305.0" y="470.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG asid_match</text>
+  <text x="305.0" y="434" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">S7</text>
+  <rect x="410" y="435" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="490.0" y="460.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">TLB lookup</text>
+  <text x="490.0" y="478.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">hit logic</text>
+  <line x1="200" y1="465.0" x2="238" y2="465.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="370" y1="465.0" x2="408" y2="465.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="600" y="450" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">The ASID comparison moves from every lookup to the entry fill and the satp write (only without the hypervisor extension).</text>
+  <text x="600" y="469" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">No latency cost (ASID-SW, ASID-BACK pass). No timing path in the RV32 data shows the ASID compare: optional.</text>
+  <text x="40" y="568" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#202020">S11 (PIPE 3): registered performance-counter events</text>
+  <rect x="40" y="585" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="610.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">core event</text>
+  <text x="120.0" y="628.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">sources</text>
+  <rect x="240" y="590" width="130" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="305.0" y="620.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG events</text>
+  <text x="305.0" y="584" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">S11</text>
+  <rect x="410" y="585" width="160" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="490.0" y="610.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">mhpmcounter</text>
+  <text x="490.0" y="628.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">increment</text>
+  <line x1="200" y1="615.0" x2="238" y2="615.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="370" y1="615.0" x2="408" y2="615.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="600" y="600" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Each event is counted one clock later; CSR read and write timing unchanged.</text>
+  <text x="600" y="619" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">No timing path in the RV32 data shows the CVA6 counters (the cluster PMU is cut by PARA_TIMING_PROFILE 1 and 2): optional.</text>
+</svg>
