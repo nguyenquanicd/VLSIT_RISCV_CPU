@@ -1,0 +1,710 @@
+"""Testcases of the timing options G2 (registered Zkn result) and G3 (directory update and cancel request stages).
+
+The Zkn instruction encoder and the reference model are independent of the RTL: the model follows the RISC-V
+scalar cryptography specification (Zkne, Zknd, Zknh, RV32 forms) and is validated at import against FIPS 197
+(AES-128 known answer), FIPS 180-4 (SHA-256 and SHA-512 of "abc", through hashlib) and the AES S-box definition
+(GF(2^8) inverse and affine transform). No expected value comes from the RTL (RSC-232).
+
+Testcases:
+  ZKN-FUNC  basic    every RV32 Zkn instruction on a set of operands (exact values)
+  ZKN-HAZ   feature  Zkn instructions between ALU, MUL, DIV, branch, CSR, load/store, FP, trap and branch-shadow code
+  AES-LAT   latency  chain of dependent AES32ESI; the cycle count is judged by suite_g.py across builds
+  DIR-SET   feature  two harts share more lines than a directory set has ways (evictions, victim reuse, PLRU)
+  DIR-PING  feature  two harts alternately write one line (owner transfer, one directory update per transfer)
+"""
+import hashlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'rv32_profile'))
+from asm_rv32 import BASE, MASK32
+from tests import prologue, exp_trap, barrier, DATA
+
+LATENCY = {'AES-LAT'}
+N_AES = 16
+N_PING = 16
+N_SET_LINES = 12            # more than the eight ways of a directory set
+
+
+# ============================================================================ reference model
+def gmul(a, b):
+    r = 0
+    while b:
+        if b & 1:
+            r ^= a
+        a = ((a << 1) ^ 0x11B) if a & 0x80 else (a << 1)
+        a &= 0xFF
+        b >>= 1
+    return r
+
+
+def _rol8(x, n):
+    return ((x << n) | (x >> (8 - n))) & 0xFF
+
+
+def _build_sbox():
+    inv = [0] * 256
+    for x in range(1, 256):
+        for y in range(1, 256):
+            if gmul(x, y) == 1:
+                inv[x] = y
+                break
+    sb = []
+    for x in range(256):
+        b = inv[x]
+        sb.append(b ^ _rol8(b, 1) ^ _rol8(b, 2) ^ _rol8(b, 3) ^ _rol8(b, 4) ^ 0x63)
+    isb = [0] * 256
+    for i, v in enumerate(sb):
+        isb[v] = i
+    return sb, isb
+
+
+SBOX, ISBOX = _build_sbox()
+
+
+def rol32(x, n):
+    n &= 31
+    return ((x << n) | (x >> (32 - n))) & MASK32 if n else x & MASK32
+
+
+def ror32(x, n):
+    return rol32(x, 32 - (n & 31))
+
+
+def aes32(kind, rs1, rs2, bs):
+    shamt = 8 * bs
+    si = (rs2 >> shamt) & 0xFF
+    if kind == 'esi':
+        v = SBOX[si]
+    elif kind == 'esmi':
+        s = SBOX[si]
+        v = (gmul(s, 3) << 24) | (s << 16) | (s << 8) | gmul(s, 2)
+    elif kind == 'dsi':
+        v = ISBOX[si]
+    else:
+        s = ISBOX[si]
+        v = (gmul(s, 11) << 24) | (gmul(s, 13) << 16) | (gmul(s, 9) << 8) | gmul(s, 14)
+    return (rs1 ^ rol32(v, shamt)) & MASK32
+
+
+def sha256(kind, x):
+    if kind == 'sum0':
+        return ror32(x, 2) ^ ror32(x, 13) ^ ror32(x, 22)
+    if kind == 'sum1':
+        return ror32(x, 6) ^ ror32(x, 11) ^ ror32(x, 25)
+    if kind == 'sig0':
+        return ror32(x, 7) ^ ror32(x, 18) ^ (x >> 3)
+    return ror32(x, 17) ^ ror32(x, 19) ^ (x >> 10)
+
+
+def sha512(kind, a, b):
+    """RV32 Zknh forms; a is rs1 and b is rs2."""
+    m = MASK32
+    if kind == 'sum0r':
+        return ((a << 25) ^ (a << 30) ^ (a >> 28) ^ (b >> 7) ^ (b >> 2) ^ (b << 4)) & m
+    if kind == 'sum1r':
+        return ((a << 23) ^ (a >> 14) ^ (a >> 18) ^ (b >> 9) ^ (b << 18) ^ (b << 14)) & m
+    if kind == 'sig0l':
+        return ((a >> 1) ^ (a >> 7) ^ (a >> 8) ^ (b << 31) ^ (b << 25) ^ (b << 24)) & m
+    if kind == 'sig0h':
+        return ((a >> 1) ^ (a >> 7) ^ (a >> 8) ^ (b << 31) ^ (b << 24)) & m
+    if kind == 'sig1l':
+        return ((a << 3) ^ (a >> 6) ^ (a >> 19) ^ (b >> 29) ^ (b << 26) ^ (b << 13)) & m
+    return ((a << 3) ^ (a >> 6) ^ (a >> 19) ^ (b >> 29) ^ (b << 13)) & m
+
+
+def _aes128_reference(key, pt):
+    """Straightforward FIPS 197 encryption (independent of the instruction semantics above)."""
+    rcon = [1, 2, 4, 8, 16, 32, 64, 128, 27, 54]
+    w = [list(key[4 * i:4 * i + 4]) for i in range(4)]
+    for i in range(4, 44):
+        t = list(w[i - 1])
+        if i % 4 == 0:
+            t = t[1:] + t[:1]
+            t = [SBOX[x] for x in t]
+            t[0] ^= rcon[i // 4 - 1]
+        w.append([w[i - 4][j] ^ t[j] for j in range(4)])
+    st = [list(pt[4 * c:4 * c + 4]) for c in range(4)]       # st[c][r]
+
+    def addrk(rnd):
+        for c in range(4):
+            for r in range(4):
+                st[c][r] ^= w[4 * rnd + c][r]
+    addrk(0)
+    for rnd in range(1, 11):
+        for c in range(4):
+            for r in range(4):
+                st[c][r] = SBOX[st[c][r]]
+        st[:] = [[st[(c + r) % 4][r] for r in range(4)] for c in range(4)]
+        if rnd != 10:
+            for c in range(4):
+                a = st[c]
+                st[c] = [gmul(a[0], 2) ^ gmul(a[1], 3) ^ a[2] ^ a[3], a[0] ^ gmul(a[1], 2) ^ gmul(a[2], 3) ^ a[3],
+                         a[0] ^ a[1] ^ gmul(a[2], 2) ^ gmul(a[3], 3), gmul(a[0], 3) ^ a[1] ^ a[2] ^ gmul(a[3], 2)]
+        addrk(rnd)
+    return bytes(b for c in st for b in c)
+
+
+def _aes128_with_instructions(key, pt):
+    """Encryption built only from the modelled aes32esmi and aes32esi (the use shown in the Zkne specification)."""
+    rcon = [1, 2, 4, 8, 16, 32, 64, 128, 27, 54]
+    w = [int.from_bytes(key[4 * i:4 * i + 4], 'little') for i in range(4)]
+    for i in range(4, 44):
+        t = w[i - 1]
+        if i % 4 == 0:
+            t = ror32(t, 8)
+            t = int.from_bytes(bytes(SBOX[(t >> (8 * k)) & 0xFF] for k in range(4)), 'little') ^ rcon[i // 4 - 1]
+        w.append(w[i - 4] ^ t)
+    s = [int.from_bytes(pt[4 * c:4 * c + 4], 'little') ^ w[c] for c in range(4)]
+    for rnd in range(1, 11):
+        kind = 'esmi' if rnd != 10 else 'esi'
+        n = []
+        for c in range(4):
+            x = w[4 * rnd + c]
+            for bs in range(4):
+                x = aes32(kind, x, s[(c + bs) % 4], bs)
+            n.append(x)
+        s = n
+    return b''.join(x.to_bytes(4, 'little') for x in s)
+
+
+def selftest():
+    assert SBOX[0x00] == 0x63 and SBOX[0x01] == 0x7C and SBOX[0x53] == 0xED and SBOX[0xFF] == 0x16
+    assert all(ISBOX[SBOX[i]] == i for i in range(256))
+    key = bytes.fromhex('2b7e151628aed2a6abf7158809cf4f3c')
+    pt = bytes.fromhex('3243f6a8885a308d313198a2e0370734')
+    ct = bytes.fromhex('3925841d02dc09fbdc118597196a0b32')
+    assert _aes128_reference(key, pt) == ct
+    assert _aes128_with_instructions(key, pt) == ct            # validates aes32esi and aes32esmi
+    for c in (0x00000000, 0x01020304, 0xDEADBEEF, 0xFFFFFFFF):                    # dsmi undoes esmi on a column
+        col = [(c >> (8 * k)) & 0xFF for k in range(4)]
+        fwd = [gmul(col[0], 2) ^ gmul(col[1], 3) ^ col[2] ^ col[3], col[0] ^ gmul(col[1], 2) ^ gmul(col[2], 3) ^ col[3],
+               col[0] ^ col[1] ^ gmul(col[2], 2) ^ gmul(col[3], 3), gmul(col[0], 3) ^ col[1] ^ col[2] ^ gmul(col[3], 2)]
+        inv = 0
+        for bs in range(4):                                        # InvMixColumns through the modelled byte terms
+            s = fwd[bs]
+            inv ^= rol32((gmul(s, 11) << 24) | (gmul(s, 13) << 16) | (gmul(s, 9) << 8) | gmul(s, 14), 8 * bs)
+        assert inv == c, hex(c)
+    # SHA-256 of "abc" built from the four modelled functions
+    K = [int(v, 16) for v in (
+        '428a2f98 71374491 b5c0fbcf e9b5dba5 3956c25b 59f111f1 923f82a4 ab1c5ed5 d807aa98 12835b01 243185be 550c7dc3 '
+        '72be5d74 80deb1fe 9bdc06a7 c19bf174 e49b69c1 efbe4786 0fc19dc6 240ca1cc 2de92c6f 4a7484aa 5cb0a9dc 76f988da '
+        '983e5152 a831c66d b00327c8 bf597fc7 c6e00bf3 d5a79147 06ca6351 14292967 27b70a85 2e1b2138 4d2c6dfc 53380d13 '
+        '650a7354 766a0abb 81c2c92e 92722c85 a2bfe8a1 a81a664b c24b8b70 c76c51a3 d192e819 d6990624 f40e3585 106aa070 '
+        '19a4c116 1e376c08 2748774c 34b0bcb5 391c0cb3 4ed8aa4a 5b9cca4f 682e6ff3 748f82ee 78a5636f 84c87814 8cc70208 '
+        '90befffa a4506ceb bef9a3f7 c67178f2').split()]
+    msg = b'abc' + b'\x80' + bytes(52) + (24).to_bytes(8, 'big')
+    W = [int.from_bytes(msg[4 * i:4 * i + 4], 'big') for i in range(16)]
+    for i in range(16, 64):
+        W.append((sha256('sig1', W[i - 2]) + W[i - 7] + sha256('sig0', W[i - 15]) + W[i - 16]) & MASK32)
+    H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
+    a, b, c, d, e, f, g, h = H
+    for i in range(64):
+        ch = (e & f) ^ (~e & MASK32 & g)
+        maj = (a & b) ^ (a & c) ^ (b & c)
+        t1 = (h + sha256('sum1', e) + ch + K[i] + W[i]) & MASK32
+        t2 = (sha256('sum0', a) + maj) & MASK32
+        h, g, f, e, d, c, b, a = g, f, e, (d + t1) & MASK32, c, b, a, (t1 + t2) & MASK32
+    digest = b''.join(((x + y) & MASK32).to_bytes(4, 'big') for x, y in zip(H, [a, b, c, d, e, f, g, h]))
+    assert digest == hashlib.sha256(b'abc').digest()
+    # SHA-512 functions as 64-bit words from the RV32 pairs, checked against FIPS 180-4 definitions
+    M64 = (1 << 64) - 1
+
+    def r64(x, n):
+        return ((x >> n) | (x << (64 - n))) & M64
+    for x in (0, M64, 0x0123456789ABCDEF, 0x8000000000000001, 0xDEADBEEFCAFEBABE):
+        lo, hi = x & MASK32, x >> 32
+        pairs = {'sum0': ((hi, lo, 'sum0r'), (lo, hi, 'sum0r'), r64(x, 28) ^ r64(x, 34) ^ r64(x, 39)),
+                 'sum1': ((hi, lo, 'sum1r'), (lo, hi, 'sum1r'), r64(x, 14) ^ r64(x, 18) ^ r64(x, 41))}
+        for nm, ((ah, bh, kh), (al, bl, kl), ref) in pairs.items():
+            assert (sha512(kh, ah, bh) << 32 | sha512(kl, al, bl)) == ref, ('sha512', nm, hex(x))
+        s0 = (sha512('sig0h', hi, lo) << 32) | sha512('sig0l', lo, hi)
+        s1 = (sha512('sig1h', hi, lo) << 32) | sha512('sig1l', lo, hi)
+        assert s0 == (r64(x, 1) ^ r64(x, 8) ^ (x >> 7)), ('sig0', hex(x))
+        assert s1 == (r64(x, 19) ^ r64(x, 61) ^ (x >> 6)), ('sig1', hex(x))
+    return True
+
+
+selftest()
+
+# ============================================================================ encoders (instruction formats of the Zkn specification)
+AES_F5 = {'esi': 0x11, 'esmi': 0x13, 'dsi': 0x15, 'dsmi': 0x17}
+SHA256_IMM = {'sum0': 0x100, 'sum1': 0x101, 'sig0': 0x102, 'sig1': 0x103}
+SHA512_F7 = {'sum0r': 0x28, 'sum1r': 0x29, 'sig0l': 0x2A, 'sig0h': 0x2E, 'sig1l': 0x2B, 'sig1h': 0x2F}
+
+
+def aes_i(p, kind, rd, rs1, rs2, bs):
+    p.R((bs << 5) | AES_F5[kind], rs2, rs1, 0, rd, 0x33, f'aes32{kind} {rd},{rs1},{rs2},{bs}')
+
+
+def sha256_i(p, kind, rd, rs1):
+    p.I(SHA256_IMM[kind], rs1, 1, rd, 0x13, f'sha256{kind} {rd},{rs1}')
+
+
+def sha512_i(p, kind, rd, rs1, rs2):
+    p.R(SHA512_F7[kind], rs2, rs1, 0, rd, 0x33, f'sha512{kind} {rd},{rs1},{rs2}')
+
+
+def _idle_harts(p, harts):
+    for h in range(1, harts):
+        p.label(f'main_h{h}')
+        p.done()
+
+
+PAIRS = [(0x00000000, 0x00000000), (0xFFFFFFFF, 0x00000000), (0x80000000, 0x7FFFFFFF),
+         (0x01234567, 0x89ABCDEF), (0xDEADBEEF, 0xCAFEBABE)]
+
+
+# ============================================================================ ZKN-FUNC
+def zkn_func(p, harts):
+    """ZKN-FUNC. Objective: every RV32 Zkn instruction returns the value of the specification (also the reference
+    for the option G2, which must not change results). Method: five operand pairs, each instruction once, each result
+    checked: 4 AES instructions x 4 byte selects, 4 SHA-256 and 6 SHA-512 functions."""
+    prologue(p, harts)
+    p.label('main_h0')
+    for k, (x, y) in enumerate(PAIRS):
+        p.li('a1', x)
+        p.li('a2', y)
+        for kind in ('esi', 'esmi', 'dsi', 'dsmi'):
+            for bs in range(4):
+                aes_i(p, kind, 'a0', 'a1', 'a2', bs)
+                p.check(0, f'aes32{kind}.bs{bs}.p{k}', 'a0', aes32(kind, x, y, bs))
+        for kind in SHA256_IMM:
+            sha256_i(p, kind, 'a0', 'a1')
+            p.check(0, f'sha256{kind}.p{k}', 'a0', sha256(kind, x))
+        for kind in SHA512_F7:
+            sha512_i(p, kind, 'a0', 'a1', 'a2')
+            p.check(0, f'sha512{kind}.p{k}', 'a0', sha512(kind, x, y))
+    p.done()
+    _idle_harts(p, harts)
+
+
+# ============================================================================ ZKN-HAZ
+def zkn_haz(p, harts):
+    """ZKN-HAZ. Objective: results stay correct when Zkn instructions are mixed with every other unit and with
+    flushes (option G2 changes the write-back slot of Zkn instructions). Method: each pattern computes its expected
+    value with the reference model: dependent chains; AES then dependent and independent ALU; ALU, MUL, DIV before and
+    after AES; independent AES back to back; AES result in a branch, a store, a CSR and an FP register; a trap
+    (EBREAK) right after an AES instruction and a taken branch over an AES instruction."""
+    prologue(p, harts, fp=True)
+    p.label('main_h0')
+    x, y = 0x0F1E2D3C, 0x91A2B3C4
+    p.li('a3', x)
+    p.li('a4', y)
+    # 1. dependent chain through the four instruction kinds
+    p.li('a0', x)
+    acc = x
+    kinds = ['esi', 'esmi', 'dsi', 'dsmi']
+    for i in range(8):
+        aes_i(p, kinds[i % 4], 'a0', 'a0', 'a4', i % 4)
+        acc = aes32(kinds[i % 4], acc, y, i % 4)
+    p.check(0, 'chain8', 'a0', acc)
+    # 2. AES then dependent ALU
+    aes_i(p, 'esmi', 'a2', 'a3', 'a4', 1)
+    e2 = aes32('esmi', x, y, 1)
+    p.addi('a5', 'a2', 1)
+    p.xor('a6', 'a5', 'a2')
+    p.check(0, 'aes.dep.alu1', 'a5', (e2 + 1) & MASK32)
+    p.check(0, 'aes.dep.alu2', 'a6', ((e2 + 1) ^ e2) & MASK32)
+    # 3. AES then independent ALU
+    aes_i(p, 'esi', 's0', 'a3', 'a4', 2)
+    p.add('s1', 'a3', 'a4')
+    p.sub('s2', 'a4', 'a3')
+    p.check(0, 'aes.indep.aes', 's0', aes32('esi', x, y, 2))
+    p.check(0, 'aes.indep.add', 's1', (x + y) & MASK32)
+    p.check(0, 'aes.indep.sub', 's2', (y - x) & MASK32)
+    # 4. ALU then AES (both operands depend on the ALU result)
+    p.add('t0', 'a3', 'a4')
+    aes_i(p, 'dsi', 's3', 't0', 't0', 3)
+    t0 = (x + y) & MASK32
+    p.check(0, 'alu.then.aes', 's3', aes32('dsi', t0, t0, 3))
+    # 5. MUL before and after AES
+    p.mul('t1', 'a3', 'a4')
+    aes_i(p, 'esi', 's4', 't1', 'a4', 0)
+    t1 = (x * y) & MASK32
+    p.check(0, 'mul.then.aes', 's4', aes32('esi', t1, y, 0))
+    aes_i(p, 'esi', 't2', 'a3', 'a4', 1)
+    p.mul('s5', 't2', 'a4')
+    p.check(0, 'aes.then.mul', 's5', (aes32('esi', x, y, 1) * y) & MASK32)
+    # 6. DIV before and after AES
+    p.divu('t0', 'a4', 'a3')
+    aes_i(p, 'dsmi', 's6', 't0', 'a3', 2)
+    q = y // x
+    p.check(0, 'div.then.aes', 's6', aes32('dsmi', q, x, 2))
+    aes_i(p, 'esi', 't1', 'a3', 'a4', 3)
+    p.divu('s7', 't1', 'a3')
+    p.check(0, 'aes.then.div', 's7', aes32('esi', x, y, 3) // x)
+    # 7. four independent AES back to back
+    for i in range(4):
+        aes_i(p, 'esmi', f's{i}', 'a3', 'a4', i)
+    for i in range(4):
+        p.check(0, f'aes.b2b.{i}', f's{i}', aes32('esmi', x, y, i))
+    # 8. AES result decides a branch (taken and not taken)
+    e8 = aes32('esi', x, y, 0)
+    aes_i(p, 'esi', 't0', 'a3', 'a4', 0)
+    p.li('t1', e8)
+    p.li('s8', 0xBAD)
+    p.beq('t0', 't1', 'haz_br1')
+    p.j('haz_br1_end')
+    p.label('haz_br1')
+    p.li('s8', 0x600)
+    p.label('haz_br1_end')
+    p.check(0, 'aes.beq.taken', 's8', 0x600)
+    aes_i(p, 'esi', 't0', 'a3', 'a4', 0)
+    p.li('s8', 0x600)
+    p.bne('t0', 't1', 'haz_br2')
+    p.li('s8', 0x601)
+    p.label('haz_br2')
+    p.check(0, 'aes.bne.nottaken', 's8', 0x601)
+    # 9. AES then store then load
+    p.li('a5', DATA + 0x4000)
+    aes_i(p, 'esmi', 't0', 'a3', 'a4', 2)
+    p.sw('t0', 'a5', 0)
+    p.lw('t1', 'a5', 0)
+    p.check(0, 'aes.store.load', 't1', aes32('esmi', x, y, 2))
+    # 10. AES then CSR write and read
+    aes_i(p, 'dsi', 't0', 'a3', 'a4', 1)
+    p.csrw('mscratch', 't0')
+    p.csrr('t1', 'mscratch')
+    p.check(0, 'aes.csr', 't1', aes32('dsi', x, y, 1))
+    # 11. AES then FP register move
+    aes_i(p, 'esi', 't0', 'a3', 'a4', 3)
+    p.fmv_w_x(1, 't0')
+    p.fmv_x_w('t1', 1)
+    p.check(0, 'aes.fp', 't1', aes32('esi', x, y, 3))
+    # 12. trap right after AES: the older result survives, the instruction after the trap executes normally
+    p.li('s2', 0x1111)
+    aes_i(p, 'esmi', 't0', 'a3', 'a4', 0)
+    p.label('haz_ebreak')
+    p.raw(0x00100073, 'ebreak')
+    exp_trap(p, 0, 3, 'haz_ebreak')
+    aes_i(p, 'esi', 's2', 'a3', 'a4', 1)
+    p.addi('s3', 's2', 5)
+    p.check(0, 'trap.older', 't0', aes32('esmi', x, y, 0))
+    p.check(0, 'trap.after', 's2', aes32('esi', x, y, 1))
+    p.check(0, 'trap.after.dep', 's3', (aes32('esi', x, y, 1) + 5) & MASK32)
+    # 13. taken branch over an AES instruction: its result must never reach the register
+    p.li('s2', 0x1234)
+    p.beqz('zero', 'haz_skip')
+    aes_i(p, 'esi', 's2', 'a3', 'a4', 0)
+    p.label('haz_skip')
+    p.check(0, 'branch.shadow', 's2', 0x1234)
+    p.done()
+    _idle_harts(p, harts)
+
+
+# ============================================================================ AES-LAT
+def aes_lat(p, harts):
+    """AES-LAT. Objective: latency of a chain of dependent AES32ESI (option G2 adds one result cycle per dependent
+    instruction; the dependent chain hides the issue bubble). Two repetitions between two mcycle reads, the second
+    with a warm instruction cache. Checks: chain result (exact) and the cycle count of the second repetition."""
+    prologue(p, harts)
+    p.label('main_h0')
+    x, y = 0x0F1E2D3C, 0x91A2B3C4
+    p.li('a1', y)
+    p.li('t3', 2)
+    p.label('rep')
+    p.li('a0', x)
+    p.csrr('t0', 'mcycle')
+    acc = x
+    for i in range(N_AES):
+        aes_i(p, 'esi', 'a0', 'a0', 'a1', i % 4)
+        acc = aes32('esi', acc, y, i % 4)
+    p.csrr('t1', 'mcycle')
+    p.sub('a2', 't1', 't0')
+    p.addi('t3', 't3', -1)
+    p.bnez('t3', 'rep')
+    p.check(0, 'aes.chain.result', 'a0', acc)
+    p.check(0, 'aes.chain.cycles', 'a2', 0)
+    p.done()
+    _idle_harts(p, harts)
+
+
+# ============================================================================ DIR-SET
+def dir_set(p, harts):
+    """DIR-SET. Objective: the directory update and cancel path under set pressure. Lines 0x2000 bytes apart map to
+    one L1 set and one directory set (bank bits [5:4], set bits [12:6] of the line address for two harts), so
+    N_SET_LINES lines exceed the eight ways: evictions, victim reuse, PLRU updates and owner transfers occur.
+    Method: hart 0 writes every line, hart 1 reads and checks every line and rewrites it, hart 0 reads and checks
+    again; barriers separate the phases. Values and sums are computed here."""
+    prologue(p, harts)
+    p.flags |= 4                        # cached sharing between harts: SVA-104 required
+    R0 = BASE + 0x60000
+    stride = 0x2000
+    B = [DATA + 0x200, DATA + 0x240, DATA + 0x280]
+    v1 = [0xC0DE0000 + i for i in range(N_SET_LINES)]
+    v2 = [0xFACE0000 + 3 * i for i in range(N_SET_LINES)]
+    for h in range(2):
+        p.label(f'main_h{h}')
+        if h == 0:
+            for i in range(N_SET_LINES):
+                p.li('a1', R0 + i * stride)
+                p.li('a0', v1[i])
+                p.sw('a0', 'a1', 0)
+                p.sw('a0', 'a1', 12)
+        p.fence()
+        barrier(p, h, harts, B[0], 'A')
+        if h == 1:
+            p.li('a3', 0)
+            for i in range(N_SET_LINES):
+                p.li('a1', R0 + i * stride)
+                p.lw('a0', 'a1', 0)
+                p.check(1, f'rd1.l{i}', 'a0', v1[i])
+                p.add('a3', 'a3', 'a0')
+                p.li('a2', v2[i])
+                p.sw('a2', 'a1', 4)
+            p.check(1, 'sum1', 'a3', sum(v1) & MASK32)
+        p.fence()
+        barrier(p, h, harts, B[1], 'B')
+        if h == 0:
+            p.li('a3', 0)
+            for i in range(N_SET_LINES):
+                p.li('a1', R0 + i * stride)
+                p.lw('a0', 'a1', 4)
+                p.check(0, f'rd2.l{i}', 'a0', v2[i])
+                p.add('a3', 'a3', 'a0')
+                p.lw('a0', 'a1', 12)
+                p.add('a3', 'a3', 'a0')
+            p.check(0, 'sum2', 'a3', (sum(v2) + sum(v1)) & MASK32)
+        p.fence()
+        barrier(p, h, harts, B[2], 'C')
+        p.done()
+    for h in range(2, harts):
+        p.label(f'main_h{h}')
+        p.done()
+
+
+# ============================================================================ DIR-PING
+def dir_ping(p, harts):
+    """DIR-PING. Objective: owner transfer of one line with a directory update after every transfer. Method: the two
+    harts increment a shared word in turn (N_PING times each), a second line carries the turn; fences order the
+    data and the turn. Final value: 2 * N_PING."""
+    prologue(p, harts)
+    p.flags |= 4                        # cached sharing between harts: SVA-104 required
+    D, T, BAR = DATA + 0x1000, DATA + 0x2000, DATA + 0x2400
+    for h in range(2):
+        p.label(f'main_h{h}')
+        p.li('a1', D)
+        p.li('a2', T)
+        p.li('a3', h)
+        p.li('a4', N_PING)
+        p.label(f'ping_loop_h{h}')
+        p.lw('t0', 'a2', 0)
+        p.bne('t0', 'a3', f'ping_loop_h{h}')
+        p.fence()
+        p.lw('t1', 'a1', 0)
+        p.addi('t1', 't1', 1)
+        p.sw('t1', 'a1', 0)
+        p.fence()
+        p.li('t2', 1 - h)
+        p.sw('t2', 'a2', 0)
+        p.addi('a4', 'a4', -1)
+        p.bnez('a4', f'ping_loop_h{h}')
+        p.fence()
+        barrier(p, h, harts, BAR, 'P')
+        p.lw('t1', 'a1', 0)
+        p.check(h, 'ping.final', 't1', 2 * N_PING)
+        p.done()
+    for h in range(2, harts):
+        p.label(f'main_h{h}')
+        p.done()
+
+
+# ============================================================================ options G4 (multiplier) and G5 (S-box)
+N_STREAM = 16
+M32 = MASK32
+
+
+def _s(v):
+    return v - (1 << 32) if v & 0x80000000 else v
+
+
+def mul_ref(kind, a, b):
+    """RISC-V M and Zbc semantics on 32-bit operands (Python integers)."""
+    if kind == 'mul':
+        return (a * b) & M32
+    if kind == 'mulh':
+        return ((_s(a) * _s(b)) >> 32) & M32
+    if kind == 'mulhu':
+        return ((a * b) >> 32) & M32
+    if kind == 'mulhsu':
+        return ((_s(a) * b) >> 32) & M32
+    c = 0
+    for i in range(32):
+        if (b >> i) & 1:
+            c ^= a << i
+    if kind == 'clmul':
+        return c & M32
+    if kind == 'clmulh':
+        return (c >> 32) & M32
+    return (c >> 31) & M32                 # clmulr
+
+
+MUL_ENC = {'mul': (1, 0), 'mulh': (1, 1), 'mulhsu': (1, 2), 'mulhu': (1, 3),
+           'clmul': (5, 1), 'clmulr': (5, 2), 'clmulh': (5, 3)}       # (funct7, funct3), opcode OP
+
+
+def mul_i(p, kind, rd, rs1, rs2):
+    f7, f3 = MUL_ENC[kind]
+    p.R(f7, rs2, rs1, f3, rd, 0x33, f'{kind} {rd},{rs1},{rs2}')
+
+
+MUL_PAIRS = [(0, 0), (1, 0xFFFFFFFF), (0xFFFFFFFF, 0xFFFFFFFF), (0x80000000, 0x80000000), (0x7FFFFFFF, 0x80000000),
+             (0x7FFFFFFF, 0x7FFFFFFF), (0x0000FFFF, 0xFFFF0000), (0x12345678, 0x9ABCDEF0), (0xDEADBEEF, 0x00010001),
+             (0x8000FFFF, 0x0001FFFF)]
+
+
+def mul_func(p, harts):
+    """MUL-FUNC. Objective: every multiplier operation returns the RISC-V value (also the reference for option G4,
+    which splits the product into four 17 x 17 products). Method: ten operand pairs chosen around the split points
+    (bit 15/16, sign bit) and the extremes, seven operations each."""
+    prologue(p, harts)
+    p.label('main_h0')
+    for k, (x, y) in enumerate(MUL_PAIRS):
+        p.li('a1', x)
+        p.li('a2', y)
+        for kind in MUL_ENC:
+            mul_i(p, kind, 'a0', 'a1', 'a2')
+            p.check(0, f'{kind}.p{k}', 'a0', mul_ref(kind, x, y))
+    p.done()
+    _idle_harts(p, harts)
+
+
+def mul_haz(p, harts):
+    """MUL-HAZ. Objective: results stay correct when multiplications (two stages with G4) are mixed with every other
+    fixed-latency unit, the divider, AES (G2), loads, stores, FP, a trap and a branch shadow."""
+    prologue(p, harts, fp=True)
+    p.label('main_h0')
+    x, y = 0x8001F00D, 0x7FFE1234
+    p.li('a3', x)
+    p.li('a4', y)
+    # 1. dependent chain over the four integer kinds
+    p.li('a0', x)
+    acc = x
+    kinds = ['mul', 'mulh', 'mulhu', 'mulhsu']
+    for i in range(8):
+        mul_i(p, kinds[i % 4], 'a0', 'a0', 'a4')
+        acc = mul_ref(kinds[i % 4], acc, y)
+    p.check(0, 'mul.chain8', 'a0', acc)
+    # 2. MUL then dependent and independent ALU, branch, CSR
+    mul_i(p, 'mul', 't0', 'a3', 'a4')
+    p.addi('t1', 't0', 3)
+    p.add('t2', 'a3', 'a4')
+    e = mul_ref('mul', x, y)
+    p.check(0, 'mul.dep.alu', 't1', (e + 3) & M32)
+    p.check(0, 'mul.indep.alu', 't2', (x + y) & M32)
+    mul_i(p, 'mulhu', 't0', 'a3', 'a4')
+    p.li('t1', mul_ref('mulhu', x, y))
+    p.li('s8', 0xBAD)
+    p.beq('t0', 't1', 'mh_br')
+    p.j('mh_br_end')
+    p.label('mh_br')
+    p.li('s8', 0x600)
+    p.label('mh_br_end')
+    p.check(0, 'mul.beq', 's8', 0x600)
+    mul_i(p, 'mulh', 't0', 'a3', 'a4')
+    p.csrw('mscratch', 't0')
+    p.csrr('t1', 'mscratch')
+    p.check(0, 'mul.csr', 't1', mul_ref('mulh', x, y))
+    # 3. ALU then MUL, back-to-back independent MUL
+    p.add('t0', 'a3', 'a4')
+    mul_i(p, 'mul', 's0', 't0', 'a4')
+    for i in range(4):
+        mul_i(p, kinds[i], f's{i + 1}', 'a3', 'a4')
+    p.check(0, 'alu.then.mul', 's0', mul_ref('mul', (x + y) & M32, y))
+    for i in range(4):
+        p.check(0, f'mul.b2b.{i}', f's{i + 1}', mul_ref(kinds[i], x, y))
+    # 4. divider before and after MUL
+    p.divu('t0', 'a3', 'a4')
+    mul_i(p, 'mul', 's5', 't0', 'a3')
+    p.check(0, 'div.then.mul', 's5', mul_ref('mul', x // y, x))
+    mul_i(p, 'mulhu', 't0', 'a3', 'a3')
+    p.divu('s6', 't0', 'a4')
+    p.check(0, 'mul.then.div', 's6', mul_ref('mulhu', x, x) // y)
+    # 5. AES and MUL in both orders (G2 and G4 together)
+    aes_i(p, 'esi', 't0', 'a3', 'a4', 1)
+    mul_i(p, 'mul', 's7', 't0', 'a4')
+    p.check(0, 'aes.then.mul', 's7', mul_ref('mul', aes32('esi', x, y, 1), y))
+    mul_i(p, 'mul', 't0', 'a3', 'a4')
+    aes_i(p, 'esmi', 's8', 't0', 'a4', 2)
+    p.check(0, 'mul.then.aes', 's8', aes32('esmi', mul_ref('mul', x, y), y, 2))
+    # 6. MUL then store, load, FP move
+    p.li('a5', DATA + 0x4100)
+    mul_i(p, 'clmul', 't0', 'a3', 'a4')
+    p.sw('t0', 'a5', 0)
+    p.lw('t1', 'a5', 0)
+    p.check(0, 'clmul.store.load', 't1', mul_ref('clmul', x, y))
+    mul_i(p, 'clmulh', 't0', 'a3', 'a4')
+    p.fmv_w_x(1, 't0')
+    p.fmv_x_w('t1', 1)
+    p.check(0, 'clmulh.fp', 't1', mul_ref('clmulh', x, y))
+    # 7. trap right after MUL, and a taken branch over a MUL
+    mul_i(p, 'mulhsu', 't0', 'a3', 'a4')
+    p.label('mh_ebreak')
+    p.raw(0x00100073, 'ebreak')
+    exp_trap(p, 0, 3, 'mh_ebreak')
+    mul_i(p, 'clmulr', 's2', 'a3', 'a4')
+    p.check(0, 'trap.older', 't0', mul_ref('mulhsu', x, y))
+    p.check(0, 'trap.after', 's2', mul_ref('clmulr', x, y))
+    p.li('s2', 0x4321)
+    p.beqz('zero', 'mh_skip')
+    mul_i(p, 'mul', 's2', 'a3', 'a4')
+    p.label('mh_skip')
+    p.check(0, 'branch.shadow', 's2', 0x4321)
+    p.done()
+    _idle_harts(p, harts)
+
+
+def mul_stream(p, harts):
+    """MUL-STREAM. Objective: issue cost of independent multiplications followed by ALU instructions (option G4 adds
+    issue bubbles). Two repetitions between two mcycle reads; checks: the last result and the cycle count."""
+    prologue(p, harts)
+    p.label('main_h0')
+    x, y = 0x13579BDF, 0x2468ACE1
+    p.li('a3', x)
+    p.li('a4', y)
+    p.li('t3', 2)
+    p.label('rep')
+    p.csrr('t0', 'mcycle')
+    for i in range(N_STREAM):
+        mul_i(p, 'mul', 'a0', 'a3', 'a4')
+        p.addi('a1', 'a3', i)
+    p.csrr('t1', 'mcycle')
+    p.sub('a2', 't1', 't0')
+    p.addi('t3', 't3', -1)
+    p.bnez('t3', 'rep')
+    p.check(0, 'stream.result', 'a0', mul_ref('mul', x, y))
+    p.check(0, 'stream.cycles', 'a2', 0)
+    p.done()
+    _idle_harts(p, harts)
+
+
+def sbox_all(p, harts):
+    """SBOX-ALL. Objective: all 256 S-box inputs, forward and inverse, through AES32ESI and AES32DSI (option G5 replaces
+    the S-box circuit). Method: one sum per group of 16 inputs (byte select cycling 0..3), 16 groups per direction.
+    The idle harts come first because the program is longer than the reach of the boot branch."""
+    prologue(p, harts)
+    _idle_harts(p, harts)
+    p.label('main_h0')
+    for kind in ('esi', 'dsi'):
+        for g in range(16):
+            p.li('a0', 0)
+            exp = 0
+            for j in range(16):
+                b = 16 * g + j
+                bs = j % 4
+                p.li('a2', b << (8 * bs))
+                aes_i(p, kind, 'a1', 'zero', 'a2', bs)
+                p.add('a0', 'a0', 'a1')
+                exp = (exp + aes32(kind, 0, b << (8 * bs), bs)) & M32
+            p.check(0, f'sbox.{kind}.g{g}', 'a0', exp)
+    p.done()
+
+
+LATENCY = LATENCY | {'MUL-STREAM'}
+CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
+         'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all}
+
+
+if __name__ == '__main__':
+    print('model self-test PASS: S-box, FIPS 197 AES-128, SHA-256 "abc", SHA-512 functions')

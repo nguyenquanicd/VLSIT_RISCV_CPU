@@ -207,3 +207,7 @@ def asid_sw(p, harts, back=False):
 
 CASES = {'FP-LAT': fp_lat, 'MUL-LAT': mul_lat, 'CVT-LAT': cvt_lat, 'LD-LAT': ld_lat,
          'PMP-NAPOT': pmp_napot, 'ASID-SW': asid_sw, 'ASID-BACK': lambda p, harts: asid_sw(p, harts, back=True)}
+
+import tests_g                                   # timing options G2 and G3 (Zkn and directory testcases)
+CASES.update(tests_g.CASES)
+LATENCY = LATENCY | tests_g.LATENCY

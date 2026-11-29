@@ -46,6 +46,8 @@
 // Change: Add private-owner M-to-E FENCE transition while preserving unrelated/shared holders.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: carry PARA_TIMING_PIPE to the sharer directory.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Carry PARA_TIMING_G3 to the sharer directory.
 module m_vlsit_riscv_coh_fabric #(
   // Parameter Description: number of active CPU hart request and probe lanes.
   // Parameter values: 2 or 4; default is 4.
@@ -67,6 +69,10 @@ module m_vlsit_riscv_coh_fabric #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
+  // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_COH_SLOT_W = (PARA_COH_TXN_NUM > 32'd1)
@@ -810,6 +816,7 @@ module m_vlsit_riscv_coh_fabric #(
   m_vlsit_riscv_sharer_directory #(
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
+    .PARA_TIMING_G3(PARA_TIMING_G3),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM)
   ) u_vlsit_riscv_sharer_directory (

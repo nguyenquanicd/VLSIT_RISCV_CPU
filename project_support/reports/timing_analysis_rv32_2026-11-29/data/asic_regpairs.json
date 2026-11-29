@@ -1,0 +1,380 @@
+{
+ "tp0": {
+  "reg2reg": [
+   [
+    "t_riscv_cluster_core_u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    468,
+    -0.596,
+    41
+   ],
+   [
+    "it_riscv_cpu_tile//gen_cache_hpd_i_cache_subsystem_i_cva6_icache_vaddr_q_reg_#  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    114,
+    -0.611,
+    44
+   ],
+   [
+    "n_num_lanes_#__active_lane_lane_instance_i_fma/inp_pipe_operands_q_reg_#__#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#__#",
+    99,
+    -0.608,
+    49
+   ],
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    94,
+    -0.592,
+    43
+   ],
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    86,
+    -0.61,
+    51
+   ],
+   [
+    "issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__op__#  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    81,
+    -0.609,
+    41
+   ],
+   [
+    "memctrl_i/victim_sel_i_gen_random_victim_sel_victim_rand_i_lfsr_i_lfsr_q_reg_#  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    81,
+    -0.609,
+    41
+   ],
+   [
+    "sit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#__reg_gnt_slot_reg_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    81,
+    -0.59,
+    41
+   ],
+   [
+    "/csr_regfile_i/en_ld_st_translation_q_reg  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    64,
+    -0.601,
+    41
+   ],
+   [
+    "/csr_regfile_i/pmpaddr_q_reg_#__#  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    52,
+    -0.608,
+    53
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_axi_mem_bid  ->  v_cluster_core_u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#__#",
+    1024,
+    -0.607,
+    36
+   ],
+   [
+    "i_axi_mem_rvalid  ->  _ar_id_counter_i_ar_id_counter_gen_counters_#__i_in_flight_cnt_counter_q_reg_#",
+    106,
+    -0.596,
+    42
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_lock_box_bloom_i_cb_filter/gen_buckets_#__i_bucket_i_counter_counter_q_reg_#",
+    64,
+    -0.596,
+    35
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#",
+    64,
+    -0.592,
+    41
+   ],
+   [
+    "i_axi_mem_bid  ->  gen_active_tile_u_vlsit_riscv_cpu_tile//commit_stage_i_cmo_fault_vaddr_q_reg_#",
+    64,
+    -0.529,
+    35
+   ],
+   [
+    "i_axi_mem_bid  ->  /ex_stage_i_lsu_i/lsu_bypass_i_mem_q_reg_#__vaddr__#",
+    64,
+    -0.488,
+    45
+   ],
+   [
+    "i_axi_mem_bid  ->  /ex_stage_i_lsu_i/lsu_bypass_i_mem_q_reg_#__data__#",
+    64,
+    -0.487,
+    38
+   ],
+   [
+    "i_axil_bready  ->  ster_core_u_vlsit_cpucl_csr_g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    63,
+    -0.536,
+    28
+   ],
+   [
+    "i_axi_mem_bid  ->  ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#__vaddr__#",
+    50,
+    -0.464,
+    31
+   ],
+   [
+    "i_axi_mem_rvalid  ->  nit/i_miss_counters_gen_cmiss_counters_#__i_miss_cnt_i_counter_counter_q_reg_#",
+    49,
+    -0.597,
+    35
+   ]
+  ]
+ },
+ "tp1": {
+  "reg2reg": [
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    1265,
+    -0.452,
+    41
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma_inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#",
+    132,
+    -0.453,
+    41
+   ],
+   [
+    "sit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#__reg_gnt_slot_reg_#  ->  vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#__#__#",
+    74,
+    -0.449,
+    39
+   ],
+   [
+    "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#  ->  v_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#__#",
+    33,
+    -0.45,
+    43
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_a__#",
+    30,
+    -0.454,
+    47
+   ],
+   [
+    "rontend/i_instr_queue/gen_instr_fifo_#__i_fifo_instr_data_read_pointer_q_reg_#  ->  /id_stage_i/issue_q_reg_#__sbe__ex__tval__#",
+    28,
+    -0.448,
+    38
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_b__#",
+    24,
+    -0.455,
+    49
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__operand_a__#  ->  i_mult/i_multiplier/mult_result_q_reg_#",
+    24,
+    -0.452,
+    24
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/aes_valid_q_reg_#  ->  issue_stage_i/i_issue_read_operands/fu_data_q_reg_#__imm__#",
+    21,
+    -0.455,
+    47
+   ],
+   [
+    "sit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#__reg_gnt_slot_reg_#  ->  v_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#__#",
+    21,
+    -0.45,
+    38
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#__vaddr__#",
+    128,
+    -0.382,
+    31
+   ],
+   [
+    "i_rst_n_cluster  ->  ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#__data__#",
+    128,
+    -0.382,
+    32
+   ],
+   [
+    "i_rst_n_cluster  ->  hpdcache_ctrl_i/hpdcache_rtab_i/probe_lock_nline_q_reg_#__#",
+    120,
+    -0.198,
+    23
+   ],
+   [
+    "i_axi_mem_rvalid  ->  nit/i_miss_counters_gen_cmiss_counters_#__i_miss_cnt_i_counter_counter_q_reg_#",
+    96,
+    -0.309,
+    28
+   ],
+   [
+    "i_rst_n_cluster  ->  ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#",
+    84,
+    -0.42,
+    32
+   ],
+   [
+    "i_axi_mem_rvalid  ->  _ar_id_counter_i_ar_id_counter_gen_counters_#__i_in_flight_cnt_counter_q_reg_#",
+    80,
+    -0.445,
+    24
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#",
+    64,
+    -0.448,
+    41
+   ],
+   [
+    "i_axi_mem_rvalid  ->  i_lock_box_bloom_i_cb_filter/gen_buckets_#__i_bucket_i_counter_counter_q_reg_#",
+    64,
+    -0.446,
+    31
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile//commit_stage_i_cmo_fault_vaddr_q_reg_#",
+    64,
+    -0.41,
+    33
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    64,
+    -0.406,
+    27
+   ]
+  ]
+ },
+ "tp2": {
+  "reg2reg": [
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  er_directory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_tag__#",
+    597,
+    -0.479,
+    42
+   ],
+   [
+    "_slice_gen_num_lanes_#__active_lane_lane_instance_i_fma_inp_pipe_op_q_reg_#__#  ->  slice_gen_num_lanes_#__active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#__#",
+    147,
+    -0.482,
+    49
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/alu_valid_q_reg_#  ->  issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__result__#",
+    85,
+    -0.478,
+    44
+   ],
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  irectory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_holders__#",
+    58,
+    -0.479,
+    42
+   ],
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  _directory/gen_dir_bank_#__gen_way_#__gen_sync_ram_reg_read_entry_reg_state__#",
+    52,
+    -0.479,
+    42
+   ],
+   [
+    "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#__#  ->  scv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/R_#",
+    32,
+    -0.479,
+    45
+   ],
+   [
+    "i_axi_llc_top_raw/i_llc_ways/i_r_switch_fifo_read_pointer_q_reg_#  ->  _ar_id_counter_i_ar_id_counter_gen_counters_#__i_in_flight_cnt_counter_q_reg_#",
+    32,
+    -0.473,
+    58
+   ],
+   [
+    "issue_stage_i/i_issue_read_operands/branch_valid_q_reg_#  ->  issue_stage_i/i_scoreboard/mem_q_reg_#__sbe__rd__#",
+    30,
+    -0.477,
+    48
+   ],
+   [
+    "/gen_cache_hpd_i_cache_subsystem/i_cva6_icache_vaddr_q_reg_#  ->  /i_frontend/npc_q_reg_#",
+    28,
+    -0.477,
+    39
+   ],
+   [
+    "gen_active_tile_u_vlsit_riscv_cpu_tile//csr_regfile_i_pmpaddr_q_reg_#__#  ->  ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#",
+    28,
+    -0.474,
+    48
+   ]
+  ],
+  "in2reg": [
+   [
+    "i_rst_n_cluster  ->  t_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_resv_tag_reg_#__#__#",
+    892,
+    0.194,
+    6
+   ],
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_a_data_q_reg_#",
+    285,
+    0.01,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  t_touch_spill_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_#",
+    283,
+    0.047,
+    4
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/pending_tag_q_reg_#__tag__#",
+    72,
+    0.238,
+    3
+   ],
+   [
+    "i_axil_bready  ->  u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#__#",
+    68,
+    -0.397,
+    24
+   ],
+   [
+    "i_rst_n_cluster  ->  gen_active_tile_u_vlsit_riscv_cpu_tile//commit_stage_i_cmo_fault_vaddr_q_reg_#",
+    64,
+    0.122,
+    11
+   ],
+   [
+    "i_rst_n_cluster  ->  i_dcache_i_hpdcache/hpdcache_cmo_i/fence_error_line_o_reg_#",
+    56,
+    0.164,
+    8
+   ],
+   [
+    "i_rst_n_cluster  ->  ll_register_spill_register_flushable_i_gen_spill_reg_b_data_q_reg_evict_tag__#",
+    48,
+    0.229,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/req_q_reg_tag__#",
+    24,
+    0.238,
+    3
+   ],
+   [
+    "i_rst_n_cluster  ->  i_hit_miss_unit/i_tag_store/maint_tag_q_reg_tag__#",
+    24,
+    0.238,
+    3
+   ]
+  ]
+ }
+}

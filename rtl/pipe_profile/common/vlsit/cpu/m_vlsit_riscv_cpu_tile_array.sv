@@ -15,6 +15,10 @@
  *                DEC-045: Add optional cluster boundary timing profile support.
  * 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Pipeline-profile copy: carry PARA_TIMING_PIPE to the tiles and the coherence array.
+ * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+ *              Carry PARA_TIMING_G2 to the tiles and PARA_TIMING_G3 to the coherence array.
+ * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+ *              Carry PARA_TIMING_G4 and PARA_TIMING_G5 to the tiles.
  */
 `timescale 1ns/1ps
 
@@ -43,6 +47,22 @@ module m_vlsit_riscv_cpu_tile_array #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: compile-time option G2, a register on the scalar crypto (Zkn) result.
+  // Parameter values: 0 = off, 1 = on (the result reaches the write-back port one clock later).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G2 = 32'd0,
+  // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
+  // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
+  // Parameter Description: compile-time option G4, two-stage integer multiplier (32-bit build).
+  // Parameter values: 0 = off, 1 = on (a multiplication result reaches the write-back port one clock later).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G4 = 32'd0,
+  // Parameter Description: compile-time option G5, table form of the AES S-box of the scalar crypto unit.
+  // Parameter values: 0 = off, 1 = on (same latency and results, fewer logic levels).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G5 = 32'd0,
   // Parameter Description: active address regions shared by CVA6 PMA and AXI routing.
   // Parameter values: 1 through 16; default contains the CVA6 cacheable window.
   // Parameter unit: regions.
@@ -244,6 +264,7 @@ module m_vlsit_riscv_cpu_tile_array #(
       .PARA_REGISTER_RESET_RELEASE(PARA_REGISTER_RESET_RELEASE),
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
+    .PARA_TIMING_G3(PARA_TIMING_G3),
     .PARA_CMO_EN(PARA_CMO_EN),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM)
@@ -321,7 +342,10 @@ module m_vlsit_riscv_cpu_tile_array #(
         .PARA_ADDR_REGION_SIZE_HI(PARA_ADDR_REGION_SIZE_HI),
         .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE),
         .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
-        .PARA_TIMING_PIPE(PARA_TIMING_PIPE)
+        .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
+        .PARA_TIMING_G2(PARA_TIMING_G2),
+        .PARA_TIMING_G4(PARA_TIMING_G4),
+        .PARA_TIMING_G5(PARA_TIMING_G5)
       ) u_vlsit_riscv_cpu_tile (
         .o_cmo_req_valid(o_cmo_req_valid[tile_idx]),
         .i_cmo_req_ready(i_cmo_req_ready[tile_idx]),

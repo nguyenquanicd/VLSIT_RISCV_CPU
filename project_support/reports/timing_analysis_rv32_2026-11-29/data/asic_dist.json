@@ -1,0 +1,1710 @@
+{
+ "tp0": {
+  "ep_block": {
+   "CCU sharer directory": [
+    3172,
+    -0.61
+   ],
+   "CVA6 MMU/TLB": [
+    3035,
+    -0.5856
+   ],
+   "PMU": [
+    1022,
+    -0.6114
+   ],
+   "CVA6 scoreboard": [
+    597,
+    -0.5988
+   ],
+   "ICG directory": [
+    512,
+    -0.5814
+   ],
+   "LLC": [
+    309,
+    -0.5967
+   ],
+   "CVA6 issue read-operands": [
+    192,
+    -0.6088
+   ],
+   "CVA6 FPU (divsqrt)": [
+    186,
+    -0.5638
+   ],
+   "CVA6 multiplier": [
+    171,
+    -0.6043
+   ],
+   "CVA6 FPU (fma)": [
+    154,
+    -0.6079
+   ],
+   "CVA6 frontend/decode": [
+    147,
+    -0.6004
+   ],
+   "CVA6 LSU / store buffer": [
+    128,
+    -0.5937
+   ],
+   "CSR block": [
+    67,
+    -0.6079
+   ],
+   "CVA6 ex_stage vaddr_to_be_flushed": [
+    64,
+    -0.6146
+   ],
+   "CVA6 commit/controller": [
+    45,
+    -0.5474
+   ],
+   "ICG other": [
+    43,
+    -0.6205
+   ],
+   "HPDcache / cache subsystem": [
+    34,
+    -0.5819
+   ],
+   "CCU coherence fabric": [
+    31,
+    -0.6025
+   ],
+   "ICG perf_counters": [
+    24,
+    -0.5858
+   ],
+   "AXI route": [
+    24,
+    -0.5608
+   ],
+   "other": [
+    19,
+    -0.6166
+   ],
+   "CVA6 CSR regfile": [
+    15,
+    -0.5414
+   ],
+   "CVA6 FPU (cast)": [
+    5,
+    -0.5842
+   ],
+   "CVA6 ex_stage (other)": [
+    2,
+    -0.6034
+   ],
+   "AXI MMIO": [
+    1,
+    -0.5963
+   ],
+   "CVA6 I-cache": [
+    1,
+    -0.5178
+   ]
+  },
+  "ep_tile": {
+   "cl": 5181,
+   "t1": 2360,
+   "t0": 2459
+  },
+  "ep_celltype": {
+   "ICG latch": 579,
+   "flop": 9419,
+   "other:out": 2
+  },
+  "ep_slack_range": [
+   -0.6205,
+   -0.5124
+  ],
+  "reg2reg": {
+   "n": 2000,
+   "worst": -0.6166,
+   "median": -0.5912,
+   "levels_med": 41.0,
+   "levels_max": 59,
+   "bufinv_share": 0.195,
+   "top_pairs": [
+    [
+     "CCU coherence fabric -> CCU sharer directory",
+     719
+    ],
+    [
+     "CVA6 I-cache -> PMU",
+     158
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     148
+    ],
+    [
+     "CCU coherence fabric -> PMU",
+     132
+    ],
+    [
+     "CVA6 CSR regfile -> PMU",
+     116
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     99
+    ],
+    [
+     "CVA6 scoreboard -> PMU",
+     81
+    ],
+    [
+     "HPDcache / cache subsystem -> PMU",
+     81
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 multiplier",
+     61
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 ex_stage vaddr_to_be_flushed",
+     43
+    ],
+    [
+     "CVA6 frontend/decode -> CVA6 frontend/decode",
+     42
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 scoreboard",
+     42
+    ]
+   ],
+   "starts": [
+    [
+     "CCU coherence fabric",
+     882
+    ],
+    [
+     "CVA6 issue read-operands",
+     262
+    ],
+    [
+     "CVA6 FPU (fma)",
+     210
+    ],
+    [
+     "CVA6 I-cache",
+     171
+    ],
+    [
+     "CVA6 CSR regfile",
+     146
+    ],
+    [
+     "CVA6 scoreboard",
+     126
+    ]
+   ],
+   "ends": [
+    [
+     "CCU sharer directory",
+     719
+    ],
+    [
+     "PMU",
+     586
+    ],
+    [
+     "CVA6 FPU (fma)",
+     148
+    ],
+    [
+     "CVA6 issue read-operands",
+     146
+    ],
+    [
+     "CVA6 scoreboard",
+     130
+    ],
+    [
+     "CVA6 multiplier",
+     93
+    ]
+   ]
+  },
+  "in2reg": {
+   "n": 2000,
+   "worst": -0.6101,
+   "median": -0.56675,
+   "levels_med": 38.0,
+   "levels_max": 52,
+   "bufinv_share": 0.195,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_bid -> PMU",
+     1024
+    ],
+    [
+     "PORT i_axi_mem_rvalid -> LLC",
+     348
+    ],
+    [
+     "PORT i_axi_mem_bid -> CVA6 LSU / store buffer",
+     326
+    ],
+    [
+     "PORT i_axi_mem_bid -> CVA6 commit/controller",
+     66
+    ],
+    [
+     "PORT i_axil_bready -> CSR block",
+     63
+    ],
+    [
+     "PORT i_axi_mem_bid -> HPDcache / cache subsystem",
+     57
+    ],
+    [
+     "PORT i_axi_mem_rvalid -> AXI route",
+     45
+    ],
+    [
+     "PORT i_axi_mem_bid -> other",
+     40
+    ],
+    [
+     "PORT i_rst_n_cluster -> CCU coherence fabric",
+     23
+    ],
+    [
+     "PORT i_axi_mem_bid -> CSR block",
+     7
+    ],
+    [
+     "PORT i_rst_n_cluster -> CVA6 commit/controller",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_axi_mem_bid",
+     1520
+    ],
+    [
+     "PORT i_axi_mem_rvalid",
+     393
+    ],
+    [
+     "PORT i_axil_bready",
+     63
+    ],
+    [
+     "PORT i_rst_n_cluster",
+     24
+    ]
+   ],
+   "ends": [
+    [
+     "PMU",
+     1024
+    ],
+    [
+     "LLC",
+     348
+    ],
+    [
+     "CVA6 LSU / store buffer",
+     326
+    ],
+    [
+     "CSR block",
+     70
+    ],
+    [
+     "CVA6 commit/controller",
+     67
+    ],
+    [
+     "HPDcache / cache subsystem",
+     57
+    ]
+   ]
+  },
+  "reg2out": {
+   "n": 363,
+   "worst": -0.5919,
+   "median": -0.2502,
+   "levels_med": 20,
+   "levels_max": 48,
+   "bufinv_share": 0.245,
+   "top_pairs": [
+    [
+     "AXI mem mux -> other",
+     168
+    ],
+    [
+     "LLC -> other",
+     73
+    ],
+    [
+     "HPDcache / cache subsystem -> AXI MMIO",
+     73
+    ],
+    [
+     "AXI4-Lite bridge/decode -> AXI4-Lite bridge/decode",
+     24
+    ],
+    [
+     "CSR block -> AXI4-Lite bridge/decode",
+     17
+    ],
+    [
+     "LLC -> AXI MMIO",
+     2
+    ],
+    [
+     "CVA6 CSR regfile -> other",
+     2
+    ],
+    [
+     "AXI route -> other",
+     1
+    ],
+    [
+     "HPDcache / cache subsystem -> other",
+     1
+    ],
+    [
+     "other -> PMU",
+     1
+    ],
+    [
+     "CSR block -> other",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "AXI mem mux",
+     168
+    ],
+    [
+     "LLC",
+     75
+    ],
+    [
+     "HPDcache / cache subsystem",
+     74
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     24
+    ],
+    [
+     "CSR block",
+     18
+    ],
+    [
+     "CVA6 CSR regfile",
+     2
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     246
+    ],
+    [
+     "AXI MMIO",
+     75
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     41
+    ],
+    [
+     "PMU",
+     1
+    ]
+   ]
+  },
+  "in2out": {
+   "n": 5,
+   "worst": -0.5994,
+   "median": -0.4507,
+   "levels_med": 21,
+   "levels_max": 37,
+   "bufinv_share": 0.207,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_rvalid -> other",
+     1
+    ],
+    [
+     "PORT i_axi_mem_rvalid -> AXI MMIO",
+     1
+    ],
+    [
+     "PORT i_axi_mem_bid -> other",
+     1
+    ],
+    [
+     "PORT i_rst_n_cluster -> other",
+     1
+    ],
+    [
+     "PORT i_axi_mem_bid -> AXI MMIO",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_axi_mem_rvalid",
+     2
+    ],
+    [
+     "PORT i_axi_mem_bid",
+     2
+    ],
+    [
+     "PORT i_rst_n_cluster",
+     1
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     3
+    ],
+    [
+     "AXI MMIO",
+     2
+    ]
+   ]
+  },
+  "violate": {
+   "n": 805,
+   "worst": -0.6205,
+   "median": -0.5956,
+   "levels_med": 41,
+   "levels_max": 59,
+   "bufinv_share": 0.201,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_bid -> PMU",
+     177
+    ],
+    [
+     "CCU coherence fabric -> ICG directory",
+     154
+    ],
+    [
+     "AXI mem mux -> other",
+     132
+    ],
+    [
+     "LLC -> other",
+     66
+    ],
+    [
+     "CVA6 I-cache -> PMU",
+     40
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     30
+    ],
+    [
+     "CCU coherence fabric -> PMU",
+     28
+    ],
+    [
+     "CVA6 scoreboard -> PMU",
+     26
+    ],
+    [
+     "CVA6 I-cache -> ICG perf_counters",
+     24
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 ex_stage vaddr_to_be_flushed",
+     18
+    ],
+    [
+     "PORT i_axi_mem_bid -> other",
+     10
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     10
+    ]
+   ],
+   "starts": [
+    [
+     "CCU coherence fabric",
+     199
+    ],
+    [
+     "PORT i_axi_mem_bid",
+     195
+    ],
+    [
+     "AXI mem mux",
+     132
+    ],
+    [
+     "CVA6 I-cache",
+     70
+    ],
+    [
+     "LLC",
+     67
+    ],
+    [
+     "CVA6 FPU (fma)",
+     36
+    ]
+   ],
+   "ends": [
+    [
+     "PMU",
+     282
+    ],
+    [
+     "other",
+     220
+    ],
+    [
+     "ICG directory",
+     154
+    ],
+    [
+     "CVA6 FPU (fma)",
+     30
+    ],
+    [
+     "ICG perf_counters",
+     24
+    ],
+    [
+     "ICG other",
+     22
+    ]
+   ]
+  }
+ },
+ "tp1": {
+  "ep_block": {
+   "CCU sharer directory": [
+    3691,
+    -0.4519
+   ],
+   "CVA6 MMU/TLB": [
+    2452,
+    -0.4464
+   ],
+   "CVA6 scoreboard": [
+    629,
+    -0.4526
+   ],
+   "ICG directory": [
+    512,
+    -0.45
+   ],
+   "CVA6 LSU / store buffer": [
+    491,
+    -0.4469
+   ],
+   "CVA6 FPU (divsqrt)": [
+    323,
+    -0.4502
+   ],
+   "LLC": [
+    281,
+    -0.4495
+   ],
+   "CVA6 issue read-operands": [
+    192,
+    -0.4553
+   ],
+   "CVA6 frontend/decode": [
+    173,
+    -0.4502
+   ],
+   "CVA6 multiplier": [
+    169,
+    -0.4518
+   ],
+   "CCU coherence fabric": [
+    162,
+    -0.4545
+   ],
+   "CVA6 CSR regfile": [
+    157,
+    -0.4499
+   ],
+   "CVA6 FPU (fma)": [
+    154,
+    -0.4529
+   ],
+   "HPDcache / cache subsystem": [
+    113,
+    -0.4472
+   ],
+   "CVA6 I-cache": [
+    94,
+    -0.4453
+   ],
+   "ICG other": [
+    92,
+    -0.4523
+   ],
+   "CVA6 commit/controller": [
+    66,
+    -0.4424
+   ],
+   "CVA6 ex_stage vaddr_to_be_flushed": [
+    64,
+    -0.4537
+   ],
+   "CSR block": [
+    63,
+    -0.4058
+   ],
+   "PMU": [
+    38,
+    -0.4535
+   ],
+   "AXI route": [
+    32,
+    -0.4189
+   ],
+   "ICG perf_counters": [
+    24,
+    -0.4521
+   ],
+   "CCU tile adapter": [
+    16,
+    -0.4241
+   ],
+   "CVA6 FPU (cast)": [
+    7,
+    -0.4491
+   ],
+   "CVA6 issue stage (other)": [
+    2,
+    -0.4487
+   ],
+   "CVA6 ex_stage (other)": [
+    2,
+    -0.4061
+   ],
+   "other": [
+    1,
+    -0.4401
+   ]
+  },
+  "ep_tile": {
+   "t0": 2782,
+   "t1": 2377,
+   "cl": 4841
+  },
+  "ep_celltype": {
+   "flop": 9371,
+   "ICG latch": 628,
+   "other:out": 1
+  },
+  "ep_slack_range": [
+   -0.4553,
+   -0.3708
+  ],
+  "reg2reg": {
+   "n": 2000,
+   "worst": -0.4553,
+   "median": -0.4478,
+   "levels_med": 41.0,
+   "levels_max": 60,
+   "bufinv_share": 0.239,
+   "top_pairs": [
+    [
+     "CCU coherence fabric -> CCU sharer directory",
+     1427
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     133
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     111
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 multiplier",
+     45
+    ],
+    [
+     "CVA6 frontend/decode -> CVA6 frontend/decode",
+     34
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 ex_stage vaddr_to_be_flushed",
+     27
+    ],
+    [
+     "CCU coherence fabric -> CCU coherence fabric",
+     26
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 issue read-operands",
+     21
+    ],
+    [
+     "CVA6 FPU (cast) -> CVA6 issue read-operands",
+     17
+    ],
+    [
+     "CVA6 issue read-operands -> PMU",
+     16
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 scoreboard",
+     14
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 scoreboard",
+     12
+    ]
+   ],
+   "starts": [
+    [
+     "CCU coherence fabric",
+     1459
+    ],
+    [
+     "CVA6 issue read-operands",
+     216
+    ],
+    [
+     "CVA6 FPU (fma)",
+     174
+    ],
+    [
+     "CVA6 frontend/decode",
+     34
+    ],
+    [
+     "CVA6 MMU/TLB",
+     28
+    ],
+    [
+     "CVA6 FPU (cast)",
+     22
+    ]
+   ],
+   "ends": [
+    [
+     "CCU sharer directory",
+     1427
+    ],
+    [
+     "CVA6 issue read-operands",
+     149
+    ],
+    [
+     "CVA6 FPU (fma)",
+     133
+    ],
+    [
+     "CVA6 frontend/decode",
+     52
+    ],
+    [
+     "CVA6 multiplier",
+     49
+    ],
+    [
+     "CVA6 ex_stage vaddr_to_be_flushed",
+     36
+    ]
+   ]
+  },
+  "in2reg": {
+   "n": 2000,
+   "worst": -0.4495,
+   "median": -0.3336,
+   "levels_med": 28.0,
+   "levels_max": 41,
+   "bufinv_share": 0.207,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_rvalid -> LLC",
+     633
+    ],
+    [
+     "PORT i_rst_n_cluster -> HPDcache / cache subsystem",
+     517
+    ],
+    [
+     "PORT i_rst_n_cluster -> CVA6 LSU / store buffer",
+     496
+    ],
+    [
+     "PORT i_rst_n_cluster -> CCU coherence fabric",
+     79
+    ],
+    [
+     "PORT i_rst_n_cluster -> CVA6 commit/controller",
+     71
+    ],
+    [
+     "PORT i_axil_bready -> CSR block",
+     65
+    ],
+    [
+     "PORT i_rst_n_cluster -> AXI route",
+     34
+    ],
+    [
+     "PORT i_rst_n_cluster -> other",
+     30
+    ],
+    [
+     "PORT i_rst_n_cluster -> PMU",
+     23
+    ],
+    [
+     "PORT i_axi_mem_bvalid -> LLC",
+     18
+    ],
+    [
+     "PORT i_rst_n_cluster -> CCU tile adapter",
+     16
+    ],
+    [
+     "PORT i_axi_mem_rvalid -> PMU",
+     12
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_rst_n_cluster",
+     1272
+    ],
+    [
+     "PORT i_axi_mem_rvalid",
+     645
+    ],
+    [
+     "PORT i_axil_bready",
+     65
+    ],
+    [
+     "PORT i_axi_mem_bvalid",
+     18
+    ]
+   ],
+   "ends": [
+    [
+     "LLC",
+     651
+    ],
+    [
+     "HPDcache / cache subsystem",
+     517
+    ],
+    [
+     "CVA6 LSU / store buffer",
+     496
+    ],
+    [
+     "CCU coherence fabric",
+     79
+    ],
+    [
+     "CVA6 commit/controller",
+     71
+    ],
+    [
+     "CSR block",
+     65
+    ]
+   ]
+  },
+  "reg2out": {
+   "n": 290,
+   "worst": -0.4401,
+   "median": -0.2043,
+   "levels_med": 18.0,
+   "levels_max": 27,
+   "bufinv_share": 0.199,
+   "top_pairs": [
+    [
+     "AXI mem mux -> other",
+     168
+    ],
+    [
+     "LLC -> other",
+     73
+    ],
+    [
+     "AXI4-Lite bridge/decode -> AXI4-Lite bridge/decode",
+     26
+    ],
+    [
+     "CSR block -> AXI4-Lite bridge/decode",
+     15
+    ],
+    [
+     "AXI route -> other",
+     2
+    ],
+    [
+     "AXI route -> AXI MMIO",
+     2
+    ],
+    [
+     "CVA6 CSR regfile -> other",
+     2
+    ],
+    [
+     "CSR block -> PMU",
+     1
+    ],
+    [
+     "other -> other",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "AXI mem mux",
+     168
+    ],
+    [
+     "LLC",
+     73
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     26
+    ],
+    [
+     "CSR block",
+     16
+    ],
+    [
+     "AXI route",
+     4
+    ],
+    [
+     "CVA6 CSR regfile",
+     2
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     246
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     41
+    ],
+    [
+     "AXI MMIO",
+     2
+    ],
+    [
+     "PMU",
+     1
+    ]
+   ]
+  },
+  "in2out": {
+   "n": 4,
+   "worst": -0.434,
+   "median": -0.15300000000000002,
+   "levels_med": 7.5,
+   "levels_max": 15,
+   "bufinv_share": 0.069,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_rvalid -> other",
+     1
+    ],
+    [
+     "PORT i_axi_mem_bvalid -> other",
+     1
+    ],
+    [
+     "PORT i_axi_mmio_rid -> AXI MMIO",
+     1
+    ],
+    [
+     "PORT i_axi_mmio_bid -> AXI MMIO",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_axi_mem_rvalid",
+     1
+    ],
+    [
+     "PORT i_axi_mem_bvalid",
+     1
+    ],
+    [
+     "PORT i_axi_mmio_rid",
+     1
+    ],
+    [
+     "PORT i_axi_mmio_bid",
+     1
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     2
+    ],
+    [
+     "AXI MMIO",
+     2
+    ]
+   ]
+  },
+  "violate": {
+   "n": 802,
+   "worst": -0.4553,
+   "median": -0.4469,
+   "levels_med": 37.0,
+   "levels_max": 59,
+   "bufinv_share": 0.206,
+   "top_pairs": [
+    [
+     "PORT i_axi_mem_rvalid -> LLC",
+     182
+    ],
+    [
+     "CCU coherence fabric -> ICG directory",
+     161
+    ],
+    [
+     "AXI mem mux -> other",
+     135
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     66
+    ],
+    [
+     "LLC -> other",
+     65
+    ],
+    [
+     "CCU coherence fabric -> CCU sharer directory",
+     51
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     37
+    ],
+    [
+     "CVA6 MMU/TLB -> ICG perf_counters",
+     16
+    ],
+    [
+     "CVA6 issue read-operands -> ICG other",
+     13
+    ],
+    [
+     "PORT i_rst_n_cluster -> CCU coherence fabric",
+     12
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 multiplier",
+     12
+    ],
+    [
+     "CCU coherence fabric -> CCU coherence fabric",
+     8
+    ]
+   ],
+   "starts": [
+    [
+     "CCU coherence fabric",
+     220
+    ],
+    [
+     "PORT i_axi_mem_rvalid",
+     192
+    ],
+    [
+     "AXI mem mux",
+     135
+    ],
+    [
+     "CVA6 issue read-operands",
+     77
+    ],
+    [
+     "CVA6 FPU (fma)",
+     73
+    ],
+    [
+     "LLC",
+     65
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     202
+    ],
+    [
+     "LLC",
+     182
+    ],
+    [
+     "ICG directory",
+     161
+    ],
+    [
+     "CVA6 FPU (fma)",
+     66
+    ],
+    [
+     "CCU sharer directory",
+     51
+    ],
+    [
+     "CVA6 issue read-operands",
+     47
+    ]
+   ]
+  }
+ },
+ "tp2": {
+  "ep_block": {
+   "CVA6 MMU/TLB": [
+    3239,
+    -0.4656
+   ],
+   "CCU sharer directory": [
+    1455,
+    -0.4795
+   ],
+   "CVA6 scoreboard": [
+    656,
+    -0.4781
+   ],
+   "HPDcache / cache subsystem": [
+    635,
+    -0.4816
+   ],
+   "CCU coherence fabric": [
+    558,
+    -0.4804
+   ],
+   "CVA6 LSU / store buffer": [
+    546,
+    -0.4744
+   ],
+   "CVA6 FPU (divsqrt)": [
+    393,
+    -0.4761
+   ],
+   "LLC": [
+    378,
+    -0.4726
+   ],
+   "CVA6 frontend/decode": [
+    292,
+    -0.4789
+   ],
+   "ICG directory": [
+    280,
+    -0.3407
+   ],
+   "CVA6 issue read-operands": [
+    279,
+    -0.4817
+   ],
+   "CVA6 CSR regfile": [
+    278,
+    -0.4745
+   ],
+   "CVA6 multiplier": [
+    212,
+    -0.4817
+   ],
+   "ICG other": [
+    203,
+    -0.4813
+   ],
+   "CVA6 FPU (fma)": [
+    154,
+    -0.4817
+   ],
+   "CVA6 I-cache": [
+    96,
+    -0.477
+   ],
+   "CVA6 commit/controller": [
+    72,
+    -0.4593
+   ],
+   "CSR block": [
+    65,
+    -0.3974
+   ],
+   "CVA6 ex_stage vaddr_to_be_flushed": [
+    64,
+    -0.4802
+   ],
+   "AXI route": [
+    63,
+    -0.4715
+   ],
+   "ICG perf_counters": [
+    24,
+    -0.4813
+   ],
+   "CVA6 perf counters": [
+    23,
+    -0.3314
+   ],
+   "CCU tile adapter": [
+    18,
+    -0.4719
+   ],
+   "CVA6 FPU (cast)": [
+    9,
+    -0.4779
+   ],
+   "PMU": [
+    6,
+    -0.4704
+   ],
+   "CVA6 ex_stage (other)": [
+    2,
+    -0.472
+   ]
+  },
+  "ep_tile": {
+   "t1": 3659,
+   "t0": 3444,
+   "cl": 2897
+  },
+  "ep_celltype": {
+   "flop": 9493,
+   "ICG latch": 507
+  },
+  "ep_slack_range": [
+   -0.4817,
+   -0.3036
+  ],
+  "reg2reg": {
+   "n": 2000,
+   "worst": -0.4817,
+   "median": -0.4709,
+   "levels_med": 43.0,
+   "levels_max": 61,
+   "bufinv_share": 0.167,
+   "top_pairs": [
+    [
+     "CCU coherence fabric -> CCU sharer directory",
+     766
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     149
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 scoreboard",
+     143
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     130
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 multiplier",
+     75
+    ],
+    [
+     "LLC -> LLC",
+     72
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 scoreboard",
+     65
+    ],
+    [
+     "HPDcache / cache subsystem -> HPDcache / cache subsystem",
+     60
+    ],
+    [
+     "CVA6 CSR regfile -> CVA6 LSU / store buffer",
+     52
+    ],
+    [
+     "CVA6 frontend/decode -> CVA6 frontend/decode",
+     51
+    ],
+    [
+     "CVA6 I-cache -> CVA6 frontend/decode",
+     36
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 ex_stage vaddr_to_be_flushed",
+     35
+    ]
+   ],
+   "starts": [
+    [
+     "CCU coherence fabric",
+     788
+    ],
+    [
+     "CVA6 issue read-operands",
+     397
+    ],
+    [
+     "CVA6 FPU (fma)",
+     245
+    ],
+    [
+     "CVA6 MMU/TLB",
+     92
+    ],
+    [
+     "CVA6 CSR regfile",
+     88
+    ],
+    [
+     "LLC",
+     79
+    ]
+   ],
+   "ends": [
+    [
+     "CCU sharer directory",
+     766
+    ],
+    [
+     "CVA6 scoreboard",
+     227
+    ],
+    [
+     "CVA6 issue read-operands",
+     184
+    ],
+    [
+     "CVA6 FPU (fma)",
+     149
+    ],
+    [
+     "CVA6 frontend/decode",
+     117
+    ],
+    [
+     "HPDcache / cache subsystem",
+     109
+    ]
+   ]
+  },
+  "in2reg": {
+   "n": 2000,
+   "worst": -0.3974,
+   "median": 0.1973,
+   "levels_med": 6.0,
+   "levels_max": 26,
+   "bufinv_share": 0.525,
+   "top_pairs": [
+    [
+     "PORT i_rst_n_cluster -> CCU sharer directory",
+     892
+    ],
+    [
+     "PORT i_rst_n_cluster -> other",
+     579
+    ],
+    [
+     "PORT i_rst_n_cluster -> LLC",
+     284
+    ],
+    [
+     "PORT i_axil_bready -> CSR block",
+     91
+    ],
+    [
+     "PORT i_rst_n_cluster -> CVA6 commit/controller",
+     68
+    ],
+    [
+     "PORT i_rst_n_cluster -> HPDcache / cache subsystem",
+     59
+    ],
+    [
+     "PORT i_int_ssip -> CVA6 frontend/decode",
+     14
+    ],
+    [
+     "PORT i_axil_rready -> CSR block",
+     6
+    ],
+    [
+     "PORT i_axil_rready -> AXI4-Lite bridge/decode",
+     3
+    ],
+    [
+     "PORT i_axil_bready -> PMU",
+     2
+    ],
+    [
+     "PORT i_axil_bready -> AXI4-Lite bridge/decode",
+     2
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_rst_n_cluster",
+     1882
+    ],
+    [
+     "PORT i_axil_bready",
+     95
+    ],
+    [
+     "PORT i_int_ssip",
+     14
+    ],
+    [
+     "PORT i_axil_rready",
+     9
+    ]
+   ],
+   "ends": [
+    [
+     "CCU sharer directory",
+     892
+    ],
+    [
+     "other",
+     579
+    ],
+    [
+     "LLC",
+     284
+    ],
+    [
+     "CSR block",
+     97
+    ],
+    [
+     "CVA6 commit/controller",
+     68
+    ],
+    [
+     "HPDcache / cache subsystem",
+     59
+    ]
+   ]
+  },
+  "reg2out": {
+   "n": 290,
+   "worst": 0.0011,
+   "median": 0.0856,
+   "levels_med": 5.0,
+   "levels_max": 9,
+   "bufinv_share": 0.474,
+   "top_pairs": [
+    [
+     "other -> other",
+     243
+    ],
+    [
+     "CSR block -> AXI4-Lite bridge/decode",
+     33
+    ],
+    [
+     "AXI4-Lite bridge/decode -> AXI4-Lite bridge/decode",
+     8
+    ],
+    [
+     "other -> AXI MMIO",
+     2
+    ],
+    [
+     "CVA6 CSR regfile -> other",
+     2
+    ],
+    [
+     "CSR block -> PMU",
+     1
+    ],
+    [
+     "CSR block -> other",
+     1
+    ]
+   ],
+   "starts": [
+    [
+     "other",
+     245
+    ],
+    [
+     "CSR block",
+     35
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     8
+    ],
+    [
+     "CVA6 CSR regfile",
+     2
+    ]
+   ],
+   "ends": [
+    [
+     "other",
+     246
+    ],
+    [
+     "AXI4-Lite bridge/decode",
+     41
+    ],
+    [
+     "AXI MMIO",
+     2
+    ],
+    [
+     "PMU",
+     1
+    ]
+   ]
+  },
+  "in2out": {
+   "n": 0,
+   "worst": null,
+   "median": null,
+   "levels_med": null,
+   "levels_max": null,
+   "bufinv_share": null,
+   "top_pairs": [],
+   "starts": [],
+   "ends": []
+  },
+  "violate": {
+   "n": 484,
+   "worst": -0.4817,
+   "median": -0.47495,
+   "levels_med": 39.0,
+   "levels_max": 57,
+   "bufinv_share": 0.158,
+   "top_pairs": [
+    [
+     "PORT i_axil_bready -> CSR block",
+     81
+    ],
+    [
+     "CVA6 FPU (fma) -> CVA6 FPU (fma)",
+     70
+    ],
+    [
+     "CCU coherence fabric -> CCU sharer directory",
+     38
+    ],
+    [
+     "CVA6 MMU/TLB -> ICG other",
+     36
+    ],
+    [
+     "LLC -> ICG other",
+     36
+    ],
+    [
+     "HPDcache / cache subsystem -> ICG other",
+     30
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 issue read-operands",
+     27
+    ],
+    [
+     "CVA6 I-cache -> ICG perf_counters",
+     23
+    ],
+    [
+     "CVA6 issue read-operands -> CVA6 multiplier",
+     22
+    ],
+    [
+     "CVA6 LSU / store buffer -> ICG other",
+     20
+    ],
+    [
+     "CVA6 issue read-operands -> ICG other",
+     17
+    ],
+    [
+     "CCU coherence fabric -> ICG directory",
+     14
+    ]
+   ],
+   "starts": [
+    [
+     "PORT i_axil_bready",
+     83
+    ],
+    [
+     "CVA6 FPU (fma)",
+     79
+    ],
+    [
+     "CVA6 issue read-operands",
+     77
+    ],
+    [
+     "CCU coherence fabric",
+     58
+    ],
+    [
+     "CVA6 MMU/TLB",
+     39
+    ],
+    [
+     "HPDcache / cache subsystem",
+     38
+    ]
+   ],
+   "ends": [
+    [
+     "ICG other",
+     162
+    ],
+    [
+     "CSR block",
+     81
+    ],
+    [
+     "CVA6 FPU (fma)",
+     70
+    ],
+    [
+     "CVA6 issue read-operands",
+     41
+    ],
+    [
+     "CCU sharer directory",
+     38
+    ],
+    [
+     "ICG perf_counters",
+     24
+    ]
+   ]
+  }
+ }
+}

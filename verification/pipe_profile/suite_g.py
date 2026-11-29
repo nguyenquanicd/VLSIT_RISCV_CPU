@@ -1,0 +1,122 @@
+"""Run and judge the test plan of the timing options G2 and G3 (plan version 1, section 12 of rtl_ip_report.md).
+
+Usage (from any folder):
+  python suite_g.py run   --profile 2 --pipe 3 --options 00 10 01 11 [--keep]   # build, run, delete each build
+  python suite_g.py judge --profile 2 --pipe 3 --options 00 10 01 11             # print the matrix from runs/
+An option string is G2 G3 [G4 G5] ("10" = G2 on; "0010" = G4 on). The reference build is "0000" of the same profile and PIPE.
+Basic and feature tests that check values must pass on every build. Latency tests are judged against the reference
+build: FP-LAT, MUL-LAT, CVT-LAT unchanged; AES-LAT +N..+2N with G2 and unchanged without it; LD-LAT 0..+2 cycles per miss
+with G3 and unchanged without it; MUL-LAT +N with G4; MUL-STREAM 0..+2N with G4; all unchanged by G5.
+Exit code: 0 when every expectation is met, 1 otherwise, 3 when a build was refused for lack of disk space.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import run as R
+import tests_pipe as T
+import tests_g as G
+import suite as S
+
+FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL']
+LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
+CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
+
+
+def setopt(opt):
+    opt = (opt + '00')[:4]
+    for k, v in zip((2, 3, 4, 5), opt):
+        os.environ[f'VLSIT_G{k}'] = v
+
+
+def load(tc, a, opt):
+    setopt(opt)
+    f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'result.json'
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def do_run(a):
+    rc = 0
+    for opt in a.options:
+        setopt(opt)
+        b = R.build(a.harts, a.profile, a.pipe, a.jobs, a.xlen)
+        if b == 3:
+            return 3
+        if b:
+            rc = 1
+            continue
+        for tc in FUNC + LAT:
+            R.run_case(tc, a.harts, a.profile, a.pipe, a.xlen)
+        if not a.keep:
+            shutil.rmtree(R.HERE / 'build' / R.cfg_name(a.harts, a.profile, a.pipe, a.xlen), ignore_errors=True)
+    return rc or judge(a)
+
+
+def judge(a):
+    ok = True
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2 G3) {a.options}')
+    for tc in FUNC:
+        row = []
+        for opt in a.options:
+            r = load(tc, a, opt)
+            v = None if r is None else (r['verdict'] == 'PASS')
+            row.append(f'G{opt}=' + ('NOT RUN' if v is None else ('PASS' if v else 'FAIL')))
+            ok &= v is True
+        print(f'  func    {tc:10s} ' + '  '.join(row))
+    ref = {tc: (load(tc, a, '0000') or {}).get('cycles', {}).get(CYC[tc]) for tc in LAT}
+    for tc in LAT:
+        line = []
+        for opt in a.options:
+            r = load(tc, a, opt)
+            if r is None or ref[tc] is None:
+                line.append(f'G{opt}=NOT RUN')
+                ok = False
+                continue
+            cyc = r['cycles'].get(CYC[tc])
+            func = r['failed'] == 1 and r['passed'] >= 1
+            d = None if cyc is None else cyc - ref[tc]
+            o4 = (opt + '00')[:4]
+            if o4 == '0000':
+                good, exp = bool(func), 'reference'
+            else:
+                g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'
+                if tc == 'AES-LAT' and g2:
+                    lo, hi = G.N_AES, 2 * G.N_AES
+                elif tc == 'LD-LAT' and g3:
+                    lo, hi = 0, 2 * T.N_LD
+                elif tc == 'MUL-LAT' and g4:
+                    lo, hi = T.N_MUL, T.N_MUL
+                elif tc == 'MUL-STREAM' and g4:
+                    lo, hi = 0, 2 * G.N_STREAM
+                else:
+                    lo, hi = 0, 0
+                good = bool(func) and d is not None and lo <= d <= hi
+                exp = f'expected +{lo}..+{hi}'
+            ok &= good
+            line.append(f'G{opt}={cyc}[{"PASS" if good else "FAIL"} ({"" if d is None else f"{d:+d} cycles, "}{exp})]')
+        print(f'  latency {tc:10s} ' + '  '.join(line))
+    print('RESULT:', 'ALL EXPECTATIONS MET' if ok else 'EXPECTATION NOT MET')
+    return 0 if ok else 1
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('cmd', choices=('run', 'judge'))
+    p.add_argument('--profile', type=int, default=2)
+    p.add_argument('--pipe', type=int, default=3)
+    p.add_argument('--options', nargs='+', default=['0000', '0010', '0001', '1011', '1111'])
+    p.add_argument('--harts', type=int, default=2)
+    p.add_argument('--xlen', type=int, default=32)
+    p.add_argument('--jobs', type=int, default=3)
+    p.add_argument('--keep', action='store_true')
+    a = p.parse_args()
+    return do_run(a) if a.cmd == 'run' else judge(a)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

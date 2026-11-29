@@ -38,6 +38,10 @@
 // Use inactive scalar CVXIF boundary types for the approved CVXIF-disabled core configuration.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: pass PARA_TIMING_PIPE to CVA6 as VlsitPipe.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Pass the timing option PARA_TIMING_G2 to CVA6 as VlsitG2.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Pass the timing options PARA_TIMING_G4 and PARA_TIMING_G5 to CVA6 as VlsitG4 and VlsitG5.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -75,6 +79,18 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: compile-time option G2, a register on the scalar crypto (Zkn) result.
+  // Parameter values: 0 = off, 1 = on (the result reaches the write-back port one clock later).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G2 = 32'd0,
+  // Parameter Description: compile-time option G4, two-stage integer multiplier (32-bit build).
+  // Parameter values: 0 = off, 1 = on (a multiplication result reaches the write-back port one clock later).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G4 = 32'd0,
+  // Parameter Description: compile-time option G5, table form of the AES S-box of the scalar crypto unit.
+  // Parameter values: 0 = off, 1 = on (same latency and results, fewer logic levels).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G5 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_AXI_MAX_SIZE = 32'd3,
@@ -428,6 +444,9 @@ module m_vlsit_riscv_cpu_tile #(
   // Instantiate the selected CVA6 configuration with PMA ranges derived from DEC-037.
   cva6 #(
     .VlsitPipe(32'(PARA_TIMING_PIPE)),
+    .VlsitG2(32'(PARA_TIMING_G2)),
+    .VlsitG4(32'(PARA_TIMING_G4)),
+    .VlsitG5(32'(PARA_TIMING_G5)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),
     .cvxif_resp_t(logic),

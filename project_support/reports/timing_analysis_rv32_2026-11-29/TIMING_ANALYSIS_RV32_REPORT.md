@@ -1,0 +1,263 @@
+# Báo cáo phân tích timing: cluster 32-bit, 2 hart, ASIC (Design Compiler, M31 40 nm) và kế hoạch fix
+
+Ngày phân tích: 2026-11-29. Ngôn ngữ: tiếng Việt, giữ nguyên thuật ngữ tiếng Anh của công cụ.
+Nguồn: ba file zip `rv32_2h_600_tp0.zip`, `rv32_2h_600_tp1.zip`, `rv32_2h_600_tp2.zip` ở thư mục gốc repo. Mọi con số đọc trực tiếp từ các báo cáo trong zip bằng script trong `scripts/` (không giải nén, bỏ qua file SDF 1 GB). Nhãn **[đo]** là số đọc từ báo cáo, **[suy luận]** là kết luận từ số đo cộng RTL, **[chưa kiểm]** là điều cần chạy thêm mới biết.
+
+Trạng thái: **đây là phân tích và kế hoạch, chưa sửa RTL, chưa mô phỏng, chưa commit.** Cuối báo cáo (mục 9) có các quyết định cần bạn duyệt trước khi tôi làm tiếp.
+
+## 0. Tóm tắt
+
+### 0.1 Đây là cluster nào
+
+**Cluster 32-bit (RV32IMAFC + B + Zkn, Sv32), 2 hart, RTL gốc chưa có `PARA_TIMING_PIPE`.** Bằng chứng trong zip [đo]:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Module và tham số elaborate | `m_vlsit_riscv_cluster_axi_top_PARA_CPU_NUM2_PARA_TIMING_PROFILE{0,1,2}` |
+| Thư mục RTL tổng hợp | `rtl/non_coherence_cluster`, `rtl/common/modified`, `rtl/common/third_party`, `rtl/rv32_profile` (5 file); **không có `rtl/pipe_profile`** |
+| `hpdcache_fxarb.sv` | bản third-party cũ (chưa có fix BUG-001b) |
+| Tham số truyền cho DC | chỉ `PARA_CPU_NUM` và `PARA_TIMING_PROFILE`; **không truyền `PARA_TIMING_PIPE`** |
+| Core | `cv32a6_imafc_sv32_hpdcache_wb_config_pkg.sv`: XLEN 32, **không có D**, `ZKN = 1`; slice FMA duy nhất là FP32; `mult_result_q` 64 bit |
+| Thời điểm chạy | 2026-11-28 10:27 đến 12:57, trước khi bản `pipe_profile` tồn tại |
+
+Hệ quả: **kết quả này là đường cơ sở (baseline) của bản 32-bit**, đo trước mọi fix trong `rtl/pipe_profile`. Nó chưa đo được tác dụng của `PARA_TIMING_PIPE`.
+
+### 0.2 Kết luận chính
+
+1. **Mục tiêu và ràng buộc.** Script DC đặt `CLK_FREQ800 = 600 MHz` và `CLK_MARGIN = 0,3` (chế độ "synthesis only"), nên chu kỳ tổng hợp là 1000 / (600 × 1,3) = **1,282 ns** (tương đương 780 MHz), không phải 1,667 ns. Chế độ sign-off (`FPT_SIGNOFF`) dùng margin 0,1, tức 1,515 ns. [đo, từ `command.log`]
+2. **Kết quả.** Profile 1 tốt nhất về WNS: **−0,455 ns** (tp0 −0,621; tp2 −0,482). Số endpoint vi phạm 43.266 / 38.198 / 39.242. Critical path (độ trễ tuyệt đối) **1,77 / 1,66 / 1,68 ns**.
+3. **Bản 32-bit nhanh hơn bản 64-bit 13 đến 17%** (critical path 1,66 đến 1,68 so với 1,94 đến 2,01 ns của 64-bit ở 600). Dự đoán cũ trong báo cáo 64-bit, mục 6, rằng 32-bit "khó tốt hơn 1,9 đến 2,0 ns" là **sai** (mục 5).
+4. **Ba nguyên nhân gốc chiếm phần lớn vi phạm** [đo]: (a) đường `pmpaddr_q` → bộ kiểm tra PMP của PTW → ghi entry TLB (**24 đến 32%** mẫu 10.000 endpoint); (b) CCU fabric → sharer directory (**31,7 / 36,9 / 14,6%**); (c) **AES (Zkn) chạy combinational một chu kỳ rồi đi thẳng vào scoreboard và bypass operand (7,2 đến 7,7%)**, phát hiện mới, báo cáo 64-bit không tách ra.
+5. **Các fix đã có trong `rtl/pipe_profile` nhắm đúng hai nguyên nhân đầu** (S4 cho PMP, S3 cho directory), kết hợp profile 2 trên tp2 sẽ nhắm tới **55,4%** endpoint đang vi phạm ở mức 600 MHz không margin. Thêm AES (mục fix mới N1) lên **66,4%**.
+6. **WNS ở chu kỳ 1,282 ns khó cải thiện chỉ bằng các fix này**, vì phần còn lại (multiplier, FMA, div/sqrt, LSU, LLC, frontend, HPDcache) cùng nằm trong khoảng 3 đến 30 ps quanh WNS. Phần đó chỉ biết có phải giới hạn thật hay do công cụ ngừng tối ưu sau khi chạy một lần thử rẻ không cần RTL: **`CRITICAL_RANGE` đang bằng 0 (tắt)** trong cả ba lần chạy (mục 7, bước G0).
+7. **Khoảng cách so với mục tiêu phụ thuộc margin bạn chọn** (mục 4): ở 600 MHz không margin, tp1 chỉ thiếu **−0,070 ns** và tp2 **−0,097 ns**; ở margin 10% thiếu −0,22 đến −0,25 ns; ở margin 30% (ràng buộc hiện tại) thiếu −0,46 đến −0,48 ns. Margin 30% là quyết định của bạn, tôi không thay đổi.
+
+### 0.3 Bảng số liệu ba lần chạy
+
+| Chỉ số [đo] | tp0 (profile 0) | tp1 (profile 1) | tp2 (profile 2) |
+|---|---:|---:|---:|
+| Chu kỳ tổng hợp (ns) / tương đương | 1,282 / 780 MHz | 1,282 / 780 MHz | 1,282 / 780 MHz |
+| **WNS (ns)** | **−0,621** | **−0,455** | **−0,482** |
+| TNS (ns) | −12.026,93 | −9.425,44 | −8.370,92 |
+| **Endpoint vi phạm** | 43.266 | 38.198 | 39.242 |
+| Critical path (ns) / tầng logic | 1,77 / 45 | 1,66 / 33 | 1,68 / 49 |
+| Chu kỳ khả thi = 1,282 + \|WNS\| (ns) | 1,903 | 1,737 | 1,764 |
+| Tần số khả thi không margin (MHz) | 525 | 576 | 567 |
+| Tần số khả thi với margin 10% (MHz) | 478 | 523 | 515 |
+| Tần số khả thi với margin 30% (MHz) | 404 | 443 | 436 |
+| Hold: WNS (ns) / TNS (ns) / số endpoint | −0,05 / −6,36 / 573 | −0,05 / −3,16 / 383 | −0,02 / −0,55 / 87 |
+| Cell lá / flip-flop | 561.681 / 165.940 | 561.395 / 167.421 | 572.228 / 168.355 |
+| Diện tích (đơn vị library) | 1.488.712 | 1.498.342 | 1.483.628 |
+| Vi phạm max fanout | 421 | 563 | 479 |
+| 10.000 endpoint tệ nhất nằm trong khoảng slack | −0,621 đến −0,512 | −0,455 đến −0,371 | −0,482 đến −0,304 |
+
+Ghi chú: "tần số khả thi" là ước lượng bậc một (giữ nguyên netlist, dời chu kỳ), vì DC sẽ tổng hợp lại khác khi nới ràng buộc. Hold nhỏ và thường được sửa ở P&R, không phải ưu tiên.
+
+## 1. Dữ liệu và cách đọc
+
+- **Công cụ và thư viện:** Design Compiler X-2025.06-SP5; `M31HSSC1200NL040PL_40N_125CSS0P99_cworst_nldm` (SS, 0,99 V, 125 °C). Lệnh biên dịch: `compile_ultra -gate_clock -retime -no_seq_output_inversion` rồi một lần `compile_ultra -incremental`; `USE_SPG = 0`, `USE_BOUNDARY_OPT = 1`, `USE_AUTOUNGROUP = 1`. [đo]
+- **Retiming đã bật.** Nghĩa là tầng pipeline của FPU có thể được công cụ cân bằng lại; vì vậy việc thêm một thanh ghi ở cuối FMA (S2) có cơ sở hoạt động (mục 6).
+- **`CRITICAL_RANGE = 0`** (không gọi `set_critical_range`). Báo cáo 64-bit cũ đã chạy `set_critical_range 0.5`, nên **hai bộ số không so được trực tiếp về WNS**.
+- **Ràng buộc (SDC):** một clock `clk_cluster` 1,28205 ns; input delay và output delay bằng **40% chu kỳ (0,5128 ns)** trên mọi cổng bus, IRQ, reset; uncertainty setup 1%, hold 0,2%; `i_boot_addr` và `i_hart_debug_req` là false path. [đo]
+- **Giới hạn của mô hình timing:** wire load model (`MW0K`), clock lý tưởng, **SRAM là black box** (53 tham chiếu chưa resolve), nên các nhóm `reg2mem`, `mem2reg`, `reg2icg`, `mem2icg` đều **0 path**: mọi đường truy cập SRAM chưa được phân tích và kết quả thật sẽ xấu hơn.
+- **Phạm vi danh sách:** `reg2reg` và `in2reg` mỗi nhóm 2.000 path, `violate` 805/802/484 path, và **10.000 endpoint tệ nhất**. Mọi tỷ lệ theo khối dưới đây là trên **mẫu 10.000 endpoint** (23 đến 26% tổng số vi phạm), không phải toàn bộ.
+- **Cách phân loại.** Mỗi endpoint được gán vào một nhóm nguyên nhân gốc theo tên thanh ghi (`scripts/categories.py`); các nhóm lớn được kiểm lại bằng path đầy đủ (`scripts/path_by_end.py`). Riêng nhóm PMP→TLB, path đầy đủ được xác nhận ở tp0 và tp2 (đều bắt đầu từ `csr_regfile/pmpaddr_q`); ở tp1 các path TLB không nằm trong danh sách nên được suy ra cùng nguyên nhân [suy luận].
+
+## 2. Bốn nhóm path
+
+| Nhóm [đo] | tp0 | tp1 | tp2 |
+|---|---|---|---|
+| reg2reg (2.000 path) | worst −0,617 | worst −0,455 | worst −0,482 |
+| in2reg (cổng vào → thanh ghi) | 2.000/2.000 vi phạm, worst −0,610; **1.024** path `i_axi_mem_bid` → PMU | 2.000/2.000 vi phạm, worst −0,450; chủ yếu `i_axi_mem_rvalid` → LLC và `i_rst_n_cluster` → HPDcache/LSU | chỉ **84** path âm, worst −0,397: **81** là `i_axil_bready` → FIFO của `u_vlsit_cpucl_csr`, 2 là `i_axil_bready` → PMU, 1 là `i_int_ssip`; không path nào từ `i_rst_n_cluster` âm |
+| reg2out | 238/363 vi phạm, worst −0,592 | 234/290 vi phạm, worst −0,440 | 0/290 vi phạm, worst **+0,001** |
+| in2out | 5/5 vi phạm | 2/4 vi phạm | 0 path |
+
+Profile 2 xóa gần hết vi phạm ở biên (reset, AXI memory, đầu ra); còn lại 84 path `in2reg`, hầu hết từ `i_axil_bready` (đúng nơi S5 nhắm tới). Profile 1 giữ lại vi phạm ở biên nhưng sửa PMU và cắt trong tile.
+
+## 3. Phân bố theo nguyên nhân gốc
+
+### 3.1 Tỷ lệ trên 10.000 endpoint tệ nhất [đo]
+
+| Nhóm nguyên nhân | tp0 | tp1 | tp2 | Fix hiện có | Fix mới |
+|---|---:|---:|---:|---|---|
+| PMP → ghi entry TLB (`dtlb`/`itlb` content, tags) | **30,4%** | **24,5%** | **31,9%** | S4 | |
+| Directory: PLRU, victim, thanh ghi đọc đồng bộ | **31,7%** | **36,9%** | 14,6% | S3, S8 (S8 chỉ profile 0 và 1) | |
+| ICG (clock gating) của directory | 5,1% | 5,1% | 2,8% | S9 (chưa chạy thử) | |
+| **AES: kết quả → scoreboard, operand, `vaddr_to_be_flushed`** | 7,2% | 7,6% | 7,7% | | **N1** |
+| PMU (`pmu_cnt_val`, `i_axi_mem_bid`, sự kiện từ tile) | **10,2%** | 0,4% | 0,1% | profile 1 và 2 đã sửa | |
+| Frontend, I-cache, commit, CSR regfile | 2,1% | 5,0% | 7,5% | S4 giúp một phần | cần phân tích thêm |
+| LSU: `lsu_bypass`, `i_pipe_reg_load`, store buffer | 1,3% | 5,0% | 5,7% | | cần phân tích thêm |
+| HPDcache: `probe_lock_nline`, `rtab` (ICG) | 0,3% | 1,2% | 7,0% | | cần phân tích thêm |
+| CCU fabric: txn table, bank arbiter | 0,3% | 2,0% | 6,1% | S3 giúp một phần | |
+| LLC (bộ đếm in-flight, bloom filter, `desc_q`) | 3,5% | 3,3% | 4,8% | profile 2 cắt đầu vào | |
+| FPU div/sqrt (`srt_remainder`, `total_qt_rt`) | 1,9% | 3,2% | 4,0% | | không có fix an toàn |
+| Multiplier (`mult_result_q`, divider) | 1,7% | 1,7% | 2,1% | S6 đã bỏ theo yêu cầu | |
+| FPU FMA (`mid_pipe_sum_q`) | 1,5% | 1,5% | 1,5% | S2 | |
+| Scoreboard khác (`rd`, `ex.cause`) | 1,4% | 1,4% | 1,6% | | |
+| CSR block (FIFO `axi_rd_rsp_fifo`) | 0,7% | 0,6% | 0,7% | S5 | |
+| Khác | 0,5% | 0,4% | 2,0% | | |
+
+### 3.2 Path tiêu biểu của từng nhóm [đo, từ path đầy đủ]
+
+| Nhóm | Startpoint → endpoint | Độ dài |
+|---|---|---|
+| PMP→TLB (tp0, tp2) | `csr_regfile/pmpaddr_q` → `mmu/i_ptw/i_pmp_ptw` → `mmu` → `i_dtlb_content_q` hoặc `i_itlb_tags_q` | 37 tầng: PMP 27 cell (1,36 ns, tp0) hoặc 25 cell (1,13 ns, tp2), rồi 10 cell MMU (0,33 đến 0,38 ns) |
+| Directory (tp0, tp1) | `coh_fabric/R_xxx` (FSM, arbiter) → fabric (10 đến 11 cell, 0,3 đến 0,4 ns) → `sharer_directory` (31 cell, 1,23 ns) → `reg_dir_plru` | 41 tầng, 1,52 ns trừ flip-flop |
+| Directory (tp2) | `reg_fsm_ctx_current_state` → fabric (9 cell) → `sharer_directory` (36 cell, 1,34 ns) → `gen_sync_ram_reg_read_entry_reg_tag` | 46 tầng |
+| AES | `alu_valid_q`, `aes_valid_q` hoặc `csr_valid_q` → `ex_stage` (4 đến 6 cell) → **`aes_gen_aes_i` (32 đến 36 cell, 1,22 đến 1,25 ns)** → `scoreboard mem_q.sbe.result`, `fu_data_q.operand_a/b/imm`, `vaddr_to_be_flushed` | 40 đến 49 tầng |
+| FMA | `inp_pipe_op_q` → `mid_pipe_sum_q` | 47 đến 49 cell, 1,56 đến 1,58 ns (slice FP32 duy nhất) |
+| Multiplier | `fu_data_q.operand_a` → `i_multiplier` (19 cell, 1,49 ns) → `mult_result_q` | 22 tầng |
+| LSU → ICG (tp2) | `fu_data_q.imm` → `lsu_i` (10 cell) → `mmu` (12 cell, 0,57 ns) → `lsu_i` (8 cell) → ICG của `lsu_bypass.mem_q` | 33 tầng |
+| HPDcache → ICG (tp2) | LFSR chọn victim → `hpdcache_memctrl` (17 cell) → `hpdcache_ctrl` (17 cell) → `rtab` → ICG của `probe_lock_nline_q` | 39 tầng |
+| Frontend (tp1) | `itlb_tags_q` → `mmu` (16 cell) → **`i_pmp_data_if` (11 cell, 0,49 ns)** → cache subsystem → `i_frontend/npc_q`; và `misaligned_ex_q` → `i_pmp_data_if` (16 cell, 0,69 ns) → `store_unit` → `issue_read_operands` → `instr_queue` | 37 đến 40 tầng |
+| Reset (tp1) | `i_rst_n_cluster` (input delay 0,51 ns) → `hpdcache gen_flush_flush_i` (9 cell) → `hpdcache_ctrl` (11 cell) → `load_unit` → `lsu_bypass.mem_q` | 33 tầng; profile 2 xóa |
+| LLC (tp1) | `i_axi_mem_rvalid` (input delay 0,51 ns) → LLC ways, tag store → `hit_miss_unit/desc_q` | 41 tầng; profile 2 cắt đầu vào |
+| PMU (tp0) | `i_axi_mem_bid`, `icache vaddr_q`, `scoreboard`, LFSR, FSM của coh fabric → `pmu_cnt_val` | 36 đến 51 tầng; profile 1 và 2 xóa |
+
+### 3.3 Diễn giải
+
+- **PMP là nguyên nhân gốc của mảng TLB**, không phải bản thân logic TLB. Entry TLB chỉ bị ghi ở cuối đường PTW → PMP check. PMP cũng nằm trong `i_pmp_data_if` của đường lấy lệnh (frontend). Vì vậy S4 (tính trước mask NAPOT và lưu vào thanh ghi) nhắm trúng mảng lớn nhất của tp2.
+- **Directory** là nguyên nhân lớn thứ hai và là nguyên nhân số một ở tp1. Phần mux đọc trong `sharer_directory` tự nó đã dài 1,2 đến 1,3 ns; S3 cắt phần fabric/arbiter phía trước (0,3 đến 0,4 ns) nên đưa path về khoảng 1,4 đến 1,5 ns, đủ cho mức 600 MHz không margin, **chưa đủ** cho 1,282 ns. Muốn xuống nữa cần tách mux đọc làm hai tầng (mục 8, tùy chọn D2).
+- **AES** là mới. `ex_stage.sv:324` đưa `aes_valid_i` vào `one_cycle_select` và `ex_stage.sv:429-431` đưa `aes_result` vào mux kết quả cố định (`flu_result_o`) cùng ALU, CSR. Hậu quả: kết quả AES (S-box cộng MixColumns, khoảng 1,2 ns) đi qua mux rồi ghi vào scoreboard và bypass ngược vào `fu_data_q` ngay trong chu kỳ. Multiplier không bị tình trạng này vì kết quả của nó đã đi qua một thanh ghi và issue stage đã chặn một chu kỳ sau MUL (`issue_read_operands.sv:345-352`). Spec REQ giữ `ZKN = 1` (DEC-102), nên không thể tắt AES.
+- **PMU** là vấn đề của profile 0 (10,2%); profile 1 và 2 đã xử lý (`m_vlsit_riscv_pmu.sv:102,224`).
+- **Profile 2 không phải tập con lớn hơn của profile 1.** Profile 1 chèn cut `axi_route` theo tile (`m_vlsit_riscv_axi_route.sv:476`); profile 2 thay bằng cut ở biên, đọc directory đồng bộ và thanh ghi nhả reset. Vì thế tp2 mất cut theo tile nhưng xóa hết vi phạm ở biên.
+
+## 4. Khoảng cách tới mục tiêu theo từng mức margin
+
+Slack ở chu kỳ T ≈ slack đo ở 1,282 ns + (T − 1,282) (ước lượng bậc một).
+
+| Mức | Chu kỳ T | WNS tp0 | WNS tp1 | WNS tp2 | Số endpoint vi phạm |
+|---|---:|---:|---:|---:|---|
+| Ràng buộc hiện tại (margin 30%) | 1,282 | −0,621 | −0,455 | −0,482 | 43.266 / 38.198 / 39.242 (đo) |
+| Sign-off (margin 10%, `FPT_SIGNOFF`) | 1,515 | −0,388 | −0,222 | −0,249 | lớn hơn mẫu; **chưa biết** (mẫu 10.000 đã bão hòa) |
+| 600 MHz không margin | 1,667 | −0,236 | −0,070 | −0,097 | tp0 10.000+; **tp1 8.766; tp2 6.955** (đếm chính xác trong mẫu, vì endpoint thứ 10.000 có slack −0,371 và −0,304, đều cao hơn −0,385) |
+
+Số endpoint của hàng cuối là **số đo được**, không phải ước lượng: đó là mọi endpoint có slack dưới −0,385 ở 1,282 ns, và mẫu 10.000 đã bao trùm hết chúng ở tp1 và tp2.
+
+## 5. Đối chiếu với dự đoán trong báo cáo 64-bit (mục 6 của báo cáo cũ)
+
+| Dự đoán cũ [suy luận] | Kết quả đo | Đánh giá |
+|---|---|---|
+| 32-bit khó tốt hơn 1,9 đến 2,0 ns | Critical path **1,66 đến 1,77 ns** | **Sai**: nhanh hơn 13 đến 17% |
+| Đường CCU fabric → sharer directory vẫn sát critical path | Directory 14,6 đến 36,9% mẫu | Đúng |
+| Slice FMA FP32 tệ ngang slice FP64 ở bản 64 | `mid_pipe_sum_q` 47 đến 49 cell, nằm ở WNS | Đúng |
+| Multiplier hẹp hơn nên đỡ một chút | Vẫn nằm ở WNS (−0,452 ở tp1) | Đúng một phần: không còn là điểm nổi bật nhưng không dư slack |
+| MMU/TLB 24 đến 33% | 24,5 đến 31,9% | Đúng; nay đã biết nguyên nhân là PMP |
+| AES | Không được dự đoán | **Bỏ sót**: 7,2 đến 7,7% |
+
+Lý do sai của dự đoán đầu: báo cáo 64-bit dùng `set_critical_range 0.5` và margin 20%, lần này không dùng critical range và margin 30%, nên so sánh WNS trực tiếp không hợp lệ. Chỉ nên so sánh critical path tuyệt đối.
+
+## 6. Đánh giá các fix đã có (`rtl/pipe_profile`) theo số liệu 32-bit
+
+Tất cả đã được cài và mô phỏng ở bước trước; ở đây chỉ đối chiếu với số đo mới.
+
+| Fix | Bằng chứng trong dữ liệu 32-bit | Mức nhắm tới (tp2, trong 6.955 endpoint dưới −0,385) | Nhận định |
+|---|---|---|---|
+| **S4** PMP lưu sẵn mask | Mạnh: path 27 cell PMP → TLB (mục 3.2) | 2.537 (**36,5%**) cộng một phần frontend | **Giữ, ưu tiên cao nhất** |
+| **S3** tầng request cho directory lookup | Mạnh: directory 41 đến 46 tầng | 966 + 160 (fabric) = 1.126 (**16,2%**) | Giữ |
+| **S8** PLRU ghi trễ | Mạnh ở profile 0 và 1 (PLRU 3.065 đến 3.528 endpoint); **không áp dụng ở profile 2** (đã đọc đồng bộ) | 0 ở tp2; lớn ở tp1 | Giữ, chỉ có ích nếu chọn profile 0 hoặc 1 |
+| **S2** thanh ghi đầu ra FPU (FP32 2→3 chu kỳ) | Trung bình: FMA 154 endpoint, `inp→mid` 47 đến 49 cell. S2 thêm thanh ghi **sau** FMA; vì retiming đã bật, công cụ có thể cân bằng lại ba tầng, nhưng **không bảo đảm** cắt được tầng `inp→mid` | 154 (**2,2%**) | Giữ, **chưa kiểm** hiệu quả; cần chạy DC |
+| **S5** AXI4-Lite B/R spill | Yếu: 63 đến 68 endpoint, worst −0,397 ở tp2 | 33 (**0,5%**) | Giữ, chi phí rất thấp |
+| **S7** cờ ASID theo entry TLB | **Không có path ASID nào** trong danh sách | 0 | Không có bằng chứng; chỉ nằm trong `PIPE_FULL` |
+| **S11** sự kiện perf counter có thanh ghi | **Không có path perf counter nào** (PMU của cluster khác `perf_counters` của CVA6, đã sửa bằng profile 1 và 2) | 0 | Không có bằng chứng; chỉ nằm trong `PIPE_FULL` |
+| **S9** loại ICG của directory (script, chưa chạy) | ICG directory 5,1% (tp0, tp1), 2,8% (tp2, không vi phạm ở mức 600 MHz) | 0 ở tp2 | Chỉ chuyển vi phạm sang mux, theo chính script; **không khuyến nghị** |
+| S6 multiplier | Multiplier 1,7 đến 2,1% | bỏ theo yêu cầu "Bỏ hẳn S6" | Giữ nguyên quyết định |
+
+**Tổng hợp ở tp2** (số endpoint dưới −0,385, cơ sở 6.955):
+
+| Cấu hình | Nhắm tới | Phần trăm |
+|---|---:|---:|
+| `PIPE_SAFE` (S2, S3, S5) | 1.126 + 154 + 33 = 1.313 | **18,9%** |
+| `PIPE_PMP` (cộng S4) | 3.850 | **55,4%** |
+| `PIPE_FULL` (cộng S7, S8, S11) | 3.850 | **55,4%** (S7, S11 không có bằng chứng, S8 không áp dụng) |
+| `PIPE_PMP` + N1 (AES) | 4.615 | **66,4%** |
+
+Ở tp1 (cơ sở 8.766): S3+S8 cho directory và fabric 3.746, S4 1.595, S2 154, S5 47, N1 711, tổng **71,3%** (thêm ICG directory 512 thì 77,2%).
+
+Các con số trên là **số endpoint bị nhắm tới**, không phải cam kết endpoint hết vi phạm: sau khi cắt một cone, endpoint có thể vẫn vi phạm bởi cone ngắn hơn nhưng vẫn quá dài. Mức cải thiện WNS chỉ đo được sau khi chạy lại DC.
+
+## 7. Kế hoạch fix, theo cổng (gate)
+
+Nguyên tắc: làm từ rẻ và ít rủi ro đến đắt; mỗi cổng có tiêu chí để quyết định có làm cổng sau không; chưa mô phỏng gì trước khi bạn duyệt.
+
+### G0. Không đổi RTL, bạn chạy DC (rẻ nhất, nên làm trước)
+
+| Việc | Cách làm | Câu hỏi nó trả lời |
+|---|---|---|
+| G0-a | Chạy lại **cùng RTL tp1 và tp2** với `CRITICAL_RANGE=0.3` (biến môi trường đã có sẵn trong `dc_main.tcl`; hiện đang là 0) | "Vách" −0,45 là giới hạn cấu trúc hay do công cụ chỉ tối ưu path tệ nhất? Nếu WNS cải thiện hơn 0,1 ns thì phần lớn nhóm ở 3.1 không phải giới hạn thật |
+| G0-b | Thêm vào `dc_main.tcl` một báo cáo `report_timing -path end -max_paths 50000` | Thấy phần đuôi (hiện chỉ thấy 10.000 trong 38.000 đến 43.000 endpoint), cần cho mức margin 10% |
+| G0-c | Truyền thêm `PARA_TIMING_PIPE` vào `ELAB_PARAMS` trong `user_setup.tcl` và trỏ `filelist.f` sang `rtl/pipe_profile/filelist_pipe_rv32.f` | Chưa có số đo nào của `PARA_TIMING_PIPE`; đây là điều kiện để đo S2, S3, S4, S5 |
+
+Hai thay đổi G0-b, G0-c nằm trong flow tổng hợp của bạn (thư mục `asic/` ngoài repo mà tôi không có), nên tôi không tự sửa.
+
+### G1. RTL đã có, chỉ cần tổng hợp (không viết thêm RTL)
+
+- Cấu hình đề xuất: **`PARA_TIMING_PROFILE = 2` cộng `PARA_TIMING_PIPE = 2` (`PIPE_PMP`)**.
+- Lý do chọn profile 2 làm nền: số endpoint dưới −0,385 thấp nhất (6.955 so với 8.766 của tp1), xóa hết vi phạm ở biên và reset, TNS tốt nhất (−8.371). Đổi lại WNS kém hơn tp1 0,027 ns.
+- So sánh G1 với tp2: kỳ vọng mảng PMP→TLB (31,9%) và directory (14,6%) biến mất khỏi top; kiểm tra WNS và số endpoint vi phạm.
+- Tiêu chí: nếu số endpoint dưới −0,385 giảm xuống còn khoảng 3.000 đến 3.200 và WNS không tệ hơn −0,48 thì S3, S4, S2, S5 hoạt động đúng như dự kiến.
+
+### G2. RTL mới, cần bạn duyệt trước khi viết
+
+**N1. Thanh ghi kết quả AES, dùng khe ghi ngược của MUL (độ trễ +1 chu kỳ)**
+
+- Đây là fix mới duy nhất có bằng chứng mạnh mà chưa có trong `pipe_profile`: 7,2 đến 7,7% mẫu, 11,0% số endpoint dưới −0,385 ở tp2.
+- Thiết kế: giữ kết quả AES trong một thanh ghi `aes_result_q` ở `ex_stage`, đưa ra mux `flu_result_o` ở cùng khe với `mult_valid` (một chu kỳ sau), và cho issue stage chặn ALU, ctrl_flow, CSR một chu kỳ sau khi phát lệnh AES, đúng như quy tắc đang có sau lệnh MUL (`issue_read_operands.sv:345-352`).
+- **Vì sao rủi ro thấp hơn S6 đã bỏ:** S6 là multiplier hai chu kỳ, còn cửa sổ chặn của issue stage chỉ một chu kỳ nên hai lệnh va nhau trên bus cố định. N1 giữ **đúng hợp đồng một chu kỳ trễ thêm giống MUL hiện tại**, nên không cần mở rộng cửa sổ chặn.
+- Ảnh hưởng hiệu năng: chỉ lệnh Zkn (AES, SHA) tăng độ trễ +1 chu kỳ và chặn một chu kỳ phát ALU/branch/CSR sau nó. Mọi chương trình không dùng Zkn không đổi.
+- Hiệu quả dự kiến: bỏ khỏi path đoạn mux kết quả, ghi scoreboard và bypass (**khoảng 0,22 đến 0,29 ns**, đã hiệu chỉnh ngày 2026-11-29 sau khi đọc sâu RTL; con số 0,3 đến 0,4 ns ban đầu quá cao); phần AES tự nó (1,2 ns) còn lại. [suy luận, chưa kiểm]
+- **Cập nhật 2026-11-29:** N1 được đặt thành tùy chọn `PARA_TIMING_G2`, cách làm chi tiết (kể cả việc dùng `flu_ready_o` để chặn khe ghi ngược, không sửa issue stage) nằm ở mục 12 của `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md`. Một hệ quả cần biết: lệnh Zkn liên tiếp không phát được mỗi chu kỳ (một bubble sau mỗi lệnh).
+- Cần kiểm chứng riêng: test lệnh AES và SHA với đáp án tính độc lập bằng Python, chuỗi AES→AES phụ thuộc, AES→ALU và ALU→AES liên tiếp, MUL→AES và AES→MUL, AES rồi branch sai, AES rồi trap, so với đường cơ sở.
+- Đề xuất đặt thành tham số trực giao `PARA_TIMING_AES` (0/1) để không đổi nghĩa bốn mức `PARA_TIMING_PIPE` đã duyệt.
+
+### G3. Chỉ làm nếu G0 đến G2 cho thấy vẫn còn vi phạm ở mức bạn chọn
+
+| Mục | Điều kiện làm | Ghi chú |
+|---|---|---|
+| ~~D2. Tách mux đọc directory làm hai tầng~~ **rút lại 2026-11-29**; thay bằng tầng request cho update và cancel của directory (tùy chọn `PARA_TIMING_G3`, mục 12 của `rtl_ip_report.md`) | Directory vẫn dẫn ở G1 | Path đo được bắt đầu từ flip-flop trạng thái của fabric, không phải từ địa chỉ mảng, nên tách mux đọc không cắt được path. Tầng mới thêm 1 chu kỳ trước khi update/cancel được áp dụng; lookup cùng set ngay sau commit chờ thêm 1 chu kỳ |
+| Frontend, LSU, HPDcache: phân tích riêng | Còn dưới −0,385 ở G1 | Mỗi họ là một vector 64 endpoint với nguồn khác nhau, cần xem path từng họ; một phần là PMP nên có thể tự biến mất sau S4 |
+| LLC | Vẫn dưới mức | `axi_llc_locked` là mã third-party; chưa biết có được sửa không |
+| Div/sqrt | Vẫn dưới mức | Vòng lặp một chu kỳ của T-Head `ct_vfdsu` radix-16; không có cách pipeline an toàn mà không đổi thuật toán |
+| Multiplier | Chỉ khi bạn mở lại S6 | Quyết định S6 là của bạn |
+
+## 8. Việc tôi không đề xuất và lý do
+
+- **Tách clock theo từng CPU, không đồng bộ:** đã phân tích ở báo cáo 64-bit, các path vi phạm nằm trong từng tile và trong CCU, nên chia clock không giảm tầng logic.
+- **Thêm S7, S11, S9 vào cấu hình mặc định:** không có path nào trong dữ liệu 32-bit chứng minh lợi ích (S7, S11) hoặc chỉ chuyển vi phạm (S9).
+- **Hạ margin 30% xuống 10% để "đạt":** là quyết định ràng buộc của bạn; tôi chỉ nêu khoảng cách ở từng mức (mục 4).
+
+## 9. Điều cần bạn quyết định
+
+| # | Quyết định | Đề xuất của tôi |
+|---|---|---|
+| 1 | Mục tiêu timing nào là chuẩn để đánh giá "đạt": 1,282 ns (margin 30%), 1,515 ns (margin 10%), hay 1,667 ns (không margin)? | Tôi đánh giá theo cả ba mức; cần bạn chọn mức chính để quyết định cổng nào đủ |
+| 2 | Chạy G0-a (critical range) và G0-c (truyền `PARA_TIMING_PIPE` vào flow) trước? | Có; tôi không thể chạy DC trong môi trường này |
+| 3 | Duyệt viết kế hoạch chi tiết và RTL cho N1 (AES), kèm bộ test mới? | Có, sau khi G1 xác nhận S4 và S3 hoạt động |
+| 4 | Giữ `PIPE_FULL` như hiện tại (có S7, S11 không bằng chứng) hay chỉ dùng `PIPE_PMP` làm mức mặc định cho 32-bit ASIC? | Dùng `PIPE_PMP`, giữ `PIPE_FULL` nguyên trạng |
+| 5 | Nền profile: 2 (đề xuất) hay 1? | Profile 2 |
+
+## 10. Hạn chế
+
+- Mô hình timing là trước layout: wire load model, clock lý tưởng, SRAM black box. Kết quả sau P&R sẽ khác và thường xấu hơn.
+- Mọi tỷ lệ theo nhóm tính trên mẫu 10.000 endpoint tệ nhất; phần đuôi (28.000 đến 33.000 endpoint) chưa nhìn thấy.
+- Nhóm PMP→TLB ở tp1 được suy ra từ tp0 và tp2, chưa có path đầy đủ ở tp1.
+- Các mức "tần số khả thi" và "WNS ở chu kỳ khác" là ước lượng bậc một.
+- Phân loại endpoint theo tên thanh ghi là heuristic; một số vector (frontend, LSU) gom nhiều nguồn khác nhau.
+- Chưa chạy DC ở đây; mọi nhận định về hiệu quả của fix là **[suy luận]** cho tới khi G1 có số đo.
+
+## 11. Tái tạo số liệu
+
+Thư mục `scripts/` (chạy bằng `python -I`, đọc thẳng từ zip, `BASE` trong `asic_lib.py` là thư mục gốc repo):
+
+| Script | Việc |
+|---|---|
+| `asic_lib.py` | Bộ phân tích báo cáo DC (đổi `RUNS` thành ba zip này) |
+| `asic_run.py` | Phân bố theo khối và nhóm path, ghi `data/asic_dist.json` |
+| `asic_regpairs.py` | Cặp thanh ghi đầu → cuối, ghi `data/asic_regpairs.json` |
+| `ep_groups.py` | Gom 10.000 endpoint theo thanh ghi |
+| `categories.py` | Gán nguyên nhân gốc, đếm dưới −0,385, kịch bản fix; ghi `data/categories.json` |
+| `path_by_end.py` | Path đầy đủ theo endpoint, gộp theo module |
+| `worst_paths.py` | Path tệ nhất mỗi nhóm khối |
+| `icg_groups.py` | Endpoint clock gating theo thanh ghi được gate |
+| `show.py` | In bảng từ `asic_dist.json` |
+| `neg_counts.py` | Đếm path âm của từng nhóm báo cáo, ghi `data/neg_counts.log` |

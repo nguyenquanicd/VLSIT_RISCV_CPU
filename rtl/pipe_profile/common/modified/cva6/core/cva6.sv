@@ -52,10 +52,17 @@
 // DEC-038/A-02: preserve cached atomic errors and precise retirement fault state.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: add VlsitPipe (PIPE_NONE/SAFE/PMP/FULL) and route it to the execution stage, CSR file and counters.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Add VlsitG2 and route it to the execution stage.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Add VlsitG4 and VlsitG5 and route them to the execution stage.
 module cva6
   import ariane_pkg::*;
 #(
     parameter int unsigned VlsitPipe = 0,
+    parameter int unsigned VlsitG2 = 0,
+    parameter int unsigned VlsitG4 = 0,
+    parameter int unsigned VlsitG5 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
     parameter config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(
@@ -1136,6 +1143,9 @@ module cva6
   // ---------
   ex_stage #(
       .VlsitPipe(VlsitPipe),
+      .VlsitG2(VlsitG2),
+      .VlsitG4(VlsitG4),
+      .VlsitG5(VlsitG5),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),

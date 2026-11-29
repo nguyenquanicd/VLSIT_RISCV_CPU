@@ -1,0 +1,1448 @@
+{
+ "tp0": [
+  [
+   "sit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#_",
+   3065,
+   -0.596,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_pmu_u_vlsit_pmu_cnt_bank_reg_pmu_cnt_val_reg_#_",
+   1022,
+   -0.611,
+   "PMU"
+  ],
+  [
+   "le_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/clk_gate_reg_dir_valid_reg_#_/latch",
+   512,
+   -0.581,
+   "ICG directory"
+  ],
+  [
+   "tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__result__#_",
+   469,
+   -0.598,
+   "CVA6 scoreboard"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__ppn__#_",
+   352,
+   -0.58,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_content_q_reg_#_pte__ppn__#_",
+   352,
+   -0.574,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__ppn__#_",
+   332,
+   -0.571,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_content_q_reg_#_pte__ppn__#_",
+   329,
+   -0.58,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_vpn__#_",
+   320,
+   -0.582,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_tags_q_reg_#_vpn__#_",
+   320,
+   -0.574,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_tags_q_reg_#_vpn__#_",
+   318,
+   -0.581,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_vpn__#_",
+   287,
+   -0.563,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "es_#_active_format_i_fmt_slice_gen_num_lanes_#_active_lane_lane_instance_i_fma/mid_pipe_sum_q_reg_#_",
+   152,
+   -0.608,
+   "CVA6 FPU (fma)"
+  ],
+  [
+   "vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_minus_reg_#_",
+   100,
+   -0.536,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#_",
+   85,
+   -0.6,
+   "CCU sharer directory"
+  ],
+  [
+   "tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__rd__#_",
+   80,
+   -0.597,
+   "CVA6 scoreboard"
+  ],
+  [
+   "tile/id_stage_i/issue_q_reg_#_sbe__ex__tval__#_",
+   64,
+   -0.598,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "p_raw/i_hit_miss_unit/i_lock_box_bloom_i_cb_filter/gen_buckets_#_i_bucket_i_counter_counter_q_reg_#_",
+   64,
+   -0.596,
+   "LLC"
+  ],
+  [
+   "lsit_axi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#_",
+   64,
+   -0.592,
+   "LLC"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#_",
+   62,
+   -0.587,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_cpucl_csr_g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#_",
+   60,
+   -0.536,
+   "CSR block"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/i_pipe_reg_load_d_o_reg_#_",
+   54,
+   -0.584,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/srt_remainder_reg_#_",
+   53,
+   -0.564,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__ex__cause__#_",
+   48,
+   -0.599,
+   "CVA6 scoreboard"
+  ],
+  [
+   "xi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/i_tag_store/req_q_reg_tag__#_",
+   48,
+   -0.556,
+   "LLC"
+  ],
+  [
+   "tile/commit_stage_i_cmo_fault_vaddr_q_reg_#_",
+   44,
+   -0.529,
+   "CVA6 commit/controller"
+  ],
+  [
+   "tile/ex_stage_i_i_mult/i_multiplier/mult_result_q_reg_#_",
+   39,
+   -0.604,
+   "CVA6 multiplier"
+  ],
+  [
+   "mux_simple/genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   38,
+   -0.596,
+   "LLC"
+  ],
+  [
+   "tile/ex_stage_i/i_mult/i_multiplier/mult_result_q_reg_#_",
+   36,
+   -0.599,
+   "CVA6 multiplier"
+  ],
+  [
+   "c_top_raw/i_hit_miss_unit/i_miss_counters_gen_cmiss_counters_#_i_miss_cnt_i_counter_counter_q_reg_#_",
+   36,
+   -0.597,
+   "LLC"
+  ],
+  [
+   "tile/ex_stage_i/vaddr_to_be_flushed_reg_#_",
+   32,
+   -0.615,
+   "CVA6 ex_stage vaddr_to_be_flushed"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_b__#_",
+   32,
+   -0.609,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_a__#_",
+   32,
+   -0.609,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_operand_a__#_",
+   32,
+   -0.607,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_imm__#_",
+   32,
+   -0.606,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/ex_stage_i_vaddr_to_be_flushed_reg_#_",
+   32,
+   -0.606,
+   "CVA6 ex_stage vaddr_to_be_flushed"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_imm__#_",
+   32,
+   -0.605,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_operand_b__#_",
+   32,
+   -0.603,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "tile/i_frontend/npc_q_reg_#_",
+   31,
+   -0.593,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "_i_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_reg_#_",
+   31,
+   -0.543,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "tile/i_frontend_npc_q_reg_#_",
+   30,
+   -0.6,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "tile/ex_stage_i_i_mult/i_div_op_a_q_reg_#_",
+   25,
+   -0.598,
+   "CVA6 multiplier"
+  ],
+  [
+   "tile/ex_stage_i/i_mult/i_div_op_a_q_reg_#_",
+   25,
+   -0.593,
+   "CVA6 multiplier"
+  ],
+  [
+   "tile/ex_stage_i/i_mult/i_div_op_b_q_reg_#_",
+   25,
+   -0.592,
+   "CVA6 multiplier"
+  ],
+  [
+   "tile/gen_perf_counter_perf_counters_i/clk_gate_generic_counter_q_reg_#/latch",
+   24,
+   -0.586,
+   "ICG perf_counters"
+  ],
+  [
+   "mux_simple_genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   24,
+   -0.561,
+   "AXI route"
+  ],
+  [
+   "tile/ex_stage_i_i_mult/i_div_op_b_q_reg_#_",
+   20,
+   -0.566,
+   "CVA6 multiplier"
+  ],
+  [
+   "u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#",
+   19,
+   -0.603,
+   "CCU coherence fabric"
+  ],
+  [
+   "R_#",
+   18,
+   -0.617,
+   "other"
+  ],
+  [
+   "tile/issue_stage_i/i_scoreboard/clk_gate_mem_q_reg_#_sbe__rd__#/latch",
+   16,
+   -0.596,
+   "ICG other"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__g_",
+   16,
+   -0.586,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__w_",
+   16,
+   -0.582,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_tags_q_reg_#_is_page__#_",
+   16,
+   -0.581,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__d_",
+   16,
+   -0.581,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_asid__#_",
+   16,
+   -0.577,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__u_",
+   16,
+   -0.577,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_content_q_reg_#_pte__u_",
+   16,
+   -0.576,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_tags_q_reg_#_is_page__#_",
+   16,
+   -0.575,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_tags_q_reg_#_v_st_enbl__#_",
+   16,
+   -0.575,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_content_q_reg_#_pte__g_",
+   16,
+   -0.574,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_is_page__#_",
+   16,
+   -0.573,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_v_st_enbl__#_",
+   16,
+   -0.573,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_tags_q_reg_#_v_st_enbl__#_",
+   16,
+   -0.573,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_content_q_reg_#_pte__u_",
+   16,
+   -0.572,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_tags_q_reg_#_asid__#_",
+   16,
+   -0.57,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_content_q_reg_#_pte__d_",
+   16,
+   -0.57,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_content_q_reg_#_pte__w_",
+   16,
+   -0.568,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_is_page__#_",
+   16,
+   -0.562,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_valid_",
+   16,
+   -0.561,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "miss_unit/i_lock_box_bloom_i_cb_filter/clk_gate_gen_buckets_#_i_bucket_i_counter_counter_q_reg/latch",
+   15,
+   -0.581,
+   "ICG other"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_dtlb_tags_q_reg_#_valid_",
+   15,
+   -0.572,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__g_",
+   15,
+   -0.558,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_tags_q_reg_#_asid__#_",
+   14,
+   -0.578,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_tags_q_reg_#_valid_",
+   14,
+   -0.578,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_asid__#_",
+   14,
+   -0.559,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/csr_regfile_i/instret_q_reg_#_",
+   14,
+   -0.536,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "tile/ex_stage_i_lsu_i/gen_mmu_i_cva6_mmu_i_itlb_content_q_reg_#_pte__g_",
+   13,
+   -0.585,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__u_",
+   13,
+   -0.565,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_valid_",
+   12,
+   -0.572,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_v_st_enbl__#_",
+   11,
+   -0.564,
+   "CVA6 MMU/TLB"
+  ]
+ ],
+ "tp1": [
+  [
+   "sit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#_",
+   3528,
+   -0.452,
+   "CCU sharer directory"
+  ],
+  [
+   "lsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__ppn__#_",
+   557,
+   -0.428,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "lsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__ppn__#_",
+   546,
+   -0.414,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_vpn__#_",
+   528,
+   -0.438,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "le_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/clk_gate_reg_dir_valid_reg_#_/latch",
+   512,
+   -0.45,
+   "ICG directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__result__#_",
+   503,
+   -0.453,
+   "CVA6 scoreboard"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_vpn__#_",
+   457,
+   -0.424,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "es_#_active_format_i_fmt_slice_gen_num_lanes_#_active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#_",
+   152,
+   -0.453,
+   "CVA6 FPU (fma)"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_vaddr__#_",
+   128,
+   -0.435,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_data__#_",
+   128,
+   -0.429,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#_",
+   124,
+   -0.447,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_minus_reg_#_",
+   105,
+   -0.45,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "_i_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_reg_#_",
+   103,
+   -0.438,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/srt_remainder_reg_#_",
+   101,
+   -0.45,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_multiplier/mult_result_q_reg_#_",
+   78,
+   -0.452,
+   "CVA6 multiplier"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__rd__#_",
+   78,
+   -0.447,
+   "CVA6 scoreboard"
+  ],
+  [
+   "_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_victim_pa_line_reg_#_",
+   71,
+   -0.45,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_imm__#_",
+   64,
+   -0.455,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_a__#_",
+   64,
+   -0.455,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_b__#_",
+   64,
+   -0.455,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/vaddr_to_be_flushed_reg_#_",
+   64,
+   -0.454,
+   "CVA6 ex_stage vaddr_to_be_flushed"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/i_frontend/npc_q_reg_#_",
+   64,
+   -0.45,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "lsit_axi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#_",
+   64,
+   -0.448,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/id_stage_i/issue_q_reg_#_sbe__ex__tval__#_",
+   64,
+   -0.448,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "p_raw/i_hit_miss_unit/i_lock_box_bloom_i_cb_filter/gen_buckets_#_i_bucket_i_counter_counter_q_reg_#_",
+   64,
+   -0.446,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/i_frontend/icache_data_q_reg_#_",
+   64,
+   -0.436,
+   "CVA6 I-cache"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/commit_stage_i_cmo_fault_vaddr_q_reg_#_",
+   64,
+   -0.436,
+   "CVA6 commit/controller"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/instret_q_reg_#_",
+   63,
+   -0.447,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "luster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/R_#",
+   63,
+   -0.447,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#_",
+   63,
+   -0.406,
+   "CSR block"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_div_op_a_q_reg_#_",
+   51,
+   -0.448,
+   "CVA6 multiplier"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__ex__cause__#_",
+   48,
+   -0.445,
+   "CVA6 scoreboard"
+  ],
+  [
+   "xi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/i_tag_store/req_q_reg_tag__#_",
+   48,
+   -0.443,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/R_#",
+   47,
+   -0.451,
+   "CCU coherence fabric"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/dtlb_pte_q_reg_ppn__#_",
+   44,
+   -0.446,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "mux_simple/genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   40,
+   -0.45,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_div_op_b_q_reg_#_",
+   40,
+   -0.447,
+   "CVA6 multiplier"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_operation__#_",
+   32,
+   -0.43,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "mux_simple_genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   30,
+   -0.419,
+   "AXI route"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_is_page__#_",
+   28,
+   -0.433,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__w_",
+   26,
+   -0.415,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_v_st_enbl__#_",
+   25,
+   -0.419,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__d_",
+   25,
+   -0.414,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__g_",
+   25,
+   -0.414,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "lsit_riscv_cluster_core/tile/gen_perf_counter_perf_counters_i/clk_gate_generic_counter_q_reg_#/latch",
+   24,
+   -0.452,
+   "ICG perf_counters"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/dpc_q_reg_#_",
+   24,
+   -0.45,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_v_st_enbl__#_",
+   24,
+   -0.422,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__g_",
+   24,
+   -0.414,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/sepc_q_reg_#_",
+   24,
+   -0.401,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/scause_q_reg_#_",
+   24,
+   -0.376,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_is_page__#_",
+   23,
+   -0.414,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/u_vlsit_riscv_pmu/u_vlsit_pmu_evt_sel/R_#",
+   22,
+   -0.454,
+   "PMU"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/stval_q_reg_#_",
+   21,
+   -0.419,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_asid__#_",
+   21,
+   -0.419,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__u_",
+   21,
+   -0.416,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__u_",
+   19,
+   -0.424,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_asid__#_",
+   19,
+   -0.417,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_valid_",
+   17,
+   -0.42,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_clk_gate_mem_q_reg_#_sbe__rd__#/latch",
+   16,
+   -0.451,
+   "ICG other"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/u_vlsit_riscv_pmu/reg_pmu_evt_count_reg_#_",
+   16,
+   -0.45,
+   "PMU"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/gen_cache_hpd_i_cache_subsystem/i_cva6_icache_vaddr_q_reg_#_",
+   16,
+   -0.445,
+   "CVA6 I-cache"
+  ],
+  [
+   "miss_unit/i_lock_box_bloom_i_cb_filter/clk_gate_gen_buckets_#_i_bucket_i_counter_counter_q_reg/latch",
+   16,
+   -0.443,
+   "ICG other"
+  ],
+  [
+   "he_hpd_i_cache_subsystem/i_dcache_i_hpdcache/hpdcache_ctrl_i/hpdcache_memctrl_i/dir_req_set_q_reg_#_",
+   16,
+   -0.442,
+   "HPDcache / cache subsystem"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_be__#_",
+   16,
+   -0.43,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_fu__#_",
+   16,
+   -0.429,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "n_tile_adapter_#_u_vlsit_riscv_tile_coh_adapter_u_vlsit_riscv_cache_line_locks/reg_lock_valid_reg_#_",
+   16,
+   -0.424,
+   "CCU tile adapter"
+  ],
+  [
+   "_u_vlsit_riscv_tile_coh_adapter_u_vlsit_riscv_cache_line_locks/clk_gate_reg_lock_pa_line_reg_#/latch",
+   16,
+   -0.414,
+   "ICG other"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_valid_",
+   15,
+   -0.424,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/i_tag_store/req_q_reg_index__#_",
+   12,
+   -0.443,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_trans_id__#_",
+   12,
+   -0.426,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "cv_cluster_core/tile/i_frontend/i_instr_queue/gen_instr_fifo_#_i_fifo_instr_data_status_cnt_q_reg_#_",
+   12,
+   -0.426,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "riscv_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_ctx_victim_state_reg_#_",
+   12,
+   -0.425,
+   "CCU coherence fabric"
+  ],
+  [
+   "scv_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_ctx_victim_holders_reg_#_",
+   12,
+   -0.425,
+   "CCU coherence fabric"
+  ],
+  [
+   "cv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_coh_bank_arb_gen_bank_#_reg_gnt_slot_reg_#_",
+   10,
+   -0.455,
+   "CCU coherence fabric"
+  ],
+  [
+   "iscv_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_ctx_probe_holders_reg_#_",
+   10,
+   -0.438,
+   "CCU coherence fabric"
+  ],
+  [
+   "it_riscv_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_ctx_old_state_reg_#_",
+   10,
+   -0.416,
+   "CCU coherence fabric"
+  ],
+  [
+   "t_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_way_reg_#_",
+   9,
+   -0.444,
+   "CCU sharer directory"
+  ],
+  [
+   "scv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_holders_reg_#_",
+   8,
+   -0.452,
+   "CCU sharer directory"
+  ],
+  [
+   "riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_lookup_state_reg_#_",
+   8,
+   -0.451,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/id_stage_i/issue_q_reg_#_sbe__ex__cause__#_",
+   8,
+   -0.45,
+   "CVA6 frontend/decode"
+  ]
+ ],
+ "tp2": [
+  [
+   "lsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__ppn__#_",
+   704,
+   -0.464,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "lsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__ppn__#_",
+   704,
+   -0.45,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "bric/u_vlsit_riscv_sharer_directory/gen_dir_bank_#_gen_way_#_gen_sync_ram_reg_read_entry_reg_tag__#_",
+   646,
+   -0.479,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_vpn__#_",
+   640,
+   -0.462,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_vpn__#_",
+   640,
+   -0.46,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "it_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_valid_reg_#_",
+   375,
+   -0.37,
+   "CCU sharer directory"
+  ],
+  [
+   "fabric/u_vlsit_riscv_sharer_directory/clk_gate_gen_dir_bank_#_gen_way_#_reg_entry_reg_#_state_/latch",
+   280,
+   -0.341,
+   "ICG directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__result__#_",
+   256,
+   -0.478,
+   "CVA6 scoreboard"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__result__#_",
+   256,
+   -0.471,
+   "CVA6 scoreboard"
+  ],
+  [
+   "_hpd_i_cache_subsystem/i_dcache_i_hpdcache/hpdcache_ctrl_i/hpdcache_rtab_i/probe_lock_nline_q_reg_#_",
+   240,
+   -0.384,
+   "HPDcache / cache subsystem"
+  ],
+  [
+   "sit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_coh_txn_table_reg_ctx_pa_line_reg_#_",
+   222,
+   -0.417,
+   "CCU coherence fabric"
+  ],
+  [
+   "luster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/R_#",
+   168,
+   -0.479,
+   "CCU sharer directory"
+  ],
+  [
+   "es_#_active_format_i_fmt_slice_gen_num_lanes_#_active_lane_lane_instance_i_fma_mid_pipe_sum_q_reg_#_",
+   152,
+   -0.482,
+   "CVA6 FPU (fma)"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/i_pipe_reg_load_d_o_reg_#_",
+   138,
+   -0.474,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_vaddr__#_",
+   128,
+   -0.447,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_data__#_",
+   128,
+   -0.442,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/srt_remainder_reg_#_",
+   122,
+   -0.47,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "sit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/u_vlsit_riscv_sharer_directory/reg_dir_plru_reg_#_",
+   113,
+   -0.333,
+   "CCU sharer directory"
+  ],
+  [
+   "vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_minus_reg_#_",
+   112,
+   -0.476,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "_i_ct_vfdsu_top_x_ct_vfdsu_double/x_ct_vfdsu_srt_x_ct_vfdsu_srt_radix16_with_sqrt/total_qt_rt_reg_#_",
+   112,
+   -0.472,
+   "CVA6 FPU (divsqrt)"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_multiplier/mult_result_q_reg_#_",
+   89,
+   -0.482,
+   "CVA6 multiplier"
+  ],
+  [
+   "mux_simple/genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   80,
+   -0.473,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/vaddr_to_be_flushed_reg_#_",
+   64,
+   -0.48,
+   "CVA6 ex_stage vaddr_to_be_flushed"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/i_frontend/npc_q_reg_#_",
+   64,
+   -0.479,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_div_op_b_q_reg_#_",
+   64,
+   -0.478,
+   "CVA6 multiplier"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/id_stage_i/issue_q_reg_#_sbe__ex__tval__#_",
+   64,
+   -0.476,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/i_frontend/i_instr_queue/pc_q_reg_#_",
+   64,
+   -0.476,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "p_raw/i_hit_miss_unit/i_lock_box_bloom_i_cb_filter/gen_buckets_#_i_bucket_i_counter_counter_q_reg_#_",
+   64,
+   -0.471,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/i_frontend/icache_data_q_reg_#_",
+   64,
+   -0.469,
+   "CVA6 I-cache"
+  ],
+  [
+   "lsit_axi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/desc_q_reg_a_x_addr__#_",
+   64,
+   -0.466,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/commit_stage_i_cmo_fault_vaddr_q_reg_#_",
+   64,
+   -0.459,
+   "CVA6 commit/controller"
+  ],
+  [
+   "uster_core/tile/gen_cache_hpd_i_cache_subsystem/i_dcache_i_hpdcache/hpdcache_uc_i/rsp_rdata_q_reg_#_",
+   64,
+   -0.426,
+   "HPDcache / cache subsystem"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/u_vlsit_cpucl_csr/g_sync_axi_fifo_u_axi_rd_rsp_fifo_reg_mem_reg_#_",
+   64,
+   -0.397,
+   "CSR block"
+  ],
+  [
+   "/u_vlsit_riscv_sharer_directory/gen_dir_bank_#_gen_way_#_gen_sync_ram_reg_read_entry_reg_holders__#_",
+   62,
+   -0.479,
+   "CCU sharer directory"
+  ],
+  [
+   "_core/tile/gen_cache_hpd_i_cache_subsystem/i_dcache_i_hpdcache/hpdcache_uc_i/lrsc_rsrv_addr_q_reg_#_",
+   62,
+   -0.443,
+   "HPDcache / cache subsystem"
+  ],
+  [
+   "ic/u_vlsit_riscv_sharer_directory/gen_dir_bank_#_gen_way_#_gen_sync_ram_reg_read_entry_reg_state__#_",
+   60,
+   -0.479,
+   "CCU sharer directory"
+  ],
+  [
+   "mux_simple_genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_#_i_in_flight_cnt_counter_q_reg_#_",
+   60,
+   -0.471,
+   "AXI route"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/i_mult/i_div_op_a_q_reg_#_",
+   59,
+   -0.473,
+   "CVA6 multiplier"
+  ],
+  [
+   "cache_hpd_i_cache_subsystem/i_dcache_i_cva6_hpdcache_store_if_adapter_cva6_amo_resp_o_reg_result__#_",
+   52,
+   -0.354,
+   "HPDcache / cache subsystem"
+  ],
+  [
+   "e_stage_i/i_issue_read_operands/float_regfile_gen_gen_asic_fp_regfile_i_ariane_fp_regfile/mem_reg_#_",
+   52,
+   -0.331,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "c_top_raw/i_hit_miss_unit/i_miss_counters_gen_cmiss_counters_#_i_miss_cnt_i_counter_counter_q_reg_#_",
+   49,
+   -0.468,
+   "LLC"
+  ],
+  [
+   "xi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_hit_miss_unit/i_tag_store/req_q_reg_tag__#_",
+   48,
+   -0.428,
+   "LLC"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/instret_q_reg_#_",
+   48,
+   -0.426,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i_instret_q_reg_#_",
+   48,
+   -0.414,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_ptw_ptw_pptr_q_reg_#_",
+   48,
+   -0.337,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/dtlb_pte_q_reg_ppn__#_",
+   44,
+   -0.458,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/id_stage_i/issue_q_reg_#_sbe__result__#_",
+   42,
+   -0.349,
+   "CVA6 frontend/decode"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__rd__#_",
+   40,
+   -0.477,
+   "CVA6 scoreboard"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__rd__#_",
+   40,
+   -0.477,
+   "CVA6 scoreboard"
+  ],
+  [
+   "v_cluster_core/tile/issue_stage_i/i_issue_read_operands/gen_asic_regfile_i_ariane_regfile/mem_reg_#_",
+   35,
+   -0.318,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_b__#_",
+   32,
+   -0.482,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_operand_a__#_",
+   32,
+   -0.481,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_operand_a__#_",
+   32,
+   -0.48,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_operand_b__#_",
+   32,
+   -0.479,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands_fu_data_q_reg_#_imm__#_",
+   32,
+   -0.479,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_issue_read_operands/fu_data_q_reg_#_imm__#_",
+   32,
+   -0.479,
+   "CVA6 issue read-operands"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard/mem_q_reg_#_sbe__ex__cause__#_",
+   32,
+   -0.477,
+   "CVA6 scoreboard"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/issue_stage_i/i_scoreboard_mem_q_reg_#_sbe__ex__cause__#_",
+   32,
+   -0.474,
+   "CVA6 scoreboard"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__w_",
+   32,
+   -0.466,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_v_st_enbl__#_",
+   32,
+   -0.466,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__d_",
+   32,
+   -0.465,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__u_",
+   32,
+   -0.461,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__g_",
+   32,
+   -0.461,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_is_page__#_",
+   32,
+   -0.456,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_content_q_reg_#_pte__g_",
+   32,
+   -0.452,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_asid__#_",
+   32,
+   -0.45,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_v_st_enbl__#_",
+   32,
+   -0.445,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_dtlb_tags_q_reg_#_valid_",
+   32,
+   -0.443,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/lsu_bypass_i_mem_q_reg_#_operation__#_",
+   32,
+   -0.443,
+   "CVA6 LSU / store buffer"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_asid__#_",
+   32,
+   -0.435,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_content_q_reg_#_pte__u_",
+   32,
+   -0.434,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_valid_",
+   32,
+   -0.424,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/stval_q_reg_#_",
+   32,
+   -0.41,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/scause_q_reg_#_",
+   32,
+   -0.377,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "ic/u_vlsit_riscv_sharer_directory/gen_dir_bank_#_gen_way_#_gen_sync_ram_reg_read_entry_reg_owner__#_",
+   31,
+   -0.478,
+   "CCU sharer directory"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/ex_stage_i/lsu_i/gen_mmu_i_cva6_mmu/i_itlb_tags_q_reg_#_is_page__#_",
+   31,
+   -0.453,
+   "CVA6 MMU/TLB"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/sepc_q_reg_#_",
+   31,
+   -0.37,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "u_vlsit_riscv_cluster_core/tile/csr_regfile_i/dpc_q_reg_#_",
+   30,
+   -0.467,
+   "CVA6 CSR regfile"
+  ],
+  [
+   "_cluster_core/u_vlsit_riscv_coh_tile_array_u_vlsit_riscv_coh_fabric/reg_fsm_ctx_current_state_reg_#_",
+   25,
+   -0.476,
+   "CCU coherence fabric"
+  ],
+  [
+   "lsit_riscv_cluster_core/tile/gen_perf_counter_perf_counters_i/clk_gate_generic_counter_q_reg_#/latch",
+   24,
+   -0.481,
+   "ICG perf_counters"
+  ]
+ ]
+}

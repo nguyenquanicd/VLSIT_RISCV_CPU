@@ -5221,3 +5221,400 @@ All 15 functional checks of TC-07 pass on the three builds (`checks passed: 15, 
 - Profile 1 and 2 give the same functional results as profile 0 on the 32-bit build, apart from the TC-07 coverage effect.
 - Not done: the 64-bit core (out of scope), AXI4-Lite and performance-counter tests (the testbench has no AXI4-Lite master), formal equivalence, synthesis.
 
+
+## 12. Timing options G2 and G3 (separate plan, version 1)
+
+Status of this item: **plan version 1, awaiting user sign-off; no RTL has been edited and no check has been run for it** (RSC-022, RSC-035). Sections 1 to 11 above are the pipeline-profile task and its corrective items. This item adds two compile-time options to the pipeline build `rtl/pipe_profile`. It follows the timing analysis `project_support/reports/timing_analysis_rv32_2026-11-29/TIMING_ANALYSIS_RV32_REPORT.md` (sections 7 and 9), which proposed the options G2 (AES result register) and G3 (further directory work) and asked for a deeper RTL analysis before any detailed plan. That analysis is 12.2; it changes the content of G3.
+
+### 12.1 Requirement
+
+The user asked on 2026-11-29: "Thêm 2 option G2 và G3, để chọn dùng cho fix timing khi cần, chú ý phân tích sâu lại RTL của CPU trước khi update chi tiết spec và update RTL". The request is not an approval of a plan (RSC-034).
+
+Required behavior:
+
+| ID | Requirement | Source |
+|---|---|---|
+| REQ-G2 | A compile-time option `PARA_TIMING_G2` (0 or 1, default 0) that registers the result of the scalar crypto unit (AES and SHA instructions of Zkn) before it reaches the fixed-latency write-back port, so that the AES logic no longer shares one cycle with the result multiplexer, the scoreboard write and the operand bypass. | Timing report 7 (G2, item N1), evidence: the AES result loop is 7.2 to 7.7 % of the 10,000 worst endpoints and 11.0 % of the endpoints below -0.385 ns at `PARA_TIMING_PROFILE` 2 |
+| REQ-G3 | A compile-time option `PARA_TIMING_G3` (0 or 1, default 0) that removes the combinational dependence of the sharer directory on the coherence fabric's update and cancel requests, by an elastic request stage per bank for each of the two operations, as `PARA_TIMING_PIPE >= 1` already does for the lookup request. | Timing report 3.2 and 3.3 (directory path starts at the fabric state flip-flops); 12.2.2 below |
+| REQ-OFF | With both options at 0 the RTL behaves exactly like the current `PARA_TIMING_PIPE` build: the same ports, the same results and the same cycle counts. | Safety of an optional feature |
+| REQ-IND | Each option can be combined with any `PARA_TIMING_PROFILE` (0, 1, 2) and any `PARA_TIMING_PIPE` (0 to 3), and with the other option. | "để chọn dùng khi cần" |
+
+### 12.2 Deep analysis of the RTL on the change path (read-only)
+
+Everything below was read from the source in this session; where a statement is interpretation it says so. File names are relative to `rtl/` and the line numbers are those of the file that will be edited (the pipeline copy when it exists, otherwise the original).
+
+#### 12.2.1 Scalar crypto (Zkn) execution path, for G2
+
+| # | Fact | Evidence |
+|---|---|---|
+| 1 | The 32-bit build enables Zkn (`ZKN = 1`); a single issue port (`SuperscalarEn = 0`), two commit ports, eight scoreboard entries. The specification keeps Zkn (DEC-102). | `rv32_profile/cva6/cv32a6_imafc_sv32_hpdcache_wb_config_pkg.sv:104,106,120,134`; `rv32_profile/spec_backup/...HDS_rev0.1_original.md` DEC-102 |
+| 2 | Every Zkn instruction of RV32 (AES32ESI, AES32ESMI, AES32DSI, AES32DSMI, SHA256 and SHA512 functions) is decoded to the functional unit `AES`. | `common/modified/cva6/core/decoder.sv:944-1051` |
+| 3 | The issue stage sets `aes_valid_n` when it issues an `AES` instruction and registers it into `aes_valid_q`, so the unit executes in the cycle after the issue acknowledge. | `common/modified/cva6/core/issue_read_operands.sv:772-774,818,293` |
+| 4 | In `ex_stage` the AES instruction is part of `one_cycle_select`, its operands are the silenced shared operand bus `one_cycle_data`, the unit `aes` is purely combinational, and its result is the last branch of the fixed-latency result multiplexer. `flu_valid_o` is true for every `one_cycle_select`. | `pipe_profile/common/modified/cva6/core/ex_stage.sv:331-345,421-440,810-822`; `common/modified/cva6/core/aes.sv:191-235` |
+| 5 | The fixed-latency result is write-back port `FLU_WB`. The scoreboard stores it only if the entry is still issued, and the operand read logic forwards a write-back that is valid in the same cycle to the operand registers `fu_data_q`. | `common/modified/cva6/core/cva6.sv:955-958`; `scoreboard.sv:201-231`; `issue_read_operands.sv:538-549` |
+| 6 | This is the path seen by Design Compiler: `aes_valid_q` or `alu_valid_q` -> `ex_stage` silencing and selection (4 to 6 cells, 0.135 ns) -> `aes` (32 to 36 cells, 1.22 to 1.25 ns) -> result multiplexer (2 cells, 0.052 ns) -> scoreboard `result` (3 cells, 0.169 ns) or `fu_data_q` operands through the forwarding (6 cells, 0.236 ns) or `vaddr_to_be_flushed`. | timing report 3.2 |
+| 7 | There is one write-back slot per cycle on `FLU_WB`. The multiplier result arrives one cycle later than an ALU result (the multiplier registers valid and result, `third_party/culsans_cva6_pinned/core/multiplier.sv:133-143`). To keep the slot free the issue stage blocks the ALU, AES, control flow and CSR units for the instruction issued in the cycle in which `mult_valid_q` is high, and blocks the same units, and the multiplier, whenever `flu_ready_i` is low. | `issue_read_operands.sv:337-352` |
+| 8 | `flu_ready_i` has exactly one driver and one reader: `flu_ready_o = csr_ready & mult_ready` in `ex_stage` (`ex_stage.sv:444`) and the test at `issue_read_operands.sv:337`. The divider uses the same mechanism to stall every fixed-latency unit while it is busy. | `cva6.sv:1067,1174`; `issue_read_operands.sv:68,337` |
+| 9 | A consumer of a result that is not yet available is stalled by the operand check (the operand is not valid in the scoreboard and not on a write-back port), so a longer producer latency needs no change in the issue stage. | `issue_read_operands.sv:575-604` |
+| 10 | After a flush the scoreboard clears `issued`, and a write-back to an entry that is not issued is ignored, so a late result is harmless; the multiplier result register is not cleared by the flush, only its input is gated (`mult.sv:44`). | `scoreboard.sv:204,260-268` |
+| 11 | No test in `verification/` contains a Zkn instruction (no AES or SHA encoding in the assembler or the testcases). **The Zkn unit has never been simulated in this project, not even on the baseline.** | `grep` over `verification/rv32_profile/asm_rv32.py`, `tests.py`, `verification/pipe_profile/tests_pipe.py` |
+
+Interpretation. If the AES result is stored in a register inside `ex_stage` and presented on `FLU_WB` one cycle later, exactly in the slot that the multiplier uses, the issue stage's existing rule (block the units that would write in that slot) is sufficient. The simplest way to apply the rule to the AES unit without editing the issue stage is to lower `flu_ready_o` in the cycle in which the AES unit is active. Timeline of a producer issued in cycle t and its consumer:
+
+| Cycle | ALU instruction (today) | MUL instruction (today) | AES instruction, option G2 = 1 |
+|---|---|---|---|
+| t | issue acknowledge | issue acknowledge | issue acknowledge |
+| t+1 | execute, result on `FLU_WB`, forwarded | multiplier captures operands | AES computes into `aes_result_q`; `flu_ready_o` low, so no ALU, control-flow, CSR, AES or MUL instruction is acknowledged |
+| t+2 | dependent instruction may be acknowledged | result on `FLU_WB` | result on `FLU_WB`, forwarded; dependent instruction may be acknowledged |
+
+Consequence for the design: the extra latency is one cycle for a dependent instruction, and one issue bubble after each Zkn instruction (the next acknowledge is possible at t+2). The path that remains in the AES unit is the silencing, the unit itself and the setup of `aes_result_q` (about 1.43 to 1.49 ns arrival at the corner of the report), which is 0.22 to 0.29 ns shorter than the current 1.66 to 1.72 ns. **This corrects the figure 0.3 to 0.4 ns that the timing report gave for N1.**
+
+#### 12.2.2 Sharer directory and its interface to the fabric, for G3
+
+| # | Fact | Evidence |
+|---|---|---|
+| 1 | Four banks of eight ways; the number of sets is `64 * PARA_CPU_NUM` (128 for two harts); tag, holders, owner and state are in flip-flop arrays; the valid bits, the PLRU bits and the set reservation (`reg_dir_resv_valid`, `reg_dir_resv_tag`) are separate arrays. | `pipe_profile/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv:45-50,112-131` |
+| 2 | Each bank serves one operation per cycle among lookup, update and cancel, selected by a round-robin arbiter after an eligibility filter. An update or a cancel whose reservation tag matches the owner escapes the arbiter. The ready outputs `o_update_ready`, `o_cancel_ready` and the internal lookup ready are the arbiter's result. | `m_vlsit_riscv_sharer_directory.sv:369-377,416-484` |
+| 3 | The eligibility of every operation reads the request ports of all three operations: `i_update_*`, `i_cancel_*` and the lookup request. Therefore the lookup grant depends on the update and cancel requests, and the update grant depends on the reservation array read at the update set. | `m_vlsit_riscv_sharer_directory.sv:350-377,426-433` |
+| 4 | The S3 request stage (`gen_lookup_stage`) registers only the lookup request. Update and cancel requests still enter the directory combinationally. | `m_vlsit_riscv_sharer_directory.sv:194-224` |
+| 5 | The fabric builds the update and cancel requests combinationally in `p_com_dir_term`: it scans all transaction slots for the states `ENUM_ST_DIR_UPDATE`, `ENUM_ST_DIR_CANCEL` and `ENUM_ST_RETRY_CANCEL`, picks one slot per bank by priority, and multiplexes the slot's line, way, holders, owner and state. The request is held until the handshake. | `pipe_profile/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:497-539` |
+| 6 | The fabric consumes the handshake only as `w_update_hs = valid & ready` and `w_cancel_hs`; the transaction slot leaves `DIR_UPDATE` or `DIR_CANCEL` on that handshake. | `m_vlsit_riscv_coh_fabric.sv:929-930,1071-1080` |
+| 7 | The directory's write enables (valid bits, PLRU, reservation clear) and, with the synchronous read, the read register enable are derived from the handshakes of fact 2. | `m_vlsit_riscv_sharer_directory.sv:294-300,562-612` |
+| 8 | This is the path seen by Design Compiler (timing report 3.2): `reg_fsm_ctx_current_state` or fabric flip-flop -> `p_com_dir_term` and arbitration front end in the fabric (9 to 12 cells, 0.3 to 0.4 ns) -> directory (31 to 36 cells, 1.2 to 1.34 ns) -> `reg_dir_plru` (profiles 0 and 1) or `read_entry_reg_tag` and `reg_dir_valid` (profile 2). A second loop is fabric -> directory -> fabric `coh_bank_arb` grant (`reg_gnt_slot`), seen at profile 1 (endpoint `gnt_slot`, 47 levels, slack -0.455 ns). | timing report 3.2, tp1 and tp2 |
+
+Interpretation.
+
+- A request stage for the update and cancel requests, like S3, removes the fabric part (0.3 to 0.4 ns) from these paths and breaks the fabric -> directory -> fabric loop on the update and cancel side. The directory-internal part (31 to 36 cells) remains, so the expected arrival is about 1.45 to 1.55 ns: enough for 600 MHz without margin, **not** for the current 1.282 ns constraint.
+- The set stays reserved from the lookup until the update or the cancel is applied (`reg_dir_resv_valid`, cleared at `:605-612`). A stage delays the application by one cycle and the reservation covers that cycle, so a lookup of the same set is held by `w_lookup_set_busy` and cannot read stale state. Lookups of other sets are independent. The fabric slot may be re-allocated after the handshake because the stage keeps its own copy of the request.
+- The order of two operations accepted in different cycles is kept, because both stages delay by one cycle. When two operations are presented in the same cycle, the arbiter still picks one.
+- The earlier idea of the timing report (G3 item D2, "split the read multiplexer into two stages") would not cut this cone: the path does not begin at the array address but at the fabric state flip-flops and passes the arbitration. **D2 in that form is withdrawn; the update and cancel stage replaces it.**
+
+#### 12.2.3 Candidate items examined and left out of G3
+
+| Candidate | What the source shows | Decision |
+|---|---|---|
+| HPDcache `probe_lock_nline` clock-gate enable (tp2 7.0 %, 4.6 % below -0.385 ns) | The enable is the stage-1 decision of the miss and replacement controller: the victim way is chosen from the LFSR and the tags (`hpdcache_memctrl.sv:711-723`), the victim line address feeds `st1_rtab_probe_lock_nline_o` (`hpdcache_ctrl_pe.sv:528,860,1125`), and the entry write enable of `hpdcache_rtab` depends on the same decision (`hpdcache_rtab.sv:681-687`). A register inside this decision changes the controller's handshake and the cache's miss latency. | Not in G3: not a minimal change, high risk. Excluding the registers from clock gating moves the violation to a multiplexer (script report S9) and only 141 endpoints at tp2 are clock-gate endpoints. |
+| LSU bypass buffer enable (tp2 5.7 %) | The push condition of `lsu_bypass` (`load_store_unit.sv:936`) depends on the address translation of the same cycle (address adder, DTLB, PMP check). Decoupling it changes the LSU request and ready protocol. | Not in G3: intrusive; part of the cone is the PMP check that S4 already shortens. Re-evaluate after the synthesis of `PIPE_PMP`. |
+| Fabric transaction table (`reg_ctx_pa_line` -> `reg_ctx_phase_done`, 37 cells, tp2 6.1 %) | A conflict check over the transaction slots inside the fabric, independent of the directory interface. | Not in G3: no local cut without changing the transaction protocol. |
+| Frontend decode (`instr_queue` -> decoder -> `issue_q`, 39 levels) | An extra decode stage lengthens the pipeline and the branch-mispredict penalty by one cycle. | Not proposed. |
+| LLC, divider and square root, multiplier | Third-party LLC; iterative divider/square-root loop; S6 was dropped by the user. | Not proposed (timing report 7, G3 table). |
+
+#### 12.2.4 Result of the analysis
+
+G2 is a small change confined to `ex_stage` (plus the option wiring). G3 is a mirror of the proven S3 stage applied to the two other directory operations, confined to `m_vlsit_riscv_sharer_directory` (plus the option wiring). Nothing else examined has a minimal, safe cut, so G3 is narrower than the timing report suggested. No pre-existing defect was found in the regions read (12.8); the one risk is that Zkn has never been simulated here.
+
+### 12.3 Strategies (at most three per decision, ranked, one recommended)
+
+**Decision 1: how to realize G2.**
+
+| Strategy | Functional coverage | RTL change size | Software-flow impact | New module | Compatibility | Risk |
+|---|---|---|---|---|---|---|
+| A (recommended): result register and write-back slot in `ex_stage`, `flu_ready_o` low in the cycle in which `aes_valid_i` is high | All Zkn instructions of RV32 | About 30 lines in 1 file | none; Zkn code is slower (12.2.1) | none | Ports unchanged, option off = unchanged | Low to medium: same one-slot contract as the multiplier; a bubble after every Zkn instruction (no back-to-back AES) |
+| B: as A, but the blocking rule is added in `issue_read_operands` (units blocked in the cycle after an AES issue) so that consecutive AES instructions can issue every cycle | Same | About 30 lines in `ex_stage` plus about 12 lines in `issue_read_operands`, plus a modified copy of the third-party `issue_stage.sv` only to carry the option, plus a pipeline copy of `issue_read_operands.sv` | none | none | Adds a port or parameter along `cva6.sv` -> `issue_stage` -> `issue_read_operands` | Medium: 2 more files, a rule that must not conflict with the multiplier rule; better throughput of independent AES instructions |
+| C: build with `ZKN = 0` for timing | Removes the unit | 1 constant | Removes the instructions | none | Violates FEAT-102 and DEC-102 (Zkn required) | Not viable without a specification change |
+
+**Decision 2: how to realize G3.**
+
+| Strategy | Functional coverage | RTL change size | Software-flow impact | New module | Compatibility | Risk |
+|---|---|---|---|---|---|---|
+| A (recommended): an elastic request stage per bank for the update request and one for the cancel request in the directory | Removes the fabric part from the update and cancel paths and the update/cancel side of the fabric loop | About 110 added lines and about 35 changed lines in 1 file | none | none | Ports unchanged | Medium: one more cycle before an update or a cancel is applied; same-set lookups wait one more cycle |
+| B: stage only the update request | Update paths only; the cancel request still enters the arbiter combinationally | About 55 added lines and about 20 changed lines | none | none | Same | Medium; leaves the cancel-driven cone |
+| C: two-stage read of the directory array | Does not cut the observed cone (12.2.2) | About 80 to 150 lines | none | none | Same | Rejected: no benefit for the measured path, more risk |
+
+**Decision 3: how to carry the options.**
+
+| Strategy | Description | Risk |
+|---|---|---|
+| A (recommended): two parameters `PARA_TIMING_G2` and `PARA_TIMING_G3` (0/1) on the pipeline copies from the top down to `ex_stage` (as `VlsitG2`) and to the sharer directory | Self-explanatory in the synthesis `ELAB_PARAMS`; a range check at the top like `PARA_TIMING_PIPE` | Low |
+| B: one mask parameter `PARA_TIMING_OPT` (bit 0 = G2, bit 1 = G3) | About 10 fewer lines | Less readable in the flow |
+| C: extend `PARA_TIMING_PIPE` to values above 3 | No new wiring | Breaks the cumulative meaning of the four approved levels; not independent |
+
+### 12.4 Affected files
+
+All edits are in the pipeline copy tree `rtl/pipe_profile/`; **no file outside it changes** and the original RTL is untouched. File names below are relative to `rtl/pipe_profile/`.
+
+| Module | File | Code region | Proposed change | Reason |
+|---|---|---|---|---|
+| `m_vlsit_riscv_cluster_axi_top` | `non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv` | parameter list (`:45`), range check (`:236`), instance of the core (`:583`) | add `PARA_TIMING_G2`, `PARA_TIMING_G3`, an `$error` range check, pass both to the core | Option wiring |
+| `m_vlsit_riscv_cluster_core` | `non_coherence_cluster/m_vlsit_riscv_cluster_core.sv` | parameter list (`:45`), instance of the tile array (`:537`) | add and pass both parameters | Option wiring |
+| `m_vlsit_riscv_cpu_tile_array` | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv` | parameter list (`:45`), instances of tile (`:324`) and coherence array (`:246`) | add and pass both parameters | Option wiring |
+| `m_vlsit_riscv_cpu_tile` (32-bit) | `rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv` | parameter list (`:72`), CVA6 instance (`:384`) | add `PARA_TIMING_G2`, pass as `VlsitG2`; `PARA_TIMING_G3` accepted and unused here | Option wiring |
+| `m_vlsit_riscv_cpu_tile` (shared 64-bit copy) | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile.sv` | same | the same, so that the shared tile array elaborates with either tile; not linted or simulated (64-bit is out of scope since 2026-11-29) | Option wiring |
+| `cva6` | `common/modified/cva6/core/cva6.sv` | parameter (`:58`), `ex_stage` instance (`:1137-1138`) | add `VlsitG2` and pass it to `ex_stage` | Option wiring |
+| `ex_stage` | `common/modified/cva6/core/ex_stage.sv` | `flu_valid_o` (`:421`), result multiplexer (`:425-440`), `flu_ready_o` (`:444`), AES generate (`:810-822`) | **G2:** result register, valid flag, transaction id register, one multiplexer branch, `flu_ready_o` term, simulation-only collision check | REQ-G2 |
+| `m_vlsit_riscv_coh_tile_array` | `common/vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv` | parameter list (`:40`), fabric instance (`:232`) | add and pass `PARA_TIMING_G3` | Option wiring |
+| `m_vlsit_riscv_coh_fabric` | `common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv` | parameter list (`:69`), directory instance (`:812`) | add and pass `PARA_TIMING_G3` | Option wiring |
+| `m_vlsit_riscv_sharer_directory` | `common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv` | declarations (`:112-175`), request section (`:190-226`), eligibility and arbiter (`:342-484`), storage update (`:576-612`) | **G3:** generate block with the update and cancel stages, internal request signals `w_in_update_*` and `w_in_cancel_*` replacing `i_update_*` and `i_cancel_*` inside the logic, ready outputs from the stages | REQ-G3 |
+
+Files outside the RTL tree (not counted as RTL): `verification/pipe_profile/run.py`, `suite.py` (pass the two parameters), new `verification/pipe_profile/tests_g.py` and a Zkn encoder and reference model, a probe under `verification/pipe_profile/diag_g3/`, logs.
+
+### 12.5 Style profile
+
+- Directory (`m_vlsit_riscv_sharer_directory.sv:194-224`): a `gen_lookup_stage` generate block selected by a parameter, internal request signals named `w_in_*`, stage registers `reg_stage_*` reset in an `always_ff @(posedge i_clk_cluster, negedge i_rst_n_cluster)` block, an elastic stage with `o_*_ready = ~reg_stage_valid | w_in_*_ready`, English comments in the form "PIPE_SAFE and above: ...". G3 reuses this form with the names `gen_update_stage` and `gen_cancel_stage`.
+- `ex_stage` and the CVA6 files: `always_ff @(posedge clk_i or negedge rst_ni)`, signals `*_q` and `*_n`, comments in English; the parameter `VlsitPipe` shows the carrier style (`int unsigned VlsitPipe = 0`). G2 adds `VlsitG2` the same way.
+- Header: each edited pipeline copy already has a dated line "Pipeline-profile copy: ..."; one more dated line is added per file. Line endings (CRLF) are kept.
+- Parameter comments use the three-line form (Description, values, unit) as in `m_vlsit_riscv_cluster_axi_top.sv:42-45`.
+- Simulation-only checks use `// synthesis translate_off ... $error(...) ... translate_on` as in the S8 block (`m_vlsit_riscv_sharer_directory.sv:575-579`).
+- Format change requested by the user: none.
+
+### 12.6 Minimal-change rationale
+
+- G2: the unit `aes`, the decoder, the issue stage and the scoreboard are left as they are. The change is a register after the existing combinational result and one handshake term that reuses the signal the issue stage already honours (`flu_ready_o`), which avoids touching the third-party `issue_stage.sv`. Strategy B is only worth its two extra files if the throughput of independent AES instructions matters.
+- G3: the arbiter, the reservation logic, the storage arrays and the fabric are left as they are. The directory only sees registered requests, exactly as it already does for lookups, and the ports do not change.
+- Code deliberately left unchanged: `aes.sv`, `decoder.sv`, `issue_read_operands.sv`, `scoreboard.sv`, `multiplier.sv`, `m_vlsit_riscv_coh_fabric.sv` logic (only the option is carried), the HPDcache, the LSU, the LLC and every original (non-pipeline) file.
+- Option off: every new construct is inside a generate branch or multiplied by the option, so the synthesized logic with both options at 0 is the same as before (checked by the regression and by comparing the cycle counts, 12.10).
+
+Behavior with the options on (the proposed behavior to approve):
+
+| Option | Behavior |
+|---|---|
+| G2 = 1 | The result of an AES or SHA instruction (Zkn) is captured at the end of the execute cycle together with its transaction id and appears on the fixed-latency write-back port one cycle later, with lower priority than the multiplier result; `flu_ready_o` is low during the execute cycle, so the issue stage does not acknowledge an ALU, branch, CSR, AES or multiplier instruction in that cycle; a flush clears the pending result. |
+| G3 = 1 | The directory accepts an update request into a one-entry stage per bank when the stage is empty or leaves in the same cycle, and applies it (valid bits, PLRU, reservation clear, response counters) when it wins the bank arbitration; the same for the cancel request. The reservation of the set stays valid until the stage is applied. |
+
+### 12.7 CSR delta
+
+No register is added or changed; no workbook change; the version register is unchanged (RSC-130 to RSC-135 not applicable).
+
+### 12.8 Software-sequence delta and defects
+
+Software sequence of section 7: unchanged. The option is selected at elaboration. With G3 = 1 the performance-monitor events of the directory (`o_dir_update_count`) are raised one cycle later; the totals are the same.
+
+| ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status | Decision date |
+|---|---|---|---|---|---|---|
+| none | none | No defect was found in the regions read for this item | n/a | 12.2 | n/a | n/a |
+
+Risk recorded (not a defect): Zkn has never been simulated here (12.2.1 fact 11). If the baseline test of the Zkn instructions (12.10) fails on the unmodified RTL, the failure will be reported as a new `BUG-<NNN>` and will not be fixed inside this item (RSC-123).
+
+### 12.9 Interfaces, timing and performance expectations
+
+| Item | G2 = 1 | G3 = 1 |
+|---|---|---|
+| Added flip-flops (2 harts, 32-bit) | 32 + 1 + 3 per tile (two tiles): about 70 | per bank (4) update stage about 64 bits, cancel stage about 56 bits: about 480 |
+| Share of the baseline sequential cells (165,940 to 168,355) | below 0.05 % | about 0.3 % |
+| Path change [expectation, not measured] | AES endpoints 1.66 to 1.72 ns -> about 1.43 to 1.49 ns | directory endpoints about 1.7 to 1.8 ns -> about 1.45 to 1.55 ns |
+| Performance | Zkn instructions only: +1 cycle for a dependent consumer and one issue bubble after each (strategy A). Programs without Zkn: unchanged. | Update and cancel are applied one cycle later; a same-set lookup right after a commit waits one more cycle; the miss latency of independent lines is expected to be unchanged (accepted range 0 to +2 cycles per miss, `suite.py`). |
+
+### 12.10 Test plan
+
+Tests live under `verification/pipe_profile/` and reuse its harness. Expected values come from the RISC-V specification, FIPS 197 and FIPS 180-4 (independent Python model, not the RTL tables), from the approved requirement, or from the observed behavior of the baseline (RSC-232). The harness gets two options `--g2` and `--g3` that set the parameters.
+
+| Test | Kind | What it checks | Requirement | Expected on baseline (option off) | Expected with the option on | Source of the expected value |
+|---|---|---|---|---|---|---|
+| `ZKN-FUNC` | basic | AES32ESI/ESMI/DSI/DSMI with each byte select and the SHA256 and SHA512 RV32 functions, many operand values | REQ-G2, REQ-OFF | pass | pass (G2 = 1) | FIPS 197, FIPS 180-4, Zkn specification |
+| `ZKN-HAZ` | feature | AES dependent chains, AES then ALU, branch, CSR, MUL, DIV, load, store, FP; ALU then AES; MUL then AES; trap and mispredicted branch right after an AES instruction | REQ-G2 | pass | pass (G2 = 1) | the same model; program semantics |
+| `AES-LAT` | feature | cycle count of a chain of N dependent AES instructions through `mcycle` | REQ-G2 | judged by `suite.py`: baseline value | baseline + N (range N to 2N, one result cycle and at most one bubble per instruction) | derived from 12.2.1 timeline |
+| `DIR-SET` | feature | two harts write and read lines that map to one directory set (more lines than ways, so evictions, victim reuse and PLRU), with data checks | REQ-G3, REQ-OFF | pass | pass (G3 = 1) | program semantics and the final memory image |
+| `DIR-PING` | feature | two harts alternately write one line many times (owner transfer, update after every transfer) | REQ-G3 | pass | pass (G3 = 1) | program semantics |
+| `LD-LAT` | feature | existing latency test | REQ-G3 | 0 to +2 per miss | 0 to +2 per miss (accepted range unchanged) | user decision 2026-11-29 |
+| `basic_regression` | basic | TC-01 to TC-10, PMP-NAPOT, ASID-SW, FP-LAT, MUL-LAT, CVT-LAT results and cycle counts | REQ-OFF, REQ-IND | pass | pass with each option and both; results equal; cycle counts equal except the Zkn and directory timing above | observed baseline matrix |
+| coverage probe | diagnostic | counts the update and cancel handshakes seen in the regression (`diag_g3/`) | REQ-G3 | n/a | reported; if no cancel handshake occurs, the limitation is stated | observation only |
+
+Limits stated in advance: software cannot force a pre-COMMIT cancel, so the cancel stage may be exercised only by the regression's natural cancels; the probe reports whether any occurred. The tests judge function and latency, not the synthesized timing, which only a new Design Compiler run measures.
+
+Validation commands, to be run only after approval: capture a task-start snapshot of `rtl/` (RSC-024); lint of the 32-bit pipeline builds (`run_lint.sh`, `PARA_TIMING_PROFILE` 0 to 2, `PARA_TIMING_PIPE` 0 and 3, options at 0 and at 1/1, plus the two single-option builds at profile 2) with the lint-diff against the task-start tree (no new diagnostic); `python verification/pipe_profile/run.py` and `suite.py` for the builds profile 0 and 2, `PARA_TIMING_PIPE` 0 and 3, options (0,0), (1,0), (0,1) and (1,1); the baseline run of `ZKN-FUNC` on the unmodified build first; the code-change metrics script. The disk threshold agreed on 2026-11-29 (0.6 GB) applies to each build. The 64-bit build is not linted or simulated.
+
+### 12.11 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | under 0.12 % of the baseline RTL code lines (about 370 added plus deleted lines); the expected value is about 260 (G2 about 30, G3 about 145 including replaced lines, option wiring about 85) |
+| Baseline RTL code lines | 311,541 at the previous task start; a new task-start snapshot is taken before the first edit and its count replaces this figure in section 9 |
+| Maximum files changed | 10 RTL files, all under `rtl/pipe_profile/` (12.4); strategy B of Decision 1 would add 2 files and needs a new approval |
+| New modules | none |
+| Register policy | no register change |
+
+Open choices for the sign-off (the recommended answer is the first of each): Decision 1 strategy A or B; Decision 2 strategy A or B; Decision 3 strategy A, B or C.
+
+Do you approve plan version 1 of this item (options G2 and G3), including the listed RTL files, the defect decisions, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "APPROVE" on 2026-11-29 (recommended strategies A, A, A). Implementation and results: see 12.12 when the simulation matrix is complete.
+
+
+### 12.12 Results of plan version 1 (G2 and G3)
+
+Implemented 2026-11-29 with strategies A, A, A. Task-start snapshot taken before the first edit (scratch folder `g23_baseline`).
+
+| Item | Result |
+|---|---|
+| Changed RTL files | 10, all under `rtl/pipe_profile/` (12.4); the shared tiles do not take `PARA_TIMING_G3` (not needed, avoids an unused-parameter diagnostic); `rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt` regenerated (one line number in `cva6.sv`) |
+| Change metrics (`vlsit_rtl_change_metrics.py compare`) | baseline 324,303 RTL code lines; 177 added, 33 deleted; **0.06 %** (budget 0.12 %) |
+| Lint, Verilator 5.053, 32-bit, 2 harts | 14 builds (profile 0, 1, 2 x PIPE 0, 3 with options 00 and 11; profile 2 PIPE 0 with 10 and 01): **0 warnings, 0 errors** (`verification/pipe_profile/lint_g23_summary.log`) |
+| Baseline of the new tests on the original RTL (profile 0) | ZKN-FUNC 130/130, ZKN-HAZ 26/26, DIR-SET 26/26, DIR-PING 2/2 pass; AES-LAT 18 cycles (`evidence/g23_baseline_zkn.log`). The Zkn reference model of `tests_g.py` is validated against FIPS 197 and FIPS 180-4 |
+| Simulation matrix (`suite_g.py`, 16 builds: profile 0 and 2 x PIPE 0 and 3 x options 00, 10, 01, 11) | every functional test passes on every build except `DIR-SET` at profile 2, PIPE 3 with G3 off (BUG-002, 13.8); FP-LAT, MUL-LAT, CVT-LAT, LD-LAT unchanged by both options; **AES-LAT +16 cycles with G2** (expected +16..+32); LD-LAT +0 with G3 (accepted 0..+16) (`verification/pipe_profile/suite_g23_matrix.log`) |
+| Not done | Design Compiler run (timing effect unmeasured); cancel-handshake coverage probe (`diag_g3/probe_dir.sv` written, not yet run); 64-bit not linted or simulated (out of scope) |
+
+Status: implemented and verified functionally; BUG-002 is a pre-existing defect awaiting the user's decision.
+
+## 13. Timing options G4 (two-stage multiplier) and G5 (table S-box) (separate plan, version 1)
+
+Status of this item: **plan version 1, awaiting user sign-off; no RTL has been edited for it.** The user asked on 2026-11-29: "Mở lại S6, làm G4 và AES composite S-box. AES thì tham khảo design trong repo này `C:\HQuan\102_MyGithub\AES-128-256`, nếu thực sự tốt thì dùng cách tương tự, viết chi tiết cách sửa", and later "Không cần chạy yosys, hãy tập trung phân tích giải pháp trước". The request reopens S6 (dropped on 2026-11-28) as a new option. Target: keep the 30 % synthesis margin (1.282 ns) and avoid performance loss where possible.
+
+### 13.1 Requirement
+
+| ID | Requirement |
+|---|---|
+| REQ-G4 | Compile-time option `PARA_TIMING_G4` (0/1, default 0): the integer multiplier of each hart takes two pipeline stages, with no lost or colliding result on the fixed-latency write-back port. |
+| REQ-G5 | Compile-time option `PARA_TIMING_G5` (0/1, default 0): the AES S-box of the RV32 Zkn unit uses the shallowest correct circuit found by the analysis of 13.3, with no change of latency or result. |
+| REQ-OFF, REQ-IND | As in 12.1: both options at 0 give the current RTL; each combines with every other option and profile. |
+
+### 13.2 Why S6 failed and what is different now (G4)
+
+Source facts (read in this session):
+
+| # | Fact | Evidence |
+|---|---|---|
+| 1 | The multiplier is `third_party/cva6/core/multiplier.sv`: the full 33 x 33 signed product is computed in one cycle from the operands and stored in `mult_result_q`; the result multiplexer (MUL, MULH, MULHU, MULHSU, CLMUL, CLMULH, CLMULR) sits after the register. A comment says the unit "relies on retiming". | `multiplier.sv:104-160` (the culsans copy is not in the build) |
+| 2 | `mult.sv` wraps the multiplier and the serial divider; the output gives the multiplier priority (`div_ready_i = ~mul_valid`). | `common/modified/cva6/core/mult.sv:44-82` |
+| 3 | The result reaches `FLU_WB` two cycles after the issue acknowledge; the issue stage blocks ALU, AES, control-flow and CSR for the instruction acknowledged in the cycle in which `mult_valid_q` is high, so no ALU result lands in the multiplier's cycle. | `issue_read_operands.sv:345-352` |
+| 4 | In `ex_stage` the multiplier result has lower priority than an ALU or CSR result in the fixed-latency multiplexer. If both are valid together, the multiplier result is dropped. | `pipe_profile/.../ex_stage.sv` result multiplexer |
+| 5 | Retiming is enabled in the synthesis flow, but the FMA stage `inp_pipe_op_q -> mid_pipe_sum_q` stayed at 1.56 ns in all three runs: retiming did not balance an existing pipeline with asynchronously reset registers. | timing report 3.2 |
+
+Cause of the S6 deadlock (deviation 5 of section 9): the extra register delayed the result to issue + 3, but the issue stage still freed the slot at issue + 2; an ALU instruction then wrote in issue + 3 and, by fact 4, the multiplier result was dropped, so a dependent MUL waited forever.
+
+G4 differs in two points:
+
+1. **The slot is protected in the new cycle.** `ex_stage` lowers `flu_ready_o` while a multiplication is in the first stage (the same mechanism as G2, already verified on 12 builds), so no fixed-latency instruction is acknowledged in the cycle whose result would land on issue + 3. The existing block at issue + 1 is kept, which also blocks an AES instruction whose G2 result would land on issue + 3.
+2. **The cut is explicit, not left to retiming (fact 5).** The 33 x 33 product is split into four 17 x 17 signed products computed in stage 1 and summed in stage 2:
+   - A = Ah * 2^16 + Al, with Al = {1'b0, a[15:0]} (17-bit, non-negative) and Ah = {sign_a & a[31], a[31:16]} (17-bit signed); the same for B.
+   - Stage 1 registers P0 = Al*Bl, P1 = Al*Bh, P2 = Ah*Bl, P3 = Ah*Bh (each 34-bit signed).
+   - Stage 2 computes P0 + ((P1 + P2) << 16) + (P3 << 32) and keeps the low 64 bits in `mult_result_q`; the result multiplexer after it is unchanged.
+   - Each 17 x 17 multiplier has about half the partial products of the 33 x 33 one (two fewer adder-tree levels and a 34-bit instead of 66-bit final adder); stage 2 is one 4-input 64-bit addition. Expected arrival per stage about 1.0 to 1.1 ns against 1.49 ns today [estimate, not measured].
+   - The carry-less products (`clmul_q`, `clmulr_q`) keep their logic and get one more delay register, so every multiplier operation has the same two-stage latency.
+
+### 13.3 S-box analysis (G5)
+
+Three S-box circuits exist:
+
+| Circuit | Where | Structure |
+|---|---|---|
+| CVA6 current | `third_party/cva6/core/include/aes_pkg.sv:91-217` | Already a composite-field circuit (riscv-crypto bitsliced form: 21-bit top linear layer, shared GF inversion, 18-to-8 bottom linear layer); separate forward and inverse circuits |
+| Repository, composite | `AES-128-256/rtl/single_aes128/aes128_pkg.sv:42-357` (`aes128_sbox`) | GF((2^4)^2) inversion with affine and inverse-affine transforms around it; forward and inverse share the inversion through two multiplexers (`encrypt_en`) |
+| Repository, table | `AES-128-256/rtl/ht_aes128_256/m_aes128_256_aes_round.sv:39-93` (`f_aes_sbox`, `f_aes_inv_sbox`) | 16 rows of 128-bit constants selected by the high nibble, then a byte selected by the low nibble |
+
+Measurements made before the user asked to stop running Yosys (scratch folder `sbox_eval`; Yosys/ABC, generic 2-input gates and AND-inverter graph; relative numbers only, not Design Compiler):
+
+| Circuit | Exhaustive check against the FIPS 197 table (Icarus) | Gate depth fwd / inv / pair | AIG depth fwd / inv / pair | Gates of the pair |
+|---|---|---:|---:|---:|
+| CVA6 current | equal | 15 / 16 / 18 | 48 / 42 / 48 | 286 |
+| Repository composite | equal | 22 / 21 / 28 | 64 / - / 80 | 191 |
+| Repository table | equal | 12 / 12 / 13 | 25 / 25 / 29 | 1,084 |
+
+Conclusion: **the repository's composite S-box is not better for timing**; it is the deepest of the three (pair depth 28 against 18), because forward and inverse share the inversion through extra multiplexers; its advantage is area. The current CVA6 S-box is already composite. **The shallowest is the repository's table form** (pair depth 13, about 28 % less than the current 18, AIG depth about 40 % less), at about 800 more gates per hart (about 0.3 % of the 561,681 cells of the baseline). The DC path of the AES unit also shows a run of about ten XOR2/XNOR2 cells of 0.085 to 0.107 ns each, which is the linear layers of the current S-box and of MixColumns; a table maps mainly to AND-OR structures. G5 therefore uses the table form, written in the style of `ht_aes128_256`.
+
+Expected effect [estimate]: AES unit 1.22 to 1.25 ns -> about 0.9 to 1.0 ns. With G2 (removes the 0.22 to 0.29 ns after the unit) the AES endpoints would reach about 1.15 to 1.25 ns, near the 1.20 ns budget of the 1.282 ns clock.
+
+### 13.4 Strategies
+
+**Decision 1 (G4).**
+
+| Strategy | RTL change | Performance | Risk |
+|---|---|---|---|
+| A (recommended): explicit four-product split in `multiplier.sv`, `flu_ready_o` low while stage 1 holds a multiplication | `multiplier.sv` copy (+about 45 lines), `mult.sv` copy (+about 4 lines: parameter, pass-through port), `ex_stage.sv` (+about 6) | Dependent MUL +1 cycle per link; an instruction after a MUL waits one more cycle; independent MULs issue two per four cycles instead of four | Low to medium: the collision cannot happen by construction; a simulation-only check reports it if it does |
+| B: as A, and the issue stage blocks only the non-multiplier units at issue + 2 and drops the block at issue + 1 (except AES) | A plus a port in `issue_read_operands.sv` and `issue_stage.sv` (two new pipeline copies) and `cva6.sv` | Only the dependent MUL +1; same bubbles as today | Medium: edits the rule whose interaction caused the S6 deadlock |
+| C: one extra register after the product, rely on retiming | 1 file | Same as A | High: fact 5 shows retiming did not balance the FMA |
+
+**Decision 2 (G5).**
+
+| Strategy | Depth (pair, relative) | Area | Risk |
+|---|---|---|---|
+| A (recommended): table S-box functions in a pipeline copy of `aes.sv`, selected for the RV32 instructions | 13 (from 18) | +about 800 gates per hart | Low: exhaustive equivalence shown; ZKN-FUNC already passes on the RTL |
+| B: repository composite S-box | 28 (worse) | -about 95 gates | Rejected for timing |
+| C: keep the current S-box | 18 | none | No gain |
+
+### 13.5 Affected files (all under `rtl/pipe_profile/`)
+
+| Module | File | Change |
+|---|---|---|
+| option wiring | `m_vlsit_riscv_cluster_axi_top.sv`, `m_vlsit_riscv_cluster_core.sv`, `m_vlsit_riscv_cpu_tile_array.sv`, both `m_vlsit_riscv_cpu_tile.sv`, `cva6.sv` | add `PARA_TIMING_G4`, `PARA_TIMING_G5` (range check at the top), pass them to CVA6 as `VlsitG4`, `VlsitG5` |
+| `ex_stage` | `common/modified/cva6/core/ex_stage.sv` | pass `VlsitG4` to `mult` and `VlsitG5` to `aes`; `flu_ready_o` gets `& ~((VlsitG4 != 0) & mult_pending)`; collision check extended |
+| `mult` (new pipeline copy) | `common/modified/cva6/core/mult.sv` | parameter `VlsitG4` to the multiplier; new output `mult_pending_o` (stage-1 valid) |
+| `multiplier` (new pipeline copy of the third-party file) | `common/third_party/cva6/core/multiplier.sv` | generate branch for `VlsitG4`: four 17 x 17 products in stage 1, sum in stage 2, delayed operator, transaction id, valid and carry-less results; output `mult_pending_o` |
+| `aes` (new pipeline copy) | `common/modified/cva6/core/aes.sv` | parameter `VlsitG5`; two functions `f_sbox_tab_fwd`, `f_sbox_tab_inv` (16 rows each, values from FIPS 197, form of `ht_aes128_256`); two wrappers `f_sbox_fwd_sel`, `f_sbox_inv_sel` choosing the table when `VlsitG5` is set; the RV32 calls (`aes.sv:79-100`) use the wrappers; the RV64 branch is unchanged |
+| filelists (supporting) | `filelists/cva6_rv32_pipe.Flist`, `filelists/cva6_pipe.Flist` | point `mult.sv`, `multiplier.sv`, `aes.sv` to the pipeline copies |
+| lint waivers (supporting) | `lint/rv32_upstream_waivers_pipe.vlt` | regenerated for the new copies (line numbers) |
+
+### 13.6 Detailed modification
+
+`multiplier.sv` (G4 branch; option off keeps the current always_ff and multiplexer):
+
+```systemverilog
+if (VlsitG4 != 0) begin : gen_mul_two_stage
+  logic signed [16:0] w_al, w_ah, w_bl, w_bh;
+  logic signed [33:0] reg_p0, reg_p1, reg_p2, reg_p3;            // stage 1
+  logic [CVA6Cfg.TRANS_ID_BITS-1:0] reg_id1; fu_op reg_op1; logic reg_v1;
+  logic [CVA6Cfg.XLEN-1:0] reg_clmul1, reg_clmulr1;
+  assign w_al = {1'b0, operand_a_i[15:0]};  assign w_ah = {operand_a_i[31] & sign_a, operand_a_i[31:16]};
+  assign w_bl = {1'b0, operand_b_i[15:0]};  assign w_bh = {operand_b_i[31] & sign_b, operand_b_i[31:16]};
+  // stage 1: reg_p0 <= w_al*w_bl; reg_p1 <= w_al*w_bh; reg_p2 <= w_ah*w_bl; reg_p3 <= w_ah*w_bh;
+  //          reg_id1 <= trans_id_i; reg_op1 <= operation_i; reg_v1 <= mult_valid; reg_clmul1 <= clmul_d; ...
+  // stage 2: mult_result_q <= 64'(66'(reg_p0) + (66'(reg_p1 + reg_p2) << 16) + (66'(reg_p3) << 32));
+  //          trans_id_q <= reg_id1; operator_q <= reg_op1; mult_valid_q <= reg_v1; clmul_q <= reg_clmul1; ...
+  assign mult_pending_o = reg_v1;
+end
+```
+
+(The 32-bit split applies to XLEN = 32; for XLEN = 64 the branch is not generated and an elaboration error is raised if `VlsitG4` is set, because the 64-bit build is out of scope.)
+
+`ex_stage.sv`: `flu_ready_o = csr_ready & mult_ready & ~((VlsitG2 != 0) & (|aes_valid_i)) & ~((VlsitG4 != 0) & mult_pending);` and the simulation-only check `$error` when the multiplier result is valid together with an ALU, branch, CSR or registered AES result.
+
+`aes.sv` (G5): `function automatic logic [7:0] f_sbox_fwd_sel(input logic [7:0] b); f_sbox_fwd_sel = (VlsitG5 != 0) ? f_sbox_tab_fwd(b) : aes_sbox_fwd(b); endfunction`, and the same for the inverse; in the four RV32 expressions `aes_sbox_fwd(sbox_in[7:0])` becomes `f_sbox_fwd_sel(sbox_in[7:0])` and `aes_sbox_inv(...)` becomes `f_sbox_inv_sel(...)`.
+
+### 13.7 CSR delta, software sequence
+
+No register change, no software-sequence change.
+
+### 13.8 Pre-existing defect found by the G2/G3 regression
+
+| ID | RTL evidence | Observed behavior | Required behavior | Evidence | Status |
+|---|---|---|---|---|---|
+| BUG-002 | `common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv:1337-1344` (`concurrent_data_access_assert`) | Test `DIR-SET` (two harts, 12 lines in one set) stops at 12,415 ns in tile 0: "more than one process is accessing the cache data", on `PARA_TIMING_PROFILE` 2 with `PARA_TIMING_PIPE` 3 and G3 off (with and without G2). It passes at profile 2 PIPE 0, at profile 0 PIPE 3, on the original RTL at profile 0, and with G3 on | At most one requester uses the HPDcache data array per cycle | `verification/pipe_profile/runs/DIR-SET_rv32_2h_tp2_pipe3/sim.log`, `..._g10/sim.log` | PENDING: the user decides whether to diagnose it as a separate corrective item. G3 changes the timing so that the test passes, which **does not** prove that G3 fixes the defect. |
+
+### 13.9 Performance expectations
+
+| Option | Effect |
+|---|---|
+| G4 strategy A | `MUL-LAT` (16 dependent MUL): +16 cycles; independent MULs half the issue rate; one extra bubble after each MUL. No effect on code without MUL. |
+| G4 strategy B | `MUL-LAT` +16 cycles only. |
+| G5 | None (same latency and results). |
+
+### 13.10 Test plan
+
+| Test | Kind | Checks | Expected with the option off / on |
+|---|---|---|---|
+| `MUL-FUNC` | basic | MUL, MULH, MULHU, MULHSU, CLMUL, CLMULH, CLMULR on edge and seeded operands; values from Python integers | pass / pass |
+| `MUL-HAZ` | feature | dependent chains; MUL then ALU, branch, CSR, load, store, FP, DIV, AES; ALU, DIV and AES then MUL; back-to-back independent MUL; EBREAK and taken branch around MUL; G2 and G4 together | pass / pass |
+| `MUL-LAT` (existing) | latency | 16 dependent MUL | reference / +16 |
+| `MUL-STREAM` | latency | 16 independent MUL followed by ALU instructions | reference / A: +0..+32, B: +0..+2 |
+| `SBOX-ALL` | basic | all 256 byte values through AES32ESI and AES32DSI, checksums per group of 16 (expected values from the FIPS 197 model of `tests_g.py`) | pass / pass |
+| `ZKN-FUNC`, `ZKN-HAZ`, `AES-LAT` | existing | as in 12.10 | unchanged with G5 |
+| regression | basic | all tests of 12.10 | unchanged except the latency above |
+
+Validation after approval: snapshot; lint of the 32-bit builds with the new options (no new diagnostic); `suite_g.py` extended to four option bits on profile 0 and 2, PIPE 0 and 3, options 0000, 0010, 0001, 1011 and 1111; metrics. No Yosys run.
+
+### 13.11 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | under 0.15 % of the baseline RTL code lines (expected about 230 added plus deleted lines: G4 about 70, G5 about 90, wiring about 70) |
+| Files | 10 existing pipeline files edited, 3 new pipeline copies (`mult.sv`, `multiplier.sv`, `aes.sv`); strategy B of Decision 1 adds 2 copies |
+| New modules | none |
+| Registers | none |
+
+Open choices: Decision 1 strategy A or B; Decision 2 strategy A; BUG-002 diagnose now or later.
+
+Do you approve plan version 1 of this item (options G4 and G5), including the listed RTL files, the defect decisions, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+Approval record: the user replied "APPROVE" on 2026-11-29 (G4 strategy A, G5 strategy A). BUG-002 stays PENDING (no decision given).
+
+### 13.12 Results of plan version 1 (G4 and G5)
+
+| Item | Result |
+|---|---|
+| RTL change | three new pipeline copies (`mult.sv`, `multiplier.sv`, `aes.sv`) and seven edited pipeline files (option wiring, `ex_stage.sv`); filelists `cva6_rv32_pipe.Flist` and `cva6_pipe.Flist` point to the copies; waivers regenerated. The RV32 branch of `aes.sv` has 4 forward and 4 inverse S-box calls replaced by the selecting wrappers |
+| Change metrics | `vlsit_rtl_change_metrics.py compare` against the new task-start snapshot: baseline 324,447 RTL code lines, 576 added, 5 deleted, **0.18 %**; the tool counts every line of the three new copies as added. Edited code lines only (copies against their originals: aes 73, mult 12, multiplier 89; other files 53): about 227, 0.07 %. **The formal figure exceeds the 0.15 % budget of 13.11**, because the budget did not include the unchanged lines of the copied files; no RTL beyond the approved behavior was added |
+| Lint, 32-bit, 2 harts | 15 builds (profile 0, 1, 2 x PIPE 0, 3 with options off and all on; G4 only, G5 only, G2+G4): **0 warnings, 0 errors** (`verification/pipe_profile/lint_g45_summary.log`) |
+| New tests on the original RTL | MUL-FUNC 70/70, MUL-HAZ 21/21, SBOX-ALL 32/32 pass; MUL-STREAM 50 cycles, MUL-LAT 34 cycles (`evidence/g45_baseline_mul_sbox.log`) |
+| Simulation matrix (`suite_g.py`, 20 builds: profile 0 and 2 x PIPE 0 and 3 x options 0000, 0010, 0001, 1011, 1111) | every functional test passes on every build, except `DIR-SET` at profile 2, PIPE 3 whenever G3 is off (BUG-002, unchanged by G4 and G5). **MUL-LAT +16 cycles with G4** (expected +16); **MUL-STREAM +16 cycles with G4** (16 MUL each followed by one ALU instruction; expected 0..+32); AES-LAT +16 with G2; FP-LAT, CVT-LAT, LD-LAT unchanged; **G5 changes no cycle count**. No simulation-only collision message (`G2: ...`, `G4: ...`) appeared in any run (`verification/pipe_profile/suite_g45_matrix.log`) |
+| Not done | Design Compiler run (timing effect of G4 and G5 unmeasured); 64-bit not linted or simulated |
+
+Status: implemented and verified functionally; timing to be measured by the user's synthesis flow.
