@@ -137,8 +137,8 @@ FIX-Q3-01: REF-001 rev 0.40 mục 14.4.20 mô tả sáu tham số bảng vùng �
 |---|---|---|---|
 | R1 | Đã xử lý | BUG-001b: request ma được controller HPDcache chấp nhận. Đã sửa bằng FIX-001b và kiểm chứng; tác động lên cache của request ma chưa từng đo (không còn xảy ra trên RTL đã sửa). Các list `hpdcache_flush/filelist.f` và `hpdcache.Flist` chưa được cập nhật | Cân nhắc cập nhật hai list đó nếu còn dùng; commit |
 | R2 | Trung bình | Stage multiplier (S6) gây treo chuỗi MUL phụ thuộc; chỉ phát hiện nhờ test chuỗi phụ thuộc, không phải nhờ test kết quả. Nguyên nhân: issue stage giả định độ trễ MUL một chu kỳ (`issue_read_operands.sv:345-352`) | Đã bỏ S6. Muốn nhanh hơn thì phải sửa `issue_read_operands.sv`, kèm đo CPI |
-| R3 | Trung bình | Test `LD-LAT`: stage lookup directory thêm +3 chu kỳ trên 8 lần miss (≈0,4 mỗi lần), thấp hơn kỳ vọng +8 đến +16; chưa đổi kỳ vọng (quy tắc skill) | Chọn chấp nhận số đo (đổi dải thành 0 đến +2 mỗi miss) hoặc điều tra lý do chồng lấp |
-| R4 | Trung bình | Phạm vi kiểm chứng còn thiếu: mô phỏng `PARA_TIMING_PROFILE` 1/2, mô phỏng 64-bit, AXI4-Lite (testbench nối cổng bằng 0), độ lệch event counter của `PIPE_FULL`, LEC (có `eqy` và `yosys` nhưng chưa dựng flow), tổng hợp | Làm khi có thời gian và dung lượng đĩa |
+| R3 | Đã xử lý | Test `LD-LAT`: stage lookup directory thêm +3 chu kỳ trên 8 lần miss (≈0,4 mỗi lần), thấp hơn kỳ vọng +8 đến +16 của kế hoạch. Người dùng chấp nhận số đo (2026-11-29): dải đổi thành 0 đến +2 chu kỳ mỗi miss, test PASS | Hạn chế còn lại: test chỉ đo miss của một lõi (đọc từ bộ nhớ ngoài); chuyển dòng giữa hai lõi chưa đo |
+| R4 | Trung bình | Phạm vi kiểm chứng còn thiếu: mô phỏng `PARA_TIMING_PROFILE` 1/2, mô phỏng 64-bit, AXI4-Lite (testbench nối cổng bằng 0), độ lệch event counter của `PIPE_FULL`, LEC (có `eqy` và `yosys` nhưng chưa dựng flow), tổng hợp | Làm khi có thời gian và dung lượng đĩa; chưa đo trường hợp một lõi lấy dòng đang nằm ở lõi khác |
 | R5 | Trung bình | Lợi ích timing chưa đo: không có DC/Vivado; WNS dự kiến gần như không đổi vì các khối chưa có fix nằm sát WNS | Chạy what-if multicycle trên DC trước khi quyết định bước tiếp |
 | R6 | Thấp | Cờ ASID (S7) chỉ bớt khoảng 4 đến 5 trong 42 tầng của path `satp.asid → npc_q`; không đủ để path đạt chu kỳ | Chấp nhận hoặc bỏ S7 khỏi `PIPE_FULL` |
 | R7 | Thấp | PMP precompute (S4) thêm `lzc` và bộ dịch trên đường ghi CSR; chưa kiểm bằng DC. Gán 24 đến 33% endpoint TLB cho PMP chỉ là suy luận (chỉ 3 path trong danh sách có startpoint `pmpaddr`) | What-if DC |
@@ -155,7 +155,7 @@ Báo cáo [B] là tài liệu duy nhất theo quy tắc skill, nên ghi bằng t
 | # | Việc | Ai | Ghi chú |
 |---|---|---|---|
 | 1 | ~~Duyệt kế hoạch sửa BUG-001b~~ đã duyệt và cài đặt 2026-11-29; còn: quyết định có cập nhật hai list `hpdcache_flush/filelist.f` và `hpdcache.Flist` hay không | Bạn | ngoài kế hoạch đã duyệt |
-| 2 | Dải kỳ vọng độ trễ directory (`LD-LAT`) | Bạn | chấp nhận số đo hoặc điều tra |
+| 2 | ~~Dải kỳ vọng độ trễ directory (`LD-LAT`)~~ đã chấp nhận số đo 2026-11-29 | Bạn | đã xong |
 | 3 | Commit các thư mục mới và `cva6_tlb.sv` đã sửa | Bạn | chưa commit gì |
 | 4 | Q-G0-04 (bảng thanh ghi dịch vụ LLC), Q-G0-05 (hook chèn lỗi CSR, thay đổi thiết kế), Q-G0-13 (bảng điểm quan sát SVA) | Chủ đặc tả | đang chặn 14 hàng vplan |
 | 5 | Xác nhận R-243 cho thay đổi vector của `chk_region_table`; điền tên người duyệt trong `signoff.md`; review người R-284 | Bạn | campaign [C] |
