@@ -3,7 +3,7 @@ document_type: asic_ip_design_specification
 document_id: "VLSIT-RISCV32-DUAL-QUAD-CPU-CLUSTER"
 title: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification"
 ip_name: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster"
-version: "0.4"
+version: "0.5"
 status: "Draft - RV32 profile of the 64-bit cluster; RTL in rtl/rv32_profile (lint clean), directed simulation in verification/rv32_profile"
 language: "English"
 rtl_rules: "VLSIT_RTL_Design_Rule.md v2"
@@ -13,6 +13,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification
 
 **Revision 0.1, 2026-11-25.** First draft. Defines a 32-bit (RV32) profile of the VLSIT dual/quad CPU cluster. The cluster architecture, coherence protocol, interfaces and CSR map are those of the 64-bit cluster; only the CVA6 core configuration and the CPU tile adapter change. The Vietnamese companion summary is [README.md](README.md).
+
+**Revision 0.5, 2026-11-29.** Adds DEC-109 (adopt REF-001 DEC-048): the HPDcache data-array conflict between a flush allocation and a refill grant in the same clock (BUG-002) is fixed in the RV32 copy `rtl/rv32_profile/hpdcache/hpdcache.sv`, which all 32-bit builds compile; Section 14.2 lists it.
 
 **Revision 0.4, 2026-11-27.** The REF-001 coherence fixes (DEC-046, DEC-047; REF-001 Section 14.7) are merged into `rtl/common/`; the RV32 filelists use the merged files directly. Section 14.2 lists the shared fixed files.
 
@@ -492,6 +494,7 @@ As REF-001 Section 14.1 (VLSIT_RTL_Design_Rule.md v2).
 | rtl/common/vlsit/coherence/m_vlsit_riscv_hpd_probe_engine.sv and its instance in rtl/common/modified/hpdcache/rtl/src/hpdcache.sv | MODIFY: parameter PARA_NLINE_W (default 52) replaces the fixed 52-bit line ports; the instance passes HPDcacheCfg.nlineWidth | Removes the 30-to-52-bit port width mismatch in RV32; 64-bit behavior unchanged. Implemented in rtl/rv32_profile/ |
 | rtl/common/modified/cvfpu/src/fpnew_divsqrt_th_64_multi.sv | MODIFY in the copy rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv: the two operand inputs of the C910 divider are extended with ones instead of zeros (Section 14.5, DEC-106) | The RV32 filelist points to the copy; the 64-bit filelist keeps the original. In the 64-bit build WIDTH=64, so the extension is empty and both versions are identical |
 | rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl.sv, hpdcache_rtab.sv and rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv | Shared with the 64-bit cluster; fixed by REF-001 DEC-046 and DEC-047 (merged 2026-11-27, REF-001 Section 14.7) | (1) an AMO no longer blocks probes after a Shared grant; (2) the RTAB fence holds while an AMO/uncacheable/CMO entry is queued; (3) a fabric context leaves DIR_UPDATE/DIR_CANCEL only on its own-tag handshake. Without them TC-07 deadlocks with 4 harts. `rtl/rv32_profile/hpdcache/hpdcache.sv` carries the same one-line connection as the 64-bit `hpdcache.sv` |
+| rtl/rv32_profile/hpdcache/hpdcache.sv (RV32 copy of the HPDcache top) | MODIFY: REF-001 DEC-048, refill start withheld in a flush allocation clock (DEC-109, 2026-11-29) | The common `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` carries the same change for the 64-bit builds; the copies differ only in the `PARA_NLINE_W` connection |
 | Every other source | No change | Compiled with the RV32 package |
 
 ### 14.3 Tile adapter rules
@@ -643,6 +646,7 @@ Unchanged from REF-001 Section 18. PMP covers a 34-bit physical space; regions a
 | DEC-106 | Decision | Keep the C910 divide/square-root unit (`DivSqrtSel = THMULTI`) and NaN-box its FP32 operands with ones to 64 bits (Section 14.5) | Correct FDIV.S/FSQRT.S with FLEN=32; same divider, latency and area as the 64-bit profile; no change to the 64-bit build | Confirmed by the designer, 2026-11-26 (RV32 change plan v3) |
 | DEC-107 | Decision | Adopt REF-001 DEC-046 (HPDcache coherent-atomic deadlock fix F1 and F2) in the RV32 profile: `rtl/rv32_profile/hpdcache/hpdcache.sv` passes the grant uniqueness, and `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` uses the fixed `hpdcache_ctrl.sv` and `hpdcache_rtab.sv` (merged into `rtl/common/` on 2026-11-27) | Removes the two TC-07 deadlocks of Section 15.5; behavior with 2 harts unchanged (bit-identical waveforms) | Confirmed by the designer, 2026-11-26 (change plan `doc/specification/HPDCACHE_ATOMIC_DEADLOCK_CHANGE_PLAN.md` v1) |
 | DEC-108 | Decision | Adopt REF-001 DEC-047 (fabric DIR_UPDATE/DIR_CANCEL tag check): `rtl/rv32_profile/filelists/filelist_vlsit_cluster_rv32.f` uses the fixed `m_vlsit_riscv_coh_fabric.sv` (merged into `rtl/common/` on 2026-11-27) | Removes the lost directory update and set-reservation leak; TC-07 passes with 4 harts | Confirmed by the designer, 2026-11-26 (change plan v2) |
+| DEC-109 | Decision | Adopt REF-001 DEC-048 (HPDcache: no refill start in a flush allocation clock) in `rtl/rv32_profile/hpdcache/hpdcache.sv`. All RV32 builds, including the pipeline build `rtl/pipe_profile`, compile this copy through `rtl/rv32_profile/filelists/hpdcache_rv32.Flist`, not the common file | Removes the data-array conflict found as BUG-002 (TEST-065 of REF-001 fails at profile 2 with pipeline PIPE 1 to 3 before the fix, passes after; RV32 regression 28/28 PASS at profiles 0 and 2; REF-001 Section 14.8) | Approved by the designer on 2026-11-29 |
 | ASM-101 | Assumption | Target software is RV32 Linux (Sv32) or an RV32 RTOS; RAM sized for Sv32 | Defines feature set | Proposed |
 | DEP-101 | Dependency | Same PDK, SRAM, SDC, corner and workload inputs as REF-001 | PPA and timing | Open |
 

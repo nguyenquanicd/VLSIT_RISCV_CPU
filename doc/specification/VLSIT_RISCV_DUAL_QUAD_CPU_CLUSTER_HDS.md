@@ -13,6 +13,8 @@ csr_spec: "VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V Dual/Quad CPU Cluster Design Specification
 
 
+**Revision 0.41, 2026-11-29.** Adds DEC-048, Section 14.8 and TEST-065: the HPDcache data-array conflict when a flush allocation and a refill grant fall in the same clock (found as BUG-002 by the RV32 pipeline-profile regression), its root cause and the fix in both copies of `hpdcache.sv`.
+
 **Revision 0.40, 2026-11-28.** Adds the exact TOP address-region parameter declarations, class encoding, table validity rules and an example parameter set to Section 14.4.20 (owner-approved, verification question Q-G3-01). Documents existing RTL behaviour; no design change.
 
 **Revision 0.39, 2026-11-27.** Adds Section 14.7: the three coherence deadlock fixes (DEC-046, DEC-047), what each fix changes and why. The fixes are merged into `rtl/common/`.
@@ -9102,6 +9104,41 @@ Three defects made the cluster deadlock when four harts contend on one cache lin
 
 Verification of the merged RTL: lint 0 errors / 0 warnings (2 and 4 harts, timing profiles 0 and 2, both XLEN profiles); RV32 testbench TC-01 to TC-10 PASS with 2 and 4 harts; the same testbench on this cluster TC-04 to 07, 09, 10 PASS with 2 and 4 harts, TC-07 also with 2 and 3 contending harts; the existing atomic, CMO, FENCE.I and directory-holder suites 36/36 PASS with verdicts identical to their baseline; the pre-fix snapshot still hangs. A testbench assertion (assertion 104 of the RV32 HDS: a context leaves DIR_UPDATE only on its own-tag handshake) fails on the unfixed fabric at the defect cycle and passes after the fix. Evidence: `verification/rv32_profile/REPORT.md` sections 3c to 3f; change plans: `doc/specification/HPDCACHE_ATOMIC_DEADLOCK_CHANGE_PLAN.md`.
 
+### 14.8 HPDcache data-array conflict between a flush allocation and a refill grant (DEC-048), fixed 2026-11-29
+
+**Symptom.** The HPDcache assertion `concurrent_data_access_assert` (`hpdcache_memctrl.sv:1337-1344`, "more than one process is accessing the cache data") stopped TEST-065 (two harts write and read twelve lines that map to one L1 set and one directory set) at 12,415 ns in tile 0. It occurred on the RV32 profile at `PARA_TIMING_PROFILE` 2 with `PARA_TIMING_PIPE` 1, 2 or 3 of the pipeline build, and not at profile 0, at PIPE 0 or on the unmodified RTL: the defect is in the HPDcache, which every build uses, and the pipeline options only changed the cycle timing so that the triggering coincidence occurred.
+
+**Observed sequence** (read-only probes in `hpdcache_memctrl` and `hpdcache`; evidence `verification/pipe_profile/runs/DIR-SET_rv32_2h_tp2_pipe3_diag2/sim.log`):
+
+| Clock | Event in tile 0 |
+|---|---|
+| 12,400 ns | A coherence-probe flush is allocated (`flush_alloc` = 1, origin 2 = probe). The flush engine reads the first data word of the line in the same clock (`flush_data_read` = 1). In the same clock the stage logic grants a refill (`refill_req_valid` = `refill_req_ready` = 1). |
+| 12,410 ns | The flush engine reads the second word (`FLUSH_SEND`) while the miss handler writes the first refill word (`refill_write_data` = 1). Two users of the single-port data array: the assertion fires. |
+
+**Root cause.**
+
+1. The flush engine reads the first data word combinationally in its allocation clock, before `flush_busy_o` rises (`hpdcache_flush.sv`, `FLUSH_IDLE` branch; `flush_busy_o = (flush_fsm_q != FLUSH_IDLE)`).
+2. From the next clock the stage logic grants nothing while `flush_busy_i` is set (`hpdcache_ctrl_pe.sv`, "Flush controller reading the cache"), so the unprotected window is exactly the allocation clock.
+3. The probe-flush grant checks only that no refill is running: `probe_flush_array_grant = ctrl_empty & uc_ready & ~refill_busy`. It does not see a refill that is granted in the same clock.
+4. The refill grant does not see a flush that is allocated in the same clock: the normal branch of `hpdcache_ctrl_pe.sv` has no flush term, and the DEC-036 branch for an ordinary victim flush (`ordinary_flush_hold`) lets refills in while the controller's own flush is allocated (`flush_alloc_o = st2_flush_alloc_q & ~ordinary_flush_sent_q`).
+
+The probe-flush case (BUG-002a) was observed. The ordinary victim flush has the same window by item 4 (BUG-002b); it was not observed. The CMO flush is not exposed because `cmo_busy` already blocks refills.
+
+**Fix (DEC-048).** In `hpdcache.sv` the miss handler no longer receives the stage logic's refill grant directly. It receives
+
+```systemverilog
+assign refill_req_ready_mh = refill_req_ready & ~(flush_alloc & flush_alloc_ready);   // write-back configuration
+assign refill_req_ready_mh = refill_req_ready;                                          // no flush controller
+```
+
+so a refill never starts in a clock in which any flush (ordinary, CMO or probe) is allocated. From the next clock `flush_busy` holds the refill off until the flush read is complete (two clocks for a 128-bit line); the refill data waits in the refill FIFO.
+
+**Why this fix.** It closes the window at the single point where all three flush origins and the refill meet, so it also covers BUG-002b and any later flush origin. It adds no combinational loop, because the flush allocation does not depend on the refill grant. The stage logic's own output is unchanged, so the one-grant-per-clock assertion of `hpdcache_ctrl.sv` keeps checking the same signal. A refill is delayed by at most the two-clock flush read and only when both are requested in the same clock.
+
+**Files.** `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` (64-bit builds) and its RV32 copy `rtl/rv32_profile/hpdcache/hpdcache.sv` (all 32-bit builds) carry the same change; the copies still differ only in the RV32 `PARA_NLINE_W` connection.
+
+**Verification.** Lint 0 errors / 0 warnings on the original RV32 build at profiles 0 and 2 and on the RV32 pipeline builds (profiles 0, 1, 2 x PIPE 0, 3, and all timing options on). TEST-065 fails before the fix at profile 2 with PIPE 1, 2 and 3 and passes after it. RV32 TC-01 to TC-10, TEST-065, the two-hart ping-pong, Zkn and multiplier tests: 28 of 28 PASS on the RV32 build at profiles 0 and 2. Pipeline regression at profile 2 PIPE 3 and profile 0 PIPE 0 with all options off and on: every expectation met, every cycle count unchanged. The 64-bit build was not re-linted or simulated for this change. Evidence: `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` section 14, `verification/pipe_profile/bug002_verify.log`.
+
 ## 15. Verification specification
 
 ### 15.1 Scope and strategy
@@ -9181,6 +9218,7 @@ Verification shall be independent of generated RTL. The golden sources are this 
 | TEST-062 | REQ-CLK-002; REQ-MEM-013 | Put a hart holding a dirty line into WFI, then repeat in debug halt. Have another hart request the line. | The target services PREPARE and terminal probes, supplies current data and releases the line under responsive peers. | Directed CPU system test, pending | CFG-AXI-2/4 |
 | TEST-063 | REQ-PERF-007; REQ-MEM-019 | Issue distinct-set lookups to one bank on consecutive eligible cycles. Fill both lookup stages by holding response READY low, then submit a matching owner CANCEL while stalled. Release response READY. | One lookup per eligible cycle before fill, stable ordered tag and payload under stall, and CANCEL progress independent of response backpressure. | Directed directory regression and handshake assertions, pending | CFG-AXI-2/4, timing profile 2 Repeat with the payload RAM wrapper of REQ-MEM-025 in its behavioral and macro-model forms. Decided by the project owner on 2026-11-21. |
 | TEST-064 | REQ-MEM-017/018; REQ-MEM-012; DEC-046 | Four harts: hart 0 runs CBO.CLEAN, CBO.FLUSH, CBO.INVAL and FENCE.I on private lines while harts 1-3 run AMOADD.W then a load loop on one shared line (RV32 testbench TC-07, also run on the 64-bit cluster). Repeat with 2 and 3 harts in the loop. | Every CBO and FENCE.I completes, written-back data is in memory, all harts finish; no watchdog. | Directed CPU test, `verification/rv32_profile` (`run.py --xlen 64`) | CFG-AXI-4, timing profile 0. PASS on the 64-bit and RV32 clusters with DEC-046 and DEC-047 (2026-11-26). |
+| TEST-065 | REQ-MEM-012; DEC-048 | Two harts: hart 0 writes twelve lines 8 KiB apart (one L1 set and one directory set, more lines than ways), hart 1 reads and checks them and rewrites them, hart 0 reads and checks again; barriers separate the phases (RV32 testbench `DIR-SET`, `verification/pipe_profile/tests_g.py`). Run at timing profiles 0 and 2. | Every value matches; no HPDcache data-array or directory assertion fires; all harts finish. |
 
 ### 15.3 Assertions and coverage
 
@@ -9489,6 +9527,7 @@ Dated decision prose records the approval checkpoint, not current implementation
 | DEC-045 | Profile 2 selects memory/MMIO TOP cuts, synchronous directory lookup and PMU source/overflow registers. Compare profile 0 and 2 at 2 and 4 harts, then check ASIC timing at 1.25 ns and 1.04167 ns. **Clarification (decided by the project owner on 2026-11-21).** Those two periods are STA evaluation points, not acceptance targets. The GF55 55LPx Design Compiler run of `dual_gf55_800.zip` (T = 1.04167 ns, SRAM black boxes, zero wire load) reports a 3.40 ns longest path of 46 cells, WNS -2.47 ns and 312,168 failing endpoints, and CVA6 internals alone sit near 3.4 ns. DEC-044 forbids changing the CVA6 pipeline, so profile 2 can remove the PMU/CSR, directory and AXI-boundary peaks but cannot by itself reach either evaluation point. Record the accepted period per corner from the sweep in Section 8.3. A target below the CVA6 limit needs a separate decision to change CVA6 internals or to accept an IPC cost; no such decision exists. | User approved timing profile proposal. REQ-PERF-007; REQ-PD-001; F-001 review fix. |
 | DEC-046 | HPDcache coherent atomics: (1) `atomic_permission_q` is set on a grant only when the grant state is E or M (S still allowed for LR, matching the first-hit rule); (2) the RTAB `fence_o` is the OR of the `pend_trans` dependencies and of every valid AMO/uncacheable/CMO entry. Reason: with 4 harts, an AMO holding permission after an S grant refused the PREPARE probe of a competing same-line context while its own unique request waited behind that context (deadlock); after (1), a younger load linked behind a re-fenced AMO kept `fence_only` false forever (deadlock). Both reproduced and confirmed by simulation experiments, then fixed in `hpdcache.sv`, `hpdcache_ctrl.sv` and `hpdcache_rtab.sv` (Section 14.7). Verification: TC-07 4 harts PASS on the 64-bit cluster; existing atomic, CMO, FENCE.I and directory-holder suites unchanged (36 runs PASS). Evidence: `verification/rv32_profile/REPORT.md` sections 3c-3e | Approved by the designer on 2026-11-26 (change plan `HPDCACHE_ATOMIC_DEADLOCK_CHANGE_PLAN.md` v1). Merged into `rtl/common/modified/hpdcache/rtl/src/` on 2026-11-27 (Section 14.7). |
 | DEC-047 | Coherence fabric context FSM: `ENUM_ST_DIR_UPDATE` advances only when `w_update_hs[bank]` is high and `w_dir_update_tag[bank]` equals the slot; `ENUM_ST_DIR_CANCEL` advances when the slot holds no reservation or when `w_cancel_hs[bank]` is high and `w_dir_cancel_tag[bank]` equals the slot (the rule `ENUM_ST_RETRY_CANCEL` already used). Reason: one bank handshake retired two contexts; the second lost its directory update (holder not recorded) and leaked its set reservation, so a later lookup of that set waited forever (RV32 4-hart TC-07, cycle 945). Fixed in `m_vlsit_riscv_coh_fabric.sv` (Section 14.7). Verification: TC-07 4 harts PASS on both profiles, full RV32 and 64-bit testbench regressions PASS, 36 existing suite runs PASS; RV32 testbench assertion A46 (assertion 104 of the RV32 HDS) fails on the unfixed fabric at the defect cycle and passes with the fix | Approved by the designer on 2026-11-26 (change plan v2). Merged into `rtl/common/vlsit/coherence/` on 2026-11-27 (Section 14.7). |
+| DEC-048 | HPDcache: the miss handler starts a refill only when no flush is allocated in the same clock (`refill_req_ready_mh = refill_req_ready & ~(flush_alloc & flush_alloc_ready)` in `hpdcache.sv`). Reason: the flush engine reads the first data word in its allocation clock, before `flush_busy` rises; a probe flush and a refill granted in that clock used the data array together in the next clock (BUG-002, assertion `concurrent_data_access_assert`); the ordinary victim flush under DEC-036 had the same window. Verification: TEST-065 fails before and passes after at RV32 profile 2 with pipeline PIPE 1 to 3; RV32 regressions unchanged (Section 14.8) | Approved by the designer on 2026-11-29 (corrective item BUG-002, plan versions 1 and 2 in `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` section 14). Applied to `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` and `rtl/rv32_profile/hpdcache/hpdcache.sv`. |
 
 ### 20.7 Default decisions for the proposed items (PD-01 to PD-10)
 
