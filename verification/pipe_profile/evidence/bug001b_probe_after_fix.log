@@ -1,0 +1,30 @@
+PROBE-REQ t=10360000: request #18 sid=1 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-REQ t=10380000: request #19 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000400
+PROBE-REQ t=10410000: request #20 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-REQ t=10450000: request #21 sid=1 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-REQ t=10500000: request #22 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000100
+PROBE-REQ t=10570000: request #23 sid=3 tid=0 op=1 size=2 be=000f addr_offset=00000000
+PROBE-IF t=10600000: valid[3:0]=0010 ready[3:0]=0000 req1.size=2 req1.be=000f abort1=0 fence_sync=0
+PROBE-LOAD t=10600000: valid_i=1 state=0 op=39 be=0f data_req=1 kill=0 tag_valid=0 trans_id=5 flush=1
+PROBE-IF t=10600000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10600000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10610000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=1 fence_sync=0
+PROBE-LOAD t=10610000: valid_i=0 state=7 op=0 be=00 data_req=0 kill=1 tag_valid=1 trans_id=0 flush=0
+PROBE-IF t=10610000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10610000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10620000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10620000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10620000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10620000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10630000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10630000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10630000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10630000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10640000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10640000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10640000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10640000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10650000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10650000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-IF t=10650000: valid[3:0]=0000 ready[3:0]=0000 req1.size=3 req1.be=0000 abort1=0 fence_sync=0
+PROBE-LOAD t=10650000: valid_i=0 state=0 op=0 be=00 data_req=0 kill=0 tag_valid=0 trans_id=0 flush=0

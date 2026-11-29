@@ -1,0 +1,19 @@
+RUN C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/verification/pipe_profile/runs/ASID-BACK_rv32_2h_tp0_pipebase_diag harts=2 profile=0 fault=0 boot_hi=0
+CHECK h0 #0 PASS 11110001
+PROBE-LOAD t=10360000: valid_i=1 state=0 op=39 be=0f data_req=1 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-REQ t=10360000: request #18 sid=1 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-LOAD t=10370000: valid_i=1 state=4 op=39 be=0f data_req=0 kill=1 tag_valid=1 trans_id=0 flush=0
+PROBE-REQ t=10380000: request #19 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000400
+PROBE-REQ t=10410000: request #20 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-LOAD t=10450000: valid_i=1 state=1 op=39 be=0f data_req=1 kill=0 tag_valid=0 trans_id=0 flush=0
+PROBE-REQ t=10450000: request #21 sid=1 tid=0 op=0 size=2 be=000f addr_offset=00000000
+PROBE-LOAD t=10460000: valid_i=0 state=2 op=0 be=00 data_req=0 kill=0 tag_valid=1 trans_id=0 flush=0
+PROBE-REQ t=10500000: request #22 sid=0 tid=0 op=0 size=2 be=000f addr_offset=00000100
+PROBE-REQ t=10570000: request #23 sid=3 tid=0 op=1 size=2 be=000f addr_offset=00000000
+PROBE-LOAD t=10600000: valid_i=1 state=0 op=39 be=0f data_req=1 kill=0 tag_valid=0 trans_id=5 flush=1
+PROBE-LOAD t=10610000: valid_i=0 state=7 op=0 be=00 data_req=0 kill=1 tag_valid=1 trans_id=0 flush=0
+CHECK h0 #1 PASS 22220002
+PROBE-BUG001B t=10650000: request #24 sid=1 tid=0 op=0 size=3 (8 bytes > reqDataBytes 4) be=0000 addr_offset=00000000
+[10655000] %Error: hpdcache_ctrl.sv:1986: Assertion failed in tb_rv32_cluster.dut.u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.gen_tile[0].gen_active_tile.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.gen_cache_hpd.i_cache_subsystem.i_dcache.i_hpdcache.hpdcache_ctrl_i: ctrl: bad SIZE for request
+%Error: C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/hpdcache/rtl/src\hpdcache_ctrl.sv:1986: Verilog $stop
+Aborting...

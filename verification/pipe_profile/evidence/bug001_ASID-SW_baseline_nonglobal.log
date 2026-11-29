@@ -1,0 +1,5 @@
+RUN C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/verification/pipe_profile/runs/ASID-SW_rv32_2h_tp0_pipebase harts=2 profile=0 fault=0 boot_hi=0
+CHECK h0 #0 PASS 11110001
+[10585000] %Error: cva6_tlb.sv:532: Assertion failed in tb_rv32_cluster.dut.u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.gen_tile[0].gen_active_tile.u_vlsit_riscv_cpu_tile.u_dont_touch_cva6.ex_stage_i.lsu_i.gen_mmu.i_cva6_mmu.i_itlb: More then one hit in TLB!
+%Error: C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/cva6_mmu\cva6_tlb.sv:532: Verilog $stop
+Aborting...

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Lint the pipeline-profile builds with Verilator, one build at a time.
+# Usage (from the repository root):
+#   verification/pipe_profile/run_lint.sh <log_dir> <core: 64|32> <tp list> <pipe list> [cpu_num]
+# Example:
+#   verification/pipe_profile/run_lint.sh /tmp/lint 64 "0 1 2" "0 1 2 3" 2
+# Output: one line per build, "<core> TP<tp> PIPE<pipe> warnings=<n> errors=<n>", and a log file per build.
+# Exit code: 0 when every build has 0 warnings and 0 errors, 1 otherwise, 3 when Verilator is missing.
+set -u
+LOG="$1"; CORE="$2"; TPS="$3"; PIPES="$4"; CPU="${5:-2}"
+export VERILATOR_ROOT="C:/Users/PC/Tools/oss-cad-suite/share/verilator"
+V="C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe"
+[ -x "$V" ] || { echo "Verilator not found at $V"; exit 3; }
+mkdir -p "$LOG"
+INC="+incdir+rtl/common/third_party/axi_llc_locked/common_cells/include +incdir+rtl/common/third_party/axi_llc_locked/axi/include +incdir+rtl/common/third_party/apb/include +incdir+rtl/common/third_party/register_interface/include +incdir+rtl/common/third_party/tech_cells_generic/include +incdir+rtl/common/third_party/axi_llc/include"
+if [ "$CORE" = "32" ]; then
+  FL="rtl/pipe_profile/filelist_pipe_rv32.f"
+  WAIVER="rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt"
+else
+  FL="rtl/pipe_profile/filelist_pipe.f"
+  WAIVER=""
+fi
+rc=0
+for tp in $TPS; do
+  for pipe in $PIPES; do
+    out="$LOG/p${CORE}_tp${tp}_pipe${pipe}.log"
+    "$V" --lint-only --timing --timescale 1ns/1ps --top-module m_vlsit_riscv_cluster_axi_top \
+      -GPARA_CPU_NUM=$CPU -GPARA_TIMING_PROFILE=$tp -GPARA_TIMING_PIPE=$pipe $WAIVER $INC -f "$FL" > "$out" 2>&1
+    w=$(grep -c "%Warning" "$out"); e=$(grep -c "%Error" "$out")
+    echo "$CORE TP$tp PIPE$pipe warnings=$w errors=$e"
+    if [ "$w" != "0" ] || [ "$e" != "0" ]; then rc=1; fi
+  done
+done
+exit $rc
