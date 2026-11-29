@@ -527,7 +527,10 @@ module cva6_tlb
     return count;
   endfunction
 
-  assert property (@(posedge clk_i) (countSetBits(lu_hit) <= 1))
+  // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+  // BUG-001a: check the single-hit property only for a lookup that is a translation; with translation off the ASID is
+  // ignored (match_asid) and entries of different ASIDs may hit together without effect on the data path.
+  assert property (@(posedge clk_i) ((s_st_enbl_i || g_st_enbl_i) |-> (countSetBits(lu_hit) <= 1)))
   else begin
     $error("More then one hit in TLB!");
     $stop();
