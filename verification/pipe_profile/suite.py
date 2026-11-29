@@ -24,8 +24,10 @@ LAT = ['FP-LAT', 'MUL-LAT', 'CVT-LAT', 'LD-LAT']
 # extra cycles per measured chain for a build with PIPE >= 1 against PIPE_NONE: (minimum, maximum)
 # MUL-LAT: stage S6 was withdrawn after the dependent MUL chain deadlocked (issue stage assumes one cycle), so the
 # expected extra latency is zero: the test now guards that the MUL latency is unchanged.
+# LD-LAT: the plan estimated +1 to +2 cycles per directory lookup (+8..+16 over eight misses); the measured cost is +3. On
+# 2026-11-29 the user accepted the measurement and changed the range to 0..+2 cycles per miss, i.e. 0..+16 over eight misses.
 EXTRA = {'FP-LAT': (T.N_FP, T.N_FP), 'MUL-LAT': (0, 0), 'CVT-LAT': (2 * T.N_CVT, 2 * T.N_CVT),
-         'LD-LAT': (T.N_LD, 2 * T.N_LD)}
+         'LD-LAT': (0, 2 * T.N_LD)}
 CYC = {'FP-LAT': 'fadd.chain.cycles', 'MUL-LAT': 'mul.chain.cycles', 'CVT-LAT': 'cvt.chain.cycles', 'LD-LAT': 'ld.chain.cycles'}
 RES = {'FP-LAT': 'fadd.chain.result', 'MUL-LAT': 'mul.chain.result', 'CVT-LAT': 'cvt.chain.result', 'LD-LAT': 'ld.chain.address'}
 
