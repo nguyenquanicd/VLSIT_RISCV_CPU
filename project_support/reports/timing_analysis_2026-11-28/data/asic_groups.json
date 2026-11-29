@@ -1,0 +1,162 @@
+{
+ "600_tp1": {
+  "reg2reg": [
+   2000,
+   2000,
+   -0.6255
+  ],
+  "in2reg": [
+   2000,
+   2000,
+   -0.6221
+  ],
+  "reg2out": [
+   290,
+   235,
+   -0.4691
+  ],
+  "in2out": [
+   4,
+   2,
+   -0.4467
+  ],
+  "violate_split": [
+   602,
+   200,
+   [
+    [
+     "CCU coherence fabric",
+     144
+    ],
+    [
+     "CVA6 CSR regfile",
+     26
+    ],
+    [
+     "CVA6 issue read-operands",
+     10
+    ]
+   ]
+  ]
+ },
+ "600_tp2": {
+  "reg2reg": [
+   2000,
+   2000,
+   -0.634
+  ],
+  "in2reg": [
+   2000,
+   85,
+   -0.5244
+  ],
+  "reg2out": [
+   290,
+   0,
+   0.0015
+  ],
+  "in2out": [
+   0,
+   0,
+   null
+  ],
+  "violate_split": [
+   285,
+   200,
+   [
+    [
+     "CVA6 issue read-operands",
+     62
+    ],
+    [
+     "LLC",
+     51
+    ],
+    [
+     "CVA6 LSU / store buffer",
+     35
+    ]
+   ]
+  ]
+ },
+ "800_tp1": {
+  "reg2reg": [
+   2000,
+   2000,
+   -1.0541
+  ],
+  "in2reg": [
+   2000,
+   2000,
+   -1.051
+  ],
+  "reg2out": [
+   290,
+   263,
+   -0.7554
+  ],
+  "in2out": [
+   4,
+   2,
+   -0.5698
+  ],
+  "violate_split": [
+   602,
+   200,
+   [
+    [
+     "CCU coherence fabric",
+     144
+    ],
+    [
+     "CVA6 CSR regfile",
+     21
+    ],
+    [
+     "other",
+     13
+    ]
+   ]
+  ]
+ },
+ "800_tp2": {
+  "reg2reg": [
+   2000,
+   2000,
+   -1.0105
+  ],
+  "in2reg": [
+   2000,
+   129,
+   -0.8041
+  ],
+  "reg2out": [
+   290,
+   20,
+   -0.0481
+  ],
+  "in2out": [
+   0,
+   0,
+   null
+  ],
+  "violate_split": [
+   349,
+   200,
+   [
+    [
+     "CVA6 CSR regfile",
+     48
+    ],
+    [
+     "CVA6 scoreboard",
+     47
+    ],
+    [
+     "CVA6 issue read-operands",
+     36
+    ]
+   ]
+  ]
+ }
+}

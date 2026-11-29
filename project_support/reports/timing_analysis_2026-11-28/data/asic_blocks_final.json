@@ -1,0 +1,450 @@
+{
+ "600_tp1": [
+  [
+   "CCU sharer directory",
+   2684,
+   -0.621
+  ],
+  [
+   "CVA6 MMU/TLB",
+   2444,
+   -0.604
+  ],
+  [
+   "CVA6 scoreboard",
+   1032,
+   -0.623
+  ],
+  [
+   "CVA6 LSU / store buffer",
+   780,
+   -0.615
+  ],
+  [
+   "CVA6 FPU (fma)",
+   613,
+   -0.625
+  ],
+  [
+   "CVA6 multiplier",
+   401,
+   -0.625
+  ],
+  [
+   "CVA6 issue read-operands",
+   384,
+   -0.625
+  ],
+  [
+   "CVA6 frontend/decode",
+   280,
+   -0.624
+  ],
+  [
+   "LLC",
+   275,
+   -0.617
+  ],
+  [
+   "ICG directory",
+   272,
+   -0.617
+  ],
+  [
+   "CVA6 FPU (divsqrt)",
+   195,
+   -0.619
+  ],
+  [
+   "HPDcache / cache subsystem",
+   179,
+   -0.62
+  ],
+  [
+   "CVA6 ex_stage vaddr_to_be_flushed",
+   128,
+   -0.625
+  ],
+  [
+   "ICG other",
+   81,
+   -0.622
+  ],
+  [
+   "CVA6 I-cache",
+   73,
+   -0.619
+  ],
+  [
+   "other",
+   52,
+   -0.625
+  ],
+  [
+   "CCU coherence fabric",
+   43,
+   -0.624
+  ],
+  [
+   "CVA6 ex_stage (other)",
+   32,
+   -0.624
+  ],
+  [
+   "PMU",
+   16,
+   -0.621
+  ],
+  [
+   "CCU tile adapter",
+   16,
+   -0.577
+  ],
+  [
+   "ICG perf_counters",
+   12,
+   -0.624
+  ],
+  [
+   "CVA6 FPU (cast)",
+   8,
+   -0.623
+  ]
+ ],
+ "600_tp2": [
+  [
+   "CVA6 MMU/TLB",
+   3342,
+   -0.618
+  ],
+  [
+   "CCU sharer directory",
+   1536,
+   -0.632
+  ],
+  [
+   "CVA6 scoreboard",
+   1138,
+   -0.63
+  ],
+  [
+   "CVA6 LSU / store buffer",
+   814,
+   -0.629
+  ],
+  [
+   "CVA6 FPU (other)",
+   604,
+   -0.634
+  ],
+  [
+   "CVA6 multiplier",
+   407,
+   -0.632
+  ],
+  [
+   "CVA6 issue read-operands",
+   384,
+   -0.632
+  ],
+  [
+   "LLC",
+   302,
+   -0.63
+  ],
+  [
+   "CVA6 FPU (fma)",
+   282,
+   -0.631
+  ],
+  [
+   "CVA6 frontend/decode",
+   281,
+   -0.631
+  ],
+  [
+   "CVA6 FPU (divsqrt)",
+   244,
+   -0.63
+  ],
+  [
+   "HPDcache / cache subsystem",
+   206,
+   -0.629
+  ],
+  [
+   "CVA6 ex_stage vaddr_to_be_flushed",
+   128,
+   -0.634
+  ],
+  [
+   "ICG other",
+   112,
+   -0.631
+  ],
+  [
+   "CVA6 I-cache",
+   93,
+   -0.629
+  ],
+  [
+   "CCU coherence fabric",
+   37,
+   -0.631
+  ],
+  [
+   "CVA6 ex_stage (other)",
+   32,
+   -0.631
+  ],
+  [
+   "AXI route",
+   19,
+   -0.584
+  ],
+  [
+   "CCU tile adapter",
+   16,
+   -0.599
+  ],
+  [
+   "ICG perf_counters",
+   12,
+   -0.631
+  ],
+  [
+   "CVA6 FPU (cast)",
+   9,
+   -0.63
+  ],
+  [
+   "PMU",
+   2,
+   -0.627
+  ]
+ ],
+ "800_tp1": [
+  [
+   "CVA6 MMU/TLB",
+   2968,
+   -1.022
+  ],
+  [
+   "CCU sharer directory",
+   2867,
+   -1.05
+  ],
+  [
+   "CVA6 scoreboard",
+   954,
+   -1.05
+  ],
+  [
+   "CVA6 FPU (fma)",
+   605,
+   -1.054
+  ],
+  [
+   "ICG directory",
+   427,
+   -1.038
+  ],
+  [
+   "CVA6 multiplier",
+   391,
+   -1.053
+  ],
+  [
+   "CVA6 issue read-operands",
+   384,
+   -1.054
+  ],
+  [
+   "CVA6 frontend/decode",
+   274,
+   -1.048
+  ],
+  [
+   "LLC",
+   267,
+   -1.051
+  ],
+  [
+   "CVA6 FPU (divsqrt)",
+   224,
+   -1.04
+  ],
+  [
+   "CVA6 LSU / store buffer",
+   195,
+   -1.036
+  ],
+  [
+   "CVA6 ex_stage vaddr_to_be_flushed",
+   128,
+   -1.054
+  ],
+  [
+   "HPDcache / cache subsystem",
+   72,
+   -1.038
+  ],
+  [
+   "ICG other",
+   67,
+   -1.051
+  ],
+  [
+   "other",
+   49,
+   -1.052
+  ],
+  [
+   "CCU coherence fabric",
+   34,
+   -1.052
+  ],
+  [
+   "CVA6 ex_stage (other)",
+   32,
+   -1.052
+  ],
+  [
+   "CVA6 I-cache",
+   26,
+   -1.05
+  ],
+  [
+   "PMU",
+   16,
+   -1.05
+  ],
+  [
+   "ICG perf_counters",
+   12,
+   -1.054
+  ],
+  [
+   "CVA6 FPU (cast)",
+   8,
+   -1.047
+  ]
+ ],
+ "800_tp2": [
+  [
+   "CVA6 MMU/TLB",
+   3061,
+   -0.998
+  ],
+  [
+   "CCU sharer directory",
+   2046,
+   -1.008
+  ],
+  [
+   "CVA6 scoreboard",
+   1018,
+   -1.008
+  ],
+  [
+   "CVA6 LSU / store buffer",
+   846,
+   -0.998
+  ],
+  [
+   "CVA6 FPU (fma)",
+   575,
+   -1.01
+  ],
+  [
+   "CVA6 multiplier",
+   404,
+   -1.01
+  ],
+  [
+   "CVA6 issue read-operands",
+   384,
+   -1.009
+  ],
+  [
+   "LLC",
+   317,
+   -0.998
+  ],
+  [
+   "CVA6 frontend/decode",
+   280,
+   -1.01
+  ],
+  [
+   "CVA6 FPU (divsqrt)",
+   268,
+   -1.01
+  ],
+  [
+   "HPDcache / cache subsystem",
+   187,
+   -1.006
+  ],
+  [
+   "CVA6 ex_stage vaddr_to_be_flushed",
+   128,
+   -1.01
+  ],
+  [
+   "ICG other",
+   109,
+   -1.01
+  ],
+  [
+   "CVA6 FPU (other)",
+   96,
+   -1.007
+  ],
+  [
+   "CVA6 I-cache",
+   91,
+   -0.995
+  ],
+  [
+   "CVA6 commit/controller",
+   52,
+   -0.922
+  ],
+  [
+   "CCU coherence fabric",
+   38,
+   -1.006
+  ],
+  [
+   "CVA6 ex_stage (other)",
+   32,
+   -1.009
+  ],
+  [
+   "AXI route",
+   31,
+   -0.987
+  ],
+  [
+   "CCU tile adapter",
+   16,
+   -1.003
+  ],
+  [
+   "ICG perf_counters",
+   12,
+   -1.007
+  ],
+  [
+   "CVA6 FPU (cast)",
+   8,
+   -0.992
+  ],
+  [
+   "PMU",
+   1,
+   -0.999
+  ]
+ ]
+}
