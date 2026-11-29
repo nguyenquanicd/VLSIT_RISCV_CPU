@@ -2,7 +2,8 @@
 
 Usage:   python gen_figures.py            (writes the SVG files next to this script)
 Inputs:  none (the diagrams are described below)
-Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg
+Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
+         g7_llc_r.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -90,7 +91,7 @@ def link(s, a, b, label=None):
 # ---------------------------------------------------------------- overview
 def overview():
     s = Svg(1500, 820, 'Timing options of the RV32 pipeline build: where each one acts',
-            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G5; all default to 0 = unchanged RTL')
+            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7; all default to 0 = unchanged RTL')
     s.group(30, 100, 960, 560, 'CPU tile (one per hart): CVA6 core and HPDcache')
     iss = s.box(50, 300, 150, 90, ['Issue stage', 'operand regs', 'fu_data_q'])
     alu = s.box(270, 140, 200, 50, ['ALU / branch / CSR'])
@@ -115,7 +116,7 @@ def overview():
     link(s, lsu, hpd)
     s.arrow(370, 558, 370, 523, 'PMP mask/base', lx=430, ly=545)
     s.group(1020, 100, 450, 560, 'Cluster')
-    fab = s.box(1040, 160, 140, 90, ['Coherence', 'fabric FSMs'])
+    fab = s.box(1040, 160, 140, 90, ['Coherence', 'fabric FSMs', 'G6: match matrix'], size=13)
     dirb = s.box(1270, 150, 180, 220, ['Sharer directory', '', 'S3: lookup stage', 'G3: update and', 'cancel stages',
                                          'S8: delayed PLRU'], size=13)
     s.arrow(1180, 185, 1268, 185, 'lookup', lx=1222, ly=178)
@@ -123,8 +124,11 @@ def overview():
     s.poly([(760, 490), (1000, 490), (1000, 205), (1038, 205)])
     s.text(900, 480, 'coherence requests and probes', 13)
     axl = s.box(1050, 470, 220, 80, ['AXI4-Lite cluster CSR', 'S5: B/R response cut'], size=13)
+    llc = s.box(1050, 570, 220, 70, ['LLC (axi_llc)', 'G7: R fall-through reg'], size=13)
+    s.poly([(700, 532), (700, 605), (1048, 605)])
+    s.text(800, 597, 'refill reads (AXI AR/R)', 13)
     s.note(40, 690, ['S-items come in cumulative levels: PARA_TIMING_PIPE 1 = S2, S3, S5;  2 = + S4;  3 = + S7, S8, S11.',
-                     'G2 to G5 are separate 0/1 parameters (PARA_TIMING_G2 .. PARA_TIMING_G5) that combine with any PIPE level and any PARA_TIMING_PROFILE.',
+                     'G2 to G7 are separate 0/1 parameters (PARA_TIMING_G2 .. PARA_TIMING_G7) that combine with any PIPE level and any PARA_TIMING_PROFILE.',
                      'Hatched REG blocks in the following figures are the registers each option adds.'], 15)
     s.save('overview.svg')
 
@@ -318,5 +322,70 @@ def misc():
     s.save('s_misc.svg')
 
 
+# ---------------------------------------------------------------- G6
+def g6():
+    s = Svg(1500, 720, 'G6 (PARA_TIMING_G6 = 1): registered victim-line match matrix in the coherence fabric',
+            'The 52-bit compares move to the write side; the busy check reads one register bit per context pair')
+    s.text(40, 118, 'Before', 18, True, 'start')
+    a = s.box(40, 140, 190, 70, ['reg_ctx_victim_line[s]', 'w_ctx_pa_line[o]', '(8 + 8 lines)'], size=14)
+    b = s.box(270, 140, 190, 70, ['56 compares', '52 bits each', '(about 7 gates)'], size=14)
+    c = s.box(500, 140, 170, 70, ['AND w_ctx_valid[o],', 'OR over o != s'], size=14)
+    d = s.box(710, 140, 180, 70, ['w_victim_line_busy', '-> internal pick,', 'w_alloc_ready'], size=14)
+    e = s.box(930, 140, 200, 70, ['allocation and', 'context FSM', 'next state'], size=14)
+    link(s, a, b); link(s, b, c); link(s, c, d); link(s, d, e)
+    s.text(585, 238, 'one clock: 39 gates in the worst measured path (slack -0.476 ns at 1.282 ns)', 13)
+    s.text(40, 300, 'After', 18, True, 'start')
+    w = s.box(40, 320, 200, 110, ['write side:', 'w_alloc_pa_line,', 'w_dir_victim_line[b],', 'stored lines'], size=14)
+    k = s.box(280, 320, 200, 110, ['44 compares', '+ zero detects', '(operands are flip-flops', 'or directory outputs)'], size=14)
+    m = s.box(520, 320, 170, 110, ['select by the late', 'enables: allocation,', 'lookup response', '(final mux only)'], size=13)
+    r = s.reg(730, 340, 190, 70, 'REG reg_vb_match[8][8]', 'G6')
+    o = s.box(960, 335, 170, 80, ['AND w_ctx_valid,', 'OR over o != s', '-> busy'], size=14)
+    f = s.box(1170, 335, 200, 80, ['internal pick,', 'allocation, FSM', '(about 7 gates less)'], size=14)
+    link(s, w, k); link(s, k, m); link(s, m, r); link(s, r, o); link(s, o, f)
+    s.note(40, 480, ['Invariant, checked every clock in simulation: reg_vb_match[s][o] == (reg_ctx_victim_line[s] == w_ctx_pa_line[o]).',
+                     'Only two events write the operands: an allocation (pa_line of the new context, victim line 0) and a directory lookup response',
+                     '(victim line from the bank; it wins over the allocation, as in p_ff_ctx_data). The next matrix value is built from those next values.',
+                     'Reset: all ones (both lines reset to 0). Behavior is cycle-exact: every simulated cycle count is equal with G6 = 0 and 1.',
+                     'Cost: 64 flip-flops; 44 compares instead of 56. New path to check in synthesis: directory response -> compare -> matrix (about 8 gates).',
+                     'File: m_vlsit_riscv_coh_fabric.sv (generate gen_victim_match_reg; G6 = 0 keeps p_com_victim_busy, the original compare).'], 15)
+    s.save('g6_vbmatch.svg')
+
+
+# ---------------------------------------------------------------- G7
+def g7():
+    s = Svg(1500, 720, 'G7 (PARA_TIMING_G7 = 1): fall-through register on the LLC read-data channel',
+            'RREADY to the LLC comes from a flip-flop, which opens the LLC -> HPDcache -> RREADY loop; no cycle is added')
+    s.text(40, 118, 'Before', 18, True, 'start')
+    a = s.box(40, 140, 160, 70, ['LLC way switch,', 'bypass demux', '(R valid, data)'], size=14)
+    b = s.box(240, 140, 150, 70, ['memory mux,', 'AXI route'], size=14)
+    c = s.box(430, 140, 200, 70, ['HPDcache miss handler', 'mem_resp_ready', '(depends on valid)'], size=14)
+    d = s.box(670, 140, 150, 70, ['RREADY back', 'through route'], size=14)
+    e = s.box(860, 140, 220, 70, ['LLC bypass demux', 'in-flight counter', '(per AXI ID)'], size=14)
+    link(s, a, b); link(s, b, c); link(s, c, d); link(s, d, e)
+    s.text(560, 238, 'one clock: 67 gates in the worst measured path (slack -0.473 ns at 1.282 ns); 33 of 95 sampled LLC paths', 13)
+    s.text(40, 300, 'After', 18, True, 'start')
+    a = s.box(40, 330, 160, 70, ['LLC way switch,', 'bypass demux'], size=14)
+    r = s.reg(250, 330, 210, 70, 'REG fall_through_register', 'G7')
+    b = s.box(510, 330, 150, 70, ['memory mux,', 'AXI route'], size=14)
+    c = s.box(700, 330, 200, 70, ['HPDcache miss handler', 'mem_resp_ready'], size=14)
+    link(s, a, r); link(s, r, b); link(s, b, c)
+    s.poly([(800, 402), (800, 440), (355, 440), (355, 402)])
+    s.text(580, 456, 'RREADY ends at the register (pop, full flag)', 13)
+    s.arrow(250, 380, 202, 380, None)
+    s.text(225, 425, 'ready_o = ~full (flip-flop)', 13)
+    rows = [('Register state', 'LLC beat', 'HPDcache ready', 'Result'),
+            ('empty', 'valid', '1', 'beat passes in the same clock (fall-through): no added cycle'),
+            ('empty', 'valid', '0', 'beat stored; the LLC sees it accepted (without G7 the LLC would hold it)'),
+            ('full', '-', '1', 'stored beat delivered; LLC waits one clock, as it would without G7'),
+            ('full', '-', '0', 'beat held; LLC waits')]
+    for i, row in enumerate(rows):
+        y = 510 + i * 22
+        for x, t in zip((40, 210, 330, 480), row):
+            s.text(x, y, t, 15, i == 0, anchor='start')
+    s.note(40, 640, ['One FIFO for all IDs keeps the AXI order. Checked: per-beat scoreboard in the cluster simulations, and a stand-alone test of 20,000 beats',
+                     'under random stalls in which every beat leaves in the same clock as on a direct connection. Cost: 74 flip-flops. File: m_vlsit_riscv_cluster_core.sv.'], 15)
+    s.save('g7_llc_r.svg')
+
+
 if __name__ == '__main__':
-    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc()
+    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7()

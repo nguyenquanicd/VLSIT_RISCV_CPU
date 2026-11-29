@@ -48,6 +48,8 @@
 // Pipeline-profile copy: carry PARA_TIMING_PIPE to the sharer directory.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Carry PARA_TIMING_G3 to the sharer directory.
+// 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// PARA_TIMING_G6: registered victim-line match matrix (cycle-exact replacement of the victim-line compare).
 module m_vlsit_riscv_coh_fabric #(
   // Parameter Description: number of active CPU hart request and probe lanes.
   // Parameter values: 2 or 4; default is 4.
@@ -73,6 +75,10 @@ module m_vlsit_riscv_coh_fabric #(
   // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
+  // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G6 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_COH_SLOT_W = (PARA_COH_TXN_NUM > 32'd1)
@@ -380,21 +386,102 @@ module m_vlsit_riscv_coh_fabric #(
   // Reserve the last free context for a non-recursive victim child. Root
   // backpressure must never gate phase completion, native writeback or release.
   assign w_alloc_ready = w_table_alloc_ready & (w_internal_pick_valid | w_root_alloc_en);
-  // Detect two free entries and victim-line locks without depending on READY.
+  // Detect two free entries without depending on READY.
   always_comb begin : p_com_alloc_capacity
     w_free_seen = 1'b0;
     w_root_alloc_en = 1'b0;
-    w_victim_line_busy = '0;
     for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++) begin
       if (~w_ctx_valid[slot_idx]) begin
         if (w_free_seen)
           w_root_alloc_en = 1'b1;
         w_free_seen = 1'b1;
       end
-      for (int other_idx = 0; other_idx < PARA_COH_TXN_NUM; other_idx++) begin
-        if ((slot_idx != other_idx) & w_ctx_valid[other_idx]
-            & (reg_ctx_victim_line[slot_idx] == w_ctx_pa_line[other_idx]))
-          w_victim_line_busy[slot_idx] = 1'b1;
+    end
+  end
+
+  if (PARA_TIMING_G6 != 0) begin : gen_victim_match_reg
+    // G6: reg_vb_match[s][o] equals (reg_ctx_victim_line[s] == w_ctx_pa_line[o]) in every cycle.
+    // The next value is built from the next values of both operands. Their only writers are the
+    // allocation (table pa_line <= w_alloc_pa_line, victim_line <= 0) and the directory lookup
+    // response (victim_line <= w_dir_victim_line); a bank write wins, as in p_ff_ctx_data.
+    logic [PARA_COH_TXN_NUM-1:0][PARA_COH_TXN_NUM-1:0] reg_vb_match;
+    logic [PARA_COH_TXN_NUM-1:0][PARA_COH_TXN_NUM-1:0] w_vb_match_nxt;
+    logic [PARA_COH_TXN_NUM-1:0] w_vb_vupd;
+    logic [PARA_COH_TXN_NUM-1:0] w_vb_vbank_en;
+    logic [PARA_COH_TXN_NUM-1:0][1:0] w_vb_vbank;
+    logic [PARA_COH_TXN_NUM-1:0] w_vb_aupd;
+    logic [3:0][PARA_COH_TXN_NUM-1:0] w_vb_bank_pa;
+    logic [3:0] w_vb_bank_new;
+    logic [PARA_COH_TXN_NUM-1:0] w_vb_vict_new;
+    logic [PARA_COH_TXN_NUM-1:0] w_vb_pa_zero;
+    logic w_vb_new_zero;
+    // Compares on the write side; the late enables only select their results.
+    always_comb begin : p_com_vb_compare
+      w_vb_new_zero = (w_alloc_pa_line == '0);
+      for (int bank_idx = 0; bank_idx < 4; bank_idx++) begin
+        w_vb_bank_new[bank_idx] = (w_dir_victim_line[bank_idx] == w_alloc_pa_line);
+        for (int other_idx = 0; other_idx < PARA_COH_TXN_NUM; other_idx++)
+          w_vb_bank_pa[bank_idx][other_idx] = (w_dir_victim_line[bank_idx] == w_ctx_pa_line[other_idx]);
+      end
+      for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++) begin
+        w_vb_vict_new[slot_idx] = (reg_ctx_victim_line[slot_idx] == w_alloc_pa_line);
+        w_vb_pa_zero[slot_idx] = (w_ctx_pa_line[slot_idx] == '0);
+      end
+    end
+    // Which operands change in this clock, and the source of each new victim line.
+    always_comb begin : p_com_vb_update
+      for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++) begin
+        w_vb_aupd[slot_idx] = w_alloc_valid & w_table_alloc_ready
+                              & (w_alloc_tag == LPARA_COH_TAG_W'(slot_idx));
+        w_vb_vupd[slot_idx] = w_alloc_valid & w_alloc_ready
+                              & (w_alloc_tag == LPARA_COH_TAG_W'(slot_idx));
+        w_vb_vbank_en[slot_idx] = 1'b0;
+        w_vb_vbank[slot_idx] = '0;
+        for (int bank_idx = 0; bank_idx < 4; bank_idx++) begin
+          if (w_lookup_rsp_accept[bank_idx] & ~w_dir_lookup_hit[bank_idx] & w_dir_victim_valid[bank_idx]
+              & (w_dir_lookup_rsp_tag[bank_idx] == LPARA_COH_TAG_W'(slot_idx))) begin
+            w_vb_vupd[slot_idx] = 1'b1;
+            w_vb_vbank_en[slot_idx] = 1'b1;
+            w_vb_vbank[slot_idx] = 2'(bank_idx);
+          end
+        end
+      end
+      for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++) begin
+        for (int other_idx = 0; other_idx < PARA_COH_TXN_NUM; other_idx++) begin
+          case ({w_vb_vupd[slot_idx], w_vb_aupd[other_idx]})
+            2'b01: w_vb_match_nxt[slot_idx][other_idx] = w_vb_vict_new[slot_idx];
+            2'b10: w_vb_match_nxt[slot_idx][other_idx] = w_vb_vbank_en[slot_idx]
+                   ? w_vb_bank_pa[w_vb_vbank[slot_idx]][other_idx] : w_vb_pa_zero[other_idx];
+            2'b11: w_vb_match_nxt[slot_idx][other_idx] = w_vb_vbank_en[slot_idx]
+                   ? w_vb_bank_new[w_vb_vbank[slot_idx]] : w_vb_new_zero;
+            default: w_vb_match_nxt[slot_idx][other_idx] = reg_vb_match[slot_idx][other_idx];
+          endcase
+        end
+      end
+    end
+    // Reset: both lines are zero, so every pair matches.
+    always_ff @(posedge i_clk_cluster, negedge i_rst_n_cluster) begin : p_ff_vb_match
+      if (!i_rst_n_cluster)
+        reg_vb_match <= '1;
+      else
+        reg_vb_match <= w_vb_match_nxt;
+    end
+    // A victim line is busy while another valid context owns the same line.
+    always_comb begin : p_com_vb_busy
+      for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++)
+        w_victim_line_busy[slot_idx] = |(reg_vb_match[slot_idx] & w_ctx_valid
+                                         & ~(PARA_COH_TXN_NUM'(1) << slot_idx));
+    end
+  end else begin : gen_victim_match_comb
+    // Detect victim-line locks without depending on READY.
+    always_comb begin : p_com_victim_busy
+      w_victim_line_busy = '0;
+      for (int slot_idx = 0; slot_idx < PARA_COH_TXN_NUM; slot_idx++) begin
+        for (int other_idx = 0; other_idx < PARA_COH_TXN_NUM; other_idx++) begin
+          if ((slot_idx != other_idx) & w_ctx_valid[other_idx]
+              & (reg_ctx_victim_line[slot_idx] == w_ctx_pa_line[other_idx]))
+            w_victim_line_busy[slot_idx] = 1'b1;
+        end
       end
     end
   end

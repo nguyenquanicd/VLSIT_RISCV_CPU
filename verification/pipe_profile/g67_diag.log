@@ -1,0 +1,44 @@
+verilate rc=0 (15s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_diag67\verilate.log
+compiled 25/88 (53s)
+compiled 50/88 (77s)
+compiled 75/88 (100s)
+compiled 88/88 (112s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_diag67\Vtb_rv32_cluster.exe in 112s
+G6=G7=0 VIC-BUSY verdict=PASS VBCHK G6=0 cycles=5717 busy_cycles=3117 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=332 out=332 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 DIR-SET verdict=PASS VBCHK G6=0 cycles=4029 busy_cycles=1087 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=266 out=266 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 DIR-PING verdict=PASS VBCHK G6=0 cycles=6639 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=318 out=318 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-01 verdict=PASS VBCHK G6=0 cycles=1181 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=76 out=76 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-02 verdict=PASS VBCHK G6=0 cycles=2009 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=130 out=130 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-03 verdict=PASS VBCHK G6=0 cycles=2089 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=268 out=268 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-04 verdict=PASS VBCHK G6=0 cycles=1477 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=90 out=90 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-05 verdict=PASS VBCHK G6=0 cycles=1603 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=98 out=98 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-06 verdict=PASS VBCHK G6=0 cycles=2713 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=198 out=198 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-07 verdict=PASS VBCHK G6=0 cycles=3763 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=88 out=88 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-08 verdict=PASS VBCHK G6=0 cycles=1563 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=158 out=158 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-09 verdict=PASS VBCHK G6=0 cycles=999 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=46 out=46 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 TC-10 verdict=PASS VBCHK G6=0 cycles=821 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=34 out=34 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 PMP-NAPOT verdict=PASS VBCHK G6=0 cycles=1839 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=120 out=120 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 ASID-SW verdict=PASS VBCHK G6=0 cycles=1407 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=96 out=96 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=0 LD-LAT verdict=FAIL  |  | mism_lines=0
+verilate rc=0 (22s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g000011_diag67\verilate.log
+compiled 25/88 (45s)
+compiled 50/88 (68s)
+compiled 75/88 (90s)
+compiled 88/88 (101s)
+built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g000011_diag67\Vtb_rv32_cluster.exe in 101s
+G6=G7=1 VIC-BUSY verdict=PASS VBCHK G6=1 cycles=5717 busy_cycles=3117 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=332 out=332 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 DIR-SET verdict=PASS VBCHK G6=1 cycles=4029 busy_cycles=1087 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=266 out=266 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 DIR-PING verdict=PASS VBCHK G6=1 cycles=6639 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=318 out=318 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-01 verdict=PASS VBCHK G6=1 cycles=1181 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=76 out=76 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-02 verdict=PASS VBCHK G6=1 cycles=2009 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=130 out=130 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-03 verdict=PASS VBCHK G6=1 cycles=2089 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=268 out=268 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-04 verdict=PASS VBCHK G6=1 cycles=1477 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=90 out=90 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-05 verdict=PASS VBCHK G6=1 cycles=1603 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=98 out=98 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-06 verdict=PASS VBCHK G6=1 cycles=2713 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=198 out=198 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-07 verdict=PASS VBCHK G6=1 cycles=3763 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=88 out=88 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-08 verdict=PASS VBCHK G6=1 cycles=1563 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=158 out=158 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-09 verdict=PASS VBCHK G6=1 cycles=999 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=46 out=46 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 TC-10 verdict=PASS VBCHK G6=1 cycles=821 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=34 out=34 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 PMP-NAPOT verdict=PASS VBCHK G6=1 cycles=1839 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=120 out=120 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 ASID-SW verdict=PASS VBCHK G6=1 cycles=1407 busy_cycles=0 busy_mismatch=0 matrix_mismatch=0 | LLCRCHK in=96 out=96 left=0 mismatch=0 stall_cycles=0 | mism_lines=0
+G6=G7=1 LD-LAT verdict=FAIL  |  | mism_lines=0

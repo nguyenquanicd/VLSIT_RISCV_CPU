@@ -261,3 +261,66 @@ Thư mục `scripts/` (chạy bằng `python -I`, đọc thẳng từ zip, `BASE
 | `icg_groups.py` | Endpoint clock gating theo thanh ghi được gate |
 | `show.py` | In bảng từ `asic_dist.json` |
 | `neg_counts.py` | Đếm path âm của từng nhóm báo cáo, ghi `data/neg_counts.log` |
+
+## 12. Phân tích sâu phần còn lại (khoảng 31%) và đề xuất fix không ảnh hưởng hiệu năng (2026-11-29)
+
+Yêu cầu: đề xuất fix cho phần vi phạm chưa có fix, **không được ảnh hưởng hiệu năng**, mỗi fix có tham số chọn. Cơ sở: 6.955 endpoint vi phạm ở 600 MHz không margin của lần chạy tp2 (profile 2). Chưa sửa RTL.
+
+### 12.1 Cách phân tích
+
+Script `scripts/remaining_cones.py` lấy mọi path đầy đủ có trong báo cáo (reg2reg, violate, in2reg) của các họ endpoint còn lại và xếp mỗi path vào khối logic đầu tiên nó đi qua (PMP, FPU, AES, div/sqrt, decoder, instruction queue, MMU/TLB, HPDcache controller, LLC, fabric, bộ đếm CSR). Có 844 path. Tỷ lệ theo khối được nhân lên số endpoint của từng họ [suy luận: giả định path được báo cáo đại diện cho họ của nó].
+
+| Họ endpoint (số endpoint dưới −0,385) | Khối mà path đi qua (số path) |
+|---|---|
+| Frontend, I-cache, commit, CSR (449) | MMU/TLB 65, decoder 49, PMP 48, khác 15, bộ đếm CSR 4, instruction queue 2 |
+| HPDcache (322) | HPDcache controller 95, PMP 38, MMU/TLB 15, fabric 1 |
+| Scoreboard khác (144) | khác (ALU/AES vào scoreboard) 53, FPU 48, PMP 18 |
+| LLC (395) | LLC 95 (vòng bắt tay LLC với HPDcache khoảng 1/3, logic trong LLC khoảng 2/3) |
+| LSU (484) | PMP 68, MMU/TLB 8, HPDcache 3, khác 1 |
+| CCU fabric (160) | HPDcache controller sang fabric 38, logic trong fabric 24 |
+| Div/sqrt (328) | FPU div/sqrt 35 |
+
+### 12.2 Hai phát hiện làm thay đổi con số trước
+
+1. **Một phần lớn "phần còn lại" đi qua PMP hoặc FMA**, tức là đã được S4 hoặc S2 cắt. Ví dụ path đến `lsu_i/i_pipe_reg_load` và `scoreboard.sbe.rd` bắt đầu ở `csr_regfile/pmpaddr_q`; path đến `scoreboard.sbe.ex.cause` bắt đầu ở `fma/mid_pipe_sum_q`. Ước lượng thêm khoảng 708 endpoint (10,2%) đã được nhắm tới.
+2. **Hiệu chỉnh:** 160 endpoint "CCU fabric" trước đây được tính vào S3/G3 thực ra **không** đi qua directory: 61% đi từ HPDcache controller vào probe scheduler của fabric, 39% là logic trong fabric. Chúng được chuyển sang đề xuất G6 và G8.
+
+Sau hai điều chỉnh này, các fix đã cài (S2, S3, S4, S5, G2 đến G5) nhắm tới khoảng **5.340 endpoint (76,8%)** thay vì 68,9%.
+
+### 12.3 Đề xuất fix không thêm chu kỳ, có tham số chọn
+
+| ID | Tham số đề xuất | Path nhắm tới | Cách sửa | Vì sao không ảnh hưởng hiệu năng | Ước lượng | Mức chắc chắn |
+|---|---|---|---|---|---:|---|
+| **G6** | `PARA_TIMING_G6` | Fabric: `reg_ctx_pa_line` qua 37 cell tới `reg_ctx_phase_done` | `w_victim_line_busy` hiện so sánh 8 x 8 địa chỉ line 52 bit mỗi chu kỳ (`m_vlsit_riscv_coh_fabric.sv:372-388`). Thay bằng ma trận thanh ghi `busy[slot][other]`, cập nhật từ giá trị kế tiếp của `valid`, `pa_line` và `victim_line` khi cấp phát, ghi victim hoặc giải phóng | Ma trận tính từ giá trị kế tiếp nên mỗi chu kỳ bằng đúng giá trị so sánh tổ hợp hiện tại: không trễ, không đổi hành vi | khoảng 23 (0,3%) (hiệu chỉnh: 9 trong 62 path mẫu của họ fabric; 62 là cỡ mẫu) | Cao về tính đúng |
+| **G7** | `PARA_TIMING_G7` | Vòng bắt tay LLC, router, HPDcache rồi về bộ đếm in-flight của `axi_demux_simple` trong LLC (67 tầng; cả 33 path mẫu đi qua RREADY, không path nào qua BREADY) | Đặt `fall_through_register` (common_cells) trên kênh R (và B) giữa LLC và router, trong wrapper của dự án `m_vlsit_axi_llc.sv` | Thanh ghi fall-through chỉ cắt đường READY; VALID và dữ liệu đi thẳng khi đầu ra sẵn sàng, nên không thêm chu kỳ; khi đầu ra dừng, nhịp dữ liệu được giữ sẵn nên thông lượng không giảm | khoảng 137 (2,0%) | Cao: đã xác nhận là kênh R |
+| **G8** | `PARA_TIMING_G8` | HPDcache `rtab`, controller, tile rồi tới probe scheduler của fabric (ICG) | `fall_through_register` trên kênh probe vào HPDcache (ở tile coherence adapter), để fabric thấy READY của bộ đệm thay vì READY tổ hợp của HPDcache | Như G7: không thêm chu kỳ cho probe | khoảng 98 (1,4%) | Trung bình: tín hiệu chính xác cần xác nhận |
+| **G9** | biến script DC `SYN_EXCLUDE_GATING_LIST` (không đổi RTL) | Endpoint là latch clock gating (ICG): `npc_q`, `icache_data_q`, `scoreboard.sbe.rd`, `cmo_fault_vaddr_q`, `lsu_bypass.mem_q`, `probe_lock_nline_q`, ICG trong LLC | Loại các thanh ghi này khỏi clock gating tự động (`set_clock_gating_registers -exclude_instances`) | Không đổi RTL hay chu kỳ; đổi lại tốn công suất động | khoảng 141 endpoint ICG (2,0%), chỉ giảm phần phụ trội của ICG (khoảng 0,05 đến 0,1 ns) | Thấp: cone enable vẫn dài, có thể chỉ chuyển vi phạm |
+| **G10** | `PARA_TIMING_G10` | `csr_regfile/instret_q` (tăng 64 bit theo số lệnh commit) | Chia bộ đếm 64 bit thành nửa thấp và nửa cao với carry được đăng ký; khi đọc `instret`/`instreth` thì cộng carry đang treo | Đếm và đọc vẫn đúng từng chu kỳ | khoảng 10 (0,1%) | Cao, nhưng phần nhỏ |
+| G11 (gần bằng 0) | `PARA_TIMING_G11` | TLB, PMP rồi I-cache/HPDcache/frontend (phần còn lại sau S4) | Lưu kết quả kiểm tra PMP của cả trang vào entry TLB khi PTW nạp; lookup chỉ dùng bit đã lưu. Ghi PMP thì xóa TLB (privileged spec yêu cầu SFENCE.VMA sau khi đổi PMP) | Không thêm chu kỳ khi vùng PMP căn theo trang 4 KiB (cách hệ điều hành thường dùng). **Khi biên một vùng PMP nằm giữa trang, cần một chu kỳ chờ** để kiểm tra đầy đủ: ảnh hưởng hiệu năng trong trường hợp hiếm, cần bạn quyết định | khoảng 250 (3,6%) | Trung bình; sửa PTW, TLB, MMU |
+
+Tổng các đề xuất không thêm chu kỳ (G6, G7, G8, G10): khoảng **268 endpoint (3,9%)**; G9 giúp thêm một phần chưa định lượng; G11 thêm khoảng 3,6% nếu chấp nhận chu kỳ chờ trong trường hợp hiếm.
+
+### 12.4 Phần không có fix nào thỏa "không ảnh hưởng hiệu năng" (khoảng 15%)
+
+| Khối | Endpoint | Lý do |
+|---|---:|---|
+| FPU div/sqrt (`ct_vfdsu` radix-16 SRT) | 328 | Mỗi chu kỳ là một bước lặp: chọn chữ số thương từ bảng (12 cell) rồi cập nhật phần dư (21 đến 24 cell). Muốn ngắn hơn phải tách bước lặp thành hai chu kỳ hoặc giảm radix, cả hai làm phép chia/căn chậm hơn |
+| LLC: logic bên trong (bloom filter, `desc_q`, tag store, FIFO trạng thái) | khoảng 265 | Chuỗi bắt tay bên trong khối third-party `axi_llc`; không có điểm cắt không trễ ở biên. Riêng bộ đếm BIST của tag (`i_tag_pattern_gen`, 17 cell) chỉ chạy lúc khởi động: có thể cho nó chạy mỗi hai chu kỳ (khởi động lâu gấp đôi một lần, không ảnh hưởng lúc chạy) |
+| HPDcache controller: chọn victim (LFSR), quyết định stage 1, `rtab` | khoảng 205 | Logic quyết định của bộ điều khiển miss; đăng ký ở giữa sẽ thêm một chu kỳ cho mỗi miss |
+| Decoder: `instr_queue`, id_stage, decoder, `issue_q` | khoảng 120 | Chuyển giải mã lệnh nén sang phía ghi của hàng đợi lệnh không thêm chu kỳ, nhưng phía ghi cũng đã sát giới hạn (`icache_data_q` −0,469), nên chỉ chuyển vi phạm |
+| ALU/AES vào scoreboard (phần không thuộc G2) và các họ nhỏ khác | khoảng 140 | Đường ALU một chu kỳ cố hữu của CVA6 |
+
+### 12.5 Tổng kết
+
+| Nhóm | Endpoint | Tỷ lệ |
+|---|---:|---:|
+| Đã có fix (S2, S3, S4, S5, G2 đến G5), sau hiệu chỉnh | khoảng 5.340 | 76,8% |
+| Đề xuất mới, không thêm chu kỳ (G6, G7, G8, G10) | khoảng 268 | 3,9% |
+| Đề xuất gần bằng 0 (G11, chờ một chu kỳ khi biên PMP nằm giữa trang) | khoảng 250 | 3,6% |
+| G9 (script DC, giảm phụ trội ICG) | một phần của 141 | chưa định lượng |
+| Không có fix thỏa ràng buộc hiệu năng | khoảng 1.060 | 15,2% |
+
+Với ràng buộc "không ảnh hưởng hiệu năng", mức tối đa đạt được ở 600 MHz không margin là khoảng **81%** (85% nếu chấp nhận G11). Phần còn lại cần đánh đổi chu kỳ (div/sqrt, HPDcache, decoder) hoặc chấp nhận tần số thấp hơn. Mọi con số là ước lượng từ path được báo cáo; chỉ lần chạy DC mới cho kết quả thật.
+
+Thứ tự đề xuất: G6 và G7 trước (bằng chứng rõ, rủi ro thấp, không đổi giao thức), rồi G8 sau khi xác nhận tín hiệu, G10; G9 khi chạy DC; G11 chỉ khi bạn chấp nhận chu kỳ chờ trong trường hợp hiếm.
+

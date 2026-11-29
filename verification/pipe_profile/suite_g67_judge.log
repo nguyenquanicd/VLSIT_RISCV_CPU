@@ -1,0 +1,56 @@
+matrix rv32 2 harts TP2 PIPE3, options (G2..G7) ['000000', '000010', '000001', '111111']
+  func    TC-01      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-02      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-03      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-04      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-05      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-06      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-07      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-08      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-09      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-10      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    PMP-NAPOT  G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ASID-SW    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ZKN-FUNC   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ZKN-HAZ    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    DIR-SET    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    DIR-PING   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    MUL-FUNC   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    MUL-HAZ    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    SBOX-ALL   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    VIC-BUSY   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  latency FP-LAT     G000000=67[PASS (+0 cycles, reference)]  G000010=67[PASS (+0 cycles, expected +0..+0)]  G000001=67[PASS (+0 cycles, expected at most +0)]  G111111=67[PASS (+0 cycles, expected at most +0)]
+  latency MUL-LAT    G000000=34[PASS (+0 cycles, reference)]  G000010=34[PASS (+0 cycles, expected +0..+0)]  G000001=34[PASS (+0 cycles, expected at most +0)]  G111111=50[PASS (+16 cycles, expected at most +16)]
+  latency CVT-LAT    G000000=65[PASS (+0 cycles, reference)]  G000010=65[PASS (+0 cycles, expected +0..+0)]  G000001=65[PASS (+0 cycles, expected at most +0)]  G111111=65[PASS (+0 cycles, expected at most +0)]
+  latency LD-LAT     G000000=339[PASS (+0 cycles, reference)]  G000010=339[PASS (+0 cycles, expected +0..+0)]  G000001=339[PASS (+0 cycles, expected at most +0)]  G111111=339[PASS (+0 cycles, expected at most +16)]
+  latency AES-LAT    G000000=18[PASS (+0 cycles, reference)]  G000010=18[PASS (+0 cycles, expected +0..+0)]  G000001=18[PASS (+0 cycles, expected at most +0)]  G111111=34[PASS (+16 cycles, expected at most +32)]
+  latency MUL-STREAM G000000=50[PASS (+0 cycles, reference)]  G000010=50[PASS (+0 cycles, expected +0..+0)]  G000001=50[PASS (+0 cycles, expected at most +0)]  G111111=66[PASS (+16 cycles, expected at most +32)]
+RESULT: ALL EXPECTATIONS MET
+matrix rv32 2 harts TP0 PIPE0, options (G2..G7) ['000000', '000010', '000001', '111111']
+  func    TC-01      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-02      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-03      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-04      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-05      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-06      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-07      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-08      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-09      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    TC-10      G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    PMP-NAPOT  G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ASID-SW    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ZKN-FUNC   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    ZKN-HAZ    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    DIR-SET    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    DIR-PING   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    MUL-FUNC   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    MUL-HAZ    G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    SBOX-ALL   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  func    VIC-BUSY   G000000=PASS  G000010=PASS  G000001=PASS  G111111=PASS
+  latency FP-LAT     G000000=51[PASS (+0 cycles, reference)]  G000010=51[PASS (+0 cycles, expected +0..+0)]  G000001=51[PASS (+0 cycles, expected at most +0)]  G111111=51[PASS (+0 cycles, expected at most +0)]
+  latency MUL-LAT    G000000=34[PASS (+0 cycles, reference)]  G000010=34[PASS (+0 cycles, expected +0..+0)]  G000001=34[PASS (+0 cycles, expected at most +0)]  G111111=50[PASS (+16 cycles, expected at most +16)]
+  latency CVT-LAT    G000000=49[PASS (+0 cycles, reference)]  G000010=49[PASS (+0 cycles, expected +0..+0)]  G000001=49[PASS (+0 cycles, expected at most +0)]  G111111=49[PASS (+0 cycles, expected at most +0)]
+  latency LD-LAT     G000000=312[PASS (+0 cycles, reference)]  G000010=312[PASS (+0 cycles, expected +0..+0)]  G000001=312[PASS (+0 cycles, expected at most +0)]  G111111=312[PASS (+0 cycles, expected at most +16)]
+  latency AES-LAT    G000000=18[PASS (+0 cycles, reference)]  G000010=18[PASS (+0 cycles, expected +0..+0)]  G000001=18[PASS (+0 cycles, expected at most +0)]  G111111=34[PASS (+16 cycles, expected at most +32)]
+  latency MUL-STREAM G000000=50[PASS (+0 cycles, reference)]  G000010=50[PASS (+0 cycles, expected +0..+0)]  G000001=50[PASS (+0 cycles, expected at most +0)]  G111111=66[PASS (+16 cycles, expected at most +32)]
+RESULT: ALL EXPECTATIONS MET

@@ -5696,3 +5696,171 @@ Approval record: the user replied "APPROVE" to plan version 2 on 2026-11-29.
 | Logs | `verification/pipe_profile/bug002_verify.log`; diagnosis in `runs/DIR-SET_rv32_2h_tp2_pipe3_diag2/sim.log` |
 
 BUG-002a: fixed and verified. BUG-002b (ordinary victim flush, same clock): covered by the same change by construction, not exercised by a test. Status: completed.
+
+## 15. Timing options G6 (registered victim-line match) and G7 (fall-through register on the LLC read channel) (separate plan, version 1)
+
+### 15.1 Requirement
+
+The user asked (2026-11-29) for fixes to the remaining violations that **do not cost performance** and that each have a selection parameter, and then chose G6 and G7 from the proposals in section 12 of `TIMING_ANALYSIS_RV32_REPORT.md`. Both options default to 0; with 0 the RTL is the same as today. Scope: 32-bit pipeline build (`rtl/pipe_profile`). No RTL change before approval.
+
+### 15.2 Evidence (DC run tp2, 1.282 ns period; a path fails at 600 MHz without margin when its slack is below -0.385 ns)
+
+**G6.** The fabric family has 160 endpoints below -0.385 ns; the reports contain a full path for 62 of them (script `fabric_cones.py` in `timing_analysis_rv32_2026-11-29/scripts/`, same method as `remaining_cones.py`):
+
+| Paths that cross | Count | Owner |
+|---|---:|---|
+| the HPDcache probe-busy signal (`coh_probe_line_busy_o`) into the probe scheduler or the tile adapter lock | 40 | G8 (not in this plan) |
+| the directory (`o_lookup_ready`, `i_cancel_pa_line`) | 13 | S3/G3 (already implemented) |
+| start at `reg_ctx_victim_line` | 4 | **G6** |
+| start at `u_vlsit_riscv_coh_txn_table/reg_ctx_pa_line` | 5 | **G6** |
+
+The worst G6 path, `reg_ctx_victim_line_reg_3__20_` to `reg_fsm_ctx_current_state_reg_6__0_` (slack -0.476 ns), has 39 gates. The first 7 gates (from `U1494` to `U705`) form the 52-bit equality and the OR over the other contexts in `p_com_alloc_capacity` (`m_vlsit_riscv_coh_fabric.sv:384-401`). The result `w_victim_line_busy` then feeds the internal pick (`p_com_req_pick`), `w_alloc_ready`, the allocation and the state machine (`m_vlsit_riscv_coh_fabric.sv:1009-1014`). The `reg_ctx_pa_line` paths take the same compare from the other operand.
+
+Correction to section 12 of the timing report: G6 covers 9 of the 62 sampled fabric paths, about **23 endpoints (0.3 %)** after scaling to 160, not 62. The figure 62 in section 12 is the size of the sample.
+
+**G7.** The LLC family has 395 endpoints below -0.385 ns; the reports contain 95 full paths (`llc_cones.py`). **33 of them (35 %) leave the LLC on the read channel, cross the HPDcache and come back on RREADY:**
+
+`i_llc_ways/i_r_switch_fifo_read_pointer_q` -> `read_way_out_valid` -> `i_axi_bypass_demux` -> `o_axi_cpu_r*` (gate 20) -> `u_vlsit_riscv_axi_mem_mux` -> route demux -> tile `noc_resp_i` (gate 33) -> `hpdcache_miss_handler_i/mem_resp_valid_i` -> `mem_resp_ready_o` (gate 40) -> `w_tile_axi_rready` (gate 45) -> `i_axi_cpu_rready` (gate 50) -> `i_axi_bypass_demux/i_demux_simple` -> `in_flight_cnt_counter_d` (gate 67, slack -0.473 ns).
+
+All 33 cross RREADY; none crosses BREADY. The endpoints are the per-ID in-flight counters of the bypass demux inside the LLC (33 of 33). The HPDcache miss handler makes its ready depend on valid in the same cycle, so the loop is closed through the LLC. Scaled to 395, G7 covers about **137 endpoints (2.0 %)**. The other 62 LLC paths stay inside the LLC (lock box, way switch, refill counters) and are not addressed.
+
+### 15.3 Strategies
+
+**Decision 1 (G6).**
+
+| Strategy | Change | Performance | Risk |
+|---|---|---|---|
+| A (recommended): a registered match matrix `reg_vb_match[s][o]` that always equals `reg_ctx_victim_line[s] == w_ctx_pa_line[o]`; its next value is computed from the next values of the two operands; `w_victim_line_busy[s] = OR over o != s of (reg_vb_match[s][o] & w_ctx_valid[o])` | fabric copy, about 55 lines; 64 flip-flops; the 56 compares of today are replaced by 44 compares on the write side | **None: cycle-exact equal to today** (invariant in 15.4) | Low: the invariant is checked every cycle by a probe |
+| B: register `w_victim_line_busy` itself | about 10 lines | One cycle late: a child eviction could start on a line that has just become busy (wrong behavior) or wait one cycle more | Rejected |
+| C: compare a hash of the line | about 15 lines | False matches cause extra retry-cancel cycles | Rejected |
+
+**Decision 2 (G7).**
+
+| Strategy | Change | Performance | Risk |
+|---|---|---|---|
+| A (recommended): `fall_through_register` (common_cells, already compiled in the 32-bit build from `axi_llc_locked/common_cells/src/fall_through_register.sv`) on the R channel between `u_vlsit_axi_llc` and the memory multiplexer, in `m_vlsit_riscv_cluster_core.sv` | cluster core copy, about 30 lines; 74 flip-flops (73 payload bits and the FIFO counter) | **No added cycle**: when the register is empty the beat passes in the same cycle; it holds a beat only while the HPDcache is not ready, which is when the LLC would hold it today. RREADY to the LLC becomes `~full`, a flip-flop output | Low: standard component; order is kept (one FIFO for all IDs) |
+| B: A, plus the same register on the B channel | +about 15 lines, +9 flip-flops | none | No path evidence on B; not recommended now |
+| C: `spill_register` | same size | +1 cycle on every read beat | Rejected (performance) |
+
+### 15.4 Detailed modification
+
+**G6** (`m_vlsit_riscv_coh_fabric.sv`, generate on `PARA_TIMING_G6`; the else branch keeps `p_com_alloc_capacity` as it is today, and the free-entry count `w_free_seen`/`w_root_alloc_en` stays in both branches):
+
+```systemverilog
+// Invariant: reg_vb_match[s][o] == (reg_ctx_victim_line[s] == w_ctx_pa_line[o]) in every cycle.
+// The only writes: allocation (pa_line[tag] <= w_alloc_pa_line, victim_line[tag] <= 0) and the
+// directory lookup response (victim_line[rsp_tag] <= w_dir_victim_line[bank]); a bank write wins
+// over the allocation write, as in p_ff_ctx_data.
+w_alloc_hs = w_alloc_valid & w_alloc_ready;
+for (s) begin                                   // next value of the victim line of slot s
+  w_vb_vupd[s] = w_alloc_hs & (w_alloc_tag == s);   w_vb_vsrc[s] = ZERO;
+  for (b) if (w_lookup_rsp_accept[b] & ~w_dir_lookup_hit[b] & w_dir_victim_valid[b]
+              & (w_dir_lookup_rsp_tag[b] == s)) begin w_vb_vupd[s] = 1; w_vb_vsrc[s] = BANK(b); end
+end
+// Compares on the write side (44 compares of 52 bits, no late enable inside):
+//   c_bank_pa[b][o]  = w_dir_victim_line[b] == w_ctx_pa_line[o]      (4 x 8)
+//   c_bank_new[b]    = w_dir_victim_line[b] == w_alloc_pa_line       (4)
+//   c_vict_new[s]    = reg_ctx_victim_line[s] == w_alloc_pa_line     (8)
+//   z_pa[o] = w_ctx_pa_line[o] == 0,  z_new = w_alloc_pa_line == 0
+for (s, o) begin
+  w_vb_aupd = w_alloc_hs & (w_alloc_tag == o);           // pa_line[o] changes
+  case ({w_vb_vupd[s], w_vb_aupd})
+    2'b00: w_vb_match_nxt[s][o] = reg_vb_match[s][o];
+    2'b01: w_vb_match_nxt[s][o] = c_vict_new[s];
+    2'b10: w_vb_match_nxt[s][o] = (w_vb_vsrc[s] == ZERO) ? z_pa[o] : c_bank_pa[bank(s)][o];
+    2'b11: w_vb_match_nxt[s][o] = (w_vb_vsrc[s] == ZERO) ? z_new   : c_bank_new[bank(s)];
+  endcase
+end
+// reset: all ones (victim_line and pa_line both reset to 0, so every pair matches)
+w_victim_line_busy[s] = |(reg_vb_match[s] & w_ctx_valid & ~(1 << s));
+```
+
+`reg_ctx_victim_line` and `reg_ctx_pa_line` (in `m_vlsit_riscv_coh_txn_table.sv:263-277`, written only on allocation) have no other writer (checked: `m_vlsit_riscv_coh_fabric.sv:1178, 1199, 1220`). The allocation enables (`w_alloc_hs`, `w_alloc_tag`) and the lookup-response enables arrive late, so they only drive the final multiplexers; the compares use operands that are flip-flops or the directory response. New path to watch in DC: directory response `w_dir_victim_line` -> compare -> `reg_vb_match` (about 8 gates after the directory output).
+
+**G7** (`m_vlsit_riscv_cluster_core.sv`): the LLC R outputs go to new wires `w_llc_r_raw_*`; with `PARA_TIMING_G7` = 1:
+
+```systemverilog
+if (PARA_TIMING_G7 != 0) begin : gen_llc_r_ft
+  fall_through_register #(.T(logic [72:0])) u_llc_r_ft (
+    .clk_i(i_clk_cluster), .rst_ni(i_rst_n_cluster), .clr_i(1'b0), .testmode_i(1'b0),
+    .valid_i(w_llc_r_raw_valid), .ready_o(w_llc_r_raw_ready),
+    .data_i({w_llc_r_raw_id, w_llc_r_raw_data, w_llc_r_raw_resp, w_llc_r_raw_last}),
+    .valid_o(w_llc_axi_rsp_rvalid), .ready_i(w_llc_axi_req_rready),
+    .data_o({w_llc_axi_rsp_rid, w_llc_axi_rsp_rdata, w_llc_axi_rsp_rresp, w_llc_axi_rsp_rlast}));
+end else begin : gen_llc_r_direct
+  assign w_llc_axi_rsp_rvalid = w_llc_r_raw_valid;  assign w_llc_r_raw_ready = w_llc_axi_req_rready;  // and the payload
+end
+```
+
+The rest of the cluster core (the memory multiplexer at `m_vlsit_riscv_cluster_core.sv:894-899`) is unchanged. The bypass demux in-flight counter now decrements when the beat enters the register; the beat has left the LLC and every later beat passes the same FIFO, so the AXI per-ID order is kept.
+
+Expected gain [inference: average gate delay from the reported arrival times, about 0.044 ns per gate]: G6 removes about 7 of 39 gates (about 0.3 ns, the path needs 0.091 ns at 600 MHz); G7 removes the 17 gates after RREADY and adds about 3 in the register (net about 0.6 ns, the path needs 0.088 ns). Only a DC run gives the real result.
+
+### 15.5 Affected files (all under `rtl/pipe_profile/`)
+
+| Module | File | Change |
+|---|---|---|
+| option wiring | `non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv` | parameters `PARA_TIMING_G6`, `PARA_TIMING_G7` (range check 0 or 1), pass to the cluster core |
+| cluster core | `non_coherence_cluster/m_vlsit_riscv_cluster_core.sv` | both parameters; G6 to the CPU tile array; G7 register on the LLC R channel |
+| wiring | `common/vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv`, `common/vlsit/coherence/m_vlsit_riscv_coh_tile_array.sv` | pass `PARA_TIMING_G6` to the fabric |
+| fabric | `common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv` | G6 generate branch (15.4) |
+
+No new RTL file, no filelist change (`fall_through_register.sv` and `fifo_v3.sv` are already in `filelist_llc_unique.f:69`), no CSR or software change.
+
+Verification files (not RTL): `run.py` and the testbench take `VLSIT_G6`, `VLSIT_G7`; `run_lint.sh` takes `G6`, `G7`; `suite_g.py` gets two more option bits; new probe `diag_g6/probe_vbmatch.sv`; new test `VIC-BUSY` in `tests_g.py`.
+
+### 15.6 Performance expectations
+
+| Option | Effect |
+|---|---|
+| G6 | None. Every cycle count of the suite must be **equal** to the count with G6 = 0. |
+| G7 | No added cycle. Every cycle count must be equal to or lower than with G6 = G7 = 0 (the LLC can see a beat accepted one cycle earlier while the HPDcache stalls). |
+
+### 15.7 Test plan
+
+| Test | Kind | Checks | Expected |
+|---|---|---|---|
+| `G6-INV` (probe `probe_vbmatch.sv`) | feature | in every cycle and for every pair (s, o): `reg_vb_match[s][o] == (reg_ctx_victim_line[s] == w_ctx_pa_line[o])`, and `w_victim_line_busy` equal to the original expression computed by the probe; counts the cycles with a busy bit set | 0 mismatches; busy-set cycles reported |
+| `VIC-BUSY` (new, `tests_g.py`) | feature | two harts: hart 0 writes 12 lines of one directory set (forces directory victims) while hart 1 reads the first lines of the same set in a loop, so a request for a line that is being evicted occurs; values computed by the generator | pass with G6 0 and 1; same cycle count; busy-set cycles > 0 with the probe (otherwise reported as not exercised) |
+| `G7-R` (probe at the memory multiplexer input) | feature | per AXI ID the R beats (data, resp, last) are the same sequence with G7 = 0 and 1; no beat lost or duplicated | identical per-ID sequences |
+| `DIR-SET`, `DIR-PING`, TC-01 to TC-10 | regression | program results; with the probe for G6 | pass |
+| `suite_g.py` | regression | profile 0 and 2, PIPE 0 and 3; options (G2..G7) 000000, 000010, 000001, 111111 | all expectations met; cycle counts: G6 equal, G7 equal or lower |
+| lint | basic | Verilator, 32-bit pipeline builds profile 0 and 2, PIPE 0 and 3, G6/G7 0 and 1 | 0 warnings, 0 errors |
+
+Expected values come from the program semantics (generator) and from the invariant, not from the RTL under test. No Yosys run.
+
+### 15.8 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | under 0.15 % of the baseline RTL code lines (325,018): expected about 120 added plus deleted lines (G6 about 60, G7 about 30, wiring about 30), about 0.04 % |
+| Files | 5 existing pipeline files; no new RTL file |
+| New modules | none (one instance of the existing `fall_through_register`) |
+| Registers | none (no CSR) |
+| Flip-flops | G6 +64, G7 +74 |
+
+Open choices: Decision 1 strategy A; Decision 2 strategy A (or B with the B channel).
+
+Do you approve plan version 1 of this item (options G6 and G7), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+
+Approval record: the user replied "APPROVE" on 2026-11-29 (G6 strategy A, G7 strategy A).
+
+### 15.9 Results of plan version 1 (G6 and G7)
+
+| Item | Result |
+|---|---|
+| RTL change | `m_vlsit_riscv_coh_fabric.sv`: `p_com_alloc_capacity` keeps the free-entry count; generate `gen_victim_match_reg` (G6 = 1: compares, update selection, `reg_vb_match`, busy OR) or `gen_victim_match_comb` (G6 = 0: the original compare, unchanged). `m_vlsit_riscv_cluster_core.sv`: LLC R outputs on `w_llc_r_raw_*`, generate `gen_llc_r_ft` (`fall_through_register`, 73 bits) or `gen_llc_r_direct`. Parameters, range checks (`gen_bad_g6`, `gen_bad_g7`) and pass-through in the TOP, cluster core, CPU tile array and coherence tile array. One dated history entry per file |
+| Change metrics | baseline 325,018 RTL code lines; 129 added, 11 deleted (code lines, comments excluded, against the snapshot taken before the edit): **0.043 %** (budget 0.15 %) |
+| Lint, Verilator 5.053 | 32-bit pipeline build, profile 0 and 2 x PIPE 0 and 3 with G6/G7 = 00 and 11, profile 1 PIPE 1 with G6, profile 1 PIPE 2 with G7 (4 harts), profile 2 PIPE 3 with G2 to G7 all on: **11 builds, 0 warnings, 0 errors** (`verification/pipe_profile/lint_g67_summary.log`) |
+| `G6-INV` (probe `diag_g6/probe_vbmatch.sv`, profile 2 PIPE 3) | VIC-BUSY, DIR-SET, DIR-PING, TC-01 to TC-10, PMP-NAPOT, ASID-SW on a probe build with G6 = G7 = 0 and one with G6 = G7 = 1: **busy mismatch 0, matrix mismatch 0** in every clock of every test (the matrix check runs on the G6 = 1 build). Cycles with a busy bit set: VIC-BUSY 3,117, DIR-SET 1,087, others 0 (`g67_diag.log`) |
+| `G7-R` (beat scoreboard in the same probe file) | every R beat leaving the LLC reached the memory multiplexer once, unchanged and in order (for example VIC-BUSY 332 of 332, TC-03 268 of 268): **mismatch 0**. The HPDcache never deasserted RREADY in these tests (stall cycles 0), so the hold case of the register was not exercised in the cluster |
+| G7 hold case, stand-alone (`diag_g6/tb_ft_equiv.sv`, `run_ft_equiv.py`) | 20,000 beats with random gaps and random READY (9,926 clocks with a held beat), register path against a direct connection with the same READY sequence: **same data, same order, every beat in the same clock (PASS)**. Fault check: delaying the READY of the register path every fifth clock makes the test fail (19,996 mismatches) |
+| `VIC-BUSY` (new) | PASS on every build; 5,717 cycles with G6/G7 = 00 and 11 |
+| `suite_g.py`, profile 2 PIPE 3 and profile 0 PIPE 0, options (G2..G7) 000000, 000010, 000001, 111111 | **ALL EXPECTATIONS MET** on both matrices (`suite_g67_judge.log`): 20 functional tests pass on every build; G6 and G7 change no cycle count (FP-LAT 67/51, MUL-LAT 34, CVT-LAT 65/49, LD-LAT 339/312, AES-LAT 18, MUL-STREAM 50); with all options on only G2 and G4 add their known cycles (AES-LAT +16, MUL-LAT +16, MUL-STREAM +16) |
+| Deviation from 15.7 | `G7-R` was planned as a comparison of per-ID beat sequences between two builds. Multi-hart tests spin on barriers, so the number of beats depends on timing and the comparison is not well defined; it was replaced by the in-run scoreboard plus the stand-alone same-clock test, which check more (data, order and delivery clock) |
+| Coverage note | The busy-set counts include stale victim lines of free contexts, so they do not prove that a context waited in `ENUM_ST_EVICT_ALLOC` because of a busy line. The equivalence of G6 does not depend on that case: the matrix invariant is checked for every pair in every clock |
+| Not done | synthesis (the timing gain of G6 and G7 is still an estimate); the 64-bit build was not linted or simulated with G6/G7 (out of scope) |
+
+Status: completed (plan version 1).
+

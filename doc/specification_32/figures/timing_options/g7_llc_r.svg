@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720" role="img">
+  <title>G7 (PARA_TIMING_G7 = 1): fall-through register on the LLC read-data channel</title>
+  <desc>RREADY to the LLC comes from a flip-flop, which opens the LLC -> HPDcache -> RREADY loop; no cycle is added</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="720" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G7 (PARA_TIMING_G7 = 1): fall-through register on the LLC read-data channel</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">RREADY to the LLC comes from a flip-flop, which opens the LLC -> HPDcache -> RREADY loop; no cycle is added</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="118" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#202020">Before</text>
+  <rect x="40" y="140" width="160" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">LLC way switch,</text>
+  <text x="120.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">bypass demux</text>
+  <text x="120.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(R valid, data)</text>
+  <rect x="240" y="140" width="150" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="315.0" y="170.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">memory mux,</text>
+  <text x="315.0" y="188.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">AXI route</text>
+  <rect x="430" y="140" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="530.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">HPDcache miss handler</text>
+  <text x="530.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">mem_resp_ready</text>
+  <text x="530.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(depends on valid)</text>
+  <rect x="670" y="140" width="150" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="745.0" y="170.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">RREADY back</text>
+  <text x="745.0" y="188.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">through route</text>
+  <rect x="860" y="140" width="220" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="970.0" y="161.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">LLC bypass demux</text>
+  <text x="970.0" y="179.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">in-flight counter</text>
+  <text x="970.0" y="197.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(per AXI ID)</text>
+  <line x1="200" y1="175.0" x2="238" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="390" y1="175.0" x2="428" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="630" y1="175.0" x2="668" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="820" y1="175.0" x2="858" y2="175.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="560" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">one clock: 67 gates in the worst measured path (slack -0.473 ns at 1.282 ns); 33 of 95 sampled LLC paths</text>
+  <text x="40" y="300" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#202020">After</text>
+  <rect x="40" y="330" width="160" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="360.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">LLC way switch,</text>
+  <text x="120.0" y="378.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">bypass demux</text>
+  <rect x="250" y="330" width="210" height="70" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="355.0" y="370.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG fall_through_register</text>
+  <text x="355.0" y="324" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G7</text>
+  <rect x="510" y="330" width="150" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="585.0" y="360.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">memory mux,</text>
+  <text x="585.0" y="378.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">AXI route</text>
+  <rect x="700" y="330" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="800.0" y="360.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">HPDcache miss handler</text>
+  <text x="800.0" y="378.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">mem_resp_ready</text>
+  <line x1="200" y1="365.0" x2="248" y2="365.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="460" y1="365.0" x2="508" y2="365.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="660" y1="365.0" x2="698" y2="365.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="800,402 800,440 355,440 355,402" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="580" y="456" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">RREADY ends at the register (pop, full flag)</text>
+  <line x1="250" y1="380" x2="202" y2="380" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="225" y="425" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">ready_o = ~full (flip-flop)</text>
+  <text x="40" y="510" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#202020">Register state</text>
+  <text x="210" y="510" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#202020">LLC beat</text>
+  <text x="330" y="510" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#202020">HPDcache ready</text>
+  <text x="480" y="510" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#202020">Result</text>
+  <text x="40" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">empty</text>
+  <text x="210" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">valid</text>
+  <text x="330" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">1</text>
+  <text x="480" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">beat passes in the same clock (fall-through): no added cycle</text>
+  <text x="40" y="554" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">empty</text>
+  <text x="210" y="554" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">valid</text>
+  <text x="330" y="554" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">0</text>
+  <text x="480" y="554" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">beat stored; the LLC sees it accepted (without G7 the LLC would hold it)</text>
+  <text x="40" y="576" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">full</text>
+  <text x="210" y="576" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">-</text>
+  <text x="330" y="576" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">1</text>
+  <text x="480" y="576" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">stored beat delivered; LLC waits one clock, as it would without G7</text>
+  <text x="40" y="598" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">full</text>
+  <text x="210" y="598" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">-</text>
+  <text x="330" y="598" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">0</text>
+  <text x="480" y="598" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">beat held; LLC waits</text>
+  <text x="40" y="640" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">One FIFO for all IDs keeps the AXI order. Checked: per-beat scoreboard in the cluster simulations, and a stand-alone test of 20,000 beats</text>
+  <text x="40" y="660" text-anchor="start" font-family="Arial, sans-serif" font-size="15" fill="#202020">under random stalls in which every beat leaves in the same clock as on a direct connection. Cost: 74 flip-flops. File: m_vlsit_riscv_cluster_core.sv.</text>
+</svg>

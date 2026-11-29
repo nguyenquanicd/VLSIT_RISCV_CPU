@@ -11,6 +11,7 @@ Testcases:
   AES-LAT   latency  chain of dependent AES32ESI; the cycle count is judged by suite_g.py across builds
   DIR-SET   feature  two harts share more lines than a directory set has ways (evictions, victim reuse, PLRU)
   DIR-PING  feature  two harts alternately write one line (owner transfer, one directory update per transfer)
+  VIC-BUSY  feature  a request for a line while the directory evicts that line (victim-line busy check, option G6)
 """
 import hashlib
 import sys
@@ -701,9 +702,79 @@ def sbox_all(p, harts):
     p.done()
 
 
+# ============================================================================ VIC-BUSY
+N_VB_OLD = 8                # lines owned by hart 1 (fill the eight ways of one directory set)
+N_VB_NEW = 12               # new lines written by hart 0 in the same set (force directory victims)
+R_VB = 8                    # read passes of hart 1 over its lines while hart 0 writes
+
+
+def vic_busy(p, harts):
+    """VIC-BUSY. Objective: a request for a line while the directory evicts that line (the victim-line busy check
+    of the coherence fabric, option G6). Lines 0x2000 bytes apart map to one directory set (as in DIR-SET).
+    Method: hart 1 writes N_VB_OLD lines; barrier; hart 0 writes N_VB_NEW other lines of the set twice while hart 1
+    reads its lines R_VB times (the evictions invalidate hart 1, so its reads request lines that are being evicted);
+    barrier; hart 0 reads hart 1's lines and hart 1 reads hart 0's lines. Values and sums are computed here."""
+    prologue(p, harts)
+    p.flags |= 4                        # cached sharing between harts: SVA-104 required
+    R0 = BASE + 0x70000
+    stride = 0x2000
+    B = [DATA + 0x300, DATA + 0x340]
+    old = [R0 + i * stride for i in range(N_VB_OLD)]
+    new = [R0 + (N_VB_OLD + i) * stride for i in range(N_VB_NEW)]
+    v1 = [0x5EED0000 + 7 * i for i in range(N_VB_OLD)]
+    v3 = [0xA1B20000 + i for i in range(N_VB_NEW)]
+    v4 = [0x3C4D0000 + 5 * i for i in range(N_VB_NEW)]
+    for h in range(2):
+        p.label(f'main_h{h}')
+        if h == 1:
+            for i in range(N_VB_OLD):
+                p.li('a1', old[i])
+                p.li('a0', v1[i])
+                p.sw('a0', 'a1', 0)
+        p.fence()
+        barrier(p, h, harts, B[0], 'A')
+        if h == 0:
+            for vals in (v3, v4):
+                for i in range(N_VB_NEW):
+                    p.li('a1', new[i])
+                    p.li('a0', vals[i])
+                    p.sw('a0', 'a1', 0)
+        else:
+            p.li('a3', 0)
+            p.li('t3', R_VB)
+            p.label('vb_loop_h1')
+            for i in range(N_VB_OLD):
+                p.li('a1', old[i])
+                p.lw('a0', 'a1', 0)
+                p.add('a3', 'a3', 'a0')
+            p.addi('t3', 't3', -1)
+            p.bnez('t3', 'vb_loop_h1')
+            p.check(1, 'vb.sum_old', 'a3', (R_VB * sum(v1)) & MASK32)
+        p.fence()
+        barrier(p, h, harts, B[1], 'B')
+        if h == 0:
+            p.li('a3', 0)
+            for i in range(N_VB_OLD):
+                p.li('a1', old[i])
+                p.lw('a0', 'a1', 0)
+                p.check(0, f'vb.old{i}', 'a0', v1[i])
+                p.add('a3', 'a3', 'a0')
+            p.check(0, 'vb.sum_old_h0', 'a3', sum(v1) & MASK32)
+        else:
+            for i in range(N_VB_NEW):
+                p.li('a1', new[i])
+                p.lw('a0', 'a1', 0)
+                p.check(1, f'vb.new{i}', 'a0', v4[i])
+        p.done()
+    for h in range(2, harts):
+        p.label(f'main_h{h}')
+        p.done()
+
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
-         'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all}
+         'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
+         'VIC-BUSY': vic_busy}
 
 
 if __name__ == '__main__':

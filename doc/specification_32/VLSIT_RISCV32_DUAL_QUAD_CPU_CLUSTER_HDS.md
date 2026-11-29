@@ -3,7 +3,7 @@ document_type: asic_ip_design_specification
 document_id: "VLSIT-RISCV32-DUAL-QUAD-CPU-CLUSTER"
 title: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification"
 ip_name: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster"
-version: "0.6"
+version: "0.7"
 status: "Draft - RV32 profile of the 64-bit cluster; RTL in rtl/rv32_profile (lint clean), directed simulation in verification/rv32_profile"
 language: "English"
 rtl_rules: "VLSIT_RTL_Design_Rule.md v2"
@@ -13,6 +13,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification
 
 **Revision 0.1, 2026-11-25.** First draft. Defines a 32-bit (RV32) profile of the VLSIT dual/quad CPU cluster. The cluster architecture, coherence protocol, interfaces and CSR map are those of the 64-bit cluster; only the CVA6 core configuration and the CPU tile adapter change. The Vietnamese companion summary is [README.md](README.md).
+
+**Revision 0.7, 2026-11-29.** Section 8.4 adds the timing options `PARA_TIMING_G6` (registered victim-line match matrix in the coherence fabric) and `PARA_TIMING_G7` (fall-through register on the LLC read-data channel), neither of which costs a cycle, with Figures 8.4-H and 8.4-I; the overview figure and the selection guidance include them.
 
 **Revision 0.6, 2026-11-29.** Adds Section 8.4: the timing options of the pipeline build `rtl/pipe_profile` (`PARA_TIMING_PIPE` items S2 to S11 and `PARA_TIMING_G2` to `PARA_TIMING_G5`), what each option changes, its cost, its verification and block diagrams of each fix (Figures 8.4-A to 8.4-G).
 
@@ -391,7 +393,7 @@ CVA6 derives the following values from XLEN in `build_config_pkg.sv`; they are l
 
 ### 8.4 Timing options of the pipeline build
 
-The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_rv32.f`) adds compile-time options that shorten the long paths found in the 32-bit synthesis runs (`project_support/reports/timing_analysis_rv32_2026-11-29/TIMING_ANALYSIS_RV32_REPORT.md`). Every option defaults to 0, and with all options at 0 the pipeline build behaves exactly like `rtl/rv32_profile`. The options are orthogonal to `PARA_TIMING_PROFILE` (REF-001 Section 8.3), which cuts the cluster boundary, the PMU and the reset release; the options of this section act inside the CPU tile and the sharer directory.
+The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_rv32.f`) adds compile-time options that shorten the long paths found in the 32-bit synthesis runs (`project_support/reports/timing_analysis_rv32_2026-11-29/TIMING_ANALYSIS_RV32_REPORT.md`). Every option defaults to 0, and with all options at 0 the pipeline build behaves exactly like `rtl/rv32_profile`. The options are orthogonal to `PARA_TIMING_PROFILE` (REF-001 Section 8.3), which cuts the cluster boundary, the PMU and the reset release; the options of this section act inside the CPU tile, the coherence fabric, the sharer directory and at the LLC read port.
 
 #### 8.4.1 Parameters
 
@@ -402,8 +404,10 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G3` | 0 or 1 | `PARA_TIMING_G3` in the coherence modules | request stages for the directory update and cancel |
 | `PARA_TIMING_G4` | 0 or 1 | `VlsitG4` in CVA6, `mult`, `multiplier` | two-stage integer multiplier (XLEN = 32 only; elaboration error otherwise) |
 | `PARA_TIMING_G5` | 0 or 1 | `VlsitG5` in CVA6, `aes` | table form of the AES S-box |
+| `PARA_TIMING_G6` | 0 or 1 | `PARA_TIMING_G6` in the CPU tile array, the coherence tile array and the fabric | registered victim-line match matrix in the coherence fabric |
+| `PARA_TIMING_G7` | 0 or 1 | used in `m_vlsit_riscv_cluster_core.sv` | fall-through register on the LLC read-data channel |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g5`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -422,8 +426,10 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G3 | `PARA_TIMING_G3` | sharer directory | elastic update and cancel request registers per bank | fabric -> directory, update and cancel side | none measured (LD-LAT +0) | simulated |
 | G4 | `PARA_TIMING_G4` | multiplier, `multiplier.sv`, `mult.sv`, `ex_stage.sv` | four 17 x 17 products in stage 1, sum in stage 2; `flu_ready_o` low while stage 1 holds a multiplication | `fu_data_q -> mult_result_q` (2.5 %) | dependent MUL +1 cycle (MUL-LAT +16 over 16); one more issue bubble after each MUL (MUL-STREAM +16 over 16) | simulated |
 | G5 | `PARA_TIMING_G5` | crypto unit, `aes.sv` | table S-box (16 rows of 128 bits) instead of the bitsliced circuit for the RV32 instructions | AES S-box (part of the 11.0 % of G2) | none (same latency and results) | simulated (SBOX-ALL) |
+| G6 | `PARA_TIMING_G6` | coherence fabric, `m_vlsit_riscv_coh_fabric.sv` | victim-line compares moved to the write side into a registered 8 x 8 match matrix | `reg_ctx_victim_line`, `reg_ctx_pa_line` -> busy -> allocation and FSM (0.3 %) | none (cycle-exact; every cycle count equal) | simulated (VIC-BUSY, invariant probe) |
+| G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
-Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12 and 13.
+Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13 and 15.
 
 #### 8.4.3 Where the options act
 
@@ -461,21 +467,33 @@ Verification of every simulated item: lint 0 warnings and 0 errors, and the regr
 
 **Figure 8.4-F.** The bitsliced S-box of `aes_pkg` (top linear layer, GF inversion, bottom linear layer) is replaced, for the RV32 AES instructions, by the table form used in the VLSIT AES-128/256 core: the high nibble selects one of 16 rows of 128-bit FIPS 197 constants and the low nibble selects the byte. A relative gate-level comparison gave a depth of 13 for the forward plus inverse pair, against 18 for the bitsliced circuit and 28 for the composite-field circuit of the VLSIT single AES-128 core, at about 800 more gates per hart. The measured AES path shows about ten XOR2/XNOR2 cells of 0.085 to 0.107 ns each in the linear layers, which the table form avoids. Latency and results are unchanged. G2 and G5 together target the whole AES path: expected about 1.15 to 1.25 ns against 1.66 to 1.72 ns [estimate].
 
-#### 8.4.9 S2, S5, S7 and S11
+#### 8.4.9 G6: registered victim-line match
+
+![G6 registered victim-line match matrix](figures/timing_options/g6_vbmatch.svg)
+
+**Figure 8.4-H.** A context of the coherence fabric that must evict a directory victim waits (`ENUM_ST_EVICT_ALLOC`) or retries (`ENUM_ST_RETRY_CANCEL`) while another valid context works on the victim line (`w_victim_line_busy`). Without G6 the fabric compares the 52-bit victim line of every context with the line of every other context in the same clock, and the result feeds the internal pick, `w_alloc_ready`, the allocation and the context state machines: 39 gates in the worst measured path, of which the compare and the OR are the first 7. With G6 a register matrix `reg_vb_match[s][o]` holds the result of every compare. Its invariant is `reg_vb_match[s][o] == (reg_ctx_victim_line[s] == w_ctx_pa_line[o])` in every clock: only an allocation (the line of the new context, a zero victim line) and a directory lookup response (the victim line from the bank, which wins over the allocation as in `p_ff_ctx_data`) write the two operands, and the next matrix value is built from those next values. The compares (44 instead of 56) work on flip-flops and on the directory response; the late allocation and response enables only select their results. `w_victim_line_busy[s]` becomes the OR over o != s of `reg_vb_match[s][o] & w_ctx_valid[o]`. The behavior is cycle-exact, so there is no performance cost. Cost: 64 flip-flops. A new path from the directory response through a compare into the matrix (about 8 gates) is to be checked in synthesis. Target: about 23 of the 160 fabric endpoints that violate at 600 MHz (0.3 %); 40 of the other fabric paths cross the HPDcache probe-busy signal and are not covered (timing report Section 12, proposal G8).
+
+#### 8.4.10 G7: fall-through register on the LLC read channel
+
+![G7 fall-through register on the LLC read channel](figures/timing_options/g7_llc_r.svg)
+
+**Figure 8.4-I.** The HPDcache miss handler makes its read-response ready depend on the response valid in the same clock, so a read beat of the LLC closes a loop in one clock: LLC way switch and bypass demux, `o_axi_cpu_r*`, memory multiplexer, AXI route, HPDcache, RREADY back through the route into the per-ID in-flight counters of the LLC bypass demux (67 gates; 33 of the 95 sampled LLC paths, all on R, none on B). With G7 a `fall_through_register` (common_cells, 73 payload bits) sits between `u_vlsit_axi_llc` and the memory multiplexer in `m_vlsit_riscv_cluster_core.sv`. An empty register passes the beat in the same clock; it stores a beat only while the multiplexer is not ready, which is exactly when the LLC would hold it without G7. RREADY to the LLC becomes `~full`, a flip-flop output, so the loop ends at the register. One FIFO serves every ID, so the AXI order is kept; the in-flight counter now decrements when the beat enters the register, after the beat has left the LLC. No cycle is added: in a stand-alone test of 20,000 beats under random stalls every beat leaves in the same clock as on a direct connection, and every simulated cycle count is equal. Cost: 74 flip-flops. Target: about 137 of the 395 LLC endpoints that violate at 600 MHz (2.0 %); the paths inside the LLC (lock box, way switch, refill counters) are not covered.
+
+#### 8.4.11 S2, S5, S7 and S11
 
 ![S2, S5, S7 and S11](figures/timing_options/s_misc.svg)
 
 **Figure 8.4-G.** One register stage each. S2 relies on the FPnew pipeline support (one more output stage). S5 uses the same `spill_register` cut style as the profile-2 boundary cuts. S7 and S11 address paths that do not appear in the 32-bit synthesis data; they are kept in `PIPE_FULL` but have no measured target.
 
-#### 8.4.10 Selection guidance
+#### 8.4.12 Selection guidance
 
 | Goal | Recommended setting | Reason |
 |---|---|---|
-| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1` | S3, S4, G3 and G5 add no latency to instructions (S3 and G3 only delay directory operations by one clock); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
+| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1` | S3, S4, G3, G5, G6 and G7 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6 and G7 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
 | Closest to the 1.282 ns synthesis clock | add `PARA_TIMING_G2=1` and `PARA_TIMING_G4=1` | they cut the AES and multiplier paths at the cost of one cycle on Zkn and MUL instructions |
 | Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
 
-Open items: the timing effect of every option is unmeasured until a synthesis run with the pipeline filelist; the remaining long paths after these options (LSU address translation, frontend decode, LLC, divider and square root, HPDcache victim selection, fabric transaction table) have no option yet (timing report Section 7, G3). The 64-bit build accepts the parameters but is not verified with them.
+Open items: the timing effect of every option is unmeasured until a synthesis run with the pipeline filelist; the remaining long paths after these options (LSU address translation, frontend decode, LLC-internal logic, divider and square root, HPDcache victim selection and probe-busy signal) have no option yet (timing report Sections 7 and 12). The 64-bit build accepts the parameters but is not verified with them.
 
 ## 9. Data representation and arithmetic
 

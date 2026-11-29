@@ -3,10 +3,12 @@
 Usage (from any folder):
   python suite_g.py run   --profile 2 --pipe 3 --options 00 10 01 11 [--keep]   # build, run, delete each build
   python suite_g.py judge --profile 2 --pipe 3 --options 00 10 01 11             # print the matrix from runs/
-An option string is G2 G3 [G4 G5] ("10" = G2 on; "0010" = G4 on). The reference build is "0000" of the same profile and PIPE.
+An option string is G2 G3 [G4 G5 [G6 G7]] ("10" = G2 on; "0010" = G4 on; "000001" = G7 on). The reference build is
+"0000" of the same profile and PIPE.
 Basic and feature tests that check values must pass on every build. Latency tests are judged against the reference
 build: FP-LAT, MUL-LAT, CVT-LAT unchanged; AES-LAT +N..+2N with G2 and unchanged without it; LD-LAT 0..+2 cycles per miss
-with G3 and unchanged without it; MUL-LAT +N with G4; MUL-STREAM 0..+2N with G4; all unchanged by G5.
+with G3 and unchanged without it; MUL-LAT +N with G4; MUL-STREAM 0..+2N with G4; all unchanged by G5 and G6; G7 may
+lower a count (no added cycle), so with G7 the lower bound is removed.
 Exit code: 0 when every expectation is met, 1 otherwise, 3 when a build was refused for lack of disk space.
 """
 import argparse
@@ -23,14 +25,14 @@ import tests_pipe as T
 import tests_g as G
 import suite as S
 
-FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL']
+FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY']
 LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
 CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
 
 
 def setopt(opt):
-    opt = (opt + '00')[:4]
-    for k, v in zip((2, 3, 4, 5), opt):
+    opt = (opt + '0000')[:6]
+    for k, v in zip(range(2, 8), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -59,7 +61,7 @@ def do_run(a):
 
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2 G3) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:
@@ -80,8 +82,8 @@ def judge(a):
             cyc = r['cycles'].get(CYC[tc])
             func = r['failed'] == 1 and r['passed'] >= 1
             d = None if cyc is None else cyc - ref[tc]
-            o4 = (opt + '00')[:4]
-            if o4 == '0000':
+            o4 = (opt + '0000')[:6]
+            if o4 == '000000':
                 good, exp = bool(func), 'reference'
             else:
                 g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'
@@ -95,8 +97,10 @@ def judge(a):
                     lo, hi = 0, 2 * G.N_STREAM
                 else:
                     lo, hi = 0, 0
+                if o4[5] == '1':
+                    lo = -10 ** 9                       # G7: no added cycle, a lower count is allowed
                 good = bool(func) and d is not None and lo <= d <= hi
-                exp = f'expected +{lo}..+{hi}'
+                exp = f'expected +{lo}..+{hi}' if lo > -10 ** 9 else f'expected at most +{hi}'
             ok &= good
             line.append(f'G{opt}={cyc}[{"PASS" if good else "FAIL"} ({"" if d is None else f"{d:+d} cycles, "}{exp})]')
         print(f'  latency {tc:10s} ' + '  '.join(line))
