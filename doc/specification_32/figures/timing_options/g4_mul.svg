@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 1500 700" role="img">
+  <title>G4 (PARA_TIMING_G4 = 1): two-stage integer multiplier with an explicit cut</title>
+  <desc>33 x 33 signed product = four 17 x 17 products (stage 1) summed in stage 2; no reliance on retiming</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="700" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G4 (PARA_TIMING_G4 = 1): two-stage integer multiplier with an explicit cut</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">33 x 33 signed product = four 17 x 17 products (stage 1) summed in stage 2; no reliance on retiming</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <rect x="40" y="250" width="160" height="90" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="272.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">operands</text>
+  <text x="120.0" y="290.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">a, b and signs</text>
+  <text x="120.0" y="308.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(MUL, MULH,</text>
+  <text x="120.0" y="326.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">MULHU, MULHSU)</text>
+  <rect x="260" y="120" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="335.0" y="145.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">Al x Bl</text>
+  <text x="335.0" y="163.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">17 x 17 signed</text>
+  <polyline points="200,295 230,295 230,150 258,150" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="450" y="125" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="505.0" y="155.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG pp0</text>
+  <text x="505.0" y="119" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G4</text>
+  <line x1="410" y1="150.0" x2="448" y2="150.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="260" y="210" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="335.0" y="235.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">Al x Bh</text>
+  <text x="335.0" y="253.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">17 x 17 signed</text>
+  <polyline points="200,295 230,295 230,240 258,240" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="450" y="215" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="505.0" y="245.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG pp1</text>
+  <line x1="410" y1="240.0" x2="448" y2="240.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="260" y="300" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="335.0" y="325.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">Ah x Bl</text>
+  <text x="335.0" y="343.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">17 x 17 signed</text>
+  <polyline points="200,295 230,295 230,330 258,330" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="450" y="305" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="505.0" y="335.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG pp2</text>
+  <line x1="410" y1="330.0" x2="448" y2="330.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="260" y="390" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="335.0" y="415.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">Ah x Bh</text>
+  <text x="335.0" y="433.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">17 x 17 signed</text>
+  <polyline points="200,295 230,295 230,420 258,420" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="450" y="395" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="505.0" y="425.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG pp3</text>
+  <line x1="410" y1="420.0" x2="448" y2="420.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="620" y="230" width="220" height="120" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="730.0" y="267.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">stage 2:</text>
+  <text x="730.0" y="285.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">pp0 + ((pp1 + pp2) &lt;&lt; 16)</text>
+  <text x="730.0" y="303.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">+ (pp3 &lt;&lt; 32)</text>
+  <text x="730.0" y="321.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">low 64 bits</text>
+  <line x1="560" y1="150.0" x2="618" y2="290" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="560" y1="240.0" x2="618" y2="290" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="560" y1="330.0" x2="618" y2="290" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="560" y1="420.0" x2="618" y2="290" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="890" y="260" width="160" height="60" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="970.0" y="295.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG mult_result_q</text>
+  <text x="970.0" y="254" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">existing</text>
+  <line x1="840" y1="290.0" x2="888" y2="290.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1100" y="250" width="170" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1185.0" y="276.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">result select</text>
+  <text x="1185.0" y="294.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">(low / high,</text>
+  <text x="1185.0" y="312.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">CLMUL*)</text>
+  <line x1="1050" y1="290.0" x2="1098" y2="290.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1270" y1="290" x2="1330" y2="290" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="1300.0" y="283.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">FLU_WB</text>
+  <rect x="260" y="490" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="335.0" y="515.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">carry-less</text>
+  <text x="335.0" y="533.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">products</text>
+  <rect x="450" y="495" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="505.0" y="525.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">REG clmul</text>
+  <text x="505.0" y="489" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G4</text>
+  <line x1="410" y1="520.0" x2="448" y2="520.0" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="560" y1="520" x2="1098" y2="320" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="900" y="470" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">delayed with the product</text>
+  <rect x="620" y="560" width="260" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="750.0" y="585.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">mult_pending = stage-1 valid</text>
+  <text x="750.0" y="603.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#202020">-&gt; ex_stage: flu_ready_o low</text>
+  <polyline points="560,425 590,425 590,590 618,590" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="645" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Al = {0, a[15:0]}, Ah = {sign_a &amp; a[31], a[31:16]} (17-bit signed), the same for B. Expected stage delay about 1.0 to 1.1 ns against 1.49 ns (estimate).</text>
+  <text x="40" y="664" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Cost: dependent MUL +1 cycle (MUL-LAT +16 over 16); with strategy A each MUL also costs one more issue bubble (MUL-STREAM +16). Files: multiplier.sv, mult.sv, ex_stage.sv.</text>
+</svg>

@@ -3,7 +3,7 @@ document_type: asic_ip_design_specification
 document_id: "VLSIT-RISCV32-DUAL-QUAD-CPU-CLUSTER"
 title: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification"
 ip_name: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster"
-version: "0.5"
+version: "0.6"
 status: "Draft - RV32 profile of the 64-bit cluster; RTL in rtl/rv32_profile (lint clean), directed simulation in verification/rv32_profile"
 language: "English"
 rtl_rules: "VLSIT_RTL_Design_Rule.md v2"
@@ -13,6 +13,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification
 
 **Revision 0.1, 2026-11-25.** First draft. Defines a 32-bit (RV32) profile of the VLSIT dual/quad CPU cluster. The cluster architecture, coherence protocol, interfaces and CSR map are those of the 64-bit cluster; only the CVA6 core configuration and the CPU tile adapter change. The Vietnamese companion summary is [README.md](README.md).
+
+**Revision 0.6, 2026-11-29.** Adds Section 8.4: the timing options of the pipeline build `rtl/pipe_profile` (`PARA_TIMING_PIPE` items S2 to S11 and `PARA_TIMING_G2` to `PARA_TIMING_G5`), what each option changes, its cost, its verification and block diagrams of each fix (Figures 8.4-A to 8.4-G).
 
 **Revision 0.5, 2026-11-29.** Adds DEC-109 (adopt REF-001 DEC-048): the HPDcache data-array conflict between a flush allocation and a refill grant in the same clock (BUG-002) is fixed in the RV32 copy `rtl/rv32_profile/hpdcache/hpdcache.sv`, which all 32-bit builds compile; Section 14.2 lists it.
 
@@ -386,6 +388,94 @@ CVA6 derives the following values from XLEN in `build_config_pkg.sv`; they are l
 | Core cache-line address (PLEN-4) | 52 | 30 | cva6.sv ports |
 | Cluster cache-line address | 52 | 52 (bits 51:30 zero) | REQ-XL-007 |
 | AXI address / data / ID / user | 64 / 64 / 4 / 64 | 64 / 64 / 4 / 64 | REQ-XL-006 |
+
+### 8.4 Timing options of the pipeline build
+
+The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_rv32.f`) adds compile-time options that shorten the long paths found in the 32-bit synthesis runs (`project_support/reports/timing_analysis_rv32_2026-11-29/TIMING_ANALYSIS_RV32_REPORT.md`). Every option defaults to 0, and with all options at 0 the pipeline build behaves exactly like `rtl/rv32_profile`. The options are orthogonal to `PARA_TIMING_PROFILE` (REF-001 Section 8.3), which cuts the cluster boundary, the PMU and the reset release; the options of this section act inside the CPU tile and the sharer directory.
+
+#### 8.4.1 Parameters
+
+| TOP parameter | Values | Carried as | Meaning |
+|---|---|---|---|
+| `PARA_TIMING_PIPE` | 0 = `PIPE_NONE`, 1 = `PIPE_SAFE`, 2 = `PIPE_PMP`, 3 = `PIPE_FULL`; cumulative | `VlsitPipe` in CVA6; `PARA_TIMING_PIPE` in the coherence modules | 1: S2, S3, S5; 2: adds S4; 3: adds S7, S8, S11 |
+| `PARA_TIMING_G2` | 0 or 1 | `VlsitG2` in CVA6 | registered result of the scalar crypto (Zkn) unit |
+| `PARA_TIMING_G3` | 0 or 1 | `PARA_TIMING_G3` in the coherence modules | request stages for the directory update and cancel |
+| `PARA_TIMING_G4` | 0 or 1 | `VlsitG4` in CVA6, `mult`, `multiplier` | two-stage integer multiplier (XLEN = 32 only; elaboration error otherwise) |
+| `PARA_TIMING_G5` | 0 or 1 | `VlsitG5` in CVA6, `aes` | table form of the AES S-box |
+
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g5`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+
+#### 8.4.2 Option summary
+
+The share column is the part of the endpoints that violate at 600 MHz without margin in the profile-2 synthesis run (6,955 endpoints) whose measured path passes through the logic that the option cuts. It is a target, not a measured result: the timing effect of every option still needs a synthesis run.
+
+| Item | Enabled by | Block and file | Change | Target paths (share) | Latency and performance cost (measured) | Verification |
+|---|---|---|---|---|---|---|
+| S2 | PIPE >= 1 | FPU, `fpu_wrap.sv` | one more FPnew output stage: FP32 compute 2 -> 3, conversion 2 -> 3 | FMA `inp_pipe_op_q -> mid_pipe_sum_q` (2.2 %) | +1 cycle per FP operation (FP-LAT +16 over 16, CVT-LAT +16 over 8 pairs) | simulated |
+| S3 | PIPE >= 1 | sharer directory, `m_vlsit_riscv_sharer_directory.sv` | elastic lookup request register per bank | fabric -> directory (with G3: 16.2 %) | LD-LAT 0 to +3 cycles over eight misses (accepted range 0 to +16) | simulated |
+| S5 | PIPE >= 1 | cluster TOP, `m_vlsit_riscv_cluster_axi_top.sv` | two-entry spill register on AXI4-Lite B and R | `i_axil_bready` -> CSR FIFO (0.5 %) | +1 cycle per AXI4-Lite response | not simulated (no AXI4-Lite master in the testbench) |
+| S4 | PIPE >= 2 | CSR file and PMP, `csr_regfile.sv`, `pmp*.sv` | NAPOT mask and base computed on the `pmpaddr` write and registered | `pmpaddr_q` -> PMP -> TLB entry fill (36.5 %), part of the frontend paths | none | simulated (PMP-NAPOT) |
+| S7 | PIPE 3 | TLB, `cva6_tlb.sv` | per-entry ASID-match flag from the next ASID and the entry fill | no path in the 32-bit data | none | simulated (ASID-SW, ASID-BACK) |
+| S8 | PIPE 3, asynchronous directory read only | sharer directory | PLRU update of a lookup hit applied one clock later | directory PLRU (profiles 0 and 1) | none | simulated |
+| S11 | PIPE 3 | performance counters, `perf_counters.sv` | event inputs registered before counting | no path in the 32-bit data | events counted one clock later | not simulated |
+| G2 | `PARA_TIMING_G2` | execute stage, `ex_stage.sv` | AES/SHA result registered, written back one clock later; `flu_ready_o` low while the unit computes | AES -> write-back -> scoreboard and forwarding (11.0 %) | Zkn only: +1 cycle for a dependent consumer, one issue bubble per instruction (AES-LAT +16 over 16) | simulated |
+| G3 | `PARA_TIMING_G3` | sharer directory | elastic update and cancel request registers per bank | fabric -> directory, update and cancel side | none measured (LD-LAT +0) | simulated |
+| G4 | `PARA_TIMING_G4` | multiplier, `multiplier.sv`, `mult.sv`, `ex_stage.sv` | four 17 x 17 products in stage 1, sum in stage 2; `flu_ready_o` low while stage 1 holds a multiplication | `fu_data_q -> mult_result_q` (2.5 %) | dependent MUL +1 cycle (MUL-LAT +16 over 16); one more issue bubble after each MUL (MUL-STREAM +16 over 16) | simulated |
+| G5 | `PARA_TIMING_G5` | crypto unit, `aes.sv` | table S-box (16 rows of 128 bits) instead of the bitsliced circuit for the RV32 instructions | AES S-box (part of the 11.0 % of G2) | none (same latency and results) | simulated (SBOX-ALL) |
+
+Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12 and 13.
+
+#### 8.4.3 Where the options act
+
+![Where each timing option acts in the CPU tile and the cluster](figures/timing_options/overview.svg)
+
+**Figure 8.4-A.** The S-items and the G options on the CPU tile and the cluster. The AES and multiplier results reach the issue stage through the fixed-latency write-back multiplexer, the scoreboard and the operand forwarding, which is why G2 and G4 also act on the issue handshake (`flu_ready_o`).
+
+#### 8.4.4 S4: PMP mask precompute
+
+![S4 before and after](figures/timing_options/s4_pmp.svg)
+
+**Figure 8.4-B.** The NAPOT decode (trailing-ones count, mask and base) moves from the PMP check to the clock edge that writes `pmpaddr`. `mask_q` and `base_q` are written at the same edge as `pmpaddr_q`, so there is no window in which a check uses a stale mask. TOR and NA4 entries keep their compare. This is the largest single target: the measured path from `pmpaddr_q` through the page-table walker's PMP check into the TLB entries had 37 logic levels.
+
+#### 8.4.5 S3, G3 and S8: directory request stages
+
+![Directory request stages](figures/timing_options/dir_stages.svg)
+
+**Figure 8.4-C.** S3 registers the lookup request; G3 registers the update and the cancel request. Each stage is one entry per bank and elastic (`o_*_ready = ~stage_valid | w_in_*_ready`), so the ready returned to the fabric no longer depends on the fabric's own valid, which also breaks the fabric -> directory -> fabric loop through the bank arbiter. The set stays reserved from the lookup until the staged update or cancel is applied (`reg_dir_resv_valid`), so a lookup of that set waits and cannot read the state being changed; lookups of other sets are independent. S8 applies the PLRU update of a lookup hit one clock later; it is only active with the asynchronous directory read (profiles 0 and 1). The directory-internal logic (set reservation, round-robin arbitration, way compare, about 31 to 36 cells) remains; the expected directory path after S3 and G3 is about 1.45 to 1.55 ns [estimate].
+
+#### 8.4.6 G2: registered crypto result
+
+![G2 registered crypto result](figures/timing_options/g2_aes.svg)
+
+**Figure 8.4-D.** Without G2 the AES or SHA result goes from the unit through the fixed-latency multiplexer into the scoreboard and back into the operand registers in one clock. With G2 the result and its transaction id are registered at the end of the execute clock and presented on the write-back port one clock later, the slot that the multiplier result already uses. During the execute clock `flu_ready_o` is low, so the issue stage acknowledges no ALU, branch, CSR, AES or multiplier instruction whose result would land in that slot. A flush clears the pending result; a simulation-only check reports any collision on the write-back port. The issue stage, the scoreboard and the decoder are unchanged.
+
+#### 8.4.7 G4: two-stage multiplier
+
+![G4 two-stage multiplier](figures/timing_options/g4_mul.svg)
+
+**Figure 8.4-E.** The 33 x 33 signed product is split as A = Ah * 2^16 + Al and B = Bh * 2^16 + Bl, with Al = {0, a[15:0]} and Ah = {sign_a & a[31], a[31:16]} (17-bit signed, the same for B). Stage 1 registers the four 17 x 17 products; stage 2 computes pp0 + ((pp1 + pp2) << 16) + (pp3 << 32) into the existing `mult_result_q`, whose low or high half the result multiplexer selects as before. The carry-less products (CLMUL, CLMULH, CLMULR) keep their logic and get one delay register. The cut is explicit because the synthesis runs show that retiming did not balance the existing FMA pipeline. `mult_pending` (stage-1 valid) lowers `flu_ready_o` for one clock, so no other fixed-latency result lands in the multiplier's write-back clock; this is what the earlier single-register attempt (S6, dropped on 2026-11-28) lacked, and its missing protection let an ALU result overwrite a multiplication result. Expected stage delay about 1.0 to 1.1 ns against 1.49 ns [estimate].
+
+#### 8.4.8 G5: table S-box
+
+![G5 table S-box](figures/timing_options/g5_sbox.svg)
+
+**Figure 8.4-F.** The bitsliced S-box of `aes_pkg` (top linear layer, GF inversion, bottom linear layer) is replaced, for the RV32 AES instructions, by the table form used in the VLSIT AES-128/256 core: the high nibble selects one of 16 rows of 128-bit FIPS 197 constants and the low nibble selects the byte. A relative gate-level comparison gave a depth of 13 for the forward plus inverse pair, against 18 for the bitsliced circuit and 28 for the composite-field circuit of the VLSIT single AES-128 core, at about 800 more gates per hart. The measured AES path shows about ten XOR2/XNOR2 cells of 0.085 to 0.107 ns each in the linear layers, which the table form avoids. Latency and results are unchanged. G2 and G5 together target the whole AES path: expected about 1.15 to 1.25 ns against 1.66 to 1.72 ns [estimate].
+
+#### 8.4.9 S2, S5, S7 and S11
+
+![S2, S5, S7 and S11](figures/timing_options/s_misc.svg)
+
+**Figure 8.4-G.** One register stage each. S2 relies on the FPnew pipeline support (one more output stage). S5 uses the same `spill_register` cut style as the profile-2 boundary cuts. S7 and S11 address paths that do not appear in the 32-bit synthesis data; they are kept in `PIPE_FULL` but have no measured target.
+
+#### 8.4.10 Selection guidance
+
+| Goal | Recommended setting | Reason |
+|---|---|---|
+| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1` | S3, S4, G3 and G5 add no latency to instructions (S3 and G3 only delay directory operations by one clock); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
+| Closest to the 1.282 ns synthesis clock | add `PARA_TIMING_G2=1` and `PARA_TIMING_G4=1` | they cut the AES and multiplier paths at the cost of one cycle on Zkn and MUL instructions |
+| Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
+
+Open items: the timing effect of every option is unmeasured until a synthesis run with the pipeline filelist; the remaining long paths after these options (LSU address translation, frontend decode, LLC, divider and square root, HPDcache victim selection, fabric transaction table) have no option yet (timing report Section 7, G3). The 64-bit build accepts the parameters but is not verified with them.
 
 ## 9. Data representation and arithmetic
 
