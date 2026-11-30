@@ -13,6 +13,7 @@ Testcases:
   DIR-PING  feature  two harts alternately write one line (owner transfer, one directory update per transfer)
   VIC-BUSY  feature  a request for a line while the directory evicts that line (victim-line busy check, option G6)
   FWD-ALL   feature  every forwarding source to every consumer at distance 0, 1, 2; FMA third operand; mispredict (G12)
+  CNT-RW    feature  retired-instruction counter reads, inhibit, writes of both halves, carry (G10)
 """
 import hashlib
 import sys
@@ -914,10 +915,93 @@ def fwd_all(p, harts):
     _idle_harts(p, harts)
 
 
+# ============================================================================ CNT-RW
+def cnt_rw(p, harts):
+    """CNT-RW. Objective: the retired-instruction counter reads and writes give the architectural values in every
+    case (option G10 registers its increment). Expected values follow from the program: a read returns the number of
+    instructions retired before it; instructions retired while mcountinhibit[2] is set are not counted; a write of
+    MINSTRET replaces the low half (the writing instruction is not counted in it) and a write of MINSTRETH replaces the
+    high half (the writing instruction is counted in the low half). Cases: back-to-back reads; reads around N
+    independent ALU instructions (single and dual commit); inhibit set and clear; a read right after a write; a carry
+    from the low to the high half; INSTRET and INSTRETH aliases."""
+    from asm_rv32 import CSR
+    CSR.setdefault('mcountinhibit', 0x320)
+    prologue(p, harts)
+    p.label('main_h0')
+    p.li('a3', 3)
+    p.li('a4', 4)
+
+    def body(n):
+        for _ in range(n):
+            p.add('s11', 'a3', 'a4')
+
+    # 1. distance: r2 - r1 = number of instructions from the first read up to the second read (exclusive)
+    for n in (0, 1, 2, 5, 9):
+        p.csrr('t0', 'minstret')
+        body(n)
+        p.csrr('t1', 'minstret')
+        p.sub('t2', 't1', 't0')
+        p.check(0, f'cnt.dist{n}', 't2', n + 1)
+    # 2. user alias
+    p.csrr('t0', 'instret')
+    body(3)
+    p.csrr('t1', 'instret')
+    p.sub('t2', 't1', 't0')
+    p.check(0, 'cnt.alias', 't2', 4)
+    # 3. inhibit: nothing counted while mcountinhibit[2] is set (the clearing write is not counted either)
+    p.li('t3', 4)
+    p.csrs('mcountinhibit', 't3')
+    p.csrr('t0', 'minstret')
+    body(6)
+    p.csrr('t1', 'minstret')
+    p.sub('t2', 't1', 't0')
+    p.check(0, 'cnt.inhibit', 't2', 0)
+    p.csrr('t0', 'minstret')
+    p.csrc('mcountinhibit', 't3')
+    body(5)
+    p.csrr('t1', 'minstret')
+    p.sub('t2', 't1', 't0')
+    p.check(0, 'cnt.inhibit_clear', 't2', 5)
+    # 4. read right after a write of the low half, and after K instructions
+    p.li('t4', 0x12345670)
+    p.csrw('minstret', 't4')
+    p.csrr('t0', 'minstret')
+    p.check(0, 'cnt.wr_lo_rd0', 't0', 0x12345670)
+    p.csrw('minstret', 't4')
+    body(4)
+    p.csrr('t0', 'minstret')
+    p.check(0, 'cnt.wr_lo_rd4', 't0', 0x12345674)
+    # 5. carry: high = 5, low = 0xFFFFFFFE, then 4 instructions
+    p.li('t4', 5)
+    p.li('t5', 0xFFFFFFFE)
+    p.csrw('minstreth', 't4')
+    p.csrw('minstret', 't5')
+    body(4)
+    p.csrr('t0', 'minstret')
+    p.csrr('t1', 'minstreth')
+    p.check(0, 'cnt.carry_lo', 't0', 0x00000002)
+    p.check(0, 'cnt.carry_hi', 't1', 6)
+    # 6. high write keeps counting in the low half: low = 0xFFFFFFFF before the high write -> the write's own count
+    #    wraps the low half, the carry is discarded by the high write
+    p.li('t4', 7)
+    p.li('t5', 0xFFFFFFFF)
+    p.csrw('minstret', 't5')
+    p.csrw('minstreth', 't4')
+    p.csrr('t0', 'minstret')
+    p.csrr('t1', 'minstreth')
+    p.check(0, 'cnt.whi_lo', 't0', 0x00000000)
+    p.check(0, 'cnt.whi_hi', 't1', 7)
+    p.csrr('t0', 'instreth')
+    p.check(0, 'cnt.alias_hi', 't0', 7)
+    p.done()
+    _idle_harts(p, harts)
+
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
-         'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all}
+         'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
+         'CNT-RW': cnt_rw}
 
 
 if __name__ == '__main__':

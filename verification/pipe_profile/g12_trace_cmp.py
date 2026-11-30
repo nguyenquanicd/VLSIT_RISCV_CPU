@@ -1,10 +1,10 @@
-"""G12-TRACE: compare the committed-instruction traces and the G12-EQ lines of two builds.
+"""G12-TRACE / G10-TRACE: compare the committed-instruction traces and the G12-EQ / G10-EQ lines of two builds.
 
 Usage: python g12_trace_cmp.py <cfg_ref> <cfg_new> [test ...]
   cfg_ref, cfg_new: build names as used in runs/ (for example rv32_2h_tp2_pipe3 and rv32_2h_tp2_pipe3_g0000001)
   tests: default = every test that has a run folder for both builds
 For each test: the trace_hart_*.dasm files must be identical (same instructions, same order, same cycle stamps if the
-trace has them); the G12-EQ lines of the new build must report 0 mismatches. Prints one line per test and a summary.
+trace has them); the G12-EQ and G10-EQ lines of the new build must report 0 mismatches. Prints one line per test and a summary.
 Exit code: 0 when every compared test is identical and has no mismatch, 1 otherwise.
 """
 import re
@@ -26,11 +26,11 @@ for tc in tests:
     same = all(x.read_bytes() == y.read_bytes() for x, y in zip(ta, tb))
     lines = sum(len(x.read_text(errors='replace').splitlines()) for x in ta)
     log = (b / 'sim.log').read_text(errors='replace') if (b / 'sim.log').exists() else ''
-    eq = re.findall(r'G12-EQ port \d+ mismatches (\d+)', log)
-    eq_bad = sum(int(x) for x in eq) + log.count('G12-EQ MISMATCH')
+    eq = re.findall(r'G1[02]-EQ (?:port \d+ )?mismatches (\d+)', log)
+    eq_bad = sum(int(x) for x in eq) + log.count('G12-EQ MISMATCH') + log.count('G10-EQ MISMATCH')
     ok = same and eq_bad == 0
     bad += 0 if ok else 1
-    print(f'{tc:12s} trace {"IDENTICAL" if same else "DIFFERENT"} ({lines} lines)  G12-EQ '
+    print(f'{tc:12s} trace {"IDENTICAL" if same else "DIFFERENT"} ({lines} lines)  EQ '
           f'{"no report" if not eq else str(eq_bad) + " mismatches"}  -> {"PASS" if ok else "FAIL"}')
 print('RESULT:', 'ALL IDENTICAL' if bad == 0 else f'{bad} test(s) differ')
 raise SystemExit(0 if bad == 0 else 1)

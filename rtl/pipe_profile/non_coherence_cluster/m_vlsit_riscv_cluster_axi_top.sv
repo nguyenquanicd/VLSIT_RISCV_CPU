@@ -35,6 +35,8 @@
  *              Timing options PARA_TIMING_G6 and PARA_TIMING_G7: range check and pass to the cluster core.
  * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing option PARA_TIMING_G12: range check and pass to the cluster core.
+ * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing option PARA_TIMING_G10: range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -79,6 +81,11 @@ module m_vlsit_riscv_cluster_axi_top #(
   // without the mispredict flush, no operand silencing of the one-cycle units.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
   // Parameter unit: mode.
+  // Parameter Description: compile-time option G10, registered increment of the retired-instruction counter with an
+  // exact view for CSR reads.
+  // Parameter values: 0 = off, 1 = on (counter values read by software unchanged in every clock).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G10 = 32'd0,
   parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
@@ -290,6 +297,9 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (PARA_TIMING_G7 > 32'd1) begin : gen_bad_g7
     $error("PARA_TIMING_G7 must be 0 or 1");
+  end
+  if (PARA_TIMING_G10 > 32'd1) begin : gen_bad_g10
+    $error("PARA_TIMING_G10 must be 0 or 1");
   end
   if (PARA_TIMING_G12 > 32'd1) begin : gen_bad_g12
     $error("PARA_TIMING_G12 must be 0 or 1");
@@ -645,6 +655,7 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G5(PARA_TIMING_G5),
     .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_TIMING_G7(PARA_TIMING_G7),
+    .PARA_TIMING_G10(PARA_TIMING_G10),
     .PARA_TIMING_G12(PARA_TIMING_G12),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),

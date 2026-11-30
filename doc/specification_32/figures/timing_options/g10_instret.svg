@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 1500 700" role="img">
+  <title>G10 (PARA_TIMING_G10 = 1): retired-instruction counter with a registered increment</title>
+  <desc>Software reads the same value in every clock: instret_view = instret_q + inc_q equals today's instret_q</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="700" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G10 (PARA_TIMING_G10 = 1): retired-instruction counter with a registered increment</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Software reads the same value in every clock: instret_view = instret_q + inc_q equals today's instret_q</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: commit decision and 64-bit addition in one clock (about 40 cells; 96 endpoints, worst -0.426 ns)</text>
+  <rect x="30" y="140" width="230" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="163.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit stage:</text>
+  <text x="145.0" y="179.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit_ack[1:0], ex.valid</text>
+  <text x="145.0" y="195.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(CSR exception check, head)</text>
+  <rect x="300" y="150" width="150" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="375.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">count (0..2)</text>
+  <text x="375.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">debug, inhibit</text>
+  <rect x="490" y="140" width="170" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="575.0" y="170.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">64-bit add</text>
+  <text x="575.0" y="187.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">instret_q + count</text>
+  <path d="M700,130 L734,140 L734,210 L700,220 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="717.0" y="179.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">wr</text>
+  <rect x="830" y="150" width="140" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="900.0" y="180.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">instret_q</text>
+  <line x1="260" y1="175" x2="298" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="450" y1="175" x2="488" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="660,175 680,175 680,160.0 698,160.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="640" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">csr_wdata (MINSTRET/H write)</text>
+  <polyline points="560,232 690,232 690,190.0 698,190.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="734" y1="175.0" x2="828" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1010" y="140" width="160" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1090.0" y="163.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CSR read</text>
+  <text x="1090.0" y="179.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">MINSTRET/H,</text>
+  <text x="1090.0" y="195.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">INSTRET/H, RVFI</text>
+  <polyline points="970,175 990,175 990,175 1008,175" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="900,150 900,120 520,120 520,138" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="30" y1="290" x2="1470" y2="290" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="330" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: the commit decision ends at a 2-bit register; the counter adds a registered increment</text>
+  <rect x="30" y="360" width="230" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="383.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit stage:</text>
+  <text x="145.0" y="399.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit_ack[1:0], ex.valid</text>
+  <text x="145.0" y="415.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(unchanged)</text>
+  <rect x="300" y="370" width="150" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="375.0" y="391.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">count (0..2)</text>
+  <text x="375.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">0 in a write clock</text>
+  <rect x="490" y="370" width="110" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="545.0" y="400.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">inc_q</text>
+  <text x="545.0" y="364" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G10</text>
+  <line x1="260" y1="395" x2="298" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="450" y1="395" x2="488" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="650" y="360" width="190" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="745.0" y="383.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">instret_view =</text>
+  <text x="745.0" y="399.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">instret_q + inc_q</text>
+  <text x="745.0" y="415.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(registered inputs)</text>
+  <line x1="600" y1="395" x2="648" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M890,350 L924,360 L924,430 L890,440 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="907.0" y="399.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">wr</text>
+  <polyline points="840,395 870,395 870,380.0 888,380.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="650" y="460" width="190" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="745.0" y="481.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">view + k, half replaced</text>
+  <text x="745.0" y="496.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">by csr_wdata on a write</text>
+  <polyline points="840,485 875,485 875,410.0 888,410.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1010" y="370" width="140" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="1080.0" y="400.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">instret_q</text>
+  <line x1="924" y1="395.0" x2="1008" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="1080,370 1080,340 745,340 745,358" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1200" y="360" width="160" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1280.0" y="383.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CSR read, RVFI:</text>
+  <text x="1280.0" y="399.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">instret_view</text>
+  <text x="1280.0" y="415.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(exact)</text>
+  <polyline points="840,380 860,380 860,330 1280,330 1280,358" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="560" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Invariant: instret_view(t) = value of instret_q today, in every clock. Without a write: view(t+1) = view(t) + count(t).</text>
+  <text x="40" y="579" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Write clock: the CSR instruction is the commit head and retires alone, so today's increment is k = 1 (0 in debug mode or with</text>
+  <text x="40" y="598" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">mcountinhibit[2]); G10 applies k directly and sets inc_n = 0, giving the same halves and the same carry as today.</text>
+  <text x="40" y="617" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Cost: 2 flip-flops per tile. The commit decision still ends at inc_q, as long as the commit -&gt; register-file write paths.</text>
+</svg>

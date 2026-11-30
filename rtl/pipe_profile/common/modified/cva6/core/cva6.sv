@@ -58,6 +58,8 @@
 // Add VlsitG4 and VlsitG5 and route them to the execution stage.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG12 and route it to the issue stage and the execution stage.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG10 and route it to the CSR file.
 module cva6
   import ariane_pkg::*;
 #(
@@ -65,6 +67,7 @@ module cva6
     parameter int unsigned VlsitG2 = 0,
     parameter int unsigned VlsitG4 = 0,
     parameter int unsigned VlsitG5 = 0,
+    parameter int unsigned VlsitG10 = 0,
     parameter int unsigned VlsitG12 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
@@ -1409,6 +1412,7 @@ module cva6
 
   csr_regfile #(
       .VlsitPipe         (VlsitPipe),
+      .VlsitG10          (VlsitG10),
       .CVA6Cfg           (CVA6Cfg),
       .exception_t       (exception_t),
       .jvt_t             (jvt_t),

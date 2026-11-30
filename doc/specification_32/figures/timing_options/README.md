@@ -14,5 +14,6 @@
 | `g12a_forwarding.svg` | 8.4-J | G12a: write-back forwarding before and after (one AND-OR level) |
 | `g12b_scoreboard.svg` | 8.4-K | G12b: scoreboard entry write enables before and after |
 | `g12c_silencing.svg` | 8.4-L | G12c: operand silencing of the one-cycle units before and after |
+| `g10_instret.svg` | 8.4-M | G10: retired-instruction counter with a registered increment, before and after |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

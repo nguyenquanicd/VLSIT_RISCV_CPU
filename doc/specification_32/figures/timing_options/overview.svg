@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820" role="img">
   <title>Timing options of the RV32 pipeline build: where each one acts</title>
-  <desc>PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7 and G12; all default to 0 = unchanged RTL</desc>
+  <desc>PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7, G10 and G12; all default to 0 = unchanged RTL</desc>
   <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
   <rect width="1500" height="820" fill="white"/>
   <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">Timing options of the RV32 pipeline build: where each one acts</text>
-  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7 and G12; all default to 0 = unchanged RTL</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7, G10 and G12; all default to 0 = unchanged RTL</text>
   <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
   <rect x="30" y="100" width="960" height="560" fill="none" stroke="#7a7a7a" stroke-width="1.2" stroke-dasharray="8,5"/>
   <text x="40" y="120" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#444444">CPU tile (one per hart): CVA6 core and HPDcache</text>
@@ -29,9 +29,9 @@
   <text x="370.0" y="489.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">S7: ASID-match flag</text>
   <text x="370.0" y="506.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">S4: PMP check</text>
   <rect x="270" y="560" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
-  <text x="370.0" y="582.3333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">CSR file, counters</text>
-  <text x="370.0" y="599.3333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">S4: PMP mask/base regs</text>
-  <text x="370.0" y="616.3333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">S11: event regs</text>
+  <text x="370.0" y="583.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CSR file, counters</text>
+  <text x="370.0" y="599.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">S4: PMP mask/base regs</text>
+  <text x="370.0" y="615.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">S11: events, G10: instret</text>
   <rect x="560" y="230" width="170" height="120" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
   <text x="645.0" y="276.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#202020">Fixed-latency</text>
   <text x="645.0" y="295.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#202020">write-back mux</text>

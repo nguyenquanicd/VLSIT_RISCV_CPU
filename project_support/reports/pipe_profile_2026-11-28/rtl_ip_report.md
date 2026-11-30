@@ -5986,3 +5986,131 @@ Approval record: the user replied "Duyệt" (approve) on 2026-11-30 and asked fo
 | Not done | synthesis (the depth reduction of about 12 cells on the ALU loop and the removal of the branch term from the payload enables are estimates until a DC run); the 64-bit build was not linted or simulated with G12 (out of scope) |
 
 Status: completed (plan version 1).
+
+## 17. Timing options G8 (probe handshake) and G10 (retired-instruction counter): analysis and separate plan, version 1
+
+### 17.1 Requirement
+
+Re-analyze G8 and G10 in detail and state their impact clearly (user, 2026-11-30). Target: slack ≥ 0 at 1.282 ns (600 MHz with the 30 % margin, about 30 cells per stage at SS); no performance cost; every option selectable by a parameter (default 0). Scope: 32-bit pipeline build. No RTL change before approval. Evidence from the DC run tp2 (`timing_analysis_rv32_2026-11-29/scripts/via_g8g10.py`, `seg.py`, `paths_by_end.py`).
+
+### 17.2 G8: probe handshake between the HPDcache, the tile adapter and the fabric
+
+**What the path is.** The worst path (−0.477 ns, 44 cells) and its segments:
+
+| Cells | Segment | RTL |
+|---|---|---|
+| 0 to 17 | replay-table valid -> stage-0 request selection (`st0_rtab_pop_try_req`) | `hpdcache_ctrl.sv` |
+| 18 to 27 | stage-0 line address compared with the probe query line: `st0_req_accept & (st0_req_nline == coh_probe_query_nline_i)` | `hpdcache_ctrl.sv:1175-1186` (`p_com_probe_pipeline_busy`) |
+| 27 to 29 | `coh_probe_line_busy_o` | `hpdcache.sv:1040` |
+| 29 to 32 | tile adapter: `w_probe_req_allow` -> `o_probe_req_ready` | `m_vlsit_riscv_tile_coh_adapter.sv:155-185` |
+| 32 to 44 | fabric probe scheduler handshake -> `reg_probe_active` | `m_vlsit_riscv_probe_scheduler.sv` |
+
+The same busy signal also feeds, inside the tile, the line-lock acquire (`w_lock_acquire_valid`) and the HPDcache probe engine.
+
+**Endpoints whose worst reported path crosses the probe handshake (tp2): 56.**
+
+| Endpoint group | Count | Worst slack | Side |
+|---|---:|---:|---|
+| `cache_line_locks/reg_lock_valid` and their ICG latches (`reg_lock_valid`, `reg_lock_pa_line`) | 16 + 18 | −0.472 | tile adapter |
+| HPDcache probe engine (`reg_fsm_probe_current_state`, `reg_rsp_state`, `reg_probe_err`, `reg_probe_wback_done` and ICGs) | 17 | −0.475 | cache |
+| fabric probe scheduler (`reg_probe_active`, ICG `reg_active_phase`) | 4 | −0.477 | fabric |
+| PMU event sample | 1 | −0.470 | cluster |
+
+**Why the planned G8 does not work.** G8 was a fall-through register on the probe channel between the fabric and the adapter. It removes only cells 32 to 44 (the fabric part): the register's pop still depends on the adapter ready, so the path becomes cells 0 to 32 plus about 3 cells of FIFO logic, **about 35 cells, still above 30**. It also leaves the 51 endpoints on the cache and adapter side untouched. Expected effect at 1.282 ns: **no endpoint closed**.
+
+**Alternatives examined.**
+
+| Option | Change | Effect on the 56 endpoints | Performance | Risk | Verdict |
+|---|---|---|---|---|---|
+| G8a: fall-through register fabric -> adapter | as planned before | none closed (about 35 cells remain) | none | low | not worth implementing |
+| G8b: register the busy answer (two-clock PREPARE admission) | query in clock t, registered busy, admission in clock t+1; a core or replay request for the same line accepted in t+1 must be blocked | all 56 cut | +1 clock per PREPARE probe; a same-line core request waits 1 clock (rare) | **high**: the block needs the line compare in `core_req_ready` (the LSU -> HPDcache path, already 4.7 cells too long) or a new hazard case in the probe engine; coherence protocol change | not recommended without a protocol study |
+| G8c: drop the stage-0 term, keep stage 1 and later | busy from registered stages only | all 56 cut | none | **not correct**: a request accepted in the same clock as PREPARE would reach the line after the probe was admitted (the race this term prevents) | rejected |
+
+**Recommendation for G8: do not implement now.** The share is small (56 of 10,000 sampled endpoints, 0.6 %), the only working option changes the coherence protocol and lengthens the LSU path. It is better handled together with the HPDcache stage-1 decision path (G15) in a dedicated study.
+
+### 17.3 G10: retired-instruction counter `instret`
+
+**What the path is.** `csr_regfile.sv:1065-1074` (pipeline copy): every clock `instret_d = instret_q + number of commit_ack_i[i] with !ex_i.valid` (not in debug mode, not inhibited by `mcountinhibit[2]`), a 64-bit addition; `csr_regfile.sv:1845-1847` overrides the low or high half on a CSR write. `commit_ack_i` comes from the commit stage and depends on the CSR exception check, the store buffer and the instruction at the commit head, so the full commit decision and the 64-bit carry chain are in one clock.
+
+**Endpoints (tp2 endpoint list): 96** (`instret_q` of both tiles, worst −0.426 ns, about 10.5 cells too long). The reports hold no full path for them, so the split between the commit decision and the adder is estimated: about 28 to 30 cells of commit logic and about 10 to 12 cells of 64-bit increment and write multiplexer [estimate].
+
+**Design (strategy A, recommended): registered increment, exact view.**
+
+| Signal | Definition |
+|---|---|
+| `inc_n` (2 bits) | number of `commit_ack_i[i] & !ex_i.valid`, gated by debug mode and `mcountinhibit[2]` exactly as today; 0 in a clock that writes MINSTRET or MINSTRETH |
+| `inc_q` | `inc_n` registered |
+| `instret_view` | `instret_q + inc_q` (only registered inputs) |
+| `instret_d` | `instret_view`; on a CSR write of MINSTRET: `{(instret_view + k)[63:32], csr_wdata}`; of MINSTRETH: `{csr_wdata, (instret_view + k)[31:0]}`, with `k` = 1 unless debug mode or inhibited |
+| CSR reads (MINSTRET, MINSTRETH, INSTRET, INSTRETH) and `rvfi_csr_o.instret_q` | `instret_view` |
+
+**Why this is exact.** Invariant: `instret_view` in every clock equals the value `instret_q` has today. Proof sketch: without a write, today `q(t+1) = q(t) + num(t)`; with G10 `view(t+1) = q'(t+1) + inc_q(t+1) = view(t) + num(t)`. On a write clock the CSR instruction is the commit head and commit port 1 does not commit with a CSR head (`commit_stage.sv:491-497`), so today's increment in that clock is exactly `k`; G10 applies `k` directly and sets `inc_n = 0`, which reproduces today's halves bit for bit, including the carry between the halves. Reads use `instret_view`, so software sees exactly today's values in the same clocks.
+
+**Effect.**
+
+| Item | Today | With G10 |
+|---|---|---|
+| Endpoints | 96 `instret_q` endpoints at the end of commit decision + 64-bit add (about 40 cells) | `instret_q` fed by `instret_q + inc_q` (about 12 cells); the commit decision ends at the 2-bit `inc_q` (commit logic + about 2 cells) |
+| New path | none | CSR read: `instret_view` (an adder from registers) instead of `instret_q` at one input of the read multiplexer; the adder runs in parallel with the CSR address decode, so the read path is not expected to become longer [to confirm by synthesis] |
+| Remaining limit | | the commit decision itself (`commit_ack`) also drives the register-file write enables (87 endpoints, no full path in the reports); `inc_q` will be as long as those paths, not longer |
+| Performance | | none: every counter value read by software is identical in every clock |
+| Area | | 2 flip-flops per tile, one more 64-bit adder input (the view adder replaces the commit adder) |
+| Restriction | | the trigger module input `instr_count` (icount trigger) would see the lagging counter; `Sdtrig` is 0 in this configuration, and G10 raises an elaboration error if `Sdtrig` is set |
+
+**Strategy B (rejected):** registered increment without the view (reads lag by up to two instructions for one clock): simpler but software-visible.
+
+### 17.4 Affected files (G10, under `rtl/pipe_profile/`)
+
+| Module | File | Change |
+|---|---|---|
+| option wiring | TOP, cluster core, CPU tile array, both CPU tiles, `cva6.sv` | `PARA_TIMING_G10` (range check `gen_bad_g10`), carried as `VlsitG10` to `csr_regfile` |
+| CSR file | `common/modified/cva6/core/csr_regfile.sv` (existing pipeline copy) | `inc_n`, `inc_q`, `instret_view`, write-clock handling, read and RVFI use of the view; elaboration error with `Sdtrig`; simulation-only check that `instret_view` equals a shadow counter computed the original way |
+
+### 17.5 Test plan (G10)
+
+| Test | Kind | Checks | Expected |
+|---|---|---|---|
+| G10-EQ (simulation-only shadow counter in `csr_regfile`) | feature | `instret_view` equals the counter computed with today's equation in every clock | 0 mismatches |
+| `CNT-RW` (new, `tests_g.py`) | feature | `rdinstret` back to back, after single and dual commits, around a trap, around `mcountinhibit` set and clear, writes of MINSTRET and MINSTRETH (including a low half of 0xFFFFFFFF so the carry crosses), reads right after the write; expected values from the instruction count of the program | pass with G10 = 0 and 1, identical values |
+| G12-TRACE style trace comparison | feature | committed traces identical with G10 = 0 and 1 | identical |
+| regression | basic | `suite_g.py` profile 0 and 2, PIPE 0 and 3, G10 off and on (eighth option bit) | all expectations met, every cycle count equal |
+| lint | basic | 32-bit pipeline builds with G10 = 0 and 1 | 0 warnings, 0 errors |
+
+### 17.6 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | about 70 added plus deleted lines (G10 about 35, wiring about 30, simulation-only check about 10): about 0.02 % |
+| Files | 7 existing pipeline files; no new file |
+| Registers, CSR map, software | no change |
+
+Decisions requested:
+
+1. G10 strategy A as described.
+2. G8: not implemented (recommendation), or a separate protocol study of G8b together with G15.
+
+Do you approve plan version 1 of this item (G10 strategy A; G8 not implemented), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+
+Approval record: the user replied "APPROVE" on 2026-11-30 (G10 strategy A; G8 not implemented).
+
+### 17.7 Implementation note: simulation-only check corrected
+
+The first version of the `G10-EQ` shadow counter took its next value from `instret_orig_d`, which, with G10 on, adds today's increment to the registered `instret_q` (one clock behind) instead of to the shadow itself. It reported mismatches of exactly one count on the first two builds while `CNT-RW` passed on them. The check (simulation-only code) was corrected to update the shadow from its own value (`g10_shadow_d = g10_shadow_q + g10_inc_raw`, then the written half replaced), and the two affected profile-2 builds were rebuilt and rerun. The RTL of G10 itself was not changed by this correction.
+
+### 17.8 Results of plan version 1 (G10; G8 not implemented)
+
+| Item | Result |
+|---|---|
+| RTL change | `csr_regfile.sv` (pipeline copy): `instret_orig_d` keeps today's equation; `g10_inc` (`g10_inc_raw`, `g10_inc_n`), `g10_inc_q` in the counter register stage, `instret_view`, `instret_view_k`, `instret_rd`, block `g10_instret_next`, write flags `g10_wr_lo`/`g10_wr_hi` set in the MINSTRET/MINSTRETH write cases, reads and `rvfi_csr_o.instret_q` from `instret_rd`, elaboration error `gen_bad_g10_sdtrig`, simulation-only `G10-EQ`; parameter wiring in the TOP (`gen_bad_g10`), cluster core, CPU tile array, both CPU tiles and `cva6.sv`; lint waiver lines moved (csr_regfile 431 -> 443, 1686 -> 1764; cva6 1420 -> 1424, line shift only). One dated history entry per file |
+| Change metrics | baseline 325,018 RTL code lines; 89 added, 9 deleted (code lines, comments excluded): **0.030 %** (budget 0.15 %); about 20 of the added lines are the simulation-only check |
+| Lint, Verilator 5.053 | profile 0 and 2 x PIPE 0 and 3 with G10 = 1, profile 1 PIPE 2 (4 harts) with G10 = 1, profile 2 PIPE 3 with G2 to G7, G12 and G10 all on, profile 0 PIPE 0 all off: **7 builds, 0 warnings, 0 errors** (`verification/pipe_profile/lint_g10_summary.log`) |
+| `G10-EQ` | after the correction of 17.7: **0 mismatches** in both tiles of every functional test (profile 0 G10 build, profile 2 G10 build, profile 2 all-options build: 44 of 44 reports 0) |
+| `CNT-RW` (new, 15 checks) | distances 0 to 9, INSTRET/INSTRETH aliases, `mcountinhibit` set and clear, read right after a MINSTRET write, carry from low to high, MINSTRETH write with a wrapping low half: **PASS** on the original RTL and on every build |
+| Trace comparison (`g12_trace_cmp.py`) | committed traces (with commit times) **identical** with G10 = 0 and 1 for all 28 tests at profile 2 PIPE 3 and at profile 0 PIPE 0 (`g10_trace_tp2.log`, `g10_trace_tp0.log`) |
+| `suite_g.py`, profile 2 PIPE 3 and profile 0 PIPE 0, options (G2..G7, G12, G10) 00000000, 00000001, 11111111 | **ALL EXPECTATIONS MET** on both matrices (`suite_g10_judge.log`); with G10 every cycle count equals the reference; with all options on only G2 and G4 add their known cycles |
+| G8 | not implemented (decision of 17.2 approved) |
+| Specification | RV32 HDS rev 0.9: Section 8.4.12 (path, change, exactness argument, effect, verification) with Figure 8.4-M; tables 8.4.1 and 8.4.2, selection guidance; main HDS rev 0.45 |
+| Not done | synthesis (the cut of the 96 `instret_q` endpoints is an estimate until a DC run); 64-bit build not linted or simulated with G10 (out of scope) |
+
+Status: completed (plan version 1).

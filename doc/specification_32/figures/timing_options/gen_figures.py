@@ -3,7 +3,7 @@
 Usage:   python gen_figures.py            (writes the SVG files next to this script)
 Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
-         g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg
+         g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -91,7 +91,7 @@ def link(s, a, b, label=None):
 # ---------------------------------------------------------------- overview
 def overview():
     s = Svg(1500, 820, 'Timing options of the RV32 pipeline build: where each one acts',
-            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7 and G12; all default to 0 = unchanged RTL')
+            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7, G10 and G12; all default to 0 = unchanged RTL')
     s.group(30, 100, 960, 560, 'CPU tile (one per hart): CVA6 core and HPDcache')
     iss = s.box(50, 300, 150, 90, ['Issue stage', 'fu_data_q, scoreboard', 'G12: fwd, sb write'], size=13)
     alu = s.box(270, 140, 200, 50, ['ALU / branch / CSR'])
@@ -99,7 +99,7 @@ def overview():
     aes = s.box(270, 290, 200, 60, ['AES / SHA (Zkn)', 'G2: result reg, G5: table S-box'], size=13)
     fpu = s.box(270, 370, 200, 60, ['FPU (FMA, conversion)', 'S2: output register'], size=13)
     lsu = s.box(270, 450, 200, 70, ['LSU: MMU/TLB, PTW', 'S7: ASID-match flag', 'S4: PMP check'], size=13)
-    csr = s.box(270, 560, 200, 70, ['CSR file, counters', 'S4: PMP mask/base regs', 'S11: event regs'], size=13)
+    csr = s.box(270, 560, 200, 70, ['CSR file, counters', 'S4: PMP mask/base regs', 'S11: events, G10: instret'], size=12)
     flu = s.box(560, 230, 170, 120, ['Fixed-latency', 'write-back mux', '(FLU_WB)'])
     sb = s.box(800, 230, 160, 120, ['Scoreboard', '+ operand', 'forwarding'])
     hpd = s.box(560, 450, 200, 80, ['HPDcache', '(L1 data cache)'])
@@ -563,5 +563,48 @@ def g12c():
     s.save('g12c_silencing.svg')
 
 
+def g10():
+    s = Svg(1500, 700, 'G10 (PARA_TIMING_G10 = 1): retired-instruction counter with a registered increment',
+            'Software reads the same value in every clock: instret_view = instret_q + inc_q equals today\'s instret_q')
+    s.text(40, 112, 'Before: commit decision and 64-bit addition in one clock (about 40 cells; 96 endpoints, worst -0.426 ns)', 16, True, 'start')
+    s.box(30, 140, 230, 70, ['commit stage:', 'commit_ack[1:0], ex.valid', '(CSR exception check, head)'], size=12)
+    s.box(300, 150, 150, 50, ['count (0..2)', 'debug, inhibit'], size=12)
+    s.box(490, 140, 170, 70, ['64-bit add', 'instret_q + count'], size=13)
+    ox, oy, ys = mux(s, 700, 130, 90, 2, 'wr')
+    s.reg(830, 150, 140, 50, 'instret_q', None)
+    s.arrow(260, 175, 298, 175)
+    s.arrow(450, 175, 488, 175)
+    s.poly([(660, 175), (680, 175), (680, ys[0]), (698, ys[0])])
+    s.text(640, 245, 'csr_wdata (MINSTRET/H write)', 11)
+    s.poly([(560, 232), (690, 232), (690, ys[1]), (698, ys[1])])
+    s.arrow(ox, oy, 828, 175)
+    s.box(1010, 140, 160, 70, ['CSR read', 'MINSTRET/H,', 'INSTRET/H, RVFI'], size=12)
+    s.poly([(970, 175), (990, 175), (990, 175), (1008, 175)])
+    s.poly([(900, 150), (900, 120), (520, 120), (520, 138)])
+    s.s.append('  <line x1="30" y1="290" x2="1470" y2="290" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 330, 'After: the commit decision ends at a 2-bit register; the counter adds a registered increment', 16, True, 'start')
+    s.box(30, 360, 230, 70, ['commit stage:', 'commit_ack[1:0], ex.valid', '(unchanged)'], size=12)
+    s.box(300, 370, 150, 50, ['count (0..2)', '0 in a write clock'], size=12)
+    s.reg(490, 370, 110, 50, 'inc_q', 'G10')
+    s.arrow(260, 395, 298, 395)
+    s.arrow(450, 395, 488, 395)
+    s.box(650, 360, 190, 70, ['instret_view =', 'instret_q + inc_q', '(registered inputs)'], size=12)
+    s.arrow(600, 395, 648, 395)
+    ox, oy, ys = mux(s, 890, 350, 90, 2, 'wr')
+    s.poly([(840, 395), (870, 395), (870, ys[0]), (888, ys[0])])
+    s.box(650, 460, 190, 50, ['view + k, half replaced', 'by csr_wdata on a write'], size=11)
+    s.poly([(840, 485), (875, 485), (875, ys[1]), (888, ys[1])])
+    s.reg(1010, 370, 140, 50, 'instret_q', None)
+    s.arrow(ox, oy, 1008, 395)
+    s.poly([(1080, 370), (1080, 340), (745, 340), (745, 358)])
+    s.box(1200, 360, 160, 70, ['CSR read, RVFI:', 'instret_view', '(exact)'], size=12)
+    s.poly([(840, 380), (860, 380), (860, 330), (1280, 330), (1280, 358)])
+    s.note(40, 560, ['Invariant: instret_view(t) = value of instret_q today, in every clock. Without a write: view(t+1) = view(t) + count(t).',
+                     'Write clock: the CSR instruction is the commit head and retires alone, so today\'s increment is k = 1 (0 in debug mode or with',
+                     'mcountinhibit[2]); G10 applies k directly and sets inc_n = 0, giving the same halves and the same carry as today.',
+                     'Cost: 2 flip-flops per tile. The commit decision still ends at inc_q, as long as the commit -> register-file write paths.'], 14)
+    s.save('g10_instret.svg')
+
+
 if __name__ == '__main__':
-    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c()
+    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
