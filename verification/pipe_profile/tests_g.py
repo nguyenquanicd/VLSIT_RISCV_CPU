@@ -14,6 +14,9 @@ Testcases:
   VIC-BUSY  feature  a request for a line while the directory evicts that line (victim-line busy check, option G6)
   FWD-ALL   feature  every forwarding source to every consumer at distance 0, 1, 2; FMA third operand; mispredict (G12)
   CNT-RW    feature  retired-instruction counter reads, inhibit, writes of both halves, carry (G10)
+  PMP-PAGE  feature  S-mode Sv32 loads/stores: page and superpage split by TOR and NAPOT bounds, uniform pages (G11d)
+  PMP-MMODE feature  M-mode locked/unlocked entries, MPRV S/U rules, class separation, many pages (G11d)
+  PMP-FLUSH feature  PMP change without SFENCE.VMA, untranslated and translated (G11d)
 """
 import hashlib
 import sys
@@ -997,11 +1000,247 @@ def cnt_rw(p, harts):
     _idle_harts(p, harts)
 
 
+# ============================================================================ PMP-PAGE, PMP-MMODE, PMP-FLUSH (G11d)
+# PMP encodings (RISC-V privileged specification, PMP chapter): cfg byte = L(7) | A(4:3) | X(2) | W(1) | R(0), A = 0 OFF,
+# 1 TOR, 3 NAPOT; NAPOT pmpaddr = (base >> 2) | (size / 8 - 1); TOR pmpaddr = top >> 2, the bottom is the previous
+# pmpaddr (0 for entry 0). The first matching entry decides; S and U are refused when no entry matches; M is allowed
+# when no locked entry matches. Load access fault = cause 5, store access fault = cause 7, ECALL from S = cause 9.
+PV, PR, PW, PX, PG, PA, PD = 1, 2, 4, 8, 32, 64, 128     # Sv32 PTE flags
+TOR, NAPOT, LOCK = 0x08, 0x18, 0x80
+MR, MW = 0x01, 0x02                                   # pmpcfg R and W bits
+MSTATUS_MPP, MSTATUS_MPP_S, MSTATUS_MPRV = 0x1800, 0x0800, 0x20000
+
+
+def _pmp_csrs():
+    from asm_rv32 import CSR
+    CSR.update({f'pmpaddr{i}': 0x3B0 + i for i in range(8)})
+    CSR.setdefault('pmpcfg1', 0x3A1)
+
+
+def _napot(base, size):
+    return ((base >> 2) | (size // 8 - 1)) & MASK32
+
+
+def _pte(pa, flags):
+    return ((pa >> 12) << 10) | flags
+
+
+def _sv32_root(p, root, l0, l0_map):
+    """Root table: code superpage at BASE and MMIO superpage (global, VA = PA); VA 0x4000_0000.. through table l0 with
+    the 4 KiB pages of l0_map {index: physical page}."""
+    from asm_rv32 import MMIO_BASE
+    for va, pte in ((BASE, _pte(BASE, PV | PR | PW | PX | PG | PA | PD)), (MMIO_BASE, _pte(MMIO_BASE, PV | PR | PW | PG | PA | PD)),
+                    (0x4000_0000, _pte(l0, PV))):
+        p.li('a1', root + 4 * (va >> 22)); p.li('a0', pte); p.sw('a0', 'a1', 0)
+    p.li('a1', l0)
+    for k, pa in l0_map.items():
+        p.li('a0', _pte(pa, PV | PR | PW | PA | PD)); p.sw('a0', 'a1', 4 * k)
+
+
+def _enter_s(p, s_label, back_label, root=None, asid=1):
+    if root is not None:
+        p.li('a0', (1 << 31) | (asid << 22) | (root >> 12)); p.csrw('satp', 'a0'); p.sfence_vma()
+    p.li('a0', MSTATUS_MPP); p.csrc('mstatus', 'a0'); p.li('a0', MSTATUS_MPP_S); p.csrs('mstatus', 'a0')
+    p.la('a0', s_label); p.csrw('mepc', 'a0')
+    p.la('t4', back_label)
+    p.mret()
+
+
+def _store(p, addr, val, reg='a2'):
+    p.li('a1', addr); p.li(reg, val); p.sw(reg, 'a1', 0)
+
+
+def _ld_check(p, name, addr, val):
+    p.li('a1', addr); p.lw('a2', 'a1', 0); p.check(0, name, 'a2', val)
+
+
+def _ld_fault(p, lab, addr):
+    p.li('a1', addr); p.label(lab); p.lw('a2', 'a1', 0); exp_trap(p, 0, 5, lab)
+
+
+def _st_fault(p, lab, addr, val=0xDEAD_0000):
+    p.li('a1', addr); p.li('a2', val); p.label(lab); p.sw('a2', 'a1', 0); exp_trap(p, 0, 7, lab)
+
+
+def pmp_page(p, harts):
+    """PMP-PAGE. Objective: loads and stores of S-mode with Sv32 get the PMP result of their own address when a PMP
+    boundary splits a 4 KiB page or a 4 MiB superpage, and when a whole page lies in one region (option G11d caches
+    the result per page, per 4 KiB sub-page and per word). S and U are one class for PMP (pmp.sv), so S covers U.
+    Regions: [B+0x80000, B+0x82000) TOR R; [B+0x82000, B+0x82800) TOR none (splits page B+0x82000);
+    B+0x83040 NAPOT 64 B R (inside page B+0x83000); B+0x84000 NAPOT 8 KiB RW; everything else NAPOT RWX (entry 7).
+    Accesses: through 4 KiB pages (VA 0x4000_0000 -> B+0x82000, 0x4000_1000 -> B+0x80000, 0x4000_2000 ->
+    B+0x83000) and through the code superpage (VA = PA). Expected values: pre-stored words and the faults the regions
+    give (cause 5 / 7, epc of the access)."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0 = B + 0x60000, B + 0x61000
+    _sv32_root(p, root, l0, {0: B + 0x82000, 1: B + 0x80000, 2: B + 0x83000})
+    pre = {B + 0x80004: 0x1000_0004, B + 0x82800: 0x1028_0000, B + 0x82FF0: 0x102F_F000,
+           B + 0x83040: 0x1030_4000, B + 0x83000: 0x1030_0000, B + 0x84000: 0x1040_0000}
+    for a, v in pre.items():
+        _store(p, a, v)
+    p.fence()
+    p.li('a0', (B + 0x80000) >> 2); p.csrw('pmpaddr0', 'a0')                 # entry 0 OFF: bottom of entry 1
+    p.li('a0', (B + 0x82000) >> 2); p.csrw('pmpaddr1', 'a0')
+    p.li('a0', (B + 0x82800) >> 2); p.csrw('pmpaddr2', 'a0')
+    p.li('a0', _napot(B + 0x83040, 64)); p.csrw('pmpaddr3', 'a0')
+    p.li('a0', _napot(B + 0x84000, 8192)); p.csrw('pmpaddr4', 'a0')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', ((NAPOT | MR) << 24) | (TOR << 16) | ((TOR | MR) << 8)); p.csrw('pmpcfg0', 'a0')
+    p.li('a0', ((NAPOT | 7) << 24) | (NAPOT | 3)); p.csrw('pmpcfg1', 'a0')
+    _enter_s(p, 'pg_s', 'pg_back', root)
+    p.label('pg_s')
+    # 4 KiB pages
+    _ld_check(p, 'pg4k.ro.load', 0x4000_1004, 0x1000_0004)
+    _st_fault(p, 'pg4k_ro_store', 0x4000_1004)
+    _ld_fault(p, 'pg4k_none_load', 0x4000_0000)
+    _ld_check(p, 'pg4k.split.load', 0x4000_0800, 0x1028_0000)
+    _store(p, 0x4000_0800, 0x5A5A_0001)
+    _ld_check(p, 'pg4k.split.reload', 0x4000_0800, 0x5A5A_0001)
+    _ld_check(p, 'pg4k.split.again', 0x4000_0800, 0x5A5A_0001)
+    _ld_fault(p, 'pg4k_none_load2', 0x4000_0010)
+    _st_fault(p, 'pg4k_none_store', 0x4000_07F8)
+    _ld_check(p, 'pg4k.na64.load', 0x4000_2040, 0x1030_4000)
+    _st_fault(p, 'pg4k_na64_store', 0x4000_2040)
+    _store(p, 0x4000_2000, 0x5A5A_0002)
+    _ld_check(p, 'pg4k.na64.outside', 0x4000_2000, 0x5A5A_0002)
+    # superpage (VA = PA): one DTLB entry, many regions
+    _ld_check(p, 'sp.ro.load', B + 0x80004, 0x1000_0004)
+    _st_fault(p, 'sp_ro_store', B + 0x81000)
+    _ld_fault(p, 'sp_none_load', B + 0x82010)
+    _ld_check(p, 'sp.split.load', B + 0x82FF0, 0x102F_F000)
+    _ld_check(p, 'sp.na64.load', B + 0x83040, 0x1030_4000)
+    _st_fault(p, 'sp_na64_store', B + 0x8307C)
+    _store(p, B + 0x83080, 0x5A5A_0003)
+    _ld_check(p, 'sp.na64.after', B + 0x83080, 0x5A5A_0003)
+    _ld_check(p, 'sp.rw8k.load', B + 0x84000, 0x1040_0000)
+    _store(p, B + 0x85FFC, 0x5A5A_0004)
+    _ld_check(p, 'sp.rw8k.store', B + 0x85FFC, 0x5A5A_0004)
+    _ld_check(p, 'sp.rw8k.split_page', 0x4000_0800, 0x5A5A_0001)          # back to the split 4 KiB page
+    lab = 'pg_ecall'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('pg_back')
+    p.csrw('satp', 'zero')
+    p.done()
+    _idle_harts(p, harts)
+
+
+N_MM_PAGES = 12          # more pages than the largest identity cache (8 entries)
+
+
+def pmp_mmode(p, harts):
+    """PMP-MMODE. Objective: M-mode loads and stores obey locked entries only, MPRV with MPP = S or U uses the S/U
+    rules, and one page reached in both classes keeps two separate results (option G11d identity entries are keyed by
+    the class); more pages than identity entries are walked twice.
+    Regions: [B+0x90000, B+0x91000) TOR R locked; B+0x92000 NAPOT 4 KiB none (unlocked); B+0x93040 NAPOT 64 B
+    none locked (inside page B+0x93000); everything else NAPOT RWX (entry 7, unlocked)."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    pre = {B + 0x90008: 0x1100_0008, B + 0x92010: 0x1120_0010, B + 0x93000: 0x1130_0000,
+           B + 0x93080: 0x1130_0080}
+    for a, v in pre.items():
+        _store(p, a, v)
+    for k in range(N_MM_PAGES):
+        _store(p, B + 0xA0000 + 0x1000 * k, 0x100 + k)
+    p.fence()
+    p.li('a0', (B + 0x90000) >> 2); p.csrw('pmpaddr0', 'a0')
+    p.li('a0', (B + 0x91000) >> 2); p.csrw('pmpaddr1', 'a0')
+    p.li('a0', _napot(B + 0x92000, 4096)); p.csrw('pmpaddr2', 'a0')
+    p.li('a0', _napot(B + 0x93040, 64)); p.csrw('pmpaddr3', 'a0')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', 0x1F00_0000); p.csrw('pmpcfg1', 'a0')
+    p.li('a0', ((LOCK | NAPOT) << 24) | (NAPOT << 16) | ((LOCK | TOR | MR) << 8)); p.csrw('pmpcfg0', 'a0')
+    # M-mode
+    _ld_check(p, 'mm.lock_ro.load', B + 0x90008, 0x1100_0008)
+    _st_fault(p, 'mm_lock_ro_store', B + 0x90008)
+    _store(p, B + 0x92010, 0x5B5B_0001)
+    _ld_check(p, 'mm.unlocked.ignored', B + 0x92010, 0x5B5B_0001)
+    _ld_fault(p, 'mm_lock_na64_load', B + 0x93040)
+    _ld_check(p, 'mm.split.below', B + 0x93000, 0x1130_0000)
+    _ld_check(p, 'mm.split.above', B + 0x93080, 0x1130_0080)
+    _ld_fault(p, 'mm_lock_na64_load2', B + 0x93040)
+    _st_fault(p, 'mm_lock_na64_store', B + 0x9307C)
+    for rep in range(2):                                             # identity-cache misses and replacement
+        p.li('a3', 0)
+        for k in range(N_MM_PAGES):
+            p.li('a1', B + 0xA0000 + 0x1000 * ((k * 5) % N_MM_PAGES)); p.lw('a2', 'a1', 0); p.add('a3', 'a3', 'a2')
+        p.check(0, f'mm.pages.sum{rep}', 'a3', sum(0x100 + k for k in range(N_MM_PAGES)))
+    # MPRV with MPP = S (translation off): S/U rules for loads and stores
+    p.li('a0', MSTATUS_MPP); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP_S | MSTATUS_MPRV); p.csrs('mstatus', 'a0')
+    _ld_check(p, 'mprv.lock_ro.load', B + 0x90008, 0x1100_0008)
+    _ld_fault(p, 'mprv_none_load', B + 0x92010)          # after this trap MPP = U (mret), MPRV stays 1: U rules
+    _st_fault(p, 'mprv_none_store', B + 0x92010)
+    _ld_check(p, 'mprv.rwx.load', B + 0xA0000, 0x100)
+    p.li('a0', MSTATUS_MPRV); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP); p.csrs('mstatus', 'a0')
+    _ld_check(p, 'mm.class_again', B + 0x92010, 0x5B5B_0001)       # same page, M class again: allowed
+    p.done()
+    _idle_harts(p, harts)
+
+
+def pmp_flush(p, harts):
+    """PMP-FLUSH. Objective: a PMP change takes effect for the next load or store to the same page without
+    SFENCE.VMA (option G11d flushes its cached results in hardware on every PMP value change), for untranslated
+    accesses (MPRV with MPP = S) and for a translated page already in the DTLB.
+    Steps: page B+0xB0000 RW -> R (store faults) -> region moved to B+0xB1000 (store allowed again, store to the new
+    region faults); S-mode page VA 0x4000_0000 -> B+0xB2000 RW, M-mode changes it to R without SFENCE.VMA, the next
+    S-mode store faults and the load still reads the old value."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0 = B + 0x60000, B + 0x61000
+    _sv32_root(p, root, l0, {0: B + 0xB2000})
+    p.li('a0', _napot(B + 0xB0000, 4096)); p.csrw('pmpaddr0', 'a0')
+    p.li('a0', _napot(B + 0xB2000, 4096)); p.csrw('pmpaddr1', 'a0')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', 0x1F00_0000); p.csrw('pmpcfg1', 'a0')
+    p.li('a0', ((NAPOT | MR | MW) << 8) | (NAPOT | MR | MW)); p.csrw('pmpcfg0', 'a0')
+    # untranslated, S/U class (MPRV)
+    p.li('a0', MSTATUS_MPP); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP_S | MSTATUS_MPRV); p.csrs('mstatus', 'a0')
+    _store(p, B + 0xB0010, 0x5C5C_0001)
+    _ld_check(p, 'fl.rw.load', B + 0xB0010, 0x5C5C_0001)
+    p.li('a0', ((NAPOT | MR | MW) << 8) | (NAPOT | MR)); p.csrw('pmpcfg0', 'a0')      # page B+0xB0000 now R
+    _st_fault(p, 'fl_ro_store', B + 0xB0010)
+    _ld_check(p, 'fl.ro.load', B + 0xB0010, 0x5C5C_0001)
+    p.li('a0', _napot(B + 0xB1000, 4096)); p.csrw('pmpaddr0', 'a0')                 # R region moves away
+    _store(p, B + 0xB0010, 0x5C5C_0002)
+    _ld_check(p, 'fl.moved.load', B + 0xB0010, 0x5C5C_0002)
+    _st_fault(p, 'fl_moved_store', B + 0xB1010)
+    p.li('a0', MSTATUS_MPRV); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP); p.csrs('mstatus', 'a0')
+    # translated page in the DTLB
+    _enter_s(p, 'fl_s1', 'fl_m1', root)
+    p.label('fl_s1')
+    _store(p, 0x4000_0010, 0x5C5C_0003)
+    _ld_check(p, 'fl.s.rw.load', 0x4000_0010, 0x5C5C_0003)
+    lab = 'fl_ecall1'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('fl_m1')
+    p.li('a0', ((NAPOT | MR) << 8) | (NAPOT | MR)); p.csrw('pmpcfg0', 'a0')           # page B+0xB2000 now R, no SFENCE
+    _enter_s(p, 'fl_s2', 'fl_m2')
+    p.label('fl_s2')
+    _st_fault(p, 'fl_s_ro_store', 0x4000_0010)
+    _ld_check(p, 'fl.s.ro.load', 0x4000_0010, 0x5C5C_0003)
+    lab = 'fl_ecall2'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('fl_m2')
+    p.csrw('satp', 'zero')
+    p.done()
+    _idle_harts(p, harts)
+
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
-         'CNT-RW': cnt_rw}
+         'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush}
 
 
 if __name__ == '__main__':

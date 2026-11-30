@@ -25,11 +25,18 @@
 // Make destination-width extension and truncation explicit at RTL assignments.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: add VlsitPipe; pass it to the MMU and the PMP data interface, with the PMP mask/base and next ASID.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11d: pass the parameters, pmp_written and the PMP mask/base to the MMU; the MMU's registered
+// allow bit replaces the PMP check of the data access in the PMP data interface.
 module load_store_unit
   import ariane_pkg::*;
 #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter int unsigned VlsitPipe = 0,
+    // G11d: 1 = PMP result cached per page for loads and stores; identity and sub-page entries of the page cache
+    parameter int unsigned VlsitG11d = 0,
+    parameter int unsigned VlsitG11dIdEntries = 4,
+    parameter int unsigned VlsitG11dSubEntries = 2,
     parameter bit ExternalCmo = 1'b0,
     parameter type dcache_req_i_t = logic,
     parameter type dcache_req_o_t = logic,
@@ -185,6 +192,8 @@ module load_store_unit
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_i,
     // ASID that satp takes at the next clock edge (PIPE_FULL) - CSR_REGFILE
     input logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_i,
+    // G11d: a PMP value changed (flush the cached PMP results) - CSR_REGFILE
+    input logic pmp_written_i,
 
     // RVFI information - RVFI
     output lsu_ctrl_t                    rvfi_lsu_ctrl_o,
@@ -261,6 +270,7 @@ module load_store_unit
   exception_t   pmp_exception;
   icache_areq_t pmp_icache_areq_i;
   logic         pmp_translation_valid;
+  logic         g11d_pmp_allow;  // G11d: registered PMP decision of the access in clock 2
   logic dtlb_hit, cva6_dtlb_hit, acc_dtlb_hit;
   logic [CVA6Cfg.PPNW-1:0] dtlb_ppn, cva6_dtlb_ppn, acc_dtlb_ppn;
 
@@ -294,6 +304,9 @@ module load_store_unit
 
     cva6_mmu #(
         .VlsitPipe     (VlsitPipe),
+        .VlsitG11d     (VlsitG11d),
+        .VlsitG11dIdEntries(VlsitG11dIdEntries),
+        .VlsitG11dSubEntries(VlsitG11dSubEntries),
         .CVA6Cfg       (CVA6Cfg),
         .exception_t   (exception_t),
         .icache_areq_t (icache_areq_t),
@@ -365,7 +378,11 @@ module load_store_unit
 
         .pmpcfg_i,
         .pmpaddr_i,
-        .asid_next_i
+        .asid_next_i,
+        .pmp_napot_mask_i,
+        .pmp_napot_base_i,
+        .pmp_written_i,
+        .lsu_pmp_allow_o(g11d_pmp_allow)
     );
   end else begin : gen_no_mmu
     // icache request without MMU, virtual and physical address are identical
@@ -417,6 +434,7 @@ module load_store_unit
     assign dtlb_miss_o                         = 1'b0;
     assign dtlb_ppn                            = lsu_paddr[CVA6Cfg.PLEN-1:12];
     assign dtlb_hit                            = 1'b1;
+    assign g11d_pmp_allow                      = 1'b1;
 
   end
 
@@ -426,6 +444,7 @@ module load_store_unit
 
   pmp_data_if #(
       .VlsitPipe    (VlsitPipe),
+      .VlsitG11d    (CVA6Cfg.MmuPresent ? VlsitG11d : 0),
       .CVA6Cfg      (CVA6Cfg),
       .icache_areq_t(icache_areq_t),
       .exception_t  (exception_t)
@@ -441,6 +460,8 @@ module load_store_unit
       .lsu_exception_i     (pmp_exception),
       .lsu_is_store_i      (pmp_is_store_q),
       .lsu_hlvx_inst_i     (pmp_hlvx_inst_q),
+      .lsu_pmp_allow_i     (g11d_pmp_allow),
+      .lsu_pmp_eq_skip_i   (pmp_written_i),
       .lsu_valid_o         (translation_valid),
       .lsu_paddr_o         (mmu_paddr),
       .lsu_exception_o     (mmu_exception),

@@ -3,7 +3,8 @@
 Usage:   python gen_figures.py            (writes the SVG files next to this script)
 Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
-         g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg
+         g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
+         g11d_path.svg, g11d_fill.svg, g11d_timing.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -606,5 +607,128 @@ def g10():
     s.save('g10_instret.svg')
 
 
+def g11d_path():
+    s = Svg(1560, 900, 'G11d (PARA_TIMING_G11D = 1): PMP decision of loads and stores taken in clock 1 from cached summaries',
+            'Before: the full PMP check (8 entries) runs in clock 2 on the physical address. After: clock 2 only selects the fault with a registered allow bit')
+    s.text(40, 112, 'Before: clock 2 = registered address -> PMP check of 8 entries (14..28 cells) -> access fault -> tag / kill, HPDcache controller', 16, True, 'start')
+    s.box(30, 140, 200, 70, ['load / store unit', 'vaddr, is_store', '(clock 1)'], size=12)
+    s.box(270, 140, 170, 70, ['DTLB lookup', 'lu_hit, ppn'], size=13)
+    s.box(480, 145, 160, 60, ['lsu_dtlb_hit_o', '(same clock)'], size=12)
+    s.reg(680, 150, 150, 50, 'vaddr_q, pte_q', None)
+    s.box(870, 140, 140, 70, ['paddr', '{ppn, offset}'], size=13)
+    s.box(1050, 130, 190, 90, ['pmp (8 entries)', 'TOR compares,', 'NAPOT mask/base'], size=12, fill='#f4d6d6')
+    s.box(1280, 140, 140, 70, ['access fault', '-> tag / kill'], size=12)
+    s.arrow(230, 175, 268, 175)
+    s.arrow(440, 175, 478, 175)
+    s.poly([(440, 160), (460, 160), (460, 120), (755, 120), (755, 148)])
+    s.arrow(830, 175, 868, 175)
+    s.arrow(1010, 175, 1048, 175)
+    s.arrow(1240, 175, 1278, 175)
+    s.text(1145, 245, 'critical: 119 + 52 endpoints, worst -0.474 ns at 1.282 ns', 13, color='#8a0000')
+    s.s.append('  <line x1="30" y1="275" x2="1530" y2="275" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 310, 'After: clock 1 = lookups in parallel with the DTLB; clock 2 = registered allow bit -> one AND-OR -> access fault', 16, True, 'start')
+    s.box(30, 345, 200, 70, ['load / store unit', 'vaddr, is_store,', 'class (M or S/U)'], size=12)
+    s.box(270, 330, 190, 56, ['DTLB lookup + {uni, w, r}', '(3 bits per entry)'], size=12)
+    s.box(270, 396, 190, 56, ['page cache: identity', '+ sub-page entries'], size=12)
+    s.box(270, 462, 190, 56, ['exact-access entry', '(one word)'], size=12)
+    s.arrow(230, 380, 268, 358)
+    s.arrow(230, 380, 268, 424)
+    s.arrow(230, 380, 268, 490)
+    s.box(510, 360, 200, 120, ['ready =', 'dtlb_uni (translated)', '| page uni | word hit', '| misaligned;', 'allow = r or w of the', 'source that hit'], size=12)
+    s.arrow(460, 358, 508, 390)
+    s.arrow(460, 424, 508, 424)
+    s.arrow(460, 490, 508, 458)
+    s.box(760, 340, 200, 56, ['lsu_dtlb_hit_o =', 'tlb hit & ready'], size=12)
+    s.arrow(710, 390, 758, 368)
+    s.reg(760, 430, 200, 50, 'allow_q, ready_q', 'G11d')
+    s.arrow(710, 450, 758, 455)
+    s.box(1010, 330, 170, 70, ['paddr (unchanged)'], size=12)
+    s.box(1010, 420, 170, 70, ['valid = req & ready_q', 'fault = !allow_q'], size=12, fill='#dff0d8')
+    s.arrow(960, 455, 1008, 455)
+    s.box(1230, 375, 170, 70, ['access fault', '-> tag / kill'], size=12)
+    s.arrow(1180, 455, 1228, 420)
+    s.arrow(1180, 365, 1228, 400)
+    s.box(510, 560, 260, 80, ['miss (ready = 0): the unit sees a', 'DTLB miss: ABORT, WAIT_TRANSLATION,', 'retry every clock'], size=12, dash=True)
+    s.box(820, 560, 300, 80, ['fills (start at registers): summary unit', '(page) or exact check (word);', 'see Figure 8.4-O'], size=12, dash=True)
+    s.arrow(610, 482, 610, 558, dash=True)
+    s.arrow(770, 600, 818, 600, dash=True)
+    s.note(40, 700, ['Rule: an access that saw lsu_dtlb_hit_o = 1 in clock 1 always gets its decision in clock 2 (the load unit goes to SEND_TAG and the store unit to',
+                     'VALID_STORE without looking at valid again); an access that saw 0 is not valid in clock 2 and has no exception, exactly as after a DTLB miss.',
+                     'Clock 2 keeps the address formation and the HPDcache tag path (about 22 to 27 cells at 1.282 ns; estimate before synthesis).',
+                     'The full PMP check of pmp_data_if remains only for the simulation-only G11D-EQ comparison (removed by synthesis: its output is unused).'], 14)
+    s.save('g11d_path.svg')
+
+
+def g11d_fill():
+    s = Svg(1560, 860, 'G11d: page summary unit, exact check and flush',
+            'Summary {uni, w, r} of a page for a class: the first applicable PMP entry that intersects the page decides; uni = it contains the whole page')
+    s.text(40, 112, 'Summary unit (three register stages; every stage starts at registers)', 16, True, 'start')
+    s.box(30, 140, 230, 90, ['DTLB update from the', 'shared TLB (priority)', 'page: 4 KiB or 4 MiB, class S/U'], size=12)
+    s.box(30, 250, 230, 90, ['page-cache miss (clock 2):', 'physical 4 KiB page of', 'the access, class of the access'], size=12)
+    s.reg(300, 190, 150, 60, 'stage 0', 'request')
+    s.arrow(260, 185, 298, 210)
+    s.arrow(260, 295, 298, 235)
+    s.box(490, 140, 300, 160, ['classify each entry i vs [pb, pe):', 'TOR [A(i-1), A(i)), A = pmpaddr, bit 0 cleared:', '  disjoint: A(i) <= pb | A(i-1) >= pe | empty', '  contains: A(i-1) <= pb & A(i) >= pe', 'NAPOT mask = ~(a ^ (a + 1)) << 2:', '  overlap and size >= page: contains', 'NA4, OFF: disjoint (NA4 never matches)'], size=11)
+    s.arrow(450, 220, 488, 220)
+    s.reg(830, 190, 150, 60, 'stage 1', '2 bits x 8')
+    s.arrow(790, 220, 828, 220)
+    s.box(1020, 150, 260, 140, ['priority (as pmp.sv):', 'first entry with (S/U or locked)', 'and not disjoint:', '  contains -> {1, w, r}', '  partial  -> {0, 0, 0}', 'none -> {1, M, M}'], size=11)
+    s.arrow(980, 220, 1018, 220)
+    s.box(1320, 140, 200, 60, ['DTLB entry write', '(held update + bits)'], size=12)
+    s.box(1320, 230, 200, 60, ['page-cache entry write', '(round robin)'], size=12)
+    s.arrow(1280, 200, 1318, 170)
+    s.arrow(1280, 240, 1318, 260)
+    s.text(800, 345, 'DTLB refill: update captured at U, classified at U+1, written at U+2 (+2 clocks); the shared TLB sees no new DTLB request meanwhile', 13)
+    s.s.append('  <line x1="30" y1="370" x2="1530" y2="370" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 405, 'Exact check (4 KiB page not uniform) and page cache', 16, True, 'start')
+    s.box(30, 430, 230, 80, ['word miss (clock 2):', 'paddr, store, class,', 'vaddr word, ASID'], size=12)
+    s.reg(300, 445, 150, 50, 'x regs', 'request')
+    s.box(490, 430, 220, 80, ['pmp instance (8 entries)', 'on registered inputs', '(NAPOT mask/base of S4)'], size=12)
+    s.reg(750, 445, 200, 50, 'exact entry', '1 entry')
+    s.arrow(260, 470, 298, 470)
+    s.arrow(450, 470, 488, 470)
+    s.arrow(710, 470, 748, 470)
+    s.box(1010, 420, 500, 110, ['page cache, NPc = ID + SUB entries:', 'identity [0, ID): key {page, class M or S/U}, untranslated accesses', 'sub-page [ID, NPc): key {virtual 4 KiB page, ASID}, inside a', 'non-uniform DTLB page; value {uni, w, r}'], size=12)
+    s.s.append('  <line x1="30" y1="565" x2="1530" y2="565" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 600, 'Flush', 16, True, 'start')
+    s.box(30, 625, 300, 80, ['csr_regfile: pmp_written_q =', '(pmpcfg_next != pmpcfg_q) |', '(pmpaddr_next != pmpaddr_q)'], size=12)
+    s.box(380, 625, 300, 80, ['high in the clock in which', 'the new PMP values are visible'], size=12)
+    s.box(730, 615, 380, 100, ['clears: every DTLB entry (flush_all_i), the page', 'cache, the exact entry, stages 0 and 1, x regs;', 'blocks the stage-2 and exact writes; forces', 'ready = 0 in clock 1 of that clock (retry)'], size=12)
+    s.box(1160, 625, 350, 80, ['SFENCE.VMA (flush_tlb_i) does the same', '(virtual keys of sub-page and exact entries)'], size=12)
+    s.arrow(330, 665, 378, 665)
+    s.arrow(680, 665, 728, 665)
+    s.note(40, 760, ['Check point: the decision of an access is taken in clock 1 (today: clock 2). An access whose clock 1 precedes the clock in which new PMP values',
+                     'become visible uses the previous values, as an access translated before the CSR write commits does today; SFENCE.VMA after a PMP change',
+                     '(required by the privileged specification when results are cached) orders every later access.'], 14)
+    s.save('g11d_fill.svg')
+
+
+def g11d_timing():
+    s = Svg(1560, 760, 'G11d: clock-by-clock behaviour of a load',
+            'One column per clock; H = lsu_dtlb_hit_o, V = valid in clock 2, the decision source is written in each case')
+    cols = ['1', '2', '3', '4', '5', '6', '7', '8']
+    x0, cw = 330, 140
+    rows = [('Before (any load, DTLB hit)', ['lookup H=1', 'PMP check, V=1', 'tag (SEND_TAG)', '', '', '', '', '']),
+            ('G11d, cached decision', ['lookup H=1 (cache)', 'allow_q, V=1', 'tag (SEND_TAG)', '', '', '', '', '']),
+            ('G11d, page-cache miss', ['lookup H=0', 'V=0, request', 'stage 1', 'stage 2 write', 'retry H=1', 'V=1, (WAIT_GNT)', 'grant -> tag', '']),
+            ('G11d, new word, page not uniform', ['lookup H=0', 'V=0, x regs', 'pmp -> entry', 'retry H=1', 'V=1', 'grant -> tag', '', '']),
+            ('Before, DTLB refill (shared TLB hit)', ['lookup miss', 'shared TLB', 'update U', 'retry H=1', 'V=1', '', '', '']),
+            ('G11d, DTLB refill', ['lookup miss', 'shared TLB', 'update U -> stage 0', 'stage 1', 'stage 2 write', 'retry H=1', 'V=1', ''])]
+    for i, c in enumerate(cols):
+        s.box(x0 + i * cw, 100, cw, 34, [f'clock {c}'], size=13, fill='#f0f0f0')
+    for r, (name, cells) in enumerate(rows):
+        y = 150 + r * 78
+        s.box(30, y, 290, 64, [name], size=13, fill='#f7f7f7')
+        for i, t in enumerate(cells):
+            if t:
+                fill = '#dff0d8' if ('V=1' in t or 'tag' in t) else ('#f4d6d6' if 'H=0' in t or 'miss' in t else '#ffffff')
+                s.box(x0 + i * cw, y, cw, 64, [t], size=11, fill=fill)
+    s.note(40, 640, ['Page-cache miss and exact check: the load unit sees a DTLB miss (ABORT_TRANSACTION, WAIT_TRANSLATION); the extra cost is about +5 clocks',
+                     '(page) and +4 clocks (word) against a hit; a later access to the same page or word hits. DTLB refill: +2 clocks (stages 0 and 1).',
+                     'Translated access to a page that one PMP region covers (or none): 0 clocks, every time.'], 14)
+    s.save('g11d_timing.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
+    g11d_path(); g11d_fill(); g11d_timing()

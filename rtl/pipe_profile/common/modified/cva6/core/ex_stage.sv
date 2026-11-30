@@ -32,6 +32,8 @@
 // Add VlsitG4 (two-stage multiplier: flu_ready_o low while stage 1 holds a multiplication) and VlsitG5 (table S-box).
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG12 (G12c): no operand silencing of the one-cycle units.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11d: pass the parameters and pmp_written to the LSU.
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -42,6 +44,10 @@ module ex_stage
     parameter int unsigned VlsitG5 = 0,
     // G12: 1 = no operand silencing of the one-cycle units (G12c)
     parameter int unsigned VlsitG12 = 0,
+    // G11d: 1 = PMP result cached per page for loads and stores; identity and sub-page entries of the page cache
+    parameter int unsigned VlsitG11d = 0,
+    parameter int unsigned VlsitG11dIdEntries = 4,
+    parameter int unsigned VlsitG11dSubEntries = 2,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -273,6 +279,8 @@ module ex_stage
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_i,
     // ASID that satp takes at the next clock edge (PIPE_FULL) - CSR_REGFILE
     input logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_i,
+    // G11d: a PMP value changed (flush the cached PMP results) - CSR_REGFILE
+    input logic pmp_written_i,
     // Information dedicated to RVFI - RVFI
     output lsu_ctrl_t rvfi_lsu_ctrl_o,
     // Information dedicated to RVFI - RVFI
@@ -630,6 +638,9 @@ module ex_stage
 
   load_store_unit #(
       .VlsitPipe(VlsitPipe),
+      .VlsitG11d(VlsitG11d),
+      .VlsitG11dIdEntries(VlsitG11dIdEntries),
+      .VlsitG11dSubEntries(VlsitG11dSubEntries),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .dcache_req_i_t(dcache_req_i_t),
@@ -714,6 +725,7 @@ module ex_stage
       .pmp_napot_mask_i,
       .pmp_napot_base_i,
       .asid_next_i,
+      .pmp_written_i,
       .rvfi_lsu_ctrl_o,
       .rvfi_mem_paddr_o,
       .cmo_entry_valid_o,

@@ -27,11 +27,15 @@
 // Make destination-width extension and truncation explicit at RTL assignments.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: PIPE_FULL keeps one ASID-match flag per entry, updated from the next-cycle ASID and the next tag.
+// 2026-11-30 - Modified by Quan Nguyen and Codex - VLSI Technology page:
+// Timing option G11d (VlsitG11d = 1, data TLB only): 3 PMP summary bits per entry (r, w, uni) written with the entry
+// and read with the lookup (lu_pmp_o); flush_all_i invalidates every entry (PMP configuration changed).
 module cva6_tlb
   import ariane_pkg::*;
 #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter int unsigned VlsitPipe = 0,
+    parameter int unsigned VlsitG11d = 0,
     parameter type pte_cva6_t = logic,
     parameter type tlb_update_cva6_t = logic,
     parameter int unsigned TLB_ENTRIES = 4,
@@ -40,6 +44,7 @@ module cva6_tlb
     input logic clk_i,  // Clock
     input logic rst_ni,  // Asynchronous reset active low
     input logic flush_i,  // Flush normal translations signal
+    input logic flush_all_i = 1'b0,  // G11d: invalidate every entry
     input logic flush_vvma_i,  // Flush VS stage signal
     input logic flush_gvma_i,  // Flush G stage signal
     input logic s_st_enbl_i,  // S-stage enabled
@@ -47,6 +52,7 @@ module cva6_tlb
     input logic v_i,  // virtualization mode
     // Update TLB
     input tlb_update_cva6_t update_i,
+    input logic [2:0] update_pmp_i = '0,  // G11d: PMP summary {uni, w, r} written with update_i
     // Lookup signals
     input logic lu_access_i,
     input logic [CVA6Cfg.ASID_WIDTH-1:0] lu_asid_i,
@@ -61,7 +67,8 @@ module cva6_tlb
     input logic [CVA6Cfg.VLEN-1:0] vaddr_to_be_flushed_i,
     input logic [CVA6Cfg.GPLEN-1:0] gpaddr_to_be_flushed_i,
     output logic [CVA6Cfg.PtLevels-2:0] lu_is_page_o,
-    output logic lu_hit_o
+    output logic lu_hit_o,
+    output logic [2:0] lu_pmp_o  // G11d: PMP summary {uni, w, r} of the hit entry
 );
   // SV39 defines three levels of page tables
   struct packed {
@@ -357,7 +364,9 @@ module cva6_tlb
       end
       flush_addr_matches = |vaddr_level_match[i][0] || flush_addr_napot_match;
 
-      if (flush_i) begin
+      if (flush_all_i) begin
+        tags_n[i].valid = 1'b0;
+      end else if (flush_i) begin
         if (!tags_q[i].v_st_enbl[HYP_EXT*2] || HYP_EXT == 0) begin
           // invalidate logic
           // flush everything if ASID is 0 and vaddr is 0 ("SFENCE.VMA x0 x0" case)
@@ -511,6 +520,27 @@ module cva6_tlb
   end
 
   // sequential process
+  // G11d: PMP summary bits, written in the same clock and under the same condition as the entry content.
+  if (VlsitG11d != 0) begin : gen_g11d_pmp
+    logic [TLB_ENTRIES-1:0][2:0] pmp_q, pmp_n;
+    logic pmp_wr_ok;
+    assign pmp_wr_ok = !flush_all_i && !flush_i && !(CVA6Cfg.RVH && (flush_vvma_i || flush_gvma_i));
+    always_comb begin : p_pmp
+      pmp_n    = pmp_q;
+      lu_pmp_o = '0;
+      for (int unsigned i = 0; i < TLB_ENTRIES; i++) begin
+        if (lu_hit[i]) lu_pmp_o = pmp_q[i];
+        if (pmp_wr_ok && update_i.valid && replace_en[i] && !lu_hit_o) pmp_n[i] = update_pmp_i;
+      end
+    end
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_pmp
+      if (~rst_ni) pmp_q <= '0;
+      else pmp_q <= pmp_n;
+    end
+  end else begin : gen_g11d_pmp_off
+    assign lu_pmp_o = '0;
+  end
+
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (~rst_ni) begin
       tags_q      <= '{default: 0};

@@ -46,6 +46,8 @@
 // Pass the timing option PARA_TIMING_G12 to CVA6 as VlsitG12.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass the timing option PARA_TIMING_G10 to CVA6 as VlsitG10.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass the timing option PARA_TIMING_G11D and the page-cache sizes to CVA6 as VlsitG11d, VlsitG11dIdEntries, VlsitG11dSubEntries.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -105,6 +107,20 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G10 = 32'd0,
   parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
+  // Parameter Description: compile-time option G11d, PMP result of loads and stores cached per page (DTLB summary
+  // bits, page cache, exact-access entry); a missing result costs a few clocks, like a DTLB miss.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G11D = 32'd0,
+  // Parameter Description: G11d identity entries of the page cache (loads and stores without translation).
+  // Parameter values: 1, 2, 4 or 8; default is 4.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11D_ID_ENTRIES = 32'd4,
+  // Parameter Description: G11d sub-page entries of the page cache (4 KiB pages inside a DTLB page that a PMP
+  // boundary splits).
+  // Parameter values: 1, 2 or 4; default is 2.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11D_SUB_ENTRIES = 32'd2,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_AXI_MAX_SIZE = 32'd3,
@@ -463,6 +479,9 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG5(32'(PARA_TIMING_G5)),
     .VlsitG10(32'(PARA_TIMING_G10)),
     .VlsitG12(32'(PARA_TIMING_G12)),
+    .VlsitG11d(32'(PARA_TIMING_G11D)),
+    .VlsitG11dIdEntries(32'(PARA_TIMING_G11D_ID_ENTRIES)),
+    .VlsitG11dSubEntries(32'(PARA_TIMING_G11D_SUB_ENTRIES)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),
     .cvxif_resp_t(logic),

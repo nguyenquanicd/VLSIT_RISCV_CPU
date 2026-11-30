@@ -3,13 +3,14 @@
 Usage (from any folder):
   python suite_g.py run   --profile 2 --pipe 3 --options 00 10 01 11 [--keep]   # build, run, delete each build
   python suite_g.py judge --profile 2 --pipe 3 --options 00 10 01 11             # print the matrix from runs/
-An option string is G2 G3 [G4 G5 [G6 G7 [G12 [G10]]]] ("10" = G2 on; "0010" = G4 on; "000001" = G7 on; "0000001" = G12 on;
-"00000001" = G10 on). The reference build is
+An option string is G2 G3 [G4 G5 [G6 G7 [G12 [G10 [G11d]]]]] ("10" = G2 on; "0010" = G4 on; "000001" = G7 on; "0000001" = G12 on;
+"00000001" = G10 on; "000000001" = G11d on, page-cache sizes from VLSIT_G11D_ID / VLSIT_G11D_SUB). The reference build is
 "0000" of the same profile and PIPE.
 Basic and feature tests that check values must pass on every build. Latency tests are judged against the reference
 build: FP-LAT, MUL-LAT, CVT-LAT unchanged; AES-LAT +N..+2N with G2 and unchanged without it; LD-LAT 0..+2 cycles per miss
 with G3 and unchanged without it; MUL-LAT +N with G4; MUL-STREAM 0..+2N with G4; all unchanged by G5 and G6; G7 may
-lower a count (no added cycle), so with G7 the lower bound is removed.
+lower a count (no added cycle), so with G7 the lower bound is removed. G11d: LD-LAT 0..+5 cycles (one page whose PMP
+result is not cached yet), the others unchanged; every run of a G11d build must report "G11D-EQ mismatches 0" for each hart.
 Exit code: 0 when every expectation is met, 1 otherwise, 3 when a build was refused for lack of disk space.
 """
 import argparse
@@ -26,14 +27,15 @@ import tests_pipe as T
 import tests_g as G
 import suite as S
 
-FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY', 'FWD-ALL', 'CNT-RW']
+FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY', 'FWD-ALL', 'CNT-RW',
+        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH']
 LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
 CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
 
 
 def setopt(opt):
-    opt = (opt + '000000')[:8]
-    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10), opt):
+    opt = (opt + '0000000')[:9]
+    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D'), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -60,14 +62,34 @@ def do_run(a):
     return rc or judge(a)
 
 
+def eq_g11d(tc, a, opt):
+    """G11d builds: the G11D-EQ line of every hart reports 0 mismatches; None when the run has no G11d."""
+    import re
+    if (opt + '0000000')[:9][8] != '1':
+        return None
+    setopt(opt)
+    f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'sim.log'
+    if not f.exists():
+        return False
+    text = f.read_text(errors='replace')
+    if 'G11D-EQ MISMATCH' in text:                      # printed at once for every early mismatch
+        return False
+    eq = re.findall(r'G11D-EQ mismatches (\d+)', text)
+    if not eq and tc in LAT:                            # latency tests stop with $stop by design: no final summary
+        return True
+    return len(eq) == a.harts and all(x == '0' for x in eq)
+
+
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:
             r = load(tc, a, opt)
             v = None if r is None else (r['verdict'] == 'PASS')
+            if v and eq_g11d(tc, a, opt) is False:
+                v = False                                   # G11D-EQ line missing or a mismatch
             row.append(f'G{opt}=' + ('NOT RUN' if v is None else ('PASS' if v else 'FAIL')))
             ok &= v is True
         print(f'  func    {tc:10s} ' + '  '.join(row))
@@ -83,8 +105,8 @@ def judge(a):
             cyc = r['cycles'].get(CYC[tc])
             func = r['failed'] == 1 and r['passed'] >= 1
             d = None if cyc is None else cyc - ref[tc]
-            o4 = (opt + '000000')[:8]
-            if o4 == '00000000':
+            o4 = (opt + '0000000')[:9]
+            if o4 == '000000000':
                 good, exp = bool(func), 'reference'
             else:
                 g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'
@@ -98,9 +120,11 @@ def judge(a):
                     lo, hi = 0, 2 * G.N_STREAM
                 else:
                     lo, hi = 0, 0
+                if tc == 'LD-LAT' and o4[8] == '1':
+                    hi += 5                             # G11d: one page whose PMP result is not cached yet
                 if o4[5] == '1':
                     lo = -10 ** 9                       # G7: no added cycle, a lower count is allowed
-                good = bool(func) and d is not None and lo <= d <= hi
+                good = bool(func) and d is not None and lo <= d <= hi and eq_g11d(tc, a, opt) is not False
                 exp = f'expected +{lo}..+{hi}' if lo > -10 ** 9 else f'expected at most +{hi}'
             ok &= good
             line.append(f'G{opt}={cyc}[{"PASS" if good else "FAIL"} ({"" if d is None else f"{d:+d} cycles, "}{exp})]')

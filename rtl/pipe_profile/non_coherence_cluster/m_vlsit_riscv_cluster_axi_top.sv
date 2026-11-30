@@ -37,6 +37,8 @@
  *              Timing option PARA_TIMING_G12: range check and pass to the cluster core.
  * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing option PARA_TIMING_G10: range check and pass to the cluster core.
+ * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing option PARA_TIMING_G11D (with the page-cache sizes): range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -87,6 +89,20 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G10 = 32'd0,
   parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
+  // Parameter Description: compile-time option G11d, PMP result of loads and stores cached per page (DTLB summary
+  // bits, page cache, exact-access entry); a missing result costs a few clocks, like a DTLB miss.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G11D = 32'd0,
+  // Parameter Description: G11d identity entries of the page cache (loads and stores without translation).
+  // Parameter values: 1, 2, 4 or 8; default is 4.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11D_ID_ENTRIES = 32'd4,
+  // Parameter Description: G11d sub-page entries of the page cache (4 KiB pages inside a DTLB page that a PMP
+  // boundary splits).
+  // Parameter values: 1, 2 or 4; default is 2.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11D_SUB_ENTRIES = 32'd2,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -303,6 +319,15 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (PARA_TIMING_G12 > 32'd1) begin : gen_bad_g12
     $error("PARA_TIMING_G12 must be 0 or 1");
+  end
+  if (PARA_TIMING_G11D > 32'd1) begin : gen_bad_g11d
+    $error("PARA_TIMING_G11D must be 0 or 1");
+  end
+  if (!(PARA_TIMING_G11D_ID_ENTRIES inside {32'd1, 32'd2, 32'd4, 32'd8})) begin : gen_bad_g11d_id
+    $error("PARA_TIMING_G11D_ID_ENTRIES must be 1, 2, 4 or 8");
+  end
+  if (!(PARA_TIMING_G11D_SUB_ENTRIES inside {32'd1, 32'd2, 32'd4})) begin : gen_bad_g11d_sub
+    $error("PARA_TIMING_G11D_SUB_ENTRIES must be 1, 2 or 4");
   end
   if ((PARA_COH_TXN_NUM < 32'd2) | (PARA_COH_TXN_NUM > 32'd16)) begin : gen_bad_contexts
     $error("PARA_COH_TXN_NUM must be in 2..16");
@@ -657,6 +682,9 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G7(PARA_TIMING_G7),
     .PARA_TIMING_G10(PARA_TIMING_G10),
     .PARA_TIMING_G12(PARA_TIMING_G12),
+    .PARA_TIMING_G11D(PARA_TIMING_G11D),
+    .PARA_TIMING_G11D_ID_ENTRIES(PARA_TIMING_G11D_ID_ENTRIES),
+    .PARA_TIMING_G11D_SUB_ENTRIES(PARA_TIMING_G11D_SUB_ENTRIES),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),

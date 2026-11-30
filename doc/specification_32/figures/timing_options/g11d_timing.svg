@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" role="img">
+  <title>G11d: clock-by-clock behaviour of a load</title>
+  <desc>One column per clock; H = lsu_dtlb_hit_o, V = valid in clock 2, the decision source is written in each case</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="760" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G11d: clock-by-clock behaviour of a load</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">One column per clock; H = lsu_dtlb_hit_o, V = valid in clock 2, the decision source is written in each case</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <rect x="330" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 1</text>
+  <rect x="470" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 2</text>
+  <rect x="610" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 3</text>
+  <rect x="750" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 4</text>
+  <rect x="890" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 5</text>
+  <rect x="1030" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 6</text>
+  <rect x="1170" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 7</text>
+  <rect x="1310" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1380.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 8</text>
+  <rect x="30" y="150" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="186.33333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">Before (any load, DTLB hit)</text>
+  <rect x="330" y="150" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup H=1</text>
+  <rect x="470" y="150" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">PMP check, V=1</text>
+  <rect x="610" y="150" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">tag (SEND_TAG)</text>
+  <rect x="30" y="228" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="264.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11d, cached decision</text>
+  <rect x="330" y="228" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup H=1 (cache)</text>
+  <rect x="470" y="228" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">allow_q, V=1</text>
+  <rect x="610" y="228" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">tag (SEND_TAG)</text>
+  <rect x="30" y="306" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="342.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11d, page-cache miss</text>
+  <rect x="330" y="306" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup H=0</text>
+  <rect x="470" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=0, request</text>
+  <rect x="610" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 1</text>
+  <rect x="750" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 2 write</text>
+  <rect x="890" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">retry H=1</text>
+  <rect x="1030" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=1, (WAIT_GNT)</text>
+  <rect x="1170" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">grant -&gt; tag</text>
+  <rect x="30" y="384" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="420.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11d, new word, page not uniform</text>
+  <rect x="330" y="384" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup H=0</text>
+  <rect x="470" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=0, x regs</text>
+  <rect x="610" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">pmp -&gt; entry</text>
+  <rect x="750" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">retry H=1</text>
+  <rect x="890" y="384" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=1</text>
+  <rect x="1030" y="384" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">grant -&gt; tag</text>
+  <rect x="30" y="462" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="498.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">Before, DTLB refill (shared TLB hit)</text>
+  <rect x="330" y="462" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup miss</text>
+  <rect x="470" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">shared TLB</text>
+  <rect x="610" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">update U</text>
+  <rect x="750" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">retry H=1</text>
+  <rect x="890" y="462" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=1</text>
+  <rect x="30" y="540" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="576.3333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11d, DTLB refill</text>
+  <rect x="330" y="540" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">lookup miss</text>
+  <rect x="470" y="540" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">shared TLB</text>
+  <rect x="610" y="540" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">update U -&gt; stage 0</text>
+  <rect x="750" y="540" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 1</text>
+  <rect x="890" y="540" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 2 write</text>
+  <rect x="1030" y="540" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">retry H=1</text>
+  <rect x="1170" y="540" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="575.6666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">V=1</text>
+  <text x="40" y="640" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Page-cache miss and exact check: the load unit sees a DTLB miss (ABORT_TRANSACTION, WAIT_TRANSLATION); the extra cost is about +5 clocks</text>
+  <text x="40" y="659" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">(page) and +4 clocks (word) against a hit; a later access to the same page or word hits. DTLB refill: +2 clocks (stages 0 and 1).</text>
+  <text x="40" y="678" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Translated access to a page that one PMP region covers (or none): 0 clocks, every time.</text>
+</svg>

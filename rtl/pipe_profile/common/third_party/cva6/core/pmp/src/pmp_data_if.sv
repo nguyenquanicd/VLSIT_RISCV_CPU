@@ -8,10 +8,15 @@
 
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: pass VlsitPipe and the precomputed NAPOT mask/base to both PMP checks.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11d: the data access fault uses the MMU's registered allow bit (lsu_pmp_allow_i); the full
+// check of the data access is kept only for the simulation-only G11D-EQ comparison.
 module pmp_data_if
   import ariane_pkg::*;
 #(
     parameter int unsigned           VlsitPipe     = 0,
+    // G11d: 1 = data access fault from lsu_pmp_allow_i
+    parameter int unsigned           VlsitG11d     = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg       = config_pkg::cva6_cfg_empty,
     parameter type                   icache_areq_t = logic,
     parameter type                   exception_t   = logic
@@ -31,6 +36,8 @@ module pmp_data_if
     input exception_t lsu_exception_i,  // lsu exception coming from MMU, or misaligned exception
     input logic lsu_is_store_i,  // the translation is requested by a store
     input logic lsu_hlvx_inst_i,
+    input logic lsu_pmp_allow_i,  // G11d: registered PMP decision of this access (from the MMU)
+    input logic lsu_pmp_eq_skip_i,  // G11d: PMP values changed this clock (G11D-EQ compares the clock-1 decision)
     output logic lsu_valid_o,  // translation is valid
     output logic [CVA6Cfg.PLEN-1:0] lsu_paddr_o,  // translated address
     output exception_t lsu_exception_o,  // address translation threw an exception
@@ -51,6 +58,7 @@ module pmp_data_if
   logic pmp_if_allow;
   logic match_any_execute_region;
   logic data_allow_o;
+  logic data_allow;  // decision used for the data access fault
 
   // Wires to PMP checks
   riscv::pmp_access_t pmp_access_type;
@@ -143,7 +151,7 @@ module pmp_data_if
     // If translation is not enabled, check the paddr immediately against PMPs
     // A misaligned exception has higher priority than an access fault, so don't
     // overwrite it (RISC-V privilege spec, simultaneous trap cause priority).
-    if (lsu_valid_i && !data_allow_o &&
+    if (lsu_valid_i && !data_allow &&
         !(lsu_exception_i.valid &&
           (lsu_exception_i.cause inside {riscv::LD_ADDR_MISALIGNED, riscv::ST_ADDR_MISALIGNED}))) begin
       lsu_exception_o.valid = 1'b1;
@@ -180,6 +188,29 @@ module pmp_data_if
       .napot_base_i (pmp_napot_base_i),
       .allow_o      (data_allow_o)
   );
+
+  assign data_allow = (VlsitG11d != 0) ? lsu_pmp_allow_i : data_allow_o;
+
+  //pragma translate_off
+  // G11D-EQ: for every data access that reaches this interface without a misaligned exception, the cached decision
+  // equals the full PMP check of the same access.
+  int unsigned g11d_eq_errors = 0, g11d_eq_checks = 0, g11d_eq_skips = 0;
+  always_ff @(posedge clk_i) begin : p_g11d_eq
+    if ((VlsitG11d != 0) && rst_ni && lsu_valid_i && lsu_pmp_eq_skip_i) begin
+      g11d_eq_skips <= g11d_eq_skips + 1;
+    end else if ((VlsitG11d != 0) && rst_ni && lsu_valid_i &&
+        !(lsu_exception_i.valid && (lsu_exception_i.cause inside {riscv::LD_ADDR_MISALIGNED, riscv::ST_ADDR_MISALIGNED}))) begin
+      g11d_eq_checks <= g11d_eq_checks + 1;
+      if (lsu_pmp_allow_i !== data_allow_o) begin
+        g11d_eq_errors <= g11d_eq_errors + 1;
+        if (g11d_eq_errors < 5)
+          $display("G11D-EQ MISMATCH t=%0t paddr=%h store=%0d priv=%0d cached=%0d full=%0d", $time, lsu_paddr_i,
+                   lsu_is_store_i, ld_st_priv_lvl_i, lsu_pmp_allow_i, data_allow_o);
+      end
+    end
+  end
+  final if (VlsitG11d != 0) $display("G11D-EQ mismatches %0d (checks %0d, skipped %0d)", g11d_eq_errors, g11d_eq_checks, g11d_eq_skips);
+  //pragma translate_on
 
   // ----------------
   // Assert for PMPs
