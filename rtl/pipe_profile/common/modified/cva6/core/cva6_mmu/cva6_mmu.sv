@@ -30,6 +30,9 @@
 // Timing option VlsitG11d: the PMP decision of a load or store is taken in clock 1 from cached page summaries
 // (DTLB bits, page cache, exact-access entry) and registered (lsu_pmp_allow_o); a missing summary makes the access
 // miss like a DTLB miss while the summary unit or the exact check fills it. See the RV32 HDS, Section 8.4.13.
+// Timing option VlsitG11f (requires VlsitG11d): the PMP and execute-region decision of an instruction fetch is taken
+// from cached summaries (ITLB bits, fetch page cache, line and exact entries); fetch_valid stays low while one is
+// filled. See the RV32 HDS, Section 8.4.14.
 module cva6_mmu
   import ariane_pkg::*;
 #(
@@ -38,6 +41,10 @@ module cva6_mmu
     parameter int unsigned           VlsitG11d      = 0,
     parameter int unsigned           VlsitG11dIdEntries = 4,
     parameter int unsigned           VlsitG11dSubEntries = 2,
+    // G11f: 1 = PMP result cached per page for instruction fetches (requires VlsitG11d); fetch page-cache sizes
+    parameter int unsigned           VlsitG11f      = 0,
+    parameter int unsigned           VlsitG11fIdEntries = 2,
+    parameter int unsigned           VlsitG11fSubEntries = 1,
     parameter config_pkg::cva6_cfg_t CVA6Cfg        = config_pkg::cva6_cfg_empty,
     parameter type                   icache_areq_t  = logic,
     parameter type                   icache_arsp_t  = logic,
@@ -129,7 +136,10 @@ module cva6_mmu
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_mask_i,
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_i,
     input logic pmp_written_i,
-    output logic lsu_pmp_allow_o
+    output logic lsu_pmp_allow_o,
+    // G11f: X decision (PMP and execute region) of the fetch of this clock; it comes from the caches (else 1)
+    output logic fetch_pmp_x_o,
+    output logic fetch_pmp_cached_o
 );
 
   // memory management, pte for cva6
@@ -207,6 +217,12 @@ module cva6_mmu
   logic                    g11d_dtlb_busy;  // a DTLB update is held in the summary unit
   logic                    g11d_ready;  // clock 1: the PMP decision of the access is available
   logic                    g11d_ready_q;  // clock 2: the access had its decision in clock 1
+  // G11f
+  tlb_update_cva6_t        update_itlb_in;  // update written into the ITLB (held two clocks with G11f)
+  logic             [ 2:0] itlb_upd_pmp;  // fetch summary {uni, x, 0} written with update_itlb_in
+  logic             [ 2:0] itlb_lu_pmp;  // fetch summary of the ITLB hit entry
+  logic                    g11f_itlb_busy;  // an ITLB update is held in the summary unit
+  logic                    g11f_fready;  // the X decision of the fetch of this clock is available
 
   // Assignments
 
@@ -225,7 +241,8 @@ module cva6_mmu
       .tlb_update_cva6_t(tlb_update_cva6_t),
       .TLB_ENTRIES      (CVA6Cfg.InstrTlbEntries),
       .HYP_EXT          (HYP_EXT),
-      .VlsitPipe        (VlsitPipe)
+      .VlsitPipe        (VlsitPipe),
+      .VlsitG11d        (((VlsitG11d != 0) && (VlsitG11f != 0)) ? 1 : 0)
   ) i_itlb (
       .clk_i         (clk_i),
       .rst_ni        (rst_ni),
@@ -235,8 +252,10 @@ module cva6_mmu
       .s_st_enbl_i   (enable_translation_i),
       .g_st_enbl_i   (enable_g_translation_i),
       .v_i           (v_i),
-      .update_i      (update_itlb),
-      .lu_pmp_o      (),
+      .flush_all_i   ((VlsitG11f != 0) && pmp_written_i),
+      .update_i      (update_itlb_in),
+      .update_pmp_i  (itlb_upd_pmp),
+      .lu_pmp_o      (itlb_lu_pmp),
       .lu_access_i   (itlb_lu_access),
       .lu_asid_i     (itlb_lu_asid),
       .lu_asid_next_i(itlb_lu_asid_next),
@@ -315,7 +334,8 @@ module cva6_mmu
       .lu_vmid_i    (vmid_i),
       // from TLBs
       // did we miss?
-      .itlb_access_i(itlb_lu_access),
+      // G11f: no new ITLB request while an ITLB update is held in the summary unit
+      .itlb_access_i(itlb_lu_access & !g11f_itlb_busy),
       .itlb_hit_i   (itlb_lu_hit),
       .itlb_vaddr_i (icache_areq_i.fetch_vaddr),
 
@@ -421,8 +441,8 @@ module cva6_mmu
   // The instruction interface is a simple request response interface
   always_comb begin : instr_interface
     final_fetch_ppn = '0;
-    // MMU disabled: just pass through
-    icache_areq_o.fetch_valid = icache_areq_i.fetch_req;
+    // MMU disabled: just pass through (G11f: once the X decision is available)
+    icache_areq_o.fetch_valid = icache_areq_i.fetch_req & g11f_fready;
     icache_areq_o.fetch_paddr = CVA6Cfg.PLEN'(icache_areq_i.fetch_vaddr[((CVA6Cfg.PLEN > CVA6Cfg.VLEN) ? CVA6Cfg.VLEN -1: CVA6Cfg.PLEN -1 ):0]);
     // two potential exception sources:
     // 1. HPTW threw an exception -> signal with a page fault exception
@@ -480,7 +500,7 @@ module cva6_mmu
       // --------//
       // if we hit the ITLB output the request signal immediately
       if (itlb_lu_hit) begin
-        icache_areq_o.fetch_valid = icache_areq_i.fetch_req;
+        icache_areq_o.fetch_valid = icache_areq_i.fetch_req & g11f_fready;
         if (CVA6Cfg.RVH && i_g_st_access_err) begin
           icache_areq_o.fetch_exception.cause = riscv::INSTR_GUEST_PAGE_FAULT;
           icache_areq_o.fetch_exception.valid = 1'b1;
@@ -830,11 +850,18 @@ module cva6_mmu
   // (one word of a non-uniform 4 KiB page). It is registered into clock 2 (lsu_pmp_allow_o). No decision: the access
   // misses (lsu_dtlb_hit_o low) and the summary unit (two clocks after its request register) or the exact check (one
   // clock) fills the missing information; the load or store unit retries as after a DTLB miss.
+  // G11f (VlsitG11f = 1, requires G11d): the same for instruction fetches (RV32 HDS Section 8.4.14). The fetch decision
+  // {uni, x} (PMP X and "inside one execute region") comes, in the I-cache READ clock, from the ITLB bits, the fetch page
+  // cache, the fetch line entry (64 B) or the exact fetch entry (8 B granule); without it fetch_valid stays low and the
+  // I-cache repeats the request (as on an ITLB miss) while the shared summary unit or the exact fetch check fills it.
   // ------------------------------------------------------------------------------------------------------------------
   if (VlsitG11d != 0) begin : gen_g11d
     localparam int unsigned NId = VlsitG11dIdEntries;
     localparam int unsigned NSub = VlsitG11dSubEntries;
     localparam int unsigned NPc = NId + NSub;
+    localparam int unsigned NFId = VlsitG11fIdEntries;
+    localparam int unsigned NFSub = VlsitG11fSubEntries;
+    localparam int unsigned NFpc = NFId + NFSub;
     localparam int unsigned NPmp = CVA6Cfg.NrPMPEntries;
     localparam int unsigned PNW = CVA6Cfg.PLEN - 12;  // physical page number width
     localparam int unsigned VPW = CVA6Cfg.VLEN - 12;  // virtual page number width
@@ -842,10 +869,19 @@ module cva6_mmu
     localparam int unsigned IdPtrW = (NId > 1) ? $clog2(NId) : 1;
     localparam int unsigned SubPtrW = (NSub > 1) ? $clog2(NSub) : 1;
     localparam int unsigned PcIdxW = (NPc > 1) ? $clog2(NPc) : 1;
+    localparam int unsigned FIdPtrW = (NFId > 1) ? $clog2(NFId) : 1;
+    localparam int unsigned FSubPtrW = (NFSub > 1) ? $clog2(NFSub) : 1;
+    localparam int unsigned FpcIdxW = (NFpc > 1) ? $clog2(NFpc) : 1;
+    // summary-unit targets and range sizes
+    localparam logic [2:0] T_DTLB = 3'd0, T_ITLB = 3'd1, T_PC = 3'd2, T_FPC = 3'd3, T_FL = 3'd4;
+    localparam logic [1:0] SZ_4K = 2'd0, SZ_4M = 2'd1, SZ_64B = 2'd2;
 
     // ---- parameter checks (scope: RV32, Sv32, no hypervisor, no Svnapot)
     if ((VlsitG11d > 1) || !(NId inside {1, 2, 4, 8}) || !(NSub inside {1, 2, 4})) begin : gen_bad_g11d_param
       $error("VlsitG11d must be 0 or 1, VlsitG11dIdEntries 1/2/4/8, VlsitG11dSubEntries 1/2/4");
+    end
+    if ((VlsitG11f > 1) || !(NFId inside {1, 2, 4}) || !(NFSub inside {1, 2})) begin : gen_bad_g11f_param
+      $error("VlsitG11f must be 0 or 1, VlsitG11fIdEntries 1/2/4, VlsitG11fSubEntries 1/2");
     end
     if (CVA6Cfg.RVH || (CVA6Cfg.PtLevels != 2) || CVA6Cfg.SvnapotEn || (NPmp == 0)) begin : gen_bad_g11d_cfg
       $error("VlsitG11d requires Sv32 (PtLevels = 2), no hypervisor, no Svnapot and at least one PMP entry");
@@ -927,12 +963,28 @@ module cva6_mmu
     end
     assign lsu_pmp_allow_o = allow_q;
 
-    // ---- summary unit, stage 0: request register (DTLB update has priority over a page-cache fill)
-    logic s0_v_q, s0_dtlb_q, s0_super_q, s0_cls_q;
+    // ---- G11f fetch-side requests to the summary unit (driven in gen_g11f, tied off without G11f)
+    logic f_req;  // a fetch page (4 KiB) or line (64 B) summary is requested this clock
+    logic f_line;  // the request is for a line
+    logic [PNW-1:0] f_ppn;  // physical page of the fetch
+    logic [5:0] f_lin;  // line inside the page
+    logic f_cls;  // class of the fetch (M or S/U)
+    logic f_take;  // the summary unit accepts the fetch request
+    logic itlb_take;  // the summary unit accepts an ITLB update
+    logic f_busy;  // a fetch page or line summary is in the summary unit
+
+    // ---- summary unit, stage 0: request register
+    // priority: DTLB update, ITLB update, data page-cache fill, fetch page or line fill
+    logic s0_v_q, s0_cls_q;
+    logic [2:0] s0_tgt_q;
+    logic [1:0] s0_size_q;
     logic [PNW-1:0] s0_ppn_q;
-    logic s1_v_q, s1_dtlb_q, s1_cls_q;
-    logic [NPmp-1:0] s1_dis_q, s1_con_q;  // per PMP entry: disjoint from the page, contains the page
+    logic [5:0] s0_lin_q;
+    logic s1_v_q, s1_cls_q, s1_rin_q, s1_rovl_q;
+    logic [2:0] s1_tgt_q;
+    logic [NPmp-1:0] s1_dis_q, s1_con_q;  // per PMP entry: disjoint from the range, contains the range
     tlb_update_cva6_t upd_q;  // DTLB update held during the summary
+    tlb_update_cva6_t updi_q;  // ITLB update held during the summary (G11f)
     logic [VPW-1:0] pk_vpn_q;  // page-cache key and entry of the fill
     logic pk_cls_q;
     logic [AW-1:0] pk_asid_q;
@@ -940,58 +992,108 @@ module cva6_mmu
     logic pc_busy, dtlb_take, pc_start;
     logic [PcIdxW-1:0] pc_idx_n;
 
-    assign g11d_dtlb_busy = (s0_v_q && s0_dtlb_q) || (s1_v_q && s1_dtlb_q);
-    assign pc_busy = (s0_v_q && !s0_dtlb_q) || (s1_v_q && !s1_dtlb_q);
-    // a DTLB update that arrives while another one is held is dropped: the access misses again and is refilled
+    assign g11d_dtlb_busy = (s0_v_q && (s0_tgt_q == T_DTLB)) || (s1_v_q && (s1_tgt_q == T_DTLB));
+    assign g11f_itlb_busy = (VlsitG11f != 0) && ((s0_v_q && (s0_tgt_q == T_ITLB)) || (s1_v_q && (s1_tgt_q == T_ITLB)));
+    assign pc_busy = (s0_v_q && (s0_tgt_q == T_PC)) || (s1_v_q && (s1_tgt_q == T_PC));
+    assign f_busy = (s0_v_q && (s0_tgt_q inside {T_FPC, T_FL})) || (s1_v_q && (s1_tgt_q inside {T_FPC, T_FL}));
+    // an update that arrives while another one of the same TLB is held is dropped: the access misses again and is refilled
     assign dtlb_take = update_dtlb.valid && !g11d_dtlb_busy && !flush;
-    assign pc_start = need_pc_q && lsu_req_q && !pc_busy && !update_dtlb.valid && !flush;
+    assign itlb_take = (VlsitG11f != 0) && update_itlb.valid && !g11f_itlb_busy && !flush;
+    assign pc_start = need_pc_q && lsu_req_q && !pc_busy && !update_dtlb.valid && !itlb_take && !flush;
+    assign f_take = f_req && !f_busy && !update_dtlb.valid && !itlb_take && !pc_start && !flush;
     assign pc_idx_n = tr_q ? PcIdxW'(NId + sub_rr_q) : PcIdxW'(id_rr_q);
 
     always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_s0
       if (~rst_ni) begin
-        s0_v_q     <= 1'b0;
-        s0_dtlb_q  <= 1'b0;
-        s0_super_q <= 1'b0;
-        s0_cls_q   <= 1'b0;
-        s0_ppn_q   <= '0;
-        upd_q      <= '0;
-        pk_vpn_q   <= '0;
-        pk_cls_q   <= 1'b0;
-        pk_asid_q  <= '0;
-        pk_idx_q   <= '0;
+        s0_v_q    <= 1'b0;
+        s0_tgt_q  <= T_DTLB;
+        s0_size_q <= SZ_4K;
+        s0_cls_q  <= 1'b0;
+        s0_ppn_q  <= '0;
+        s0_lin_q  <= '0;
+        upd_q     <= '0;
+        updi_q    <= '0;
+        pk_vpn_q  <= '0;
+        pk_cls_q  <= 1'b0;
+        pk_asid_q <= '0;
+        pk_idx_q  <= '0;
       end else begin
-        s0_v_q <= dtlb_take || pc_start;
+        s0_v_q <= dtlb_take || itlb_take || pc_start || f_take;
         if (dtlb_take) begin
           // translated pages are summarized for the S/U class (a translated access never runs in M-mode)
-          s0_dtlb_q  <= 1'b1;
-          s0_super_q <= update_dtlb.is_page[0][0];
-          s0_cls_q   <= 1'b0;
-          s0_ppn_q   <= update_dtlb.content.ppn[PNW-1:0];
-          upd_q      <= update_dtlb;
+          s0_tgt_q  <= T_DTLB;
+          s0_size_q <= update_dtlb.is_page[0][0] ? SZ_4M : SZ_4K;
+          s0_cls_q  <= 1'b0;
+          s0_ppn_q  <= update_dtlb.content.ppn[PNW-1:0];
+          upd_q     <= update_dtlb;
+        end else if (itlb_take) begin
+          s0_tgt_q  <= T_ITLB;
+          s0_size_q <= update_itlb.is_page[0][0] ? SZ_4M : SZ_4K;
+          s0_cls_q  <= 1'b0;
+          s0_ppn_q  <= update_itlb.content.ppn[PNW-1:0];
+          updi_q    <= update_itlb;
         end else if (pc_start) begin
           // 4 KiB page of the access in clock 2 (the physical page: untranslated, or from the DTLB hit)
-          s0_dtlb_q  <= 1'b0;
-          s0_super_q <= 1'b0;
-          s0_cls_q   <= cls_q;
-          s0_ppn_q   <= lsu_paddr_o[CVA6Cfg.PLEN-1:12];
-          pk_vpn_q   <= lsu_vaddr_q[CVA6Cfg.VLEN-1:12];
-          pk_cls_q   <= cls_q;
-          pk_asid_q  <= tr_q ? asid_q : '0;
-          pk_idx_q   <= pc_idx_n;
+          s0_tgt_q  <= T_PC;
+          s0_size_q <= SZ_4K;
+          s0_cls_q  <= cls_q;
+          s0_ppn_q  <= lsu_paddr_o[CVA6Cfg.PLEN-1:12];
+          pk_vpn_q  <= lsu_vaddr_q[CVA6Cfg.VLEN-1:12];
+          pk_cls_q  <= cls_q;
+          pk_asid_q <= tr_q ? asid_q : '0;
+          pk_idx_q  <= pc_idx_n;
+        end else if (f_take) begin
+          s0_tgt_q  <= f_line ? T_FL : T_FPC;
+          s0_size_q <= f_line ? SZ_64B : SZ_4K;
+          s0_cls_q  <= f_cls;
+          s0_ppn_q  <= f_ppn;
+          s0_lin_q  <= f_lin;
         end
       end
     end
 
-    // ---- summary unit, stage 1: classify every PMP entry against the page [pb, pe)
+    // ---- summary unit, stage 1: classify every PMP entry and the execute regions against the range [pb, pe)
     // (35-bit byte addresses; TOR bounds with bit 0 of pmpaddr cleared (G = 1); NAPOT mask from pmpaddr ^ (pmpaddr + 1);
     // NA4 never matches in this CVA6 and OFF never matches: both disjoint)
-    logic [CVA6Cfg.PLEN-1:0] pbase, pmask;  // page base and page mask (ones above the page offset)
-    logic [CVA6Cfg.PLEN:0] pb, pe;
+    logic [CVA6Cfg.PLEN-1:0] pbase, pmask;  // range base and range mask (ones above the range offset)
+    logic [CVA6Cfg.PLEN:0] pb, pe, psize;
     logic [NPmp-1:0] le_pb, ge_pe, dis_n, con_n;
-    assign pbase = s0_super_q ? {s0_ppn_q[PNW-1:10], 22'b0} : {s0_ppn_q, 12'b0};
-    assign pmask = s0_super_q ? {{(CVA6Cfg.PLEN - 22) {1'b1}}, 22'b0} : {{(CVA6Cfg.PLEN - 12) {1'b1}}, 12'b0};
+    logic rin_n, rovl_n;  // range inside one execute region, range overlaps an execute region
+    always_comb begin : p_range
+      case (s0_size_q)
+        SZ_4M: begin
+          pbase = {s0_ppn_q[PNW-1:10], 22'b0};
+          pmask = {{(CVA6Cfg.PLEN - 22) {1'b1}}, 22'b0};
+          psize = (CVA6Cfg.PLEN + 1)'(1 << 22);
+        end
+        SZ_64B: begin
+          pbase = {s0_ppn_q, s0_lin_q, 6'b0};
+          pmask = {{(CVA6Cfg.PLEN - 6) {1'b1}}, 6'b0};
+          psize = (CVA6Cfg.PLEN + 1)'(1 << 6);
+        end
+        default: begin
+          pbase = {s0_ppn_q, 12'b0};
+          pmask = {{(CVA6Cfg.PLEN - 12) {1'b1}}, 12'b0};
+          psize = (CVA6Cfg.PLEN + 1)'(1 << 12);
+        end
+      endcase
+    end
     assign pb = {1'b0, pbase};
-    assign pe = pb + (s0_super_q ? (CVA6Cfg.PLEN + 1)'(1 << 22) : (CVA6Cfg.PLEN + 1)'(1 << 12));
+    assign pe = pb + psize;
+
+    // execute regions (PMA, config_pkg::is_inside_execute_regions): constant bounds; no region = everything executable
+    always_comb begin : p_region
+      rin_n  = (CVA6Cfg.NrExecuteRegionRules == 0);
+      rovl_n = 1'b0;
+      for (int unsigned k = 0; k < CVA6Cfg.NrExecuteRegionRules; k++) begin
+        if ((65'(pb) >= 65'(CVA6Cfg.ExecuteRegionAddrBase[k])) &&
+            (65'(pe) <= 65'(CVA6Cfg.ExecuteRegionAddrBase[k]) + 65'(CVA6Cfg.ExecuteRegionLength[k])))
+          rin_n = 1'b1;
+        if ((65'(pb) < 65'(CVA6Cfg.ExecuteRegionAddrBase[k]) + 65'(CVA6Cfg.ExecuteRegionLength[k])) &&
+            (65'(pe) > 65'(CVA6Cfg.ExecuteRegionAddrBase[k])))
+          rovl_n = 1'b1;
+      end
+    end
 
     logic [NPmp-1:0][CVA6Cfg.PLEN:0] tor_a;  // TOR bound of each pmpaddr (bit 0 cleared), byte address
     for (genvar i = 0; i < NPmp; i++) begin : gen_cls
@@ -1014,8 +1116,8 @@ module cva6_mmu
       assign low_ones = {1'b0, pmpaddr_i[i]} ^ a_inc;
       assign nmask = {~low_ones[CVA6Cfg.PLEN-3:0], 2'b00};
       assign nbase = {pmpaddr_i[i], 2'b00} & nmask;
-      assign nmatch = (((pbase ^ nbase) & nmask & pmask) == '0);  // the region and the page overlap
-      assign nge = ((nmask & ~pmask) == '0);  // the region is at least as large as the page
+      assign nmatch = (((pbase ^ nbase) & nmask & pmask) == '0);  // the region and the range overlap
+      assign nge = ((nmask & ~pmask) == '0);  // the region is at least as large as the range
       always_comb begin : p_cls
         case (pmpcfg_i[i].addr_mode)
           riscv::TOR: begin
@@ -1037,41 +1139,57 @@ module cva6_mmu
     always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_s1
       if (~rst_ni) begin
         s1_v_q    <= 1'b0;
-        s1_dtlb_q <= 1'b0;
+        s1_tgt_q  <= T_DTLB;
         s1_cls_q  <= 1'b0;
         s1_dis_q  <= '0;
         s1_con_q  <= '0;
+        s1_rin_q  <= 1'b0;
+        s1_rovl_q <= 1'b0;
       end else begin
         s1_v_q    <= s0_v_q && !flush;
-        s1_dtlb_q <= s0_dtlb_q;
+        s1_tgt_q  <= s0_tgt_q;
         s1_cls_q  <= s0_cls_q;
         s1_dis_q  <= dis_n;
         s1_con_q  <= con_n;
+        s1_rin_q  <= rin_n;
+        s1_rovl_q <= rovl_n;
       end
     end
 
     // ---- summary unit, stage 2: the first applicable entry that is not disjoint decides (as pmp.sv)
-    logic [2:0] sum;  // {uni, w, r}
+    logic [3:0] sum4;  // {uni, x, w, r} of the PMP alone
+    logic [2:0] sum;  // data summary {uni, w, r}
+    logic [1:0] fsum;  // fetch summary {uni, x}: PMP X and inside one execute region
     logic wen;
     always_comb begin : p_prio
       logic found;
       found = 1'b0;
-      sum   = {1'b1, s1_cls_q, s1_cls_q};  // no entry intersects: allow in M, refuse in S/U
+      sum4  = {1'b1, s1_cls_q, s1_cls_q, s1_cls_q};  // no entry intersects: allow in M, refuse in S/U
       for (int unsigned i = 0; i < NPmp; i++) begin
         if (!found && (!s1_cls_q || pmpcfg_i[i].locked) && !s1_dis_q[i]) begin
           found = 1'b1;
-          sum   = s1_con_q[i] ? {1'b1, pmpcfg_i[i].access_type.w, pmpcfg_i[i].access_type.r} : 3'b000;
+          sum4  = s1_con_q[i] ? {1'b1, pmpcfg_i[i].access_type.x, pmpcfg_i[i].access_type.w,
+                                 pmpcfg_i[i].access_type.r} : 4'b0000;
         end
       end
     end
-    assign wen = s1_v_q && !flush;
+    assign sum  = {sum4[3], sum4[1:0]};
+    assign fsum = {sum4[3] && (s1_rin_q || !s1_rovl_q), sum4[2] && s1_rin_q};
+    assign wen  = s1_v_q && !flush;
 
-    // DTLB write: the held update with its summary
-    always_comb begin : p_dtlb_upd
+    // DTLB and ITLB writes: the held update with its summary
+    always_comb begin : p_tlb_upd
       update_dtlb_in       = upd_q;
-      update_dtlb_in.valid = wen && s1_dtlb_q;
+      update_dtlb_in.valid = wen && (s1_tgt_q == T_DTLB);
+      if (VlsitG11f != 0) begin
+        update_itlb_in       = updi_q;
+        update_itlb_in.valid = wen && (s1_tgt_q == T_ITLB);
+      end else begin
+        update_itlb_in = update_itlb;
+      end
     end
     assign dtlb_upd_pmp = sum;
+    assign itlb_upd_pmp = {fsum, 1'b0};
 
     // page-cache write and replacement
     always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_pc
@@ -1085,7 +1203,7 @@ module cva6_mmu
         sub_rr_q  <= '0;
       end else if (flush) begin
         pc_v_q <= '0;
-      end else if (wen && !s1_dtlb_q) begin
+      end else if (wen && (s1_tgt_q == T_PC)) begin
         pc_v_q[pk_idx_q]    <= 1'b1;
         pc_vpn_q[pk_idx_q]  <= pk_vpn_q;
         pc_cls_q[pk_idx_q]  <= pk_cls_q;
@@ -1160,6 +1278,251 @@ module cva6_mmu
       end
     end
 
+    // ================================================================================================================
+    // G11f: fetch side
+    // ================================================================================================================
+    if (VlsitG11f != 0) begin : gen_g11f
+      logic fcls_m;  // class of the fetch (M: only locked entries apply)
+      logic ftr;  // the fetch is translated
+      logic [CVA6Cfg.VLEN-1:0] fva;
+      assign fcls_m = (priv_lvl_i == riscv::PRIV_LVL_M);
+      assign ftr    = enable_translation_i;
+      assign fva    = icache_areq_i.fetch_vaddr;
+
+      // fetch page cache: [0, NFId) identity (key: page, class), [NFId, NFpc) sub-page (key: virtual page, ASID)
+      logic [NFpc-1:0] fpc_v_q;
+      logic [NFpc-1:0][VPW-1:0] fpc_vpn_q;
+      logic [NFpc-1:0] fpc_cls_q;
+      logic [NFpc-1:0][AW-1:0] fpc_asid_q;
+      logic [NFpc-1:0][1:0] fpc_sum_q;  // {uni, x}
+      logic [FIdPtrW-1:0] fid_rr_q;
+      logic [FSubPtrW-1:0] fsub_rr_q;
+      logic fpc_hit;
+      logic [1:0] fpc_sum;
+      always_comb begin : p_fpc_lookup
+        fpc_hit = 1'b0;
+        fpc_sum = '0;
+        for (int unsigned i = 0; i < NFpc; i++) begin
+          if (fpc_v_q[i] && (fpc_vpn_q[i] == fva[CVA6Cfg.VLEN-1:12]) &&
+              ((i < NFId) ? (!ftr && (fpc_cls_q[i] == fcls_m)) : (ftr && (fpc_asid_q[i] == itlb_lu_asid)))) begin
+            fpc_hit = 1'b1;
+            fpc_sum = fpc_sum | fpc_sum_q[i];  // at most one entry matches
+          end
+        end
+      end
+
+      // fetch line entry (64 B of a non-uniform 4 KiB page) and exact fetch entry (8 B granule of a non-uniform line)
+      logic fl_v_q, fl_tr_q, fl_cls_q;
+      logic [CVA6Cfg.VLEN-7:0] fl_va_q;
+      logic [AW-1:0] fl_asid_q;
+      logic [1:0] fl_sum_q;
+      logic fx_v_q, fx_tr_q, fx_cls_q, fx_x_q;
+      logic [CVA6Cfg.VLEN-4:0] fx_va_q;
+      logic [AW-1:0] fx_asid_q;
+      logic fl_hit, fx_hit;
+      assign fl_hit = fl_v_q && (fl_va_q == fva[CVA6Cfg.VLEN-1:6]) && (fl_tr_q == ftr) && (fl_cls_q == fcls_m) &&
+                      (!ftr || (fl_asid_q == itlb_lu_asid));
+      assign fx_hit = fx_v_q && (fx_va_q == fva[CVA6Cfg.VLEN-1:3]) && (fx_tr_q == ftr) && (fx_cls_q == fcls_m) &&
+                      (!ftr || (fx_asid_q == itlb_lu_asid));
+
+      // decision in the I-cache READ clock
+      logic itlb_uni, fpc_uni, fl_uni, fneed;
+      assign itlb_uni = ftr && itlb_lu_pmp[2];
+      assign fpc_uni  = fpc_hit && fpc_sum[1];
+      assign fl_uni   = fl_hit && fl_sum_q[1];
+      assign g11f_fready = !flush && (fx_hit || fl_uni || itlb_uni || fpc_uni);
+      assign fetch_pmp_x_o = fx_hit ? fx_x_q : fl_uni ? fl_sum_q[0] : itlb_uni ? itlb_lu_pmp[1] : fpc_sum[0];
+      assign fetch_pmp_cached_o = g11f_fready;
+      assign fneed = icache_areq_i.fetch_req && !g11f_fready && !flush && (ftr ? itlb_lu_hit : 1'b1);
+
+      // fill requests: registered one clock (the I-cache repeats the same request meanwhile)
+      logic fneed_pc_q, fneed_line_q, fneed_x_q, ftr_q, fcls_q;
+      logic [CVA6Cfg.VLEN-1:0] fva_q;
+      logic [CVA6Cfg.PLEN-1:0] fpa_q;
+      logic [AW-1:0] fasid_q;
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_freq
+        if (~rst_ni) begin
+          fneed_pc_q   <= 1'b0;
+          fneed_line_q <= 1'b0;
+          fneed_x_q    <= 1'b0;
+          ftr_q        <= 1'b0;
+          fcls_q       <= 1'b0;
+          fva_q        <= '0;
+          fpa_q        <= '0;
+          fasid_q      <= '0;
+        end else begin
+          fneed_pc_q   <= fneed && !fpc_hit;  // no summary of this 4 KiB page yet
+          fneed_line_q <= fneed && fpc_hit && !fl_hit;  // page not uniform: summary of this line
+          fneed_x_q    <= fneed && fpc_hit && fl_hit;  // line not uniform: exact check of this granule
+          ftr_q        <= ftr;
+          fcls_q       <= fcls_m;
+          fva_q        <= fva;
+          fpa_q        <= icache_areq_o.fetch_paddr;
+          fasid_q      <= itlb_lu_asid;
+        end
+      end
+      assign f_req  = (fneed_pc_q || fneed_line_q) && !flush;
+      assign f_line = fneed_line_q;
+      assign f_ppn  = fpa_q[CVA6Cfg.PLEN-1:12];
+      assign f_lin  = fpa_q[11:6];
+      assign f_cls  = fcls_q;
+
+      // key and entry of the fetch fill in the summary unit
+      logic [VPW-1:0] fk_vpn_q;
+      logic [CVA6Cfg.VLEN-7:0] fk_line_q;
+      logic fk_tr_q, fk_cls_q;
+      logic [AW-1:0] fk_asid_q;
+      logic [FpcIdxW-1:0] fk_idx_q;
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_fk
+        if (~rst_ni) begin
+          fk_vpn_q  <= '0;
+          fk_line_q <= '0;
+          fk_tr_q   <= 1'b0;
+          fk_cls_q  <= 1'b0;
+          fk_asid_q <= '0;
+          fk_idx_q  <= '0;
+        end else if (f_take) begin
+          fk_vpn_q  <= fva_q[CVA6Cfg.VLEN-1:12];
+          fk_line_q <= fva_q[CVA6Cfg.VLEN-1:6];
+          fk_tr_q   <= ftr_q;
+          fk_cls_q  <= fcls_q;
+          fk_asid_q <= ftr_q ? fasid_q : '0;
+          fk_idx_q  <= ftr_q ? FpcIdxW'(NFId + fsub_rr_q) : FpcIdxW'(fid_rr_q);
+        end
+      end
+
+      // fetch page-cache and line-entry writes
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_fpc
+        if (~rst_ni) begin
+          fpc_v_q    <= '0;
+          fpc_vpn_q  <= '0;
+          fpc_cls_q  <= '0;
+          fpc_asid_q <= '0;
+          fpc_sum_q  <= '0;
+          fid_rr_q   <= '0;
+          fsub_rr_q  <= '0;
+          fl_v_q     <= 1'b0;
+          fl_tr_q    <= 1'b0;
+          fl_cls_q   <= 1'b0;
+          fl_va_q    <= '0;
+          fl_asid_q  <= '0;
+          fl_sum_q   <= '0;
+        end else if (flush) begin
+          fpc_v_q <= '0;
+          fl_v_q  <= 1'b0;
+        end else if (wen && (s1_tgt_q == T_FPC)) begin
+          fpc_v_q[fk_idx_q]    <= 1'b1;
+          fpc_vpn_q[fk_idx_q]  <= fk_vpn_q;
+          fpc_cls_q[fk_idx_q]  <= fk_cls_q;
+          fpc_asid_q[fk_idx_q] <= fk_asid_q;
+          fpc_sum_q[fk_idx_q]  <= fsum;
+          if (fk_idx_q < FpcIdxW'(NFId)) fid_rr_q <= (NFId > 1) ? FIdPtrW'(fid_rr_q + 1'b1) : '0;
+          else fsub_rr_q <= (NFSub > 1) ? FSubPtrW'(fsub_rr_q + 1'b1) : '0;
+        end else if (wen && (s1_tgt_q == T_FL)) begin
+          fl_v_q    <= 1'b1;
+          fl_tr_q   <= fk_tr_q;
+          fl_cls_q  <= fk_cls_q;
+          fl_va_q   <= fk_line_q;
+          fl_asid_q <= fk_asid_q;
+          fl_sum_q  <= fsum;
+        end
+      end
+
+      // exact fetch check: request register, full PMP check (X) and execute-region check from registers, entry write
+      logic fxr_v_q, fxr_tr_q, fxr_cls_q;
+      logic [CVA6Cfg.PLEN-1:0] fxr_paddr_q;
+      logic [CVA6Cfg.VLEN-4:0] fxr_va_q;
+      logic [AW-1:0] fxr_asid_q;
+      logic fx_allow, fx_region;
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_fxr
+        if (~rst_ni) begin
+          fxr_v_q     <= 1'b0;
+          fxr_tr_q    <= 1'b0;
+          fxr_cls_q   <= 1'b0;
+          fxr_paddr_q <= '0;
+          fxr_va_q    <= '0;
+          fxr_asid_q  <= '0;
+        end else begin
+          fxr_v_q <= fneed_x_q && !fxr_v_q && !flush;
+          if (fneed_x_q && !fxr_v_q) begin
+            fxr_tr_q    <= ftr_q;
+            fxr_cls_q   <= fcls_q;
+            fxr_paddr_q <= fpa_q;
+            fxr_va_q    <= fva_q[CVA6Cfg.VLEN-1:3];
+            fxr_asid_q  <= ftr_q ? fasid_q : '0;
+          end
+        end
+      end
+
+      pmp #(
+          .VlsitPipe(VlsitPipe),
+          .CVA6Cfg  (CVA6Cfg)
+      ) i_pmp_fexact (
+          .addr_i       (fxr_paddr_q),
+          .priv_lvl_i   (fxr_cls_q ? riscv::PRIV_LVL_M : riscv::PRIV_LVL_S),
+          .access_type_i(riscv::ACCESS_EXEC),
+          .conf_addr_i  (pmpaddr_i),
+          .conf_i       (pmpcfg_i),
+          .napot_mask_i (pmp_napot_mask_i),
+          .napot_base_i (pmp_napot_base_i),
+          .allow_o      (fx_allow)
+      );
+      assign fx_region = config_pkg::is_inside_execute_regions(CVA6Cfg, {{64 - CVA6Cfg.PLEN{1'b0}}, fxr_paddr_q});
+
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_fx
+        if (~rst_ni) begin
+          fx_v_q    <= 1'b0;
+          fx_tr_q   <= 1'b0;
+          fx_cls_q  <= 1'b0;
+          fx_x_q    <= 1'b0;
+          fx_va_q   <= '0;
+          fx_asid_q <= '0;
+        end else if (flush) begin
+          fx_v_q <= 1'b0;
+        end else if (fxr_v_q) begin
+          fx_v_q    <= 1'b1;
+          fx_tr_q   <= fxr_tr_q;
+          fx_cls_q  <= fxr_cls_q;
+          fx_x_q    <= fx_allow && fx_region;
+          fx_va_q   <= fxr_va_q;
+          fx_asid_q <= fxr_asid_q;
+        end
+      end
+
+      //pragma translate_off
+      // G11F-COV: fills of each fetch source
+      int unsigned fcov_miss = 0, fcov_itlb_uni = 0, fcov_itlb_part = 0, fcov_pc_id = 0, fcov_pc_sub = 0;
+      int unsigned fcov_pc_part = 0, fcov_line = 0, fcov_line_part = 0, fcov_exact = 0, fcov_itlb_drop = 0;
+      always_ff @(posedge clk_i) begin : p_g11f_cov
+        if (rst_ni) begin
+          if (icache_areq_i.fetch_req && !g11f_fready) fcov_miss <= fcov_miss + 1;
+          if (wen && (s1_tgt_q == T_ITLB) && fsum[1]) fcov_itlb_uni <= fcov_itlb_uni + 1;
+          if (wen && (s1_tgt_q == T_ITLB) && !fsum[1]) fcov_itlb_part <= fcov_itlb_part + 1;
+          if (wen && (s1_tgt_q == T_FPC) && (fk_idx_q < FpcIdxW'(NFId))) fcov_pc_id <= fcov_pc_id + 1;
+          if (wen && (s1_tgt_q == T_FPC) && (fk_idx_q >= FpcIdxW'(NFId))) fcov_pc_sub <= fcov_pc_sub + 1;
+          if (wen && (s1_tgt_q == T_FPC) && !fsum[1]) fcov_pc_part <= fcov_pc_part + 1;
+          if (wen && (s1_tgt_q == T_FL)) fcov_line <= fcov_line + 1;
+          if (wen && (s1_tgt_q == T_FL) && !fsum[1]) fcov_line_part <= fcov_line_part + 1;
+          if (fxr_v_q && !flush) fcov_exact <= fcov_exact + 1;
+          if (update_itlb.valid && !itlb_take) fcov_itlb_drop <= fcov_itlb_drop + 1;
+        end
+      end
+      final
+        $display("G11F-COV miss %0d itlb_uniform %0d itlb_split %0d page_id %0d page_sub %0d page_split %0d line %0d line_split %0d exact %0d itlb_drop %0d",
+                 fcov_miss, fcov_itlb_uni, fcov_itlb_part, fcov_pc_id, fcov_pc_sub, fcov_pc_part, fcov_line,
+                 fcov_line_part, fcov_exact, fcov_itlb_drop);
+      //pragma translate_on
+    end else begin : gen_g11f_off
+      assign g11f_fready        = 1'b1;
+      assign fetch_pmp_x_o      = 1'b1;
+      assign fetch_pmp_cached_o = 1'b0;
+      assign f_req              = 1'b0;
+      assign f_line             = 1'b0;
+      assign f_ppn              = '0;
+      assign f_lin              = '0;
+      assign f_cls              = 1'b0;
+    end
+
     //pragma translate_off
     // G11D-COV: how often each source filled a decision (evidence that every path of the option was exercised)
     int unsigned cov_miss = 0, cov_dtlb_uni = 0, cov_dtlb_part = 0, cov_pc_id = 0, cov_pc_sub = 0, cov_pc_part = 0;
@@ -1167,11 +1530,11 @@ module cva6_mmu
     always_ff @(posedge clk_i) begin : p_g11d_cov
       if (rst_ni) begin
         if (lsu_req_i && !g11d_ready) cov_miss <= cov_miss + 1;
-        if (wen && s1_dtlb_q && sum[2]) cov_dtlb_uni <= cov_dtlb_uni + 1;
-        if (wen && s1_dtlb_q && !sum[2]) cov_dtlb_part <= cov_dtlb_part + 1;
-        if (wen && !s1_dtlb_q && (pk_idx_q < PcIdxW'(NId))) cov_pc_id <= cov_pc_id + 1;
-        if (wen && !s1_dtlb_q && (pk_idx_q >= PcIdxW'(NId))) cov_pc_sub <= cov_pc_sub + 1;
-        if (wen && !s1_dtlb_q && !sum[2]) cov_pc_part <= cov_pc_part + 1;
+        if (wen && (s1_tgt_q == T_DTLB) && sum[2]) cov_dtlb_uni <= cov_dtlb_uni + 1;
+        if (wen && (s1_tgt_q == T_DTLB) && !sum[2]) cov_dtlb_part <= cov_dtlb_part + 1;
+        if (wen && (s1_tgt_q == T_PC) && (pk_idx_q < PcIdxW'(NId))) cov_pc_id <= cov_pc_id + 1;
+        if (wen && (s1_tgt_q == T_PC) && (pk_idx_q >= PcIdxW'(NId))) cov_pc_sub <= cov_pc_sub + 1;
+        if (wen && (s1_tgt_q == T_PC) && !sum[2]) cov_pc_part <= cov_pc_part + 1;
         if (x_v_q && !flush) cov_exact <= cov_exact + 1;
         if (pmp_written_i) cov_flush <= cov_flush + 1;
         if (update_dtlb.valid && !dtlb_take) cov_dtlb_drop <= cov_dtlb_drop + 1;
@@ -1182,12 +1545,21 @@ module cva6_mmu
                cov_miss, cov_dtlb_uni, cov_dtlb_part, cov_pc_id, cov_pc_sub, cov_pc_part, cov_exact, cov_flush, cov_dtlb_drop);
     //pragma translate_on
   end else begin : gen_g11d_off
-    assign update_dtlb_in  = update_dtlb;
-    assign dtlb_upd_pmp    = '0;
-    assign g11d_dtlb_busy  = 1'b0;
-    assign g11d_ready      = 1'b1;
-    assign g11d_ready_q    = 1'b1;
-    assign lsu_pmp_allow_o = 1'b1;
+    if (VlsitG11f != 0) begin : gen_bad_g11f_without_g11d
+      $error("VlsitG11f requires VlsitG11d = 1 (shared summary unit and flush)");
+    end
+    assign update_dtlb_in     = update_dtlb;
+    assign update_itlb_in     = update_itlb;
+    assign dtlb_upd_pmp       = '0;
+    assign itlb_upd_pmp       = '0;
+    assign g11d_dtlb_busy     = 1'b0;
+    assign g11f_itlb_busy     = 1'b0;
+    assign g11d_ready         = 1'b1;
+    assign g11d_ready_q       = 1'b1;
+    assign lsu_pmp_allow_o    = 1'b1;
+    assign g11f_fready        = 1'b1;
+    assign fetch_pmp_x_o      = 1'b1;
+    assign fetch_pmp_cached_o = 1'b0;
   end
 
   // ----------

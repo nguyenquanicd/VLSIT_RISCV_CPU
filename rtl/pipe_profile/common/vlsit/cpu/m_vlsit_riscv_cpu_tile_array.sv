@@ -27,6 +27,8 @@
  *              Carry PARA_TIMING_G10 to the tiles.
  * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Carry PARA_TIMING_G11D and the page-cache sizes to the tiles.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Carry PARA_TIMING_G11F and the fetch page-cache sizes to the tiles.
  */
 `timescale 1ns/1ps
 
@@ -95,6 +97,20 @@ module m_vlsit_riscv_cpu_tile_array #(
   // Parameter values: 1, 2 or 4; default is 2.
   // Parameter unit: entries.
   parameter logic [31:0] PARA_TIMING_G11D_SUB_ENTRIES = 32'd2,
+  // Parameter Description: compile-time option G11f, PMP and execute-region result of instruction fetches cached per
+  // page (ITLB summary bits, fetch page cache, line and exact entries); requires PARA_TIMING_G11D = 1.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G11F = 32'd0,
+  // Parameter Description: G11f identity entries of the fetch page cache (fetches without translation).
+  // Parameter values: 1, 2 or 4; default is 2.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11F_ID_ENTRIES = 32'd2,
+  // Parameter Description: G11f sub-page entries of the fetch page cache (4 KiB pages inside an ITLB page that a PMP
+  // boundary splits).
+  // Parameter values: 1 or 2; default is 1.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11F_SUB_ENTRIES = 32'd1,
   // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
   // Parameter unit: mode.
@@ -387,7 +403,10 @@ module m_vlsit_riscv_cpu_tile_array #(
         .PARA_TIMING_G12(PARA_TIMING_G12),
         .PARA_TIMING_G11D(PARA_TIMING_G11D),
         .PARA_TIMING_G11D_ID_ENTRIES(PARA_TIMING_G11D_ID_ENTRIES),
-        .PARA_TIMING_G11D_SUB_ENTRIES(PARA_TIMING_G11D_SUB_ENTRIES)
+        .PARA_TIMING_G11D_SUB_ENTRIES(PARA_TIMING_G11D_SUB_ENTRIES),
+        .PARA_TIMING_G11F(PARA_TIMING_G11F),
+        .PARA_TIMING_G11F_ID_ENTRIES(PARA_TIMING_G11F_ID_ENTRIES),
+        .PARA_TIMING_G11F_SUB_ENTRIES(PARA_TIMING_G11F_SUB_ENTRIES)
       ) u_vlsit_riscv_cpu_tile (
         .o_cmo_req_valid(o_cmo_req_valid[tile_idx]),
         .i_cmo_req_ready(i_cmo_req_ready[tile_idx]),

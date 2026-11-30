@@ -17,6 +17,7 @@ Testcases:
   PMP-PAGE  feature  S-mode Sv32 loads/stores: page and superpage split by TOR and NAPOT bounds, uniform pages (G11d)
   PMP-MMODE feature  M-mode locked/unlocked entries, MPRV S/U rules, class separation, many pages (G11d)
   PMP-FLUSH feature  PMP change without SFENCE.VMA, untranslated and translated (G11d)
+  PMP-FETCH feature  fetch X permission and execute regions: pages, lines, granules, superpage, M and S (G11f)
 """
 import hashlib
 import sys
@@ -1025,7 +1026,7 @@ def _pte(pa, flags):
     return ((pa >> 12) << 10) | flags
 
 
-def _sv32_root(p, root, l0, l0_map):
+def _sv32_root(p, root, l0, l0_map, l0_flags=PR | PW):
     """Root table: code superpage at BASE and MMIO superpage (global, VA = PA); VA 0x4000_0000.. through table l0 with
     the 4 KiB pages of l0_map {index: physical page}."""
     from asm_rv32 import MMIO_BASE
@@ -1034,7 +1035,7 @@ def _sv32_root(p, root, l0, l0_map):
         p.li('a1', root + 4 * (va >> 22)); p.li('a0', pte); p.sw('a0', 'a1', 0)
     p.li('a1', l0)
     for k, pa in l0_map.items():
-        p.li('a0', _pte(pa, PV | PR | PW | PA | PD)); p.sw('a0', 'a1', 4 * k)
+        p.li('a0', _pte(pa, PV | l0_flags | PA | PD)); p.sw('a0', 'a1', 4 * k)
 
 
 def _enter_s(p, s_label, back_label, root=None, asid=1):
@@ -1236,11 +1237,109 @@ def pmp_flush(p, harts):
     _idle_harts(p, harts)
 
 
+
+# ============================================================================ PMP-FETCH (G11f)
+STUB_ADD = 0x00178793          # addi a5, a5, 1
+STUB_RET = 0x00008067          # jalr zero, 0(ra)
+PX_CFG = 0x04                  # pmpcfg X bit
+
+
+def pmp_fetch(p, harts):
+    """PMP-FETCH. Objective: an instruction fetch obeys the PMP X permission of its own address and the execute regions
+    (PMA), in M-mode (locked entries only) and in S-mode with Sv32, for whole pages, pages and lines split by PMP bounds,
+    superpages, and after a PMP change without SFENCE.VMA (option G11f caches the fetch decision per page, line and
+    8-byte granule). Method: two-word stubs "addi a5, a5, 1; ret" are written into memory before the PMP is set, then
+    called with JALR; a fetch fault (cause 1) is recorded by a handler that returns to ra. Expected values: the number
+    of stubs that run (a5) and, for every refused call, cause 1 and the target address as mepc.
+    Regions: B+0xC1000 NAPOT 4 KiB R locked (no X); B+0xC2040 NAPOT 64 B R locked (inside page B+0xC2000);
+    B+0xC3010 NAPOT 8 B R locked (inside line B+0xC3000); B+0xCB000 NAPOT 4 KiB R unlocked (S/U only); entry 7 RWX.
+    Execute regions of the configuration: [0, 0x1000), [0x10000, 0x20000), [0x8000_0000, +1 GiB): 0x2000 is outside."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0 = B + 0x60000, B + 0x61000
+    _sv32_root(p, root, l0, {0: B + 0xC1000, 1: B + 0xC5000}, PR | PW | PX)
+    ok_stubs = [B + 0xC2000, B + 0xC2038, B + 0xC2080, B + 0xC3008, B + 0xC3018, B + 0xCB000] + \
+               [B + 0xC5000 + 0x1000 * k for k in range(6)]
+    bad_stubs = [B + 0xC1000, B + 0xC2040, B + 0xC2078, B + 0xC3010]
+    for a in ok_stubs + bad_stubs:
+        _store(p, a, STUB_ADD); _store(p, a + 4, STUB_RET)
+    p.fence(); p.fence_i()
+    # handler: a fetch fault (cause 1) is recorded and returns to ra; other causes go to the common handler
+    p.la('t2', 'ftrap'); p.csrw('mtvec', 't2')
+    p.j('fetch_start')
+    p.align(4)
+    p.label('ftrap')
+    p.csrr('t5', 'mcause'); p.li('t6', 1); p.bne('t5', 't6', 'trap')
+    p.sw('t5', 's10', 0); p.csrr('t6', 'mepc'); p.sw('t6', 's10', 0)
+    p.csrw('mepc', 'ra'); p.mret()
+    p.label('fetch_start')
+    p.li('a0', _napot(B + 0xC1000, 4096)); p.csrw('pmpaddr0', 'a0')
+    p.li('a0', _napot(B + 0xC2040, 64)); p.csrw('pmpaddr1', 'a0')
+    p.li('a0', _napot(B + 0xC3010, 8)); p.csrw('pmpaddr2', 'a0')
+    p.li('a0', _napot(B + 0xCB000, 4096)); p.csrw('pmpaddr3', 'a0')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', ((NAPOT | PX_CFG | MR | MW) << 24)); p.csrw('pmpcfg1', 'a0')
+    p.li('a0', ((NAPOT | MR) << 24) | ((LOCK | NAPOT | MR) << 16) | ((LOCK | NAPOT | MR) << 8) | (LOCK | NAPOT | MR))
+    p.csrw('pmpcfg0', 'a0')
+
+    def call(addr, ok, tag):
+        p.li('t0', addr); p.jalr('ra', 't0', 0)
+        if not ok:
+            p.expect.setdefault(0, []).append(('trap.mcause', 1))
+            p.expect.setdefault(0, []).append((f'trap.mepc@{tag}', addr))
+
+    # M-mode (translation off): locked entries only
+    p.li('a5', 0)
+    n = 0
+    for rep in range(2):
+        for a in (B + 0xC2000, B + 0xC2038, B + 0xC2080, B + 0xC3008, B + 0xC3018, B + 0xCB000):
+            call(a, True, ''); n += 1
+        for a in bad_stubs:
+            call(a, False, f'm{rep}_{a & 0xFFFFF:x}')
+        call(0x2000, False, f'm{rep}_pma')                        # outside every execute region
+        for k in range(6):                                          # more code pages than identity entries
+            call(B + 0xC5000 + 0x1000 * k, True, ''); n += 1
+    p.check(0, 'fetch.m.count', 'a5', n)
+    # S-mode with Sv32: code superpage (VA = PA) split by the locked regions; 4 KiB pages at VA 0x4000_0000
+    _enter_s(p, 'fs_s1', 'fs_m1', root)
+    p.label('fs_s1')
+    p.li('a5', 0)
+    n = 0
+    for a in (B + 0xC2000, B + 0xC2080, B + 0xC3008, B + 0xC3018, B + 0xC5000):
+        call(a, True, ''); n += 1
+    for a in (B + 0xC2040, B + 0xC3010, B + 0xCB000):               # B+0xCB000: unlocked R entry applies in S
+        call(a, False, f's_{a & 0xFFFFF:x}')
+    call(0x4000_0000, False, 's_va4k_nox')                          # 4 KiB page of B+0xC1000
+    call(0x4000_1000, True, ''); n += 1                             # 4 KiB page of B+0xC5000
+    p.check(0, 'fetch.s.count', 'a5', n)
+    lab = 'fs_ecall1'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('fs_m1')
+    # PMP change without SFENCE.VMA: B+0xCB000 gets X for S/U
+    p.li('a0', ((NAPOT | PX_CFG | MR) << 24) | ((LOCK | NAPOT | MR) << 16) | ((LOCK | NAPOT | MR) << 8) | (LOCK | NAPOT | MR))
+    p.csrw('pmpcfg0', 'a0')
+    _enter_s(p, 'fs_s2', 'fs_m2')
+    p.label('fs_s2')
+    p.li('a5', 0)
+    call(B + 0xCB000, True, '')
+    p.check(0, 'fetch.s.after_change', 'a5', 1)
+    lab = 'fs_ecall2'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('fs_m2')
+    p.csrw('satp', 'zero')
+    p.la('t2', 'trap'); p.csrw('mtvec', 't2')
+    p.done()
+    _idle_harts(p, harts)
+
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
-         'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush}
+         'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush,
+         'PMP-FETCH': pmp_fetch}
 
 
 if __name__ == '__main__':

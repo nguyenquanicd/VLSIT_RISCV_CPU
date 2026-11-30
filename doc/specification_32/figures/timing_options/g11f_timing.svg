@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="640" viewBox="0 0 1560 640" role="img">
+  <title>G11f: clock-by-clock behaviour of a fetch</title>
+  <desc>One column per clock; READ = I-cache state that sends fetch_req; V = fetch_valid</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="640" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G11f: clock-by-clock behaviour of a fetch</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">One column per clock; READ = I-cache state that sends fetch_req; V = fetch_valid</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <rect x="330" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 1</text>
+  <rect x="470" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 2</text>
+  <rect x="610" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 3</text>
+  <rect x="750" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 4</text>
+  <rect x="890" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 5</text>
+  <rect x="1030" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 6</text>
+  <rect x="1170" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 7</text>
+  <rect x="1310" y="100" width="140" height="34" fill="#f0f0f0" stroke="#202020" stroke-width="1.5"/>
+  <text x="1380.0" y="121.33333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">clock 8</text>
+  <rect x="30" y="150" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="186.33333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">Before, ITLB hit</text>
+  <rect x="330" y="150" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">request (IDLE)</text>
+  <rect x="470" y="150" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: PMP, V=1</text>
+  <rect x="610" y="150" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="185.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">data to frontend</text>
+  <rect x="30" y="228" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="264.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11f, cached decision</text>
+  <rect x="330" y="228" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">request (IDLE)</text>
+  <rect x="470" y="228" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: cache, V=1</text>
+  <rect x="610" y="228" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="263.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">data to frontend</text>
+  <rect x="30" y="306" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="342.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11f, page or line miss</text>
+  <rect x="330" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">request (IDLE)</text>
+  <rect x="470" y="306" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: V=0</text>
+  <rect x="610" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ, fill req</text>
+  <rect x="750" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 0</text>
+  <rect x="890" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 1</text>
+  <rect x="1030" y="306" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 2 write</text>
+  <rect x="1170" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: V=1</text>
+  <rect x="1310" y="306" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1380.0" y="341.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">data</text>
+  <rect x="30" y="384" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="420.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11f, granule miss</text>
+  <rect x="330" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">request (IDLE)</text>
+  <rect x="470" y="384" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: V=0</text>
+  <rect x="610" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ, x regs</text>
+  <rect x="750" y="384" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">pmp -&gt; entry</text>
+  <rect x="890" y="384" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: V=1</text>
+  <rect x="1030" y="384" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="419.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">data</text>
+  <rect x="30" y="462" width="290" height="64" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="175.0" y="498.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">G11f, ITLB refill</text>
+  <rect x="330" y="462" width="140" height="64" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: miss</text>
+  <rect x="470" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="540.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">shared TLB</text>
+  <rect x="610" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="680.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">update -&gt; stage 0</text>
+  <rect x="750" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 1</text>
+  <rect x="890" y="462" width="140" height="64" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="960.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">stage 2 write</text>
+  <rect x="1030" y="462" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">READ: V=1</text>
+  <rect x="1170" y="462" width="140" height="64" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1240.0" y="497.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">data</text>
+  <text x="40" y="560" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Costs against a hit: page or line miss about +4 clocks, granule miss about +3, ITLB refill +2; a later fetch of the same page,</text>
+  <text x="40" y="579" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">line or granule hits. Translated code in pages that one PMP region covers: 0 clocks, every time.</text>
+</svg>

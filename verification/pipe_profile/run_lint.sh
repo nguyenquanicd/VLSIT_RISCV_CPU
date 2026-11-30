@@ -5,7 +5,8 @@
 # Example:
 #   verification/pipe_profile/run_lint.sh /tmp/lint 64 "0 1 2" "0 1 2 3" 2
 # Optional environment: G2 .. G7, G12, G10, G11D = 0|1 select the timing options PARA_TIMING_G2 .. PARA_TIMING_G7, PARA_TIMING_G12, PARA_TIMING_G10, PARA_TIMING_G11D (default 0);
-# G11D_ID (1|2|4|8, default 4) and G11D_SUB (1|2|4, default 2) select the G11d page-cache sizes.
+# G11D_ID (1|2|4|8, default 4) and G11D_SUB (1|2|4, default 2) select the G11d page-cache sizes; G11F = 0|1 selects
+# PARA_TIMING_G11F, G11F_ID (1|2|4, default 2) and G11F_SUB (1|2, default 1) its fetch page-cache sizes.
 # Output: one line per build, "<core> TP<tp> PIPE<pipe> warnings=<n> errors=<n>", and a log file per build.
 # Exit code: 0 when every build has 0 warnings and 0 errors, 1 otherwise, 3 when Verilator is missing.
 set -u
@@ -25,11 +26,11 @@ fi
 rc=0
 for tp in $TPS; do
   for pipe in $PIPES; do
-    out="$LOG/p${CORE}_tp${tp}_pipe${pipe}_g${G2:-0}${G3:-0}${G4:-0}${G5:-0}${G6:-0}${G7:-0}${G12:-0}${G10:-0}${G11D:-0}_id${G11D_ID:-4}s${G11D_SUB:-2}.log"
+    out="$LOG/p${CORE}_tp${tp}_pipe${pipe}_g${G2:-0}${G3:-0}${G4:-0}${G5:-0}${G6:-0}${G7:-0}${G12:-0}${G10:-0}${G11D:-0}${G11F:-0}_id${G11D_ID:-4}s${G11D_SUB:-2}f${G11F_ID:-2}s${G11F_SUB:-1}.log"
     "$V" --lint-only --timing --timescale 1ns/1ps --top-module m_vlsit_riscv_cluster_axi_top \
-      -GPARA_CPU_NUM=$CPU -GPARA_TIMING_PROFILE=$tp -GPARA_TIMING_PIPE=$pipe -GPARA_TIMING_G2=${G2:-0} -GPARA_TIMING_G3=${G3:-0} -GPARA_TIMING_G4=${G4:-0} -GPARA_TIMING_G5=${G5:-0} -GPARA_TIMING_G6=${G6:-0} -GPARA_TIMING_G7=${G7:-0} -GPARA_TIMING_G12=${G12:-0} -GPARA_TIMING_G10=${G10:-0} -GPARA_TIMING_G11D=${G11D:-0} -GPARA_TIMING_G11D_ID_ENTRIES=${G11D_ID:-4} -GPARA_TIMING_G11D_SUB_ENTRIES=${G11D_SUB:-2} $WAIVER $INC -f "$FL" > "$out" 2>&1
+      -GPARA_CPU_NUM=$CPU -GPARA_TIMING_PROFILE=$tp -GPARA_TIMING_PIPE=$pipe -GPARA_TIMING_G2=${G2:-0} -GPARA_TIMING_G3=${G3:-0} -GPARA_TIMING_G4=${G4:-0} -GPARA_TIMING_G5=${G5:-0} -GPARA_TIMING_G6=${G6:-0} -GPARA_TIMING_G7=${G7:-0} -GPARA_TIMING_G12=${G12:-0} -GPARA_TIMING_G10=${G10:-0} -GPARA_TIMING_G11D=${G11D:-0} -GPARA_TIMING_G11D_ID_ENTRIES=${G11D_ID:-4} -GPARA_TIMING_G11D_SUB_ENTRIES=${G11D_SUB:-2} -GPARA_TIMING_G11F=${G11F:-0} -GPARA_TIMING_G11F_ID_ENTRIES=${G11F_ID:-2} -GPARA_TIMING_G11F_SUB_ENTRIES=${G11F_SUB:-1} $WAIVER $INC -f "$FL" > "$out" 2>&1
     w=$(grep -c "%Warning" "$out"); e=$(grep -c "%Error" "$out")
-    echo "$CORE TP$tp PIPE$pipe G2=${G2:-0} G3=${G3:-0} G4=${G4:-0} G5=${G5:-0} G6=${G6:-0} G7=${G7:-0} G12=${G12:-0} G10=${G10:-0} G11D=${G11D:-0} ID=${G11D_ID:-4} SUB=${G11D_SUB:-2} warnings=$w errors=$e"
+    echo "$CORE TP$tp PIPE$pipe G2=${G2:-0} G3=${G3:-0} G4=${G4:-0} G5=${G5:-0} G6=${G6:-0} G7=${G7:-0} G12=${G12:-0} G10=${G10:-0} G11D=${G11D:-0} ID=${G11D_ID:-4} SUB=${G11D_SUB:-2} G11F=${G11F:-0} FID=${G11F_ID:-2} FSUB=${G11F_SUB:-1} warnings=$w errors=$e"
     if [ "$w" != "0" ] || [ "$e" != "0" ]; then rc=1; fi
   done
 done

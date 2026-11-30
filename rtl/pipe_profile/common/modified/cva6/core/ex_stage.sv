@@ -34,6 +34,8 @@
 // Timing option VlsitG12 (G12c): no operand silencing of the one-cycle units.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11d: pass the parameters and pmp_written to the LSU.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11f: pass the parameters to the LSU.
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -48,6 +50,10 @@ module ex_stage
     parameter int unsigned VlsitG11d = 0,
     parameter int unsigned VlsitG11dIdEntries = 4,
     parameter int unsigned VlsitG11dSubEntries = 2,
+    // G11f: 1 = PMP result cached per page for instruction fetches (requires G11d); fetch page-cache sizes
+    parameter int unsigned VlsitG11f = 0,
+    parameter int unsigned VlsitG11fIdEntries = 2,
+    parameter int unsigned VlsitG11fSubEntries = 1,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -641,6 +647,9 @@ module ex_stage
       .VlsitG11d(VlsitG11d),
       .VlsitG11dIdEntries(VlsitG11dIdEntries),
       .VlsitG11dSubEntries(VlsitG11dSubEntries),
+      .VlsitG11f(VlsitG11f),
+      .VlsitG11fIdEntries(VlsitG11fIdEntries),
+      .VlsitG11fSubEntries(VlsitG11fSubEntries),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .dcache_req_i_t(dcache_req_i_t),

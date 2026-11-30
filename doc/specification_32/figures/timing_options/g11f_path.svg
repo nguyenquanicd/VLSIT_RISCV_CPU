@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="860" viewBox="0 0 1560 860" role="img">
+  <title>G11f (PARA_TIMING_G11F = 1): X decision of instruction fetches taken from cached summaries</title>
+  <desc>Before: PMP check (8 entries, X) and execute-region compare on the fetch address in the I-cache READ clock. After: cached {uni, x} looked up with vaddr_q</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="860" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G11f (PARA_TIMING_G11F = 1): X decision of instruction fetches taken from cached summaries</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Before: PMP check (8 entries, X) and execute-region compare on the fetch address in the I-cache READ clock. After: cached {uni, x} looked up with vaddr_q</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: READ clock = vaddr_q -&gt; ITLB -&gt; paddr -&gt; PMP (X) and execute regions (14..16 cells) -&gt; fetch exception -&gt; I-cache valid -&gt; npc</text>
+  <rect x="30" y="150" width="150" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="105.0" y="180.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">I-cache vaddr_q</text>
+  <rect x="220" y="140" width="160" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="300.0" y="170.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">ITLB lookup</text>
+  <text x="300.0" y="187.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">hit, ppn</text>
+  <rect x="420" y="140" width="140" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="490.0" y="179.33333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">fetch_paddr</text>
+  <rect x="600" y="130" width="200" height="90" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="700.0" y="163.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">pmp (8 entries, X)</text>
+  <text x="700.0" y="179.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">execute regions</text>
+  <text x="700.0" y="195.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(3 constant ranges)</text>
+  <rect x="840" y="140" width="170" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="925.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fetch_exception</text>
+  <text x="925.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">INSTR_ACCESS_FAULT</text>
+  <rect x="1050" y="140" width="190" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1145.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">I-cache hit / valid</text>
+  <text x="1145.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">frontend npc_q</text>
+  <line x1="180" y1="175" x2="218" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="380" y1="175" x2="418" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="560" y1="175" x2="598" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="800" y1="175" x2="838" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1010" y1="175" x2="1048" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="700" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#8a0000">critical: 31 endpoints from i_itlb_tags_q (-0.479 ns), 25 from icache vaddr_q (-0.476 ns) at 1.282 ns</text>
+  <line x1="30" y1="275" x2="1530" y2="275" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="310" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: the caches are looked up with vaddr_q in parallel with the ITLB; one AND after the ITLB hit; no PMP logic in the clock</text>
+  <rect x="30" y="400" width="150" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="105.0" y="430.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">I-cache vaddr_q</text>
+  <rect x="220" y="330" width="210" height="54" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="325.0" y="353.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ITLB lookup + {uni, x}</text>
+  <text x="325.0" y="369.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(2 bits per entry)</text>
+  <rect x="220" y="392" width="210" height="54" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="325.0" y="415.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fetch page cache</text>
+  <text x="325.0" y="431.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">identity + sub-page</text>
+  <rect x="220" y="454" width="210" height="54" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="325.0" y="485.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">line entry (64 B)</text>
+  <rect x="220" y="516" width="210" height="54" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="325.0" y="547.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">exact entry (8 B granule)</text>
+  <line x1="180" y1="425" x2="218" y2="357" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="180" y1="425" x2="218" y2="419" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="180" y1="425" x2="218" y2="481" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="180" y1="425" x2="218" y2="543" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="480" y="390" width="230" height="120" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="595.0" y="430.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ready = itlb uni | page uni</text>
+  <text x="595.0" y="446.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">| line uni | granule hit;</text>
+  <text x="595.0" y="462.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">x = x of the source</text>
+  <text x="595.0" y="478.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">that hit</text>
+  <line x1="430" y1="357" x2="478" y2="450" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="430" y1="419" x2="478" y2="450" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="430" y1="481" x2="478" y2="450" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="430" y1="543" x2="478" y2="450" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="760" y="360" width="220" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="870.0" y="386.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fetch_valid =</text>
+  <text x="870.0" y="402.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(ITLB hit or off) &amp; ready</text>
+  <rect x="760" y="450" width="220" height="60" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="870.0" y="476.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fault = !x</text>
+  <text x="870.0" y="492.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(pmp_data_if)</text>
+  <line x1="710" y1="430" x2="758" y2="390" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="710" y1="470" x2="758" y2="480" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1030" y="400" width="210" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1135.0" y="431.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">I-cache hit / valid</text>
+  <text x="1135.0" y="447.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">frontend npc_q</text>
+  <line x1="980" y1="390" x2="1028" y2="425" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="980" y1="480" x2="1028" y2="445" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="480" y="600" width="300" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="630.0" y="628.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">not ready: fetch_valid = 0; the I-cache</text>
+  <text x="630.0" y="644.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">stays in READ and repeats the request</text>
+  <text x="630.0" y="660.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(as on an ITLB miss)</text>
+  <rect x="830" y="600" width="330" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="995.0" y="628.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fills from registers: shared summary unit</text>
+  <text x="995.0" y="644.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(page, line) or exact fetch check;</text>
+  <text x="995.0" y="660.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">see Figure 8.4-R</text>
+  <line x1="595" y1="512" x2="595" y2="598" stroke="#202020" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6,4"/>
+  <line x1="780" y1="640" x2="828" y2="640" stroke="#202020" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="6,4"/>
+  <text x="40" y="730" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">x = PMP X of the first applicable entry AND the range lies inside one execute region (PMA); uni = the decision is the same</text>
+  <text x="40" y="749" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">for every address of the range. The full checks of pmp_data_if remain only for the simulation-only G11F-EQ comparison.</text>
+  <text x="40" y="768" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Page-table-walk error clock (ITLB miss): fetch_valid and the exception come from the walk, as today; no cached decision is used.</text>
+</svg>

@@ -4,7 +4,7 @@ Usage:   python gen_figures.py            (writes the SVG files next to this scr
 Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
          g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
-         g11d_path.svg, g11d_fill.svg, g11d_timing.svg
+         g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -729,6 +729,104 @@ def g11d_timing():
     s.save('g11d_timing.svg')
 
 
+def g11f_path():
+    s = Svg(1560, 860, 'G11f (PARA_TIMING_G11F = 1): X decision of instruction fetches taken from cached summaries',
+            'Before: PMP check (8 entries, X) and execute-region compare on the fetch address in the I-cache READ clock. After: cached {uni, x} looked up with vaddr_q')
+    s.text(40, 112, 'Before: READ clock = vaddr_q -> ITLB -> paddr -> PMP (X) and execute regions (14..16 cells) -> fetch exception -> I-cache valid -> npc', 16, True, 'start')
+    s.reg(30, 150, 150, 50, 'I-cache vaddr_q', None)
+    s.box(220, 140, 160, 70, ['ITLB lookup', 'hit, ppn'], size=13)
+    s.box(420, 140, 140, 70, ['fetch_paddr'], size=13)
+    s.box(600, 130, 200, 90, ['pmp (8 entries, X)', 'execute regions', '(3 constant ranges)'], size=12, fill='#f4d6d6')
+    s.box(840, 140, 170, 70, ['fetch_exception', 'INSTR_ACCESS_FAULT'], size=12)
+    s.box(1050, 140, 190, 70, ['I-cache hit / valid', 'frontend npc_q'], size=12)
+    s.arrow(180, 175, 218, 175)
+    s.arrow(380, 175, 418, 175)
+    s.arrow(560, 175, 598, 175)
+    s.arrow(800, 175, 838, 175)
+    s.arrow(1010, 175, 1048, 175)
+    s.text(700, 245, 'critical: 31 endpoints from i_itlb_tags_q (-0.479 ns), 25 from icache vaddr_q (-0.476 ns) at 1.282 ns', 13, color='#8a0000')
+    s.s.append('  <line x1="30" y1="275" x2="1530" y2="275" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 310, 'After: the caches are looked up with vaddr_q in parallel with the ITLB; one AND after the ITLB hit; no PMP logic in the clock', 16, True, 'start')
+    s.reg(30, 400, 150, 50, 'I-cache vaddr_q', None)
+    s.box(220, 330, 210, 54, ['ITLB lookup + {uni, x}', '(2 bits per entry)'], size=12)
+    s.box(220, 392, 210, 54, ['fetch page cache', 'identity + sub-page'], size=12)
+    s.box(220, 454, 210, 54, ['line entry (64 B)'], size=12)
+    s.box(220, 516, 210, 54, ['exact entry (8 B granule)'], size=12)
+    for y in (357, 419, 481, 543):
+        s.arrow(180, 425, 218, y)
+    s.box(480, 390, 230, 120, ['ready = itlb uni | page uni', '| line uni | granule hit;', 'x = x of the source', 'that hit'], size=12)
+    for y in (357, 419, 481, 543):
+        s.arrow(430, y, 478, 450)
+    s.box(760, 360, 220, 60, ['fetch_valid =', '(ITLB hit or off) & ready'], size=12)
+    s.box(760, 450, 220, 60, ['fault = !x', '(pmp_data_if)'], size=12, fill='#dff0d8')
+    s.arrow(710, 430, 758, 390)
+    s.arrow(710, 470, 758, 480)
+    s.box(1030, 400, 210, 70, ['I-cache hit / valid', 'frontend npc_q'], size=12)
+    s.arrow(980, 390, 1028, 425)
+    s.arrow(980, 480, 1028, 445)
+    s.box(480, 600, 300, 80, ['not ready: fetch_valid = 0; the I-cache', 'stays in READ and repeats the request', '(as on an ITLB miss)'], size=12, dash=True)
+    s.box(830, 600, 330, 80, ['fills from registers: shared summary unit', '(page, line) or exact fetch check;', 'see Figure 8.4-R'], size=12, dash=True)
+    s.arrow(595, 512, 595, 598, dash=True)
+    s.arrow(780, 640, 828, 640, dash=True)
+    s.note(40, 730, ['x = PMP X of the first applicable entry AND the range lies inside one execute region (PMA); uni = the decision is the same',
+                     'for every address of the range. The full checks of pmp_data_if remain only for the simulation-only G11F-EQ comparison.',
+                     'Page-table-walk error clock (ITLB miss): fetch_valid and the exception come from the walk, as today; no cached decision is used.'], 14)
+    s.save('g11f_path.svg')
+
+
+def g11f_levels():
+    s = Svg(1560, 760, 'G11f: fetch lookup levels and the shared summary unit',
+            'The G11d summary unit gets two fetch targets (page, line), a 64-byte range size and the X and execute-region bits')
+    s.text(40, 112, 'Lookup levels of a fetch (first that is uniform decides)', 16, True, 'start')
+    rows = [('ITLB entry (translated)', 'whole 4 KiB or 4 MiB page', 'refill +2 clocks'),
+            ('fetch page cache', 'identity: page, class; sub-page: VA page, ASID', 'miss about +4 clocks'),
+            ('line entry', '64 B line of a non-uniform 4 KiB page', 'new line about +4 clocks'),
+            ('exact entry', '8 B granule of a non-uniform line', 'new granule about +3 clocks')]
+    for i, (a, b, c) in enumerate(rows):
+        y = 135 + i * 62
+        s.box(40, y, 260, 50, [a], size=13, fill='#f7f7f7')
+        s.box(310, y, 420, 50, [b], size=12)
+        s.box(740, y, 220, 50, [c], size=12)
+    s.s.append('  <line x1="30" y1="400" x2="1530" y2="400" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 435, 'Summary unit (shared with G11d): sources, range and outputs', 16, True, 'start')
+    s.box(30, 460, 250, 160, ['stage 0 sources (priority):', '1 DTLB update', '2 ITLB update (G11f)', '3 data page miss', '4 fetch page or line miss (G11f)'], size=12)
+    s.reg(320, 515, 150, 50, 'stage 0', 'request')
+    s.box(510, 460, 320, 160, ['range: 4 MiB, 4 KiB or 64 B', 'PMP entries: disjoint / contains', 'execute regions:', '  inside one region (rin)', '  overlaps a region (rovl)'], size=12)
+    s.reg(870, 515, 150, 50, 'stage 1', None)
+    s.box(1060, 460, 460, 160, ['priority -> {uni, x, w, r}', 'data: {uni, w, r} -> DTLB, data page cache', 'fetch: uni_f = uni & (rin | !rovl)', '       x_f = x & rin', '-> ITLB, fetch page cache, line entry'], size=12)
+    s.arrow(280, 540, 318, 540)
+    s.arrow(470, 540, 508, 540)
+    s.arrow(830, 540, 868, 540)
+    s.arrow(1020, 540, 1058, 540)
+    s.note(40, 670, ['Flush: pmp_written and SFENCE.VMA clear the ITLB (flush_all_i), the fetch page cache, the line and exact entries and every fill,',
+                     'and force ready = 0 in that clock. While an ITLB update is held, the shared TLB does not see a new ITLB request.'], 14)
+    s.save('g11f_levels.svg')
+
+
+def g11f_timing():
+    s = Svg(1560, 640, 'G11f: clock-by-clock behaviour of a fetch',
+            'One column per clock; READ = I-cache state that sends fetch_req; V = fetch_valid')
+    x0, cw = 330, 140
+    for i in range(8):
+        s.box(x0 + i * cw, 100, cw, 34, [f'clock {i + 1}'], size=13, fill='#f0f0f0')
+    rows = [('Before, ITLB hit', ['request (IDLE)', 'READ: PMP, V=1', 'data to frontend', '', '', '', '', '']),
+            ('G11f, cached decision', ['request (IDLE)', 'READ: cache, V=1', 'data to frontend', '', '', '', '', '']),
+            ('G11f, page or line miss', ['request (IDLE)', 'READ: V=0', 'READ, fill req', 'stage 0', 'stage 1', 'stage 2 write', 'READ: V=1', 'data']),
+            ('G11f, granule miss', ['request (IDLE)', 'READ: V=0', 'READ, x regs', 'pmp -> entry', 'READ: V=1', 'data', '', '']),
+            ('G11f, ITLB refill', ['READ: miss', 'shared TLB', 'update -> stage 0', 'stage 1', 'stage 2 write', 'READ: V=1', 'data', ''])]
+    for r, (name, cells) in enumerate(rows):
+        y = 150 + r * 78
+        s.box(30, y, 290, 64, [name], size=13, fill='#f7f7f7')
+        for i, t in enumerate(cells):
+            if t:
+                fill = '#dff0d8' if ('V=1' in t or t.startswith('data')) else ('#f4d6d6' if 'V=0' in t or 'miss' in t else '#ffffff')
+                s.box(x0 + i * cw, y, cw, 64, [t], size=11, fill=fill)
+    s.note(40, 560, ['Costs against a hit: page or line miss about +4 clocks, granule miss about +3, ITLB refill +2; a later fetch of the same page,',
+                     'line or granule hits. Translated code in pages that one PMP region covers: 0 clocks, every time.'], 14)
+    s.save('g11f_timing.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
+    g11f_path(); g11f_levels(); g11f_timing()

@@ -28,6 +28,8 @@
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11d: pass the parameters, pmp_written and the PMP mask/base to the MMU; the MMU's registered
 // allow bit replaces the PMP check of the data access in the PMP data interface.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11f: pass the parameters to the MMU and its cached fetch decision to the PMP data interface.
 module load_store_unit
   import ariane_pkg::*;
 #(
@@ -37,6 +39,10 @@ module load_store_unit
     parameter int unsigned VlsitG11d = 0,
     parameter int unsigned VlsitG11dIdEntries = 4,
     parameter int unsigned VlsitG11dSubEntries = 2,
+    // G11f: 1 = PMP result cached per page for instruction fetches (requires G11d); fetch page-cache sizes
+    parameter int unsigned VlsitG11f = 0,
+    parameter int unsigned VlsitG11fIdEntries = 2,
+    parameter int unsigned VlsitG11fSubEntries = 1,
     parameter bit ExternalCmo = 1'b0,
     parameter type dcache_req_i_t = logic,
     parameter type dcache_req_o_t = logic,
@@ -271,6 +277,7 @@ module load_store_unit
   icache_areq_t pmp_icache_areq_i;
   logic         pmp_translation_valid;
   logic         g11d_pmp_allow;  // G11d: registered PMP decision of the access in clock 2
+  logic         g11f_fetch_x, g11f_fetch_cached;  // G11f: cached X decision of the fetch, from the caches
   logic dtlb_hit, cva6_dtlb_hit, acc_dtlb_hit;
   logic [CVA6Cfg.PPNW-1:0] dtlb_ppn, cva6_dtlb_ppn, acc_dtlb_ppn;
 
@@ -307,6 +314,9 @@ module load_store_unit
         .VlsitG11d     (VlsitG11d),
         .VlsitG11dIdEntries(VlsitG11dIdEntries),
         .VlsitG11dSubEntries(VlsitG11dSubEntries),
+        .VlsitG11f     (VlsitG11f),
+        .VlsitG11fIdEntries(VlsitG11fIdEntries),
+        .VlsitG11fSubEntries(VlsitG11fSubEntries),
         .CVA6Cfg       (CVA6Cfg),
         .exception_t   (exception_t),
         .icache_areq_t (icache_areq_t),
@@ -382,7 +392,9 @@ module load_store_unit
         .pmp_napot_mask_i,
         .pmp_napot_base_i,
         .pmp_written_i,
-        .lsu_pmp_allow_o(g11d_pmp_allow)
+        .lsu_pmp_allow_o(g11d_pmp_allow),
+        .fetch_pmp_x_o(g11f_fetch_x),
+        .fetch_pmp_cached_o(g11f_fetch_cached)
     );
   end else begin : gen_no_mmu
     // icache request without MMU, virtual and physical address are identical
@@ -435,6 +447,8 @@ module load_store_unit
     assign dtlb_ppn                            = lsu_paddr[CVA6Cfg.PLEN-1:12];
     assign dtlb_hit                            = 1'b1;
     assign g11d_pmp_allow                      = 1'b1;
+    assign g11f_fetch_x                        = 1'b1;
+    assign g11f_fetch_cached                   = 1'b0;
 
   end
 
@@ -445,6 +459,7 @@ module load_store_unit
   pmp_data_if #(
       .VlsitPipe    (VlsitPipe),
       .VlsitG11d    (CVA6Cfg.MmuPresent ? VlsitG11d : 0),
+      .VlsitG11f    (CVA6Cfg.MmuPresent ? VlsitG11f : 0),
       .CVA6Cfg      (CVA6Cfg),
       .icache_areq_t(icache_areq_t),
       .exception_t  (exception_t)
@@ -454,6 +469,8 @@ module load_store_unit
       .icache_areq_i       (pmp_icache_areq_i),
       .icache_areq_o       (icache_areq_o),
       .icache_fetch_vaddr_i(icache_areq_i.fetch_vaddr),
+      .fetch_pmp_x_i       (g11f_fetch_x),
+      .fetch_pmp_cached_i  (g11f_fetch_cached),
       .lsu_valid_i         (pmp_translation_valid),
       .lsu_paddr_i         (lsu_paddr),
       .lsu_vaddr_i         (pmp_vaddr_q),

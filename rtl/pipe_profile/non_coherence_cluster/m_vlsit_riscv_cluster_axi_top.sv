@@ -39,6 +39,8 @@
  *              Timing option PARA_TIMING_G10: range check and pass to the cluster core.
  * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing option PARA_TIMING_G11D (with the page-cache sizes): range check and pass to the cluster core.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing option PARA_TIMING_G11F (with the fetch page-cache sizes): range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -103,6 +105,20 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 1, 2 or 4; default is 2.
   // Parameter unit: entries.
   parameter logic [31:0] PARA_TIMING_G11D_SUB_ENTRIES = 32'd2,
+  // Parameter Description: compile-time option G11f, PMP and execute-region result of instruction fetches cached per
+  // page (ITLB summary bits, fetch page cache, line and exact entries); requires PARA_TIMING_G11D = 1.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G11F = 32'd0,
+  // Parameter Description: G11f identity entries of the fetch page cache (fetches without translation).
+  // Parameter values: 1, 2 or 4; default is 2.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11F_ID_ENTRIES = 32'd2,
+  // Parameter Description: G11f sub-page entries of the fetch page cache (4 KiB pages inside an ITLB page that a PMP
+  // boundary splits).
+  // Parameter values: 1 or 2; default is 1.
+  // Parameter unit: entries.
+  parameter logic [31:0] PARA_TIMING_G11F_SUB_ENTRIES = 32'd1,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -328,6 +344,15 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (!(PARA_TIMING_G11D_SUB_ENTRIES inside {32'd1, 32'd2, 32'd4})) begin : gen_bad_g11d_sub
     $error("PARA_TIMING_G11D_SUB_ENTRIES must be 1, 2 or 4");
+  end
+  if ((PARA_TIMING_G11F > 32'd1) || ((PARA_TIMING_G11F == 32'd1) && (PARA_TIMING_G11D != 32'd1))) begin : gen_bad_g11f
+    $error("PARA_TIMING_G11F must be 0 or 1, and 1 requires PARA_TIMING_G11D = 1");
+  end
+  if (!(PARA_TIMING_G11F_ID_ENTRIES inside {32'd1, 32'd2, 32'd4})) begin : gen_bad_g11f_id
+    $error("PARA_TIMING_G11F_ID_ENTRIES must be 1, 2 or 4");
+  end
+  if (!(PARA_TIMING_G11F_SUB_ENTRIES inside {32'd1, 32'd2})) begin : gen_bad_g11f_sub
+    $error("PARA_TIMING_G11F_SUB_ENTRIES must be 1 or 2");
   end
   if ((PARA_COH_TXN_NUM < 32'd2) | (PARA_COH_TXN_NUM > 32'd16)) begin : gen_bad_contexts
     $error("PARA_COH_TXN_NUM must be in 2..16");
@@ -685,6 +710,9 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G11D(PARA_TIMING_G11D),
     .PARA_TIMING_G11D_ID_ENTRIES(PARA_TIMING_G11D_ID_ENTRIES),
     .PARA_TIMING_G11D_SUB_ENTRIES(PARA_TIMING_G11D_SUB_ENTRIES),
+    .PARA_TIMING_G11F(PARA_TIMING_G11F),
+    .PARA_TIMING_G11F_ID_ENTRIES(PARA_TIMING_G11F_ID_ENTRIES),
+    .PARA_TIMING_G11F_SUB_ENTRIES(PARA_TIMING_G11F_SUB_ENTRIES),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),
