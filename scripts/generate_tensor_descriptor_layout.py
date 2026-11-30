@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import zlib
 from pathlib import Path
 
 
@@ -105,8 +106,8 @@ def constants(layout):
         if lut_bytes:
             add_fields(prefix, [("lut", lut_start, lut_bytes)])
 
-    if keys != {(op, 0) for op in range(1, 10)} | {(4, 1)}:
-        raise ValueError("release-1 schema set must cover OP-001..009 and fused OP-004")
+    if keys != {(op, 0) for op in range(1, 10)} | {(4, 1), (1, 1), (1, 2)}:
+        raise ValueError("schema set must cover OP-001..009, fused OP-004 and OP-001 weight-stream variants")
     if max(schema["size"] for schema in layout["schemas"]) != result["MAX_DESCRIPTOR_BYTES"]:
         raise ValueError("maximum descriptor size mismatch")
     return result
@@ -176,6 +177,60 @@ def capability_constants(profile):
         "BUILD_XLEN": xlen,
     }
     values.update({f"BUILD_OP_{op:03d}_PRECISION_MASK": row for op, row in enumerate(rows, 1)})
+    values.update(extended_constants(profile))
+    return values
+
+
+# Scalable-configuration keys (companion TENSOR_COPROCESSOR_SCALABLE_CONFIG.md section 2.3).
+# A profile that names "profile_tier" is an extended profile and shall provide every key below.
+EXTENDED_CHOICES = {
+    "profile_tier": (0, 1, 2, 3),  # 0=S, 1=M, 2=L, 3=X
+    "mac_row": (8, 16, 32),
+    "mac_col": (8, 16, 32),
+    "array_count": (1, 2, 4, 8, 16, 32, 64, 128),
+    "cmd_queue_depth": (2, 4, 8),
+    "axi_data_w": (64, 128, 256),
+    "wdec_mode": (0, 1, 2),  # 0=none, 1=lossless weight stream, 2=lossless plus 4/2-bit table weights
+    "clk_gate": (0, 1),
+    "operand_isolate": (0, 1),
+    "pwr_domain": (0, 1, 2),  # 0=none, 1=switchable arrays, 2=switchable arrays and SRAM banks
+    "bank_sleep": (0, 1),
+    "pwr_handshake": (0, 1),
+    "acc_chain": (0, 1),  # 1 = OP-001 can export and import the raw accumulator, for a K split
+}
+EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32)}
+
+
+def extended_constants(profile):
+    """Validate the optional scalable-configuration keys and derive the profile identifier."""
+    if "profile_tier" not in profile:
+        return {}
+    required = set(EXTENDED_CHOICES) | set(EXTENDED_RANGES)
+    missing = sorted(required - set(profile))
+    if missing:
+        raise ValueError(f"extended profile is missing keys: {', '.join(missing)}")
+    for key, legal in EXTENDED_CHOICES.items():
+        if type(profile[key]) is not int or profile[key] not in legal:
+            raise ValueError(f"invalid extended profile value for {key}")
+    for key, (low, high) in EXTENDED_RANGES.items():
+        if type(profile[key]) is not int or not low <= profile[key] < high:
+            raise ValueError(f"invalid extended profile value for {key}")
+    if profile["sram_bytes"] % 1024:
+        raise ValueError("sram_bytes must be a multiple of 1024")
+    if profile["pwr_domain"] and not profile["pwr_handshake"]:
+        raise ValueError("a switchable power domain requires the power handshake")
+    if profile["bank_sleep"] and not profile["pwr_handshake"]:
+        raise ValueError("bank sleep requires the power handshake")
+    if profile["pwr_domain"] == 2 and not profile["bank_sleep"]:
+        raise ValueError("switchable SRAM banks require bank sleep support")
+    if profile["wdec_mode"] and profile["axi_data_w"] < 128:
+        raise ValueError("the weight decoder requires an AXI data width of at least 128 bits")
+    identity = {key: profile[key] for key in sorted(profile)
+                if key not in ("profile_name", "_comment")}
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    values = {f"BUILD_{key.upper()}": profile[key] for key in (*EXTENDED_CHOICES, *EXTENDED_RANGES)}
+    values["BUILD_MACS_PER_CYCLE"] = profile["mac_row"] * profile["mac_col"] * profile["array_count"]
+    values["BUILD_PROFILE_ID"] = zlib.crc32(canonical)
     return values
 
 
@@ -187,7 +242,9 @@ def render(layout, values, output_format):
         lines += [f"#define TCOP_{name} {value}u" for name, value in values.items()]
     else:
         lines = [notice, "package tcop_descriptor_layout_pkg;"]
-        lines += [f"  localparam int unsigned TCOP_{name} = {value};" for name, value in values.items()]
+        lines += [f"  localparam int unsigned TCOP_{name} = "
+                  f"{f'32{chr(39)}d{value}' if value > 0x7FFFFFFF else value};"
+                  for name, value in values.items()]
 
     for function, suffix in (
         ("tcop_descriptor_schema_bytes", "SCHEMA_BYTES"),

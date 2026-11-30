@@ -259,6 +259,8 @@ For example, OP-002 ADD can use the same read-only range [0x2000,0x2080) for X a
 | Operation / build | Exact `schema_bytes` | Body after common header |
 |---|---:|---|
 | OP-001 dense GEMM | 832 | config 64B + seven TREF64 + inline LUT 256B |
+| OP-001 dense GEMM, bitmap weight stream, `implementation_variant=1` | 896 | config 64B + eight TREF64 (`b_index` at byte 576) + inline LUT 256B at byte 640; needs `PARA_WDEC_MODE` of at least 1 |
+| OP-001 dense GEMM, table weight stream, `implementation_variant=2` | 896 | same layout as variant 1; needs `PARA_WDEC_MODE=2` |
 | OP-002 elementwise/epilogue | 640 | config 64B + four TREF64 + inline LUT 256B |
 | OP-003 REDUCE | 192 | config 64B + one TREF64 |
 | OP-004 ARGMAX, `PARA_ARGMAX_IMPL=0` | 192 | config 64B + one TREF64 |
@@ -269,13 +271,13 @@ For example, OP-002 ADD can use the same read-only range [0x2000,0x2080) for X a
 | OP-008 sparse GEMM | 896 | config 64B + eight TREF64 + inline LUT 256B |
 | OP-009 linear attention | 512 | config 64B + six TREF64 |
 
-Each config occupies bytes 64–127. References and inline data start at byte 128 in §10.3 order. Header byte 16 is zero except OP-004, where it echoes `PARA_ARGMAX_IMPL`. Header `schema_bytes` must equal this table. No body-version substitution exists in release 1.
+Each config occupies bytes 64–127. References and inline data start at byte 128 in §10.3 order. Header byte 16 is zero except OP-004, where it echoes `PARA_ARGMAX_IMPL`, and OP-001, where 0 selects raw weights and 1 or 2 selects a compressed weight stream (DEC-080); a value above the build `PARA_WDEC_MODE` is rejected with `TC_ERR_DESCRIPTOR_MODE`. Header `schema_bytes` must equal this table. Apart from these two variant selectors, no body-version substitution exists. `schema_minor` stays 0 for every descriptor, because the variant byte selects the layout and a build without the decoder already rejects an unknown variant.
 
 ### 10.3 Operation layouts
 
 #### OP-001 (`funct7=0x01`), size 832
 
-Config: bytes 64–67 M u32; 68–71 N u32; 72–75 K u32; 76–79 flags (`bit0=transpose_A`, `bit1=transpose_B`, `bit2=initial_C_enable`, `bit3=bias_enable`, `bit4=residual_enable`; bits 5–31 zero); byte 80 activation (`0=NONE`, `1=RELU`, `2=LUT8`); bytes 81–127 zero. Fused activation 1/2 is INT8-only; BF16/FP16 require NONE. Disabled addends have zero references. LUT area bytes 576–831 is nonzero only for INT8 LUT8.
+Config: bytes 64–67 M u32; 68–71 N u32; 72–75 K u32; 76–79 flags (`bit0=transpose_A`, `bit1=transpose_B`, `bit2=initial_C_enable`, `bit3=bias_enable`, `bit4=residual_enable`, `bit5=acc_out`, `bit6=acc_in` (DEC-085); bits 7–31 zero); byte 80 activation (`0=NONE`, `1=RELU`, `2=LUT8`); bytes 81–127 zero. Fused activation 1/2 is INT8-only; BF16/FP16 require NONE. Disabled addends have zero references. LUT area bytes 576–831 is nonzero only for INT8 LUT8.
 
 | Offset | Reference | Shape/layout |
 |---:|---|---|
@@ -287,6 +289,17 @@ Config: bytes 64–67 M u32; 68–71 N u32; 72–75 K u32; 76–79 flags (`bit0=
 | 448 | residual | optional rank 2 `[M,N]`; command precision and declared accumulator scaling |
 | 512 | INT8 requant vector | required for INT8; rank 1 `[N]`, record stride 8, `REQUANT8`; all zero for BF16/FP16 |
 | 576 | activation LUT | 256 signed-INT8 bytes; REQ-FUNC-017; zero unless INT8 LUT8 |
+
+**Compressed weight variants (`implementation_variant` 1 and 2, DEC-080).** Size 896. The layout is the variant-0 layout with one extra reference `b_index` at byte 576, and the inline LUT moves to bytes 640–895 (nonzero only for INT8 LUT8). Precision shall be INT8, and `flags` bit1 (`transpose_B`) shall be zero. Reference `b` describes the compressed per-column stream defined in the scalable-configuration companion section 3.6: `base_addr` and `span_bytes` equal to the stream length, extent and stride fields zero. `b_index` holds the offset table (N+1 little-endian u32 values) for variant 1 and is all zero for variant 2. A stream whose geometry or offset table is inconsistent with K and N is reported with `TC_ERR_WEIGHT_STREAM`. `PARA_MAX_GEMM_READ_SPAN_BYTES` counts the stream span once and the `b_index` span once.
+
+**Accumulator chain (`flags` bit5 `acc_out`, bit6 `acc_in`, DEC-085).** A build with `PARA_ACC_CHAIN_EN=1` runs a K above `PARA_MAX_K` as a chain of OP-001 commands over the same M×N block, with a 4-byte accumulator tensor between them. Without the parameter, a command with bit5 or bit6 set completes with `TC_ERR_DESCRIPTOR_MODE`. The flags apply to variants 0, 1 and 2.
+
+- `acc_out=1`: for every output element the command writes the raw accumulator after its K terms as a 32-bit little-endian word (INT8: signed two's complement; BF16/FP16: FP32 bits). It applies no initial C, bias, residual, requantization, activation or format conversion. Flags bits 2 to 4 shall be zero, activation shall be NONE, and the requant reference and the LUT area shall be zero. The output reference is a rank-2 `[M,N]` tensor of 4-byte elements.
+- `acc_in=1`: flags bit2 (`initial_C_enable`) shall be 1, and the initial C reference is a rank-2 `[M,N]` tensor of 4-byte accumulators written by an earlier `acc_out` command. It is the **starting value** of the accumulator (INT8: integer start; BF16/FP16: FP32 start in place of +0), not an addend at the end, so the FP32 fused-multiply-add sequence over the chain equals that of one command and the result is bit-identical. The initial C reference and the output reference use separate buffers, so a chain alternates two accumulator buffers.
+- The command with `acc_out=0` and `acc_in=1` applies bias, residual, requantization, activation and conversion as usual. Only that last command carries them.
+- INT8 range rule: before it uses a carried word, the hardware compares its magnitude with `2^(PARA_ACCUM_W-1)-1-K*16384`, where K is the K of this command, and rejects a larger word with `TC_ERR_ACCUM_RANGE` (accepted command failure, destination invalid). An `acc_out` word outside the signed 32-bit range gives the same status. The compiler keeps the K total at or below 131,071 for `PARA_ACCUM_W=32`, which guarantees success for every data pattern. The REQ-ERR-005 bound counts the carried tensor as covered by this comparison, so it adds nothing to the addend count.
+- FP rule: a carried NaN or infinity maps to the existing numeric statuses.
+- Spans: the accumulator tensors count 4 bytes per element in `PARA_MAX_GEMM_READ_SPAN_BYTES` and `PARA_MAX_GEMM_WRITE_SPAN_BYTES`.
 
 A/B extents are logical even when physically transposed. No output transpose or gather stride is encoded. `PARA_MAX_GEMM_READ_SPAN_BYTES` sums each enabled input/addend/metadata/coefficient reference `span_bytes` once; write-span cap sums output spans.
 
@@ -377,6 +390,8 @@ Each row identifies OP and build variant. Config entries are name:offset:width i
 | OP/variant | Config fields | TREF64 offsets | Inline LUT |
 |---|---|---|---|
 | OP-001/0 | m:64:4, n:68:4, k:72:4, flags:76:4, activation:80:1 | a:128, b:192, output:256, initial_c:320, bias:384, residual:448, requant:512 | 576:256 |
+| OP-001/1 | m:64:4, n:68:4, k:72:4, flags:76:4, activation:80:1 | a:128, b:192, output:256, initial_c:320, bias:384, residual:448, requant:512, b_index:576 | 640:256 |
+| OP-001/2 | m:64:4, n:68:4, k:72:4, flags:76:4, activation:80:1 | a:128, b:192, output:256, initial_c:320, bias:384, residual:448, requant:512, b_index:576 | 640:256 |
 | OP-002/0 | rank:64:1, mode:65:1, activation:66:1, scale_q16_16:68:4, scale_fp32_bits:72:4, swiglu_multiplier_q31:76:4, swiglu_exponent:80:1 | x:128, rhs:192, output:256, bias:320 | 384:256 |
 | OP-003/0 | mode:64:1 | input:128 | - |
 | OP-004/0 | vocab_length:64:4 | logits:128 | - |
