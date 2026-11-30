@@ -47,5 +47,10 @@
   "pipe_depth_ctrl": 3,
   "timing_closure": 1,
   "target_freq_mhz": 1000,
-  "dc_margin_pct": 30
+  "dc_margin_pct": 30,
+  "array_grid_m": 4,
+  "tile_k": 128,
+  "max_row_len": 65536,
+  "ln_row_plan": 2,
+  "attn_contexts": 1
 }

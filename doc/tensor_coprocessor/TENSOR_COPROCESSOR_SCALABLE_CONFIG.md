@@ -60,8 +60,13 @@ The file [tcop_tier_m.json](profiles/tcop_tier_m.json) is the reference example.
 | Key | Legal values | Generated constant |
 |---|---|---|
 | `profile_tier` | 0 S, 1 M, 2 L, 3 X | `TCOP_BUILD_PROFILE_TIER` |
-| `mac_row`, `mac_col`, `array_count`, `cmd_queue_depth`, `axi_data_w` | as section 2.1 | `TCOP_BUILD_MAC_ROW` and so on |
-| `sram_bytes` | multiple of 1,024 | `TCOP_BUILD_SRAM_BYTES` |
+| `mac_row`, `mac_col` | any multiple of 4 from 4 to 64 | `TCOP_BUILD_MAC_ROW`, `TCOP_BUILD_MAC_COL` |
+| `array_count` | 1 to 255 | `TCOP_BUILD_ARRAY_COUNT` |
+| `array_grid_m` | 1 to 255, divides `array_count`; the arrays form a grid of `array_grid_m` by `array_count / array_grid_m` | `TCOP_BUILD_ARRAY_GRID_M` |
+| `tile_k` | multiple of 16 from 16 to 1,024 | `TCOP_BUILD_TILE_K` |
+| `max_row_len`, `ln_row_plan`, `attn_contexts` | multiple of 1,024 up to 65,536; plan 0, 1 or 2; 1, 2 or 4 | `TCOP_BUILD_MAX_ROW_LEN`, `TCOP_BUILD_LN_ROW_PLAN`, `TCOP_BUILD_ATTN_CONTEXTS` |
+| `cmd_queue_depth`, `axi_data_w` | 2 to 8; 64, 128, 256 or 512 | `TCOP_BUILD_CMD_QUEUE_DEPTH`, `TCOP_BUILD_AXI_DATA_W` |
+| `sram_bytes` | multiple of 1,024, not below the worksheet minimum of section 11.3 | `TCOP_BUILD_SRAM_BYTES` |
 | `pipeline_cuts` | 0 to 31 | `TCOP_BUILD_PIPELINE_CUTS` |
 | `pipe_depth_input`, `_mul`, `_drain`, `_epilogue`, `_post`, `_mem`, `_xbar`, `_ctrl` | 0 to 2, 0 to 4, 0 to 2, 0 to 12, 0 to 3, 0 to 4, 0 to 3, 0 to 8 | `TCOP_BUILD_PIPE_DEPTH_INPUT` and so on; `pipeline_cuts` shall equal the bits of depths input, mul, epilogue, post and mem that are above 0 |
 | `acc_cs`, `clk_tensor_async` | 0, 1 | `TCOP_BUILD_ACC_CS`, `TCOP_BUILD_CLK_TENSOR_ASYNC` |
@@ -311,6 +316,7 @@ Open items: SW-OPEN-2 (which framework hook first), SW-OPEN-3 (lossy table quant
 | TEST-060 | Depth sweep equivalence and the model minimum of each timing profile |
 | TEST-061 | Clock-domain crossing of commands, results and errors with the separate tensor clock |
 | TEST-062 | FP accumulator contexts and loop ranks against the ordered reference and the lane formula |
+| TEST-063 | Sizing module against the HDS worksheet numbers, scaled profiles, and the generated tables |
 
 Rows for these tests, the requirements and the decisions are in HDS sections 3, 15.2, 19 and 20.2. `python scripts/check_tensor_spec.py` runs the profile, chunk-plan and weight-stream checks that need no RTL.
 
@@ -332,6 +338,7 @@ Rows for these tests, the requirements and the decisions are in HDS sections 3, 
 | DEC-088 | Selectable pipeline depths and a carry-save INT8 accumulator | Accepted 2026-11-30 as parameters |
 | DEC-089 | Selectable FP32 loop ranks and accumulator contexts (interleave, lower rate); wide accumulator reserved | Accepted 2026-11-30 as parameters |
 | DEC-090 | `PARA_FP_NUMERIC_MODE=1` reserved until a numeric contract exists | Accepted 2026-11-30 |
+| DEC-091 | Parametric scaling and sizing by one module; SRAM minimum enforced; tables generated | Accepted 2026-11-30 |
 
 Not decided here: process technology and corner, absolute power and area, the tier SRAM sizes, the Q-Channel revision, and the lossy table quantiser.
 
@@ -371,3 +378,117 @@ Full analysis: [TENSOR_1GHZ_TIMING_STUDY.md](../../project_support/reports/tenso
 - A build without floating point has C = L = 1. A target above `HOST_FMAX_MHZ_SS` (550 MHz, from the worst cluster path of 1.77 ns) needs `clk_tensor_async`.
 - `tcop_cap_pipe` (0x44) reports all of them so the driver and the compiler performance model can read the build; the compiler uses `Profile.fp_rate()` and `Profile.pipeline_latency_cycles()`.
 - A profile with `timing_closure=1` is checked against the model minimum for its target by `python scripts/check_tensor_spec.py` (REQ-TIME-004). That is not a replacement for STA.
+
+## 11. Sizing: TOPS, RAM and pipeline of each configuration
+
+One module, `project_support/tensor_coprocessor/tcop_sizing.py`, implements every equation below. `scripts/generate_sizing_tables.py` regenerates the tables of section 11.6 from the profiles, and `check_tensor_spec.py` fails when the companion and the code differ. A new size is derived with `scale_profile(base, name, R, C, A, MHz, margin)`; the generator then checks legality, including the SRAM minimum.
+
+### 11.1 Scale parameters
+
+R = `mac_row`, C = `mac_col`, A = `array_count`, g = `array_grid_m`, Kt = `tile_k`, W = `axi_data_w`, f = `target_freq_mhz`. The tile of the array grid is Mt = R x g by Nt = C x A / g. e = 2 bytes when the build has BF16/FP16, else 1.
+
+### 11.2 Throughput
+
+| Quantity | Equation |
+|---|---|
+| MACs per cycle | R x C x A |
+| INT8 peak TOPS | 2 x R x C x A x f / 10^6 (f in MHz). Check: R = C = 32, A = 16 needs f = 1,953.125 MHz for 64 TOPS (PPA-001) |
+| BF16/FP16 peak TFLOPS | INT8 peak x min(1, C_fp / L), with C_fp = `fp_acc_contexts` and L = `fp_acc_loop_stages` |
+| AXI bandwidth (GB/s) | W / 8 x f / 1,000, the DMA runs on the tensor clock |
+| Decode roofline (TOPS) | min(INT8 peak, bandwidth x 2 / b / 1,000), b = bytes per weight: 1 raw, 0.5625 table stream, 0.375 bitmap stream at 25 % density |
+
+Peaks are ideal: every PE busy every cycle. Sparse 2:4 skips half of the products of OP-008; the dense-equivalent figure is not added to the peak.
+
+### 11.3 SRAM
+
+The minimum of MEM-001 follows the capacity worksheet of HDS section 10.5. Modes do not overlap, so the minimum is the descriptor storage plus the largest mode.
+
+| Mode | Bytes |
+|---|---|
+| Descriptors (two raw banks) | 1,792 |
+| GEMM, OP-008 as an upper bound | 2 x (Mt x Kt + Kt x Nt) x e (ping-pong A and B) + 4 x Mt x Nt (accumulator tile) + decoder buffer 2 x Nt x 72 (mode 1) or x 144 (mode 2) |
+| Attention OP-005 | `attn_contexts` x 219,264 (214.125 KiB, six tile buffers, Dqk = 4,096, Dv = 128) |
+| Softmax OP-006 | 4 x `max_row_len` (in-place FP32 exp row) |
+| LayerNorm OP-007, plan 0 | 2 x `max_row_len` + 4,096 (streamed gamma and beta stripes) |
+| LayerNorm, plan 1 | 6 x `max_row_len` (one row, gamma and beta retained) |
+| LayerNorm, plan 2 | 8 x `max_row_len` (two rows, gamma and beta retained) |
+
+Worked numbers: OP-006 257.75 KiB, OP-007 133.75, 385.75 and 513.75 KiB for plans 0, 1 and 2, OP-005 215.875, 430.0 and 858.25 KiB for one, two and four contexts, and the 128 x 128 tile (INT8, Kt = 128) with 16 KiB A and B tiles, 64 KiB ping-pong and a 64 KiB accumulator tile. Not counted: OP-002, OP-003, OP-004 and OP-009 (streaming or no worksheet), parsed fields and macro rounding. The PE accumulator state is separate (MEM-002): R x C x A x max(32 x (2 with carry-save), 32 x C_fp) bits.
+
+### 11.4 Pipeline
+
+| Quantity | Equation |
+|---|---|
+| Ranks on the result path | input + mul + drain + epilogue + post + xbar (`pipe_depth_*`) |
+| First result (cycles) | 1 + (R + C - 2) + ranks on the result path; (R + C - 2) is the systolic skew |
+| Command start (cycles) | `pipe_depth_mem` + `pipe_depth_ctrl` |
+| First result (ns) | cycles x 1,000 / f |
+| Tile efficiency without overlap | Kt / (Kt + first-result cycles); double-buffered tiles hide it when Kt is above the first-result cycles |
+| Added flip-flops | per PE: mul x 38 + (FP build) mul x 40 + input x 40 + (accumulator bits - 32); epilogue: ceil(R x C x A / 256) lanes x epilogue x 160 |
+| Added area | flip-flops x 5.29 um2 (mean flip-flop of the cluster netlist) |
+
+Depths come from the timing model at the target clock (section 10); `scale_profile` fills them. Results never depend on them (REQ-TIME-001).
+
+### 11.5 Procedure for a new size
+
+1. Choose R, C, A, the clock and the DC margin, and a base tier for the precision, families and options.
+2. Run `scale_profile`: it sets the depths, the accumulator form, L and C_fp, the tensor clock, the global wire ranks and the smallest multiple of 64 KiB SRAM that holds the minimum.
+3. Add the profile file, run `python scripts/generate_sizing_tables.py`, and review the rows of section 11.6.
+4. The generator rejects the profile when it is illegal. Replace the placeholder memory rank with the SRAM macro datasheet and confirm by STA.
+
+### 11.6 Tables (generated)
+
+<!-- SIZING-TABLES:BEGIN -->
+
+**Table 11-1. Throughput (ideal peak at the profile clock).**
+
+| Profile | R x C x A | MACs per cycle | MHz | INT8 TOPS | BF16/FP16 TFLOPS | FP rate C/L | AXI GB/s | Decode TOPS, raw weights | Decode TOPS, table stream |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S | 8 x 8 x 1 | 64 | 286 | 0.037 | none | n/a | 2.3 | 0.005 | n/a |
+| M | 16 x 16 x 1 | 256 | 286 | 0.146 | 0.146 | 1.0 | 4.6 | 0.009 | n/a |
+| L | 32 x 32 x 4 | 4,096 | 286 | 2.343 | 2.343 | 1.0 | 9.2 | 0.018 | 0.033 |
+| X | 32 x 32 x 16 | 16,384 | 286 | 9.372 | 9.372 | 1.0 | 9.2 | 0.018 | 0.033 |
+| S-1G | 8 x 8 x 1 | 64 | 1000 | 0.128 | none | n/a | 8.0 | 0.016 | n/a |
+| M-1G | 16 x 16 x 1 | 256 | 1000 | 0.512 | 0.512 | 1.0 | 16.0 | 0.032 | n/a |
+| L-1G | 32 x 32 x 4 | 4,096 | 1000 | 8.192 | 8.192 | 1.0 | 32.0 | 0.064 | 0.114 |
+| X-1G | 32 x 32 x 16 | 16,384 | 1000 | 32.768 | 32.768 | 1.0 | 32.0 | 0.064 | 0.114 |
+
+**Table 11-2. SRAM (MEM-001 minimum by the HDS 10.5 worksheet, KiB) and PE state.**
+
+| Profile | Tile Mt x Nt, Kt | GEMM | Attention | Softmax | LayerNorm (plan) | Largest + descriptors = minimum | Configured | Headroom | PE accumulators |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S | 8 x 8, 128 | 4.25 | 0 | 0 | 0 (1) | 6 | 64 | 58 | 0.2 |
+| M | 16 x 16, 128 | 19.25 | 214.125 | 256 | 384 (1) | 385.75 | 512 | 126.25 | 1.0 |
+| L | 64 x 64, 128 | 98 | 214.125 | 256 | 512 (2) | 513.75 | 1,024 | 510.25 | 16.0 |
+| X | 128 x 128, 128 | 228 | 214.125 | 256 | 512 (2) | 513.75 | 2,048 | 1,534.25 | 64.0 |
+| S-1G | 8 x 8, 128 | 4.25 | 0 | 0 | 0 (1) | 6 | 64 | 58 | 0.2 |
+| M-1G | 16 x 16, 128 | 19.25 | 214.125 | 256 | 384 (1) | 385.75 | 512 | 126.25 | 4.0 |
+| L-1G | 64 x 64, 128 | 98 | 214.125 | 256 | 512 (2) | 513.75 | 1,024 | 510.25 | 64.0 |
+| X-1G | 128 x 128, 128 | 228 | 214.125 | 256 | 512 (2) | 513.75 | 2,048 | 1,534.25 | 256.0 |
+
+**Table 11-3. Pipeline (register ranks, latency and cost).**
+
+| Profile | Depths in/mul/drain/epi/post/mem/xbar/ctrl | Total ranks | First result (cycles) | First result (ns) | Start (cycles) | Tile efficiency, no overlap | FP L / C | Added flip-flops (k) | Added area (mm2) |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|
+| S | 0/0/0/0/0/0/0/0 | 0 | 15 | 52 | 0 | 89.5% | 1 / 1 | 0.0 | 0.00 |
+| M | 0/0/0/0/0/0/0/0 | 0 | 31 | 108 | 0 | 80.5% | 1 / 1 | 0.0 | 0.00 |
+| L | 1/1/0/0/0/0/0/0 | 2 | 65 | 227 | 0 | 66.3% | 1 / 1 | 483.3 | 2.56 |
+| X | 1/1/0/1/1/1/0/0 | 5 | 67 | 234 | 1 | 65.6% | 1 / 1 | 1,943.6 | 10.28 |
+| S-1G | 0/2/1/7/1/2/0/3 | 16 | 26 | 26 | 5 | 83.1% | 1 / 1 | 6.0 | 0.03 |
+| M-1G | 0/2/1/7/1/2/0/3 | 16 | 42 | 42 | 5 | 75.3% | 4 / 4 | 65.6 | 0.35 |
+| L-1G | 1/2/1/7/1/2/0/3 | 17 | 75 | 75 | 5 | 63.1% | 4 / 4 | 1,214.0 | 6.42 |
+| X-1G | 1/2/1/7/1/2/1/3 | 18 | 76 | 76 | 5 | 62.7% | 4 / 4 | 4,855.8 | 25.69 |
+
+**Table 11-4. Scaling examples derived by `scale_profile` from a base tier and a target clock (SS, DC margin 30 %).**
+
+| Example | Base | R x C x A (grid) | MHz | Tensor clock, carry-save | FP L = C | Depths in/mul/drain/epi/post/mem/xbar/ctrl | SRAM minimum, configured (KiB) | INT8 TOPS | FP TFLOPS | First result (ns) |
+|---|---|---|---:|---|---:|---|---|---:|---:|---:|
+| E1 | M | 12 x 12 x 1 (1x1) | 800 | async, no | 3 | 0/1/0/6/1/2/0/3 | 385.75, 448 | 0.230 | 0.230 | 39 |
+| E2 | M | 24 x 24 x 6 (2x3) | 1000 | async, no | 4 | 0/2/1/7/1/2/0/3 | 385.75, 448 | 6.912 | 6.912 | 58 |
+| E3 | M | 64 x 64 x 4 (2x2) | 1000 | async, no | 4 | 0/2/1/7/1/2/1/3 | 385.75, 448 | 32.768 | 32.768 | 139 |
+| E4 | M | 32 x 32 x 16 (4x4) | 1500 | async, yes | 6 | 0/3/1/12/2/2/2/6 | 385.75, 448 | 49.152 | 49.152 | 55 |
+| E5 | S | 16 x 16 x 2 (1x2) | 1000 | async, no | none | 0/2/1/7/1/2/0/3 | 15.75, 64 | 1.024 | none | 42 |
+
+<!-- SIZING-TABLES:END -->
+
+Limits: ideal peaks, not sustained values; the SRAM minimum covers the modes of the HDS worksheet; flip-flop counts and areas are first-order estimates from cluster cell areas; depths are model results, not STA.

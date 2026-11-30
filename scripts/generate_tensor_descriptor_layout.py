@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 import re
 import zlib
 from pathlib import Path
@@ -185,11 +186,16 @@ def capability_constants(profile):
 # A profile that names "profile_tier" is an extended profile and shall provide every key below.
 EXTENDED_CHOICES = {
     "profile_tier": (0, 1, 2, 3),  # 0=S, 1=M, 2=L, 3=X
-    "mac_row": (8, 16, 32),
-    "mac_col": (8, 16, 32),
-    "array_count": (1, 2, 4, 8, 16, 32, 64, 128),
-    "cmd_queue_depth": (2, 4, 8),
-    "axi_data_w": (64, 128, 256),
+    "mac_row": tuple(range(4, 65, 4)),  # any multiple of 4 (companion section 11)
+    "mac_col": tuple(range(4, 65, 4)),
+    "array_count": tuple(range(1, 256)),  # the capability register field is 8 bits wide
+    "array_grid_m": tuple(range(1, 256)),  # arrays are arranged grid_m by array_count / grid_m, which shall divide
+    "tile_k": tuple(range(16, 1025, 16)),  # K depth of one tile, sizes the ping-pong buffers
+    "max_row_len": tuple(range(1024, 65537, 1024)),  # PARA_MAX_SOFTMAX_ROW_LENGTH and the LayerNorm row width cap
+    "ln_row_plan": (0, 1, 2),  # LayerNorm buffering: 0 streamed affine, 1 one row plus gamma/beta, 2 two rows plus gamma/beta
+    "attn_contexts": (1, 2, 4),  # independent attention contexts held in SRAM
+    "cmd_queue_depth": tuple(range(2, 9)),
+    "axi_data_w": (64, 128, 256, 512),
     "wdec_mode": (0, 1, 2),  # 0=none, 1=lossless weight stream, 2=lossless plus 4/2-bit table weights
     "clk_gate": (0, 1),
     "operand_isolate": (0, 1),
@@ -215,6 +221,7 @@ EXTENDED_CHOICES = {
 }
 EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32),
                    "target_freq_mhz": (100, 4001), "dc_margin_pct": (0, 101)}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "project_support/tensor_coprocessor"))
 HOST_FMAX_MHZ_SS = 550  # worst cluster path 1.77 ns at SS (ARCH_1GHZ_STUDY.md); a shared clock cannot exceed it
 CUT_BOUNDARIES = ("pipe_depth_input", "pipe_depth_mul", "pipe_depth_epilogue", "pipe_depth_post", "pipe_depth_mem")
 
@@ -251,6 +258,11 @@ def extended_constants(profile):
         raise ValueError("a build without floating point has one accumulator context and one loop stage")
     if profile["target_freq_mhz"] > HOST_FMAX_MHZ_SS and not profile["clk_tensor_async"]:
         raise ValueError("a target above the host clock needs clk_tensor_async")
+    if profile["array_count"] % profile["array_grid_m"]:
+        raise ValueError("array_grid_m shall divide array_count")
+    import tcop_sizing  # the capacity worksheet of HDS section 10.5, implemented once for the whole toolchain
+    if profile["sram_bytes"] < tcop_sizing.sram_min_bytes(profile):
+        raise ValueError("sram_bytes is below the worksheet minimum of the enabled modes")
     identity = {key: profile[key] for key in sorted(profile)
                 if key not in ("profile_name", "_comment")}
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")

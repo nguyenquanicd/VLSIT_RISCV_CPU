@@ -126,18 +126,18 @@ TIERS = {"S": (64, 1, 64 * 1024, "int8"), "M": (256, 1, 512 * 1024, "multi"),
          "L": (4096, 4, 1024 * 1024, "multi"), "X": (16384, 16, 2048 * 1024, "multi")}
 
 
+def physical_estimate(pes, sram_bytes, kind):
+    """Area and global-wire estimate for any size: kind is "int8" or "multi" (a PE with the FP datapath)."""
+    pe_mm2 = pes * PE_AREA_UM2[kind] / DENSITY / 1e6
+    sram_mm2 = sram_bytes * 8 * SRAM_UM2_PER_BIT / 1e6
+    side = math.sqrt(pe_mm2 + sram_mm2)
+    # operand and result distribution crosses about half of the side (arrays to SRAM banks)
+    return {"pe_mm2": round(pe_mm2, 2), "sram_mm2": round(sram_mm2, 2), "side_mm": round(side, 2),
+            "cross_wire_ns": round(0.5 * side * WIRE_NS_PER_MM, 2)}
+
+
 def physical():
-    rows = {}
-    for tier, (pes, arrays, sram_bytes, kind) in TIERS.items():
-        pe_mm2 = pes * PE_AREA_UM2[kind] / DENSITY / 1e6
-        sram_mm2 = sram_bytes * 8 * SRAM_UM2_PER_BIT / 1e6
-        total = pe_mm2 + sram_mm2
-        side = math.sqrt(total)
-        # operand and result distribution crosses about half of the side (arrays to SRAM banks)
-        wire_ns = 0.5 * side * WIRE_NS_PER_MM
-        rows[tier] = {"pe_mm2": round(pe_mm2, 2), "sram_mm2": round(sram_mm2, 2), "side_mm": round(side, 2),
-                      "cross_wire_ns": round(wire_ns, 2)}
-    return rows
+    return {tier: physical_estimate(pes, sram_bytes, kind) for tier, (pes, arrays, sram_bytes, kind) in TIERS.items()}
 
 
 BY_KEY = {p["key"]: p["delay_ns"] for p in PATHS}
@@ -171,11 +171,16 @@ def required_depths(freq_ghz, margin):
             "fp_L_opt": stages(BY_KEY["fp32_acc_loop_opt"], b)}
 
 
-def xbar_depth(tier, freq_ghz, margin):
-    """Extra register ranks on the global operand and result distribution of a tier (cycles to cross minus one)."""
-    wire = physical()[tier]["cross_wire_ns"]
+def xbar_depth_for(pes, sram_bytes, kind, freq_ghz, margin):
+    """Extra register ranks on the global operand and result distribution (cycles to cross minus one)."""
+    wire = physical_estimate(pes, sram_bytes, kind)["cross_wire_ns"]
     usable = 0.9 * budget(freq_ghz, margin)[0] - 0.15
     return max(0, math.ceil(wire / usable - 1e-9) - 1) if usable > 0 else 99
+
+
+def xbar_depth(tier, freq_ghz, margin):
+    pes, arrays, sram_bytes, kind = TIERS[tier]
+    return xbar_depth_for(pes, sram_bytes, kind, freq_ghz, margin)
 
 
 
