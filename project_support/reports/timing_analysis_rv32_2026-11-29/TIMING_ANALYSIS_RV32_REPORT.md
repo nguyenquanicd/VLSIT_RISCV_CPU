@@ -372,3 +372,88 @@ Nhận xét:
 | G16 | Chia/căn FPU radix-4 thay vì radix-16 | FPU chia/căn | FDIV/FSQRT chậm hơn khoảng 2 lần (lệnh hiếm trong mã số nguyên) |
 
 G12, G13, G8 và G10 không ảnh hưởng hiệu năng; G11, G14, G15 và G16 có chi phí nhỏ trong trường hợp hiếm hoặc chỉ khi miss, cần bạn quyết định.
+
+## 14. Cấu hình timing tối ưu, đánh giá impact và số vi phạm được giải quyết (2026-12-01)
+
+Mục này tổng hợp mọi option đã cài trong `rtl/pipe_profile` (đến commit `10cc62c`, G11f), chọn cấu hình tối ưu cho mục tiêu thật **600 MHz có margin 30 % (chu kỳ 1,282 ns)** và ước lượng số vi phạm được giải quyết. Tất cả con số timing ở đây là **ước lượng từ phân tích path của lần chạy DC tp2 (chưa có lần tổng hợp nào bật các option)**; số chu kỳ là **đo bằng mô phỏng**.
+
+### 14.1 Bảng cấu hình
+
+| Parameter (TOP) | Giá trị tối ưu | Cấu hình "không tốn hiệu năng" | Tác dụng | Chi phí hiệu năng (đo) | Kiểm chứng |
+|---|---|---|---|---|---|
+| `PARA_TIMING_PROFILE` | 2 | 2 | cắt biên cluster, PMU, reset release (REF-001 Mục 8.3) | độ trễ biên +1..2 chu kỳ (đã chấp nhận trước) | DC tp2, regression |
+| `PARA_TIMING_PIPE` | 3 (`PIPE_FULL`) | 2 (`PIPE_PMP`) | 1: S2 (FPU +1 tầng), S3 (directory), S5 (AXI4-Lite); 2: +S4 (mask/base NAPOT); 3: +S7, S8, S11 | S2: +1 chu kỳ mỗi lệnh FP (FP-LAT +16/16, CVT-LAT +16/8 cặp); S3: LD-LAT 0..+3 trên 8 miss; S5: +1 chu kỳ mỗi response AXI4-Lite; S11: sự kiện perf đếm chậm 1 chu kỳ | regression |
+| `PARA_TIMING_G2` | 1 | 0 | thanh ghi kết quả Zkn (AES/SHA) | +1 chu kỳ cho lệnh phụ thuộc Zkn (AES-LAT +16/16) | regression |
+| `PARA_TIMING_G3` | 1 | 1 | thanh ghi request update/cancel của directory | không đo được (LD-LAT +0) | regression |
+| `PARA_TIMING_G4` | 1 | 0 | nhân 2 tầng | MUL phụ thuộc +1 chu kỳ (MUL-LAT +16/16, MUL-STREAM +16/16) | regression |
+| `PARA_TIMING_G5` | 1 | 1 | S-box AES dạng bảng | không | SBOX-ALL |
+| `PARA_TIMING_G6` | 1 | 1 | ma trận so khớp victim line đăng ký trong fabric | không (cycle-exact) | VIC-BUSY |
+| `PARA_TIMING_G7` | 1 | 1 | fall-through register trên kênh R của LLC | không (không thêm chu kỳ) | regression, test stall |
+| `PARA_TIMING_G10` | 1 | 1 | bộ đếm `instret` với increment đăng ký | không (giá trị đọc giống hệt mỗi chu kỳ) | G10-EQ, CNT-RW |
+| `PARA_TIMING_G12` | 1 | 1 | forwarding write-back 1 tầng, payload scoreboard không phụ thuộc flush, bỏ silencing toán hạng | không (cycle-exact) | G12-EQ, FWD-ALL |
+| `PARA_TIMING_G11D` (+ `_ID_ENTRIES` 4, `_SUB_ENTRIES` 2) | 1 | 0 | quyết định PMP của load/store lấy từ cache trang | +2 chu kỳ mỗi refill DTLB; khoảng +5 mỗi trang chưa có trong cache | G11D-EQ, PMP-PAGE, PMP-MMODE, PMP-FLUSH |
+| `PARA_TIMING_G11F` (+ `_ID_ENTRIES` 2, `_SUB_ENTRIES` 1) | 1 | 0 | quyết định X (PMP + vùng thực thi) của fetch lấy từ cache | +2 chu kỳ mỗi refill ITLB; khoảng +4 mỗi trang code chưa có trong cache | G11F-EQ, PMP-FETCH |
+
+Chuỗi tham số cho DC (cấu hình tối ưu, 2 hart):
+`PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=3,PARA_TIMING_G2=1,PARA_TIMING_G3=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1,PARA_TIMING_G6=1,PARA_TIMING_G7=1,PARA_TIMING_G10=1,PARA_TIMING_G12=1,PARA_TIMING_G11D=1,PARA_TIMING_G11F=1`, filelist `rtl/pipe_profile/filelist_pipe_rv32.f`.
+
+Tổ hợp này đã lint sạch (`verification/pipe_profile/lint_g11f_summary.log`, dòng G3/G5/G6/G7/G10/G12/G11d/G11f). Regression đầy đủ đã chạy cho từng option và cho G11d + G11f; **tổ hợp đầy đủ chưa được chạy regression một lần** (mỗi option đã kiểm chứng riêng; các option không dùng chung RTL ngoài phần nối parameter, trừ G11d/G11f vốn đã chạy chung).
+
+### 14.2 Tác động hiệu năng tổng hợp
+
+| Nhóm | Option | Ảnh hưởng CPI |
+|---|---|---|
+| Không tốn chu kỳ | S4, S7, S8, G3, G5, G6, G7, G10, G12 | 0 (G6, G10, G12 chứng minh cycle-exact bằng trace và EQ) |
+| Tốn khi dùng lệnh cụ thể | S2 (FP), G2 (Zkn), G4 (MUL) | +1 chu kỳ cho lệnh phụ thuộc loại đó; mã số nguyên không dùng FP/Zkn/MUL thì 0 |
+| Tốn khi miss | S3 (miss L1 qua directory, 0..+3 / 8 miss), G11d (+2 / refill DTLB, khoảng +5 / trang dữ liệu mới), G11f (+2 / refill ITLB, khoảng +4 / trang code mới) | Linux (trang đồng nhất, miss TLB 0,1–0,5 %): khoảng 0,05–0,3 %; firmware M-mode chạy thẳng: khoảng 0,3–0,5 % |
+| Tốn ở bus cấu hình | S5 | +1 chu kỳ mỗi response AXI4-Lite |
+
+Đo trên regression (cả bài test, gồm lần chạm đầu mọi trang, TP2 PIPE3): bản gốc 84.308 chu kỳ, G11d 84.994 (+0,8 %), G11d + G11f 85.580 (+1,5 %); đây là cận trên vì chương trình test ngắn và đổi trang liên tục (`project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` Mục 19.11, 20.12).
+
+### 14.3 Số vi phạm được giải quyết
+
+Cách tính: `scripts/margin30_coverage_v2.py` (kết quả `data/margin30_coverage_v2_tp2.log`, `data/margin30_coverage_v2_tp2_nomargin.log`). Các option đến G7 dùng mô hình họ endpoint của Mục 13, với một hiệu chỉnh: trong hai họ write-back, endpoint có path đầy đủ chỉ được cộng lợi của S2/G2/G4 khi path **bắt đầu** ở FPU, AES hay bộ nhân (path xuất phát từ ALU không được các option này cắt; Mục 13 đã cộng cho cả họ, sai số đó không lộ vì họ vẫn 0 %). G12, G10, G11d, G11f được tính theo **path thực** của từng endpoint (2.363 trong 10.000 endpoint có path đầy đủ trong báo cáo DC): số cell PMP mà path đi qua, path qua `resolved_branch` vào payload scoreboard, số cell forwarding, `instret_q`. Endpoint không có path được ngoại suy theo nhóm (họ + tên thanh ghi endpoint); nhóm không có path nào thì không được cộng lợi mới (bảo thủ).
+
+**Ở mục tiêu thật, 1,282 ns (tp2: 39.242 path vi phạm; danh sách chi tiết gồm 10.000 endpoint xấu nhất, slack −0,482 đến −0,304 ns):**
+
+| Bước (cộng dồn) | Endpoint đạt slack ≥ 0 (trên 10.000) | Tỷ lệ | Tăng thêm |
+|---|---:|---:|---:|
+| Các option đến G7 (PROFILE 2, PIPE 3, G2–G7) | 4.620 | 46,2 % | |
+| + G12 | 4.736 | 47,4 % | +116 |
+| + G10 | 4.813 | 48,1 % | +77 |
+| + G11d | 5.017 | 50,2 % | +204 |
+| + G11f | **5.076** | **50,8 %** | +59 |
+
+**Ở 600 MHz không margin (1,667 ns; 6.955 endpoint có slack < −0,385 ns ở 1,282 ns):** đến G7 5.173 (74,4 %), + G12 5.505, + G10 5.544, + G11d 5.628, + G11f **5.675 (81,6 %)**.
+
+Theo họ (1,282 ns, cấu hình tối ưu):
+
+| Họ endpoint | Endpoint | Đạt sau tất cả option | Option đóng góp chính | Còn lại | Còn thiếu ở path xấu nhất (ước lượng) |
+|---|---:|---:|---|---:|---|
+| PMP -> TLB entries | 3.185 | 3.185 | S4 | 0 | |
+| Sharer directory | 1.455 | 455 | S3, G3, S8 | 1.000 | khoảng 3 cell |
+| Vòng write-back (scoreboard result, toán hạng, flush addr) | 768 | 48 | G12 (toán hạng, flush addr) | 720 | path ALU -> kết quả scoreboard: khoảng 4–8 cell |
+| Frontend / I-cache / commit / CSR | 754 | 237 | G10 (`instret`), G11f, S4 | 517 | khoảng 2–4 cell (decode, redirect) |
+| HPDcache | 702 | 43 | G11d | 659 | khoảng 5 cell (probe lock, replay table) |
+| Coherence fabric | 610 | 75 | S3/G3, G6 | 535 | khoảng 3 cell (probe-busy, G8 chưa làm) |
+| LSU bypass / load pipe | 574 | 116 | G11d | 458 | khoảng 3–5 cell (bypass FIFO) |
+| LLC | 476 | 167 | G7 | 309 | logic trong LLC: chưa có option |
+| FPU chia/căn | 395 | 0 | | 395 | khoảng 12 cell |
+| Directory ICG enable | 280 | 280 | S3, G3 | 0 | |
+| Multiplier / divider | 212 | 148 | G4 | 64 | divider: chưa có option |
+| Khác (ghi register file, `ptw_pptr_q`, perf counters) | 204 | 13 | G11f | 191 | khoảng 12 cell |
+| Scoreboard (rd, cause) | 160 | 90 | G12, G11d | 70 | khoảng 4 cell |
+| FPU FMA | 154 | 154 | S2 | 0 | |
+| CSR block | 65 | 65 | S5 | 0 | |
+| PMU counters | 6 | 0 | | 6 | khoảng 12 cell |
+| **Tổng** | **10.000** | **5.076** | | **4.924** | |
+
+**Toàn bộ 39.242 path vi phạm.** 29.242 endpoint có slack từ −0,30 ns đến 0 không có trong dữ liệu chi tiết nên không đếm trực tiếp được. Chúng cần mức lợi nhỏ hơn (dưới khoảng 7 cell), nên tỷ lệ đóng của chúng ít nhất bằng tỷ lệ của 10.000 endpoint xấu nhất **nếu** phân bố theo họ tương tự. Với giả thiết đó, cấu hình tối ưu giải quyết **ít nhất khoảng 20.000 / 39.242 (khoảng 51 %)** path vi phạm, và còn **khoảng 19.000** [ước lượng, cần lần chạy DC xác nhận].
+
+### 14.4 Nhận định
+
+1. Với cấu hình tối ưu, khoảng một nửa số vi phạm ở 1,282 ns được giải quyết; ở 600 MHz không margin là khoảng 82 %. **Chưa đủ để đạt 600 MHz có margin.**
+2. G12, G10, G11d, G11f cộng thêm 4,6 điểm phần trăm ở 1,282 ns (456 endpoint xấu nhất), ít hơn mức kỳ vọng khi lập plan, vì phần lớn endpoint của các họ đó có path xấu nhất không đi qua logic mà option cắt (ví dụ path ALU -> kết quả scoreboard, FIFO bypass của LSU, probe lock của HPDcache).
+3. Phần còn lại tập trung ở: sharer directory (1.000), vòng write-back và scoreboard (790), HPDcache (659), fabric (535), frontend (517), LSU (458), FPU chia/căn (395), LLC (309). Ứng viên tiếp theo theo Mục 13.1: G8 (fabric), G13 (decode RVC sẵn), G14 (directory 2 tầng), G15 (HPDcache), G16 (chia/căn radix-4), cùng một option mới cho đường ALU -> kết quả scoreboard.
+4. Bước kiểm chứng cần làm tiếp: một lần chạy DC tp2 với chuỗi tham số của Mục 14.1 để thay các ước lượng trên bằng số đo.
+
