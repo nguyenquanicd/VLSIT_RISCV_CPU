@@ -324,3 +324,51 @@ Với ràng buộc "không ảnh hưởng hiệu năng", mức tối đa đạt 
 
 Thứ tự đề xuất: G6 và G7 trước (bằng chứng rõ, rủi ro thấp, không đổi giao thức), rồi G8 sau khi xác nhận tín hiệu, G10; G9 khi chạy DC; G11 chỉ khi bạn chấp nhận chu kỳ chờ trong trường hợp hiếm.
 
+
+## 13. Đánh giá lại ở mục tiêu thật: 600 MHz có margin 30 % (chu kỳ 1,282 ns) (2026-11-30)
+
+**Hiệu chỉnh.** Mục tiêu của các fix 600 MHz là **slack ≥ 0 ở 1,282 ns** (`CLK_MARGIN 0.3`, đúng như các lần chạy DC), không phải 600 MHz không margin. Các tỷ lệ ở Mục 11 và 12 (68,9 %, 76,8 %, khoảng 79 %, 81 %) được tính theo ngưỡng không margin (slack < −0,385 ns, 6.955 endpoint), nên **không phải tỷ lệ đạt mục tiêu**. Ở 1,282 ns, tp2 có 39.242 path vi phạm; danh sách endpoint chỉ chứa 10.000 endpoint xấu nhất (slack −0,482 đến −0,304 ns), các endpoint có slack từ −0,30 ns đến 0 không có trong dữ liệu chi tiết. Một tầng vừa khoảng **30 cell** ở 1,282 ns (báo cáo timing chi tiết, Mục 6.1).
+
+Cách tính (`scripts/margin30_coverage.py`, kết quả `data/margin30_coverage_tp2.log`): với mỗi endpoint trong 10.000, cộng mức lợi ước lượng của các fix đã cài cho họ của nó (số cell bỏ được x 0,0404 ns, hoặc chỉ cho phần path mà fix tác động), rồi đếm endpoint có slack ≥ 0. Đây là ước lượng, chưa phải kết quả tổng hợp.
+
+| Họ endpoint | Endpoint (trong 10.000) | Đóng được bằng fix đã cài | Slack path xấu nhất: hiện tại -> sau fix tốt nhất | Còn thiếu (cell) |
+|---|---:|---:|---|---:|
+| PMP -> TLB entries (S4) | 3.185 | 100 % | −0,466 -> +0,100 | 0 |
+| Sharer directory (S3, G3, S8) | 1.455 | 31 % | −0,479 -> −0,116 | 2,9 |
+| Vòng write-back AES/MUL/FPU (S2, G2, G4) | 768 | 0 % | −0,482 -> −0,159 | 3,9 |
+| Frontend / I-cache / commit / CSR (S4 một phần) | 754 | 12 % | −0,481 -> −0,077 | 1,9 |
+| HPDcache (S4 một phần) | 702 | 0 % | −0,482 -> −0,199 | 4,9 |
+| Coherence fabric (S3/G3, G6) | 610 | 12 % | −0,480 -> −0,117 | 2,9 |
+| LSU bypass / load pipe (S4) | 574 | 0 % | −0,474 -> −0,192 | 4,7 |
+| LLC (G7, vòng R) | 476 | 35 % | −0,473 -> +0,093 (vòng R) | 0 ở vòng R, chưa có fix cho phần trong LLC |
+| FPU chia/căn | 395 | 0 % | −0,476 -> −0,476 | 11,8 |
+| Directory ICG enable | 280 | 100 % | −0,341 -> +0,023 | 0 |
+| Multiplier / divider (G4) | 212 | 70 % | −0,482 -> +0,318 | 0 (multiplier) |
+| Khác: ghi register file (int 35, FP 52), `ptw_pptr_q` (48), perf counters (47), FPU cast (9) | 204 | 0 % (tính bảo thủ) | −0,481 | khoảng 12 |
+| Scoreboard (rd, cause) | 160 | 0 % | −0,478 -> −0,155 | 3,8 |
+| FPU FMA (S2) | 154 | 100 % | −0,482 -> +0,165 | 0 |
+| CSR block (S5) | 65 | 100 % | −0,397 -> +0,203 | 0 |
+| PMU counters | 6 | 0 % | −0,470 | 11,6 |
+| **Tổng** | **10.000** | **khoảng 46 %** | | |
+
+Nhận xét:
+
+- Ở mục tiêu thật, các fix đã cài đóng khoảng **46 %** của 10.000 endpoint xấu nhất [ước lượng]. Các endpoint có slack từ −0,30 ns đến 0 (khoảng 29.000) cần mức lợi nhỏ hơn và phần lớn thuộc các họ đã có fix, nhưng dữ liệu không cho phân loại chúng.
+- Năm họ chỉ còn thiếu **2 đến 5 cell** ở path xấu nhất: directory, fabric, frontend, write-back/scoreboard, LSU, HPDcache. Đây là mục tiêu của các fix tiếp theo.
+- FPU chia/căn (12 cell), perf counters, ghi register file và PMU thiếu khoảng 12 cell: cần cắt cả một tầng.
+- Giới hạn "không ảnh hưởng hiệu năng" ở 1,282 ns thấp hơn nhiều so với ước lượng 81 % trước đây.
+
+### 13.1 Ứng viên fix tiếp theo cho mục tiêu 1,282 ns
+
+| ID đề xuất | Thay đổi | Họ nhắm tới | Ảnh hưởng hiệu năng |
+|---|---|---|---|
+| G12 | Ghi register file và scoreboard một chu kỳ sau write-back, kết quả vẫn được bypass từ thanh ghi kết quả (lệnh phụ thuộc không chờ thêm) | vòng write-back, scoreboard, ghi register file (int, FP) | không (CPI giữ nguyên nếu bypass đầy đủ) [cần kiểm tra trên RTL] |
+| G13 | Giải mã sẵn lệnh nén (RVC) khi nạp I-cache, bỏ khỏi đường decode | frontend (phần decoder) | không |
+| G8 | Fall-through register trên kênh probe vào HPDcache | fabric (64 % path của họ) | không |
+| G11 | Bit PMP của cả trang lưu trong entry TLB | LSU, frontend, HPDcache (phần qua PMP), `ptw_pptr_q` | chờ 1 chu kỳ khi biên vùng PMP nằm giữa trang (hiếm) |
+| G10 | Bộ đếm `instret` và perf counters: carry và sự kiện đăng ký | perf counters | không (đếm chậm 1 chu kỳ, như S11) |
+| G14 | Đọc directory 2 tầng pipelined | sharer directory (2,9 cell còn thiếu) | +1 chu kỳ cho mỗi miss L1 đi qua directory |
+| G15 | Tách quyết định stage 1 của HPDcache (chọn victim, cập nhật replay table chậm 1 chu kỳ) | HPDcache | +1 chu kỳ cho mỗi miss |
+| G16 | Chia/căn FPU radix-4 thay vì radix-16 | FPU chia/căn | FDIV/FSQRT chậm hơn khoảng 2 lần (lệnh hiếm trong mã số nguyên) |
+
+G12, G13, G8 và G10 không ảnh hưởng hiệu năng; G11, G14, G15 và G16 có chi phí nhỏ trong trường hợp hiếm hoặc chỉ khi miss, cần bạn quyết định.

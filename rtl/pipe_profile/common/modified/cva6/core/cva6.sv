@@ -56,6 +56,8 @@
 // Add VlsitG2 and route it to the execution stage.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Add VlsitG4 and VlsitG5 and route them to the execution stage.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG12 and route it to the issue stage and the execution stage.
 module cva6
   import ariane_pkg::*;
 #(
@@ -63,6 +65,7 @@ module cva6
     parameter int unsigned VlsitG2 = 0,
     parameter int unsigned VlsitG4 = 0,
     parameter int unsigned VlsitG5 = 0,
+    parameter int unsigned VlsitG12 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
     parameter config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(
@@ -1036,6 +1039,7 @@ module cva6
   // Issue
   // ---------
   issue_stage #(
+      .VlsitG12(VlsitG12),
       .CVA6Cfg(CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),
       .branchpredict_sbe_t(branchpredict_sbe_t),
@@ -1146,6 +1150,7 @@ module cva6
       .VlsitG2(VlsitG2),
       .VlsitG4(VlsitG4),
       .VlsitG5(VlsitG5),
+      .VlsitG12(VlsitG12),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),

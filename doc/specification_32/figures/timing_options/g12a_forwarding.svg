@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img">
+  <title>G12a (PARA_TIMING_G12 = 1): one-level forwarding of the write-back data</title>
+  <desc>Same function in every clock; the write-back data passes one AND-OR level instead of three multiplexer levels</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="900" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G12a (PARA_TIMING_G12 = 1): one-level forwarding of the write-back data</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Same function in every clock; the write-back data passes one AND-OR level instead of three multiplexer levels</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: write-back data -&gt; per-entry override -&gt; 8:1 by hazard index -&gt; operand multiplexer -&gt; fu_data_q (about 11 cells)</text>
+  <rect x="30" y="150" width="150" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="105.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">wb[p].data</text>
+  <text x="105.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(ALU, load, FPU...)</text>
+  <rect x="30" y="230" width="150" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="105.0" y="251.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">sbe[e].result</text>
+  <text x="105.0" y="267.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(scoreboard regs)</text>
+  <path d="M260,135 L294,145 L294,175 L260,185 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="277.0" y="164.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">e0</text>
+  <polyline points="180,175 220,175 220,151.66666666666666 258,151.66666666666666" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="180,255 230,255 230,168.33333333333334 258,168.33333333333334" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M260,190 L294,200 L294,230 L260,240 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="277.0" y="219.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">e1</text>
+  <polyline points="180,175 220,175 220,206.66666666666666 258,206.66666666666666" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="180,255 230,255 230,223.33333333333334 258,223.33333333333334" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M260,245 L294,255 L294,285 L260,295 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="277.0" y="274.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">e7</text>
+  <polyline points="180,175 220,175 220,261.6666666666667 258,261.6666666666667" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="180,255 230,255 230,278.3333333333333 258,278.3333333333333" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="285" y="318" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">override per entry: wb[p].valid &amp; trans_id == e</text>
+  <text x="285" y="333" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">(one 2:1 per write-back port)</text>
+  <path d="M420,130 L454,140 L454,290 L420,300 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="437.0" y="219.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">8:1</text>
+  <polyline points="294,160.0 380,160.0 380,172.5 418,172.5" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="294,215.0 380,215.0 380,215.0 418,215.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="294,270.0 380,270.0 380,257.5 418,257.5" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="437" y1="340" x2="437" y2="302" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="437" y="356" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">idx_hzd_rs1 (raw checker)</text>
+  <text x="470" y="125" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">fwd_res[idx]</text>
+  <rect x="560" y="280" width="140" height="46" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="630.0" y="299.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">regfile, PC,</text>
+  <text x="630.0" y="315.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">zimm, imm</text>
+  <path d="M740,160 L774,170 L774,290 L740,300 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="757.0" y="234.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">op</text>
+  <polyline points="454,215.0 710,215.0 710,206.66666666666666 738,206.66666666666666" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="700,303 720,303 720,253.33333333333331 738,253.33333333333331" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="757" y1="340" x2="757" y2="292" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="757" y="356" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">forward_rs1, use_pc, use_zimm</text>
+  <rect x="880" y="205" width="120" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="940.0" y="235.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">fu_data_q</text>
+  <line x1="774" y1="230.0" x2="878" y2="230" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="1040" y="200" text-anchor="start" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#202020">Data levels after the write-back data:</text>
+  <text x="1040" y="222" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">1. override 2:1 per port (chain)</text>
+  <text x="1040" y="242" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">2. 8:1 by the hazard index (3 levels)</text>
+  <text x="1040" y="262" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">3. operand multiplexer (2 to 4 levels)</text>
+  <text x="1040" y="288" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Measured: cells 28 to 39 of the 39-cell</text>
+  <text x="1040" y="306" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">ALU -&gt; fu_data_q path (tp2)</text>
+  <line x1="30" y1="390" x2="1470" y2="390" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="430" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: the operand multiplexer sees the scoreboard value only; the write-back data is chosen last by a one-hot select</text>
+  <rect x="30" y="470" width="160" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="110.0" y="491.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">sbe[e].result</text>
+  <text x="110.0" y="507.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(scoreboard regs)</text>
+  <path d="M240,455 L274,465 L274,525 L240,535 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="257.0" y="499.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">8:1</text>
+  <polyline points="190,495 215,495 215,481.6666666666667 238,481.6666666666667" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="257" y1="560" x2="257" y2="527" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="257" y="575" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">idx_hzd_rs1</text>
+  <rect x="330" y="560" width="130" height="46" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="395.0" y="579.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">regfile, PC,</text>
+  <text x="395.0" y="595.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">zimm, imm</text>
+  <path d="M500,455 L534,465 L534,565 L500,575 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="517.0" y="519.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">op</text>
+  <polyline points="274,495.0 480,495.0 480,495.0 498,495.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="460,583 485,583 485,535.0 498,535.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="560" y="450" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">base operand (registered sources only)</text>
+  <rect x="30" y="660" width="220" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="140.0" y="683.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">wb[p].valid, wb[p].ex_valid,</text>
+  <text x="140.0" y="699.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">wb[p].trans_id, idx_hzd_rs1,</text>
+  <text x="140.0" y="715.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">forward_rs1, use_pc, use_zimm</text>
+  <rect x="300" y="660" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="683.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">compare trans_id == idx</text>
+  <text x="400.0" y="699.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">last port wins (priority)</text>
+  <text x="400.0" y="715.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; one-hot wbm[p], sel</text>
+  <line x1="250" y1="695" x2="298" y2="695" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="150" y="750" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">control signals only (no data)</text>
+  <rect x="560" y="760" width="150" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="635.0" y="781.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">wb[p].data</text>
+  <text x="635.0" y="797.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(ALU, load, FPU...)</text>
+  <path d="M780,740 L798,740 A15,15 0 0 1 798,770 L780,770 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="796" y="735" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">AND per port</text>
+  <polyline points="710,785 740,785 740,762 778,762" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="500,695 760,695 760,748 778,748" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M860,740 Q882,740 896,755 Q882,770 860,770 Q869,755 860,740 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="876" y="735" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">OR</text>
+  <line x1="816" y1="755" x2="858" y2="755" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M960,470 L994,480 L994,760 L960,770 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="977.0" y="624.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">2:1</text>
+  <polyline points="534,515.0 900,515.0 900,570.0 958,570.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="896,755 930,755 930,670.0 958,670.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="400,730 400,830 977,830 977,762" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="700" y="848" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">sel = forward_rs1 &amp; |wbm &amp; ~use_pc &amp; ~use_zimm</text>
+  <rect x="1040" y="595" width="120" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="1100.0" y="625.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">fu_data_q</text>
+  <line x1="994" y1="620.0" x2="1038" y2="620" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="1190" y="560" text-anchor="start" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#202020">Write-back data now passes:</text>
+  <text x="1190" y="582" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">AND + OR + 2:1 (about 2 to 3 cells)</text>
+  <text x="1190" y="608" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Same priority as before: the last</text>
+  <text x="1190" y="626" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">write-back port wins; PC, zimm and</text>
+  <text x="1190" y="644" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">immediate still win over forwarding.</text>
+  <text x="1190" y="670" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">rs2 and rs3 (FMA third operand) and</text>
+  <text x="1190" y="688" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">rs1_forwarding_o use the same scheme.</text>
+</svg>

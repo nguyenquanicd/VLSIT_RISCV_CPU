@@ -1,0 +1,36 @@
+tp2: endpoints in the list 10000 (slack -0.482 .. -0.304 ns at 1.282 ns)
+family                                                         ep  closed      %    worst   best after
+PMP->TLB entries                                             3185    3185 100.0%   -0.466        0.100
+Directory (PLRU/lookup/read regs)                            1455     455  31.3%   -0.479       -0.116
+AES result loop (scoreboard result, operands, flush addr)     768       0   0.0%   -0.482       -0.159
+Frontend / I-cache / commit / CSR regfile                     754      92  12.2%   -0.481       -0.077
+HPDcache (rtab/probe lock ICG)                                702       0   0.0%   -0.482       -0.199
+CCU fabric (txn table, arb)                                   610      75  12.2%   -0.480       -0.117
+LSU bypass / load pipe                                        574       0   0.0%   -0.474       -0.192
+LLC                                                           476     167  35.0%   -0.473        0.093
+FPU div/sqrt                                                  395       0   0.0%   -0.476       -0.476
+Directory ICG enable                                          280     280 100.0%   -0.341        0.023
+Multiplier / divider                                          212     148  70.0%   -0.482        0.318
+other                                                         204       0   0.0%   -0.481       -0.481
+Scoreboard other (rd, cause)                                  160       0   0.0%   -0.478       -0.155
+FPU FMA                                                       154     154 100.0%   -0.482        0.165
+CSR block (AXI4-Lite rsp fifo)                                 65      65 100.0%   -0.397        0.203
+PMU counters                                                    6       0   0.0%   -0.470       -0.470
+closed by the implemented fixes: 4620 of 10000 (46.2 %)
+cells still to remove on the worst path of each family (after the best fix):
+   other                                                       11.9
+   FPU div/sqrt                                                11.8
+   PMU counters                                                11.6
+   HPDcache (rtab/probe lock ICG)                               4.9
+   LSU bypass / load pipe                                       4.7
+   AES result loop (scoreboard result, operands, flush addr)    3.9
+   Scoreboard other (rd, cause)                                 3.8
+   CCU fabric (txn table, arb)                                  2.9
+   Directory (PLRU/lookup/read regs)                            2.9
+   Frontend / I-cache / commit / CSR regfile                    1.9
+   Directory ICG enable                                        -0.6
+   LLC                                                         -2.3
+   PMP->TLB entries                                            -2.5
+   FPU FMA                                                     -4.1
+   CSR block (AXI4-Lite rsp fifo)                              -5.0
+   Multiplier / divider                                        -7.9

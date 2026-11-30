@@ -30,6 +30,8 @@
 // Add VlsitG2: register the scalar crypto (Zkn) result and present it one clock later on the fixed-latency write-back port.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Add VlsitG4 (two-stage multiplier: flu_ready_o low while stage 1 holds a multiplication) and VlsitG5 (table S-box).
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG12 (G12c): no operand silencing of the one-cycle units.
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -38,6 +40,8 @@ module ex_stage
     parameter int unsigned VlsitG2 = 0,
     parameter int unsigned VlsitG4 = 0,
     parameter int unsigned VlsitG5 = 0,
+    // G12: 1 = no operand silencing of the one-cycle units (G12c)
+    parameter int unsigned VlsitG12 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -351,8 +355,8 @@ module ex_stage
   logic [CVA6Cfg.VLEN-1:0] rs1_forwarding;
   logic [CVA6Cfg.VLEN-1:0] rs2_forwarding;
   always_comb begin
-    // data silence operation
-    one_cycle_data = one_cycle_select[0] ? fu_data_i[0] : '0;
+    // data silence operation (G12c: none; every user of one_cycle_data qualifies it with its own valid)
+    one_cycle_data = ((VlsitG12 != 0) || one_cycle_select[0]) ? fu_data_i[0] : '0;
     rs1_forwarding = rs1_forwarding_i[0];
     rs2_forwarding = rs2_forwarding_i[0];
 

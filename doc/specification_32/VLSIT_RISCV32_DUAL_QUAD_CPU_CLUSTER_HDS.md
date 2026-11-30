@@ -3,7 +3,7 @@ document_type: asic_ip_design_specification
 document_id: "VLSIT-RISCV32-DUAL-QUAD-CPU-CLUSTER"
 title: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification"
 ip_name: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster"
-version: "0.7"
+version: "0.8"
 status: "Draft - RV32 profile of the 64-bit cluster; RTL in rtl/rv32_profile (lint clean), directed simulation in verification/rv32_profile"
 language: "English"
 rtl_rules: "VLSIT_RTL_Design_Rule.md v2"
@@ -13,6 +13,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification
 
 **Revision 0.1, 2026-11-25.** First draft. Defines a 32-bit (RV32) profile of the VLSIT dual/quad CPU cluster. The cluster architecture, coherence protocol, interfaces and CSR map are those of the 64-bit cluster; only the CVA6 core configuration and the CPU tile adapter change. The Vietnamese companion summary is [README.md](README.md).
+
+**Revision 0.8, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G12` (one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units; cycle-neutral), with before-and-after logic diagrams (Figures 8.4-J to 8.4-L); later subsections are renumbered.
 
 **Revision 0.7, 2026-11-29.** Section 8.4 adds the timing options `PARA_TIMING_G6` (registered victim-line match matrix in the coherence fabric) and `PARA_TIMING_G7` (fall-through register on the LLC read-data channel), neither of which costs a cycle, with Figures 8.4-H and 8.4-I; the overview figure and the selection guidance include them.
 
@@ -406,8 +408,9 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G5` | 0 or 1 | `VlsitG5` in CVA6, `aes` | table form of the AES S-box |
 | `PARA_TIMING_G6` | 0 or 1 | `PARA_TIMING_G6` in the CPU tile array, the coherence tile array and the fabric | registered victim-line match matrix in the coherence fabric |
 | `PARA_TIMING_G7` | 0 or 1 | used in `m_vlsit_riscv_cluster_core.sv` | fall-through register on the LLC read-data channel |
+| `PARA_TIMING_G12` | 0 or 1 | `VlsitG12` in CVA6, `issue_stage`, `issue_read_operands`, `scoreboard`, `ex_stage` | one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g12`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -427,9 +430,10 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G4 | `PARA_TIMING_G4` | multiplier, `multiplier.sv`, `mult.sv`, `ex_stage.sv` | four 17 x 17 products in stage 1, sum in stage 2; `flu_ready_o` low while stage 1 holds a multiplication | `fu_data_q -> mult_result_q` (2.5 %) | dependent MUL +1 cycle (MUL-LAT +16 over 16); one more issue bubble after each MUL (MUL-STREAM +16 over 16) | simulated |
 | G5 | `PARA_TIMING_G5` | crypto unit, `aes.sv` | table S-box (16 rows of 128 bits) instead of the bitsliced circuit for the RV32 instructions | AES S-box (part of the 11.0 % of G2) | none (same latency and results) | simulated (SBOX-ALL) |
 | G6 | `PARA_TIMING_G6` | coherence fabric, `m_vlsit_riscv_coh_fabric.sv` | victim-line compares moved to the write side into a registered 8 x 8 match matrix | `reg_ctx_victim_line`, `reg_ctx_pa_line` -> busy -> allocation and FSM (0.3 %) | none (cycle-exact; every cycle count equal) | simulated (VIC-BUSY, invariant probe) |
+| G12 | `PARA_TIMING_G12` | issue and execute stages, `issue_read_operands.sv`, `scoreboard.sv`, `ex_stage.sv` | write-back data enters the operand registers through one AND-OR level; scoreboard payload enable without the branch flush; no operand silencing | ALU -> operand register loop (39 cells), branch -> scoreboard (48 cells), write-back -> forwarding (369 reported endpoints) | none (cycle-exact; every cycle count equal) | simulated (G12-EQ, FWD-ALL) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
-Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13 and 15.
+Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15 and 16.
 
 #### 8.4.3 Where the options act
 
@@ -479,17 +483,88 @@ Verification of every simulated item: lint 0 warnings and 0 errors, and the regr
 
 **Figure 8.4-I.** The HPDcache miss handler makes its read-response ready depend on the response valid in the same clock, so a read beat of the LLC closes a loop in one clock: LLC way switch and bypass demux, `o_axi_cpu_r*`, memory multiplexer, AXI route, HPDcache, RREADY back through the route into the per-ID in-flight counters of the LLC bypass demux (67 gates; 33 of the 95 sampled LLC paths, all on R, none on B). With G7 a `fall_through_register` (common_cells, 73 payload bits) sits between `u_vlsit_axi_llc` and the memory multiplexer in `m_vlsit_riscv_cluster_core.sv`. An empty register passes the beat in the same clock; it stores a beat only while the multiplexer is not ready, which is exactly when the LLC would hold it without G7. RREADY to the LLC becomes `~full`, a flip-flop output, so the loop ends at the register. One FIFO serves every ID, so the AXI order is kept; the in-flight counter now decrements when the beat enters the register, after the beat has left the LLC. No cycle is added: in a stand-alone test of 20,000 beats under random stalls every beat leaves in the same clock as on a direct connection, and every simulated cycle count is equal. Cost: 74 flip-flops. Target: about 137 of the 395 LLC endpoints that violate at 600 MHz (2.0 %); the paths inside the LLC (lock box, way switch, refill counters) are not covered.
 
-#### 8.4.11 S2, S5, S7 and S11
+#### 8.4.11 G12: write-back forwarding and scoreboard issue
+
+G12 targets the two loops of the issue and execute stages that limit the clock after G2, G4 and S2: the back-to-back ALU loop (ALU result -> operand register of the next instruction) and the branch-resolution path into the scoreboard. It consists of three parts, all selected by `PARA_TIMING_G12`; none adds a cycle, and G12a and G12c are cycle-exact.
+
+**Measured paths (synthesis run tp2, 1.282 ns, SS corner).**
+
+| Path | Cells | Segments | Slack |
+|---|---:|---|---:|
+| A: `alu_valid_q` -> ALU -> FLU result -> forwarding -> `fu_data_q` | 39 | 1 to 5 operand silencing; 5 to 26 ALU; 26 to 28 FLU multiplexer; 28 to 39 forwarding and operand multiplexer | −0.475 ns |
+| B: `alu_valid_q` -> ALU branch compare -> `resolved_branch` -> `flush_unissued_instr` -> scoreboard entry enable | 48 | 1 to 6 silencing; 6 to 26 compare; 29 resolved branch; 31 flush; 45 to 48 entry write condition and clock-gating enable | −0.478 ns |
+
+A stage holds about 30 cells at 1.282 ns (timing detail report, Section 6.1).
+
+##### 8.4.11.1 G12a: one-level forwarding of the write-back data
+
+![G12a before and after](figures/timing_options/g12a_forwarding.svg)
+
+**Figure 8.4-J.** Forwarding before and after G12a.
+
+*Before.* `issue_read_operands` builds `fwd_res[e]` for every scoreboard entry e from `sbe[e].result`, and for every write-back port p overrides it with `wb[p].data` when `wb[p].valid & ~wb[p].ex_valid & (wb[p].trans_id == e)` (a chain of 2:1 multiplexers, the last port wins). `rs1_res = fwd_res[idx_hzd_rs1]` (8:1 by the hazard index of the raw checker) then enters the operand multiplexer (`forward_rs1`, then `use_pc`, `use_zimm`, which win), and `fu_data_q` registers the result. A write-back result therefore crosses three multiplexer structures, about 11 cells.
+
+*After.* The operand multiplexer is unchanged but is fed with `rs1_res_sb = sbe[idx_hzd_rs1].result`, a value that comes only from registers (the scoreboard entries and the hazard index). In parallel, `wbm[p] = wb[p].valid & ~wb[p].ex_valid & (wb[p].trans_id == idx_hzd_rs1)`, reduced so that only the highest matching port stays set, and `sel = forward_rs1 & |wbm & ~use_pc & ~use_zimm` are computed from control signals only. The operand is `sel ? OR_p(wbm[p] & wb[p].data) : base`. The write-back data crosses one AND, one OR and one 2:1 level (about 2 to 3 cells).
+
+*Equivalence.* When `sel` is 1 the original code would have forwarded `fwd_res[idx]`, which is exactly the data of the highest matching port; when `sel` is 0 either no port matches (then `fwd_res[idx] = sbe[idx].result = rs1_res_sb`), or `use_pc`/`use_zimm` override the operand in both versions, or the operand is not forwarded. The same holds for operand b (the immediate case `use_imm` on non-store, non-control-flow, non-accelerator, non-FP-rs2 instructions wins) and for the third operand (FMA, `forward_rs3`). `rs1_forwarding_o` (SFENCE.VMA address and ASID) is taken from the new operand. `rs*_valid`, the stall logic and the issue handshake are unchanged. A simulation-only check in `issue_read_operands` compares the operands with the original expression in every clock (`G12-EQ`).
+
+##### 8.4.11.2 G12b: scoreboard payload written without the mispredict flush
+
+![G12b before and after](figures/timing_options/g12b_scoreboard.svg)
+
+**Figure 8.4-K.** Scoreboard entry write enables before and after G12b.
+
+*Before.* `scoreboard.sv` writes the whole entry (status bits `issued`, `cancelled`, `sbe.valid`, `sbe.ex.valid` and the payload `rd`, `rs1`, `rs2`, `op`, `fu`, `pc`, `result`, branch prediction, exception cause and tval) only when `decoded_instr_valid & decoded_instr_ack & !flush_unissued_instr`. The flush comes from the branch unit in the same clock (Path B), so the clock-gating enables of every payload field wait for the branch compare.
+
+*After.* The payload is written on `decoded_instr_valid & decoded_instr_ack` alone. The status bits and the issue pointer keep the flush term: if the instruction is flushed, `issued` stays 0, `sbe.valid` and `sbe.ex.valid` keep their old value and the pointer does not advance.
+
+*Why this is invisible.* The slot at the issue pointer is free (issue is only acknowledged when the scoreboard is not full). Every reader of an entry qualifies it with a status bit first:
+
+| Reader | Qualification |
+|---|---|
+| raw checker (`rd`) | `still_issued = issued & ~cancelled` |
+| forwarding (`result`) | only through the hazard index of an issued entry, and `sbe.valid` |
+| "FU NONE completes" | `issued` |
+| write-back | `wt_valid & issued` |
+| commit (`commit_instr_o`) | every state change needs `commit_instr.valid`; `pc_o` and the transaction id act only through a committed valid instruction (exception, debug request, FENCE, FENCE.I, SFENCE.VMA, CSR flush, AMO) |
+
+Only the content of a free slot can differ (the payload of a squashed wrong-path instruction instead of the stale payload of an older one). The committed trace and every cycle count are unchanged.
+
+##### 8.4.11.3 G12c: no operand silencing of the one-cycle units
+
+![G12c before and after](figures/timing_options/g12c_silencing.svg)
+
+**Figure 8.4-L.** Operand silencing before and after G12c.
+
+*Before.* `ex_stage.sv` forwards the operands to the ALU, branch unit, CSR buffer and AES unit as `one_cycle_data = (alu_valid | branch_valid | csr_valid | aes_valid) ? fu_data : 0`, which saves switching power but places the valid OR and its buffer tree (about 100 operand bits) in front of the ALU (cells 1 to 5 of Paths A and B).
+
+*After.* `one_cycle_data = fu_data`. Every user already qualifies its result with its own valid: the FLU result multiplexer selects the ALU, branch or CSR result only with `alu_valid`, `branch_valid` or `csr_valid`; `flu_trans_id` is used only with `flu_valid`; the branch unit sets `resolved_branch.valid` and its exception only with `branch_valid`; the CSR buffer latches the address only with `csr_valid`; the AES result and transaction id are latched only with `aes_valid`. Cost: the one-cycle units also switch when `fu_data_q` holds an LSU, multiplier or FPU instruction (operands change only at issue) [small dynamic power, not quantified].
+
+##### 8.4.11.4 Expected effect, files and verification
+
+| Path | Before | After G12 (estimate, cells at SS) |
+|---|---:|---:|
+| A: ALU -> operand register | 39 | about 27 (−4 G12c, −8 G12a) |
+| B: branch -> scoreboard payload enable | 48 | removed (the enable no longer depends on the branch) |
+| branch -> scoreboard status bits and issue pointer | about 35 [estimate] | about 31 (−4 G12c); to be confirmed by synthesis |
+
+No multiplexer is added at the start of the execute stage, so no path that starts at `fu_data_q` (ALU, branch, LSU address, MUL, FPU, CSR, AES) becomes longer; the new select logic uses the control signals that already drive the old override multiplexer and `rs*_valid`.
+
+Files (pipeline build): `issue_read_operands.sv`, `scoreboard.sv` and `issue_stage.sv` (new pipeline copies under `rtl/pipe_profile/common/`), `ex_stage.sv`, `cva6.sv`, the two CPU tiles, the CPU tile array, the cluster core and the TOP (parameter `PARA_TIMING_G12`, range check `gen_bad_g12`, carried as `VlsitG12`).
+
+Verification: `G12-EQ` (operands equal to the original expression in every clock), test `FWD-ALL` (every write-back source to every consumer at distance 0, 1 and 2, FPU to FMA third operand, mispredicted branches with dependent wrong-path instructions), the regression of `verification/pipe_profile` with G12 off and on (every cycle count equal), and lint. Results: `rtl_ip_report.md` Section 16.10.
+
+#### 8.4.12 S2, S5, S7 and S11
 
 ![S2, S5, S7 and S11](figures/timing_options/s_misc.svg)
 
 **Figure 8.4-G.** One register stage each. S2 relies on the FPnew pipeline support (one more output stage). S5 uses the same `spill_register` cut style as the profile-2 boundary cuts. S7 and S11 address paths that do not appear in the 32-bit synthesis data; they are kept in `PIPE_FULL` but have no measured target.
 
-#### 8.4.12 Selection guidance
+#### 8.4.13 Selection guidance
 
 | Goal | Recommended setting | Reason |
 |---|---|---|
-| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1` | S3, S4, G3, G5, G6 and G7 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6 and G7 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
+| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1`, `PARA_TIMING_G12=1` | S3, S4, G3, G5, G6, G7 and G12 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6, G7 and G12 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
 | Closest to the 1.282 ns synthesis clock | add `PARA_TIMING_G2=1` and `PARA_TIMING_G4=1` | they cut the AES and multiplier paths at the cost of one cycle on Zkn and MUL instructions |
 | Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
 

@@ -2,7 +2,7 @@
 
 | File | Figure | Content |
 |---|---|---|
-| `overview.svg` | 8.4-A | where each `PARA_TIMING_PIPE` item and each `PARA_TIMING_G2` to `G7` option acts |
+| `overview.svg` | 8.4-A | where each `PARA_TIMING_PIPE` item and each `PARA_TIMING_G2` to `G7` and `G12` option acts |
 | `s4_pmp.svg` | 8.4-B | S4: PMP NAPOT mask and base precomputed on the `pmpaddr` write |
 | `dir_stages.svg` | 8.4-C | S3, G3, S8: sharer-directory request stages and delayed PLRU write |
 | `g2_aes.svg` | 8.4-D | G2: registered result of the scalar crypto unit and the issue handshake |
@@ -11,5 +11,8 @@
 | `s_misc.svg` | 8.4-G | S2, S5, S7, S11 |
 | `g6_vbmatch.svg` | 8.4-H | G6: registered victim-line match matrix in the coherence fabric |
 | `g7_llc_r.svg` | 8.4-I | G7: fall-through register on the LLC read-data channel |
+| `g12a_forwarding.svg` | 8.4-J | G12a: write-back forwarding before and after (one AND-OR level) |
+| `g12b_scoreboard.svg` | 8.4-K | G12b: scoreboard entry write enables before and after |
+| `g12c_silencing.svg` | 8.4-L | G12c: operand silencing of the one-cycle units before and after |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

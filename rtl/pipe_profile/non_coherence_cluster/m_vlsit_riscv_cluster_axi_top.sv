@@ -33,6 +33,8 @@
  *              Timing options PARA_TIMING_G4 and PARA_TIMING_G5: range check and pass to the cluster core.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Timing options PARA_TIMING_G6 and PARA_TIMING_G7: range check and pass to the cluster core.
+ * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing option PARA_TIMING_G12: range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -73,6 +75,11 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 0 = off, 1 = on (no added cycle; RREADY to the LLC comes from a flip-flop).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G7 = 32'd0,
+  // Parameter Description: compile-time option G12, one-level write-back forwarding, scoreboard payload written
+  // without the mispredict flush, no operand silencing of the one-cycle units.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -283,6 +290,9 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (PARA_TIMING_G7 > 32'd1) begin : gen_bad_g7
     $error("PARA_TIMING_G7 must be 0 or 1");
+  end
+  if (PARA_TIMING_G12 > 32'd1) begin : gen_bad_g12
+    $error("PARA_TIMING_G12 must be 0 or 1");
   end
   if ((PARA_COH_TXN_NUM < 32'd2) | (PARA_COH_TXN_NUM > 32'd16)) begin : gen_bad_contexts
     $error("PARA_COH_TXN_NUM must be in 2..16");
@@ -635,6 +645,7 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G5(PARA_TIMING_G5),
     .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_TIMING_G7(PARA_TIMING_G7),
+    .PARA_TIMING_G12(PARA_TIMING_G12),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),
