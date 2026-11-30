@@ -438,7 +438,7 @@ def check_build_capability():
         {"pwr_domain": 1, "pwr_handshake": 0},  # Switchable domain needs the SoC handshake.
         {"pwr_domain": 2, "bank_sleep": 0},  # Switchable SRAM needs bank sleep.
         {"wdec_mode": 1, "axi_data_w": 64},  # Decoder needs a 128-bit or wider port.
-        {"mac_row": 24},
+        {"mac_row": 10},  # not a multiple of 4
         {"sram_bytes": 1000},
         {"clk_gate": 2},
     )
@@ -858,6 +858,76 @@ def check_scalable_config():
     return len(profiles)
 
 
+def check_sizing():
+    """Sizing module (companion section 11): HDS worksheet numbers, scaling, legality and the generated tables."""
+    sys.path.insert(0, str(ROOT / "project_support/tensor_coprocessor"))
+    sys.path.insert(0, str(ROOT / "project_support/reports/tensor_1ghz_2026-11-30/scripts"))
+    import generate_sizing_tables
+    import tcop_sizing as sizing
+    import timing_model
+
+    def profile(name):
+        return json.loads(read(DOCS / f"profiles/{name}.json"))
+
+    m = profile("tcop_tier_m_1ghz")
+    kib = 1024
+    # HDS section 10.5 worksheet: OP-006 257.75, OP-007 133.75 / 385.75 / 513.75, OP-005 215.875 / 430 / 858.25 KiB.
+    totals = sizing.sram_breakdown(m)["mode_totals"]
+    if (totals["softmax"] + sizing.DESCRIPTOR_BYTES) / kib != 257.75:
+        raise ValueError("OP-006 working set differs from the HDS worksheet")
+    for plan, expected in ((0, 133.75), (1, 385.75), (2, 513.75)):
+        got = sizing.sram_breakdown(dict(m, ln_row_plan=plan))["mode_totals"]["layernorm"]
+        if (got + sizing.DESCRIPTOR_BYTES) / kib != expected:
+            raise ValueError(f"OP-007 plan {plan} differs from the HDS worksheet")
+    for contexts, expected in ((1, 215.875), (2, 430.0), (4, 858.25)):
+        got = sizing.sram_breakdown(dict(m, attn_contexts=contexts))["mode_totals"]["attention"]
+        if (got + sizing.DESCRIPTOR_BYTES) / kib != expected:
+            raise ValueError(f"OP-005 with {contexts} contexts differs from the HDS worksheet")
+    # First tile-capacity point: 16 arrays of 32 x 32 in a 4 x 4 grid, Mt = Nt = Kt = 128, INT8.
+    point = dict(m, mac_row=32, mac_col=32, array_count=16, array_grid_m=4, tile_k=128, data_precision=0, wdec_mode=0,
+                 algorithm_mask=1)
+    gemm = sizing.sram_breakdown(point)["modes"]["gemm"]
+    if sizing.tile_shape(point) != (128, 128) or gemm["a_b_pingpong"] != 64 * kib or gemm["accumulator_tile"] != 64 * kib:
+        raise ValueError("128 x 128 tile point differs from the HDS")
+    if abs(sizing.peak_tops(point, freq_mhz=1953.125) - 64.0) > 1e-9:
+        raise ValueError("64 TOPS point of PPA-001 is not reproduced")
+    if [round(sizing.peak_tops(profile(f"tcop_tier_{x}_1ghz")), 3) for x in "smlx"] != [0.128, 0.512, 8.192, 32.768]:
+        raise ValueError("tier peak TOPS at 1 GHz changed")
+
+    # Scaling: every example is legal, meets the timing model and holds its SRAM minimum.
+    base = {name: profile(f"tcop_tier_{name}") for name in "sm"}
+    for name, tier, rows, cols, arrays, mhz, margin in generate_sizing_tables.EXAMPLES:
+        scaled = sizing.scale_profile(base[tier], name, rows, cols, arrays, mhz, margin)
+        capability_constants(scaled)
+        need = timing_model.required_depths(mhz / 1000.0, margin / 100.0)
+        if scaled["pipe_depth_mul"] < need["mul"] or scaled["pipe_depth_epilogue"] < need["epilogue"]:
+            raise ValueError(f"scaled profile {name} is below the timing model minimum")
+        if scaled["sram_bytes"] < sizing.sram_min_bytes(scaled) or scaled["sram_bytes"] % (64 * kib):
+            raise ValueError(f"scaled profile {name} has the wrong SRAM size")
+    # The relaxed ranges accept sizes that were not fixed tiers, and reject what is out of range or inconsistent.
+    capability_constants(sizing.scale_profile(base["m"], "ODD", 12, 12, 6, 1000, 30, grid_m=2))
+    illegal = (({"mac_row": 10}, "row not a multiple of 4"), ({"array_count": 256}, "256 arrays"),
+               ({"array_grid_m": 5}, "grid that does not divide the array count"), ({"ln_row_plan": 3}, "LayerNorm plan 3"),
+               ({"max_row_len": 65537}, "row cap above 65,536"), ({"tile_k": 100}, "tile depth not a multiple of 16"),
+               ({"sram_bytes": 256 * kib}, "SRAM below the worksheet minimum"), ({"attn_contexts": 3}, "three attention contexts"))
+    for override, label in illegal:
+        try:
+            capability_constants(dict(m, **override))
+        except ValueError:
+            continue
+        raise ValueError(f"illegal sizing parameter accepted: {label}")
+    # Decode is bandwidth-bound: tier L at 1 GHz reaches 64 GOPS with raw weights, and the table stream is faster.
+    large = profile("tcop_tier_l_1ghz")
+    if round(sizing.decode_tops(large), 3) != 0.064 or sizing.decode_tops(large, "table") <= sizing.decode_tops(large):
+        raise ValueError("decode roofline differs from the equations")
+    # The companion tables are the output of the generator.
+    text = read(DOCS / "TENSOR_COPROCESSOR_SCALABLE_CONFIG.md").replace("\r\n", "\n")
+    begin, end = text.index(generate_sizing_tables.BEGIN), text.index(generate_sizing_tables.END) + len(generate_sizing_tables.END)
+    if text[begin:end] != generate_sizing_tables.render():
+        raise ValueError("companion section 11 tables differ from generate_sizing_tables.py; rerun it")
+    return len(generate_sizing_tables.EXAMPLES)
+
+
 def check_numerical_references():
     sys.path.insert(0, str(ROOT / "project_support/tensor_coprocessor"))
     from tcop_argmax_reference import argmax_result, exact_top_two, fp_top_two, project_fp32
@@ -1041,6 +1111,7 @@ def main():
     print(f"PASS ABI: {schemas} descriptor schemas, {fields} body offsets and {values} constants")
     check_build_capability()
     print("PASS build capability validation: mode, family dependencies and precision subsets")
+    print(f"PASS sizing: worksheet numbers, scaling, legality and {check_sizing()} generated scaling examples")
     print(f"PASS scalable configuration: {check_scalable_config()} tier profiles, chunk planner, K chain, weight streams and timing options")
     print(f"PASS numerical references: {check_numerical_references()} directed vectors")
     if args.cc:
