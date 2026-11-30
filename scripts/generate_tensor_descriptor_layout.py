@@ -197,8 +197,26 @@ EXTENDED_CHOICES = {
     "bank_sleep": (0, 1),
     "pwr_handshake": (0, 1),
     "acc_chain": (0, 1),  # 1 = OP-001 can export and import the raw accumulator, for a K split
+    # Timing closure options (companion section 10, DEC-086 to DEC-090). Depths are extra register ranks.
+    "clk_tensor_async": (0, 1),  # 1 = datapath on its own clock, asynchronous to the host
+    "acc_cs": (0, 1),  # 1 = INT8 accumulator in carry-save form, final adder in the drain
+    "fp_numeric_mode": (0,),  # 0 = ordered RNE per k (DEC-068); 1 is reserved until a numeric contract exists
+    "fp_acc_contexts": tuple(range(1, 9)),  # independent FP32 accumulators interleaved in one PE (C)
+    "fp_acc_loop_stages": tuple(range(1, 9)),  # register ranks in the FP32 accumulate loop (L)
+    "pipe_depth_input": (0, 1, 2),
+    "pipe_depth_mul": tuple(range(0, 5)),
+    "pipe_depth_drain": (0, 1, 2),
+    "pipe_depth_epilogue": tuple(range(0, 13)),
+    "pipe_depth_post": (0, 1, 2, 3),
+    "pipe_depth_mem": tuple(range(0, 5)),
+    "pipe_depth_xbar": (0, 1, 2, 3),
+    "pipe_depth_ctrl": tuple(range(0, 9)),
+    "timing_closure": (0, 1),  # 1 = the profile claims to close target_freq_mhz; check_tensor_spec.py verifies the claim
 }
-EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32)}
+EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32),
+                   "target_freq_mhz": (100, 4001), "dc_margin_pct": (0, 101)}
+HOST_FMAX_MHZ_SS = 550  # worst cluster path 1.77 ns at SS (ARCH_1GHZ_STUDY.md); a shared clock cannot exceed it
+CUT_BOUNDARIES = ("pipe_depth_input", "pipe_depth_mul", "pipe_depth_epilogue", "pipe_depth_post", "pipe_depth_mem")
 
 
 def extended_constants(profile):
@@ -225,11 +243,22 @@ def extended_constants(profile):
         raise ValueError("switchable SRAM banks require bank sleep support")
     if profile["wdec_mode"] and profile["axi_data_w"] < 128:
         raise ValueError("the weight decoder requires an AXI data width of at least 128 bits")
+    # Legacy cut bits derive from the depths: bit k is set when the boundary has at least one extra rank.
+    derived_cuts = sum(1 << bit for bit, key in enumerate(CUT_BOUNDARIES) if profile[key] > 0)
+    if profile["pipeline_cuts"] != derived_cuts:
+        raise ValueError("pipeline_cuts must equal the cut bits derived from the pipe_depth values")
+    if not profile["data_precision"] and (profile["fp_acc_contexts"] != 1 or profile["fp_acc_loop_stages"] != 1):
+        raise ValueError("a build without floating point has one accumulator context and one loop stage")
+    if profile["target_freq_mhz"] > HOST_FMAX_MHZ_SS and not profile["clk_tensor_async"]:
+        raise ValueError("a target above the host clock needs clk_tensor_async")
     identity = {key: profile[key] for key in sorted(profile)
                 if key not in ("profile_name", "_comment")}
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
     values = {f"BUILD_{key.upper()}": profile[key] for key in (*EXTENDED_CHOICES, *EXTENDED_RANGES)}
     values["BUILD_MACS_PER_CYCLE"] = profile["mac_row"] * profile["mac_col"] * profile["array_count"]
+    # FP accumulate rate per PE in sixteenths of an FMA per cycle: min(1, C / L).
+    values["BUILD_FP_RATE_16"] = min(16, 16 * profile["fp_acc_contexts"] // profile["fp_acc_loop_stages"])
+    values["BUILD_PIPE_LATENCY_CYCLES"] = sum(profile[key] for key in EXTENDED_CHOICES if key.startswith("pipe_depth_"))
     values["BUILD_PROFILE_ID"] = zlib.crc32(canonical)
     return values
 

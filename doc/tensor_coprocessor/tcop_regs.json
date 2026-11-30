@@ -440,6 +440,97 @@
           "description": "Reserved, reads zero."
         }
       ]
+    },
+    {
+      "name": "tcop_cap_pipe",
+      "offset": "0x44",
+      "description": "Capability register: timing-closure options (pipeline depths, carry-save accumulator, tensor clock, FP accumulator contexts).",
+      "fields": [
+        {
+          "name": "depth_input",
+          "bits": "[1:0]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_INPUT: extra register ranks at operand capture and format conversion.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_mul",
+          "bits": "[4:2]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_MUL: extra register ranks between the multiplier trees and the accumulator.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_drain",
+          "bits": "[6:5]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_DRAIN: extra register ranks in the accumulator drain (final adder, column mux).\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_epilogue",
+          "bits": "[10:7]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_EPILOGUE: extra register ranks in the epilogue lanes.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_post",
+          "bits": "[12:11]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_POST: extra register ranks in the output formatting and write path.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_xbar",
+          "bits": "[14:13]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_XBAR: extra register ranks on the global operand and result distribution.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_ctrl",
+          "bits": "[18:15]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_CTRL: extra register ranks in descriptor validation arithmetic.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "depth_mem",
+          "bits": "[21:19]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_PIPE_DEPTH_MEM: extra register ranks on the SRAM read response.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        },
+        {
+          "name": "acc_cs",
+          "bits": "[22]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_ACC_CS_EN: 1 when the INT8 accumulator is carry-save and the final adder sits in the drain.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: flag"
+        },
+        {
+          "name": "clk_async",
+          "bits": "[23]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_CLK_TENSOR_ASYNC_EN: 1 when the datapath runs on its own clock, asynchronous to the host.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: flag"
+        },
+        {
+          "name": "fp_contexts",
+          "bits": "[27:24]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_FP_ACC_CONTEXTS: independent FP32 accumulators interleaved in one PE (C).\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: contexts"
+        },
+        {
+          "name": "fp_loop_stages",
+          "bits": "[31:28]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_FP_ACC_LOOP_STAGES: register ranks in the FP32 accumulate loop (L). The FP rate per PE is min(1, C / L).\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: register ranks"
+        }
+      ]
     }
   ]
 }

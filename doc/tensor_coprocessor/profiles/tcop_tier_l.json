@@ -31,5 +31,21 @@
   "operand_isolate": 1,
   "pwr_domain": 2,
   "bank_sleep": 1,
-  "pwr_handshake": 1
+  "pwr_handshake": 1,
+  "clk_tensor_async": 0,
+  "acc_cs": 0,
+  "fp_numeric_mode": 0,
+  "fp_acc_contexts": 1,
+  "fp_acc_loop_stages": 1,
+  "pipe_depth_input": 1,
+  "pipe_depth_mul": 1,
+  "pipe_depth_drain": 0,
+  "pipe_depth_epilogue": 0,
+  "pipe_depth_post": 0,
+  "pipe_depth_mem": 0,
+  "pipe_depth_xbar": 0,
+  "pipe_depth_ctrl": 0,
+  "timing_closure": 0,
+  "target_freq_mhz": 286,
+  "dc_margin_pct": 0
 }

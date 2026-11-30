@@ -1,0 +1,750 @@
+{
+ "constants": {
+  "clk_q": 0.092,
+  "setup": -0.016,
+  "cell_mean": 0.0404,
+  "fa": 0.1452,
+  "xor2": 0.0835,
+  "mux2": 0.053,
+  "buf": 0.0806,
+  "ao21": 0.06,
+  "balance": 0.9,
+  "uncertainty": 0.01
+ },
+ "calibration": {
+  "model_33x33_multiplier_with_cpa_ns": 1.671,
+  "measured_array_ns": 1.53,
+  "measured_cells": 19,
+  "measured_fpnew_fma_first_stage_ns": 1.634
+ },
+ "budget": {
+  "1.0/0.0": {
+   "period_ns": 1.0,
+   "logic_ns": 0.914,
+   "cells": 22.6
+  },
+  "1.0/0.1": {
+   "period_ns": 0.909,
+   "logic_ns": 0.824,
+   "cells": 20.4
+  },
+  "1.0/0.3": {
+   "period_ns": 0.769,
+   "logic_ns": 0.686,
+   "cells": 17.0
+  },
+  "1.25/0.0": {
+   "period_ns": 0.8,
+   "logic_ns": 0.716,
+   "cells": 17.7
+  },
+  "1.25/0.1": {
+   "period_ns": 0.727,
+   "logic_ns": 0.644,
+   "cells": 15.9
+  },
+  "1.25/0.3": {
+   "period_ns": 0.615,
+   "logic_ns": 0.533,
+   "cells": 13.2
+  },
+  "1.5/0.0": {
+   "period_ns": 0.667,
+   "logic_ns": 0.584,
+   "cells": 14.5
+  },
+  "1.5/0.1": {
+   "period_ns": 0.606,
+   "logic_ns": 0.524,
+   "cells": 13.0
+  },
+  "1.5/0.3": {
+   "period_ns": 0.513,
+   "logic_ns": 0.432,
+   "cells": 10.7
+  },
+  "2.0/0.0": {
+   "period_ns": 0.5,
+   "logic_ns": 0.419,
+   "cells": 10.4
+  },
+  "2.0/0.1": {
+   "period_ns": 0.455,
+   "logic_ns": 0.374,
+   "cells": 9.3
+  },
+  "2.0/0.3": {
+   "period_ns": 0.385,
+   "logic_ns": 0.305,
+   "cells": 7.5
+  }
+ },
+ "paths": [
+  {
+   "key": "int8_mac_tree",
+   "name": "INT8 PE: operand register to product in carry-save form (Booth, 5 rows, 3 FA levels)",
+   "kind": "feed-forward",
+   "delay_ns": 0.692,
+   "basis": "estimate from measured unit delays",
+   "note": ""
+  },
+  {
+   "key": "int8_mac_full",
+   "name": "INT8 PE: product with its own carry-propagate adder (no cut)",
+   "kind": "feed-forward",
+   "delay_ns": 1.055,
+   "basis": "estimate",
+   "note": ""
+  },
+  {
+   "key": "int8_sparse_tree",
+   "name": "INT8 sparse PE: two products combined (OP-008), 8 rows, 4 FA levels",
+   "kind": "feed-forward",
+   "delay_ns": 0.982,
+   "basis": "estimate",
+   "note": ""
+  },
+  {
+   "key": "operand_unpack",
+   "name": "BF16/FP16 operand unpack, exponent add and sign, per PE input",
+   "kind": "feed-forward",
+   "delay_ns": 0.35,
+   "basis": "estimate, about nine cells",
+   "note": ""
+  },
+  {
+   "key": "int8_acc_cpa",
+   "name": "INT8 accumulator loop, 32-bit carry-propagate add plus clear mux",
+   "kind": "loop",
+   "delay_ns": 0.476,
+   "basis": "estimate; release-1 contract (full-word accumulator update)",
+   "note": ""
+  },
+  {
+   "key": "int8_acc_cs",
+   "name": "INT8 accumulator loop, carry-save (4:2 compressor plus clear mux)",
+   "kind": "loop",
+   "delay_ns": 0.343,
+   "basis": "estimate; proposed option, exact after the final adder",
+   "note": ""
+  },
+  {
+   "key": "int8_drain_cpa",
+   "name": "INT8 drain: resolve carry-save accumulator (32-bit adder) and column mux 32:1",
+   "kind": "feed-forward",
+   "delay_ns": 0.689,
+   "basis": "estimate; one use per output tile",
+   "note": ""
+  },
+  {
+   "key": "fp_product",
+   "name": "BF16/FP16 PE: exact product (11x11 mantissa) with carry-propagate adder",
+   "kind": "feed-forward",
+   "delay_ns": 1.261,
+   "basis": "estimate; independent of the accumulator",
+   "note": ""
+  },
+  {
+   "key": "fp32_acc_loop",
+   "name": "FP32 ordered accumulate loop, serial structure (exponent difference, align, 48-bit add, normalise, RNE round)",
+   "kind": "loop",
+   "delay_ns": 2.111,
+   "basis": "estimate; leading-zero anticipation runs beside the adder",
+   "note": "DEC-068: round to nearest even at every k, so the loop cannot be merged or deferred"
+  },
+  {
+   "key": "fp32_acc_loop_opt",
+   "name": "FP32 ordered accumulate loop, far/close dual path with merged rounding (-24 %)",
+   "kind": "loop",
+   "delay_ns": 1.604,
+   "basis": "assumption: a 24 % shorter loop, typical of dual-path adders; needs RTL evidence",
+   "note": ""
+  },
+  {
+   "key": "fp32_fma_full",
+   "name": "FP32 FMA used by exp, reciprocal and rsqrt lanes (24x24 product, add, normalise, round)",
+   "kind": "feed-forward",
+   "delay_ns": 4.118,
+   "basis": "estimate; the measured FPnew FMA first stage (input register to mid pipeline) is 1.634 ns, 56 cells",
+   "note": ""
+  },
+  {
+   "key": "int8_requant",
+   "name": "INT8 epilogue: bias add, 32x32 requant multiply, shift and round, saturate, LUT8 lookup",
+   "kind": "feed-forward",
+   "delay_ns": 3.46,
+   "basis": "estimate; validated multiplier basis below",
+   "note": ""
+  },
+  {
+   "key": "fp_epilogue",
+   "name": "FP epilogue: two FP32 adds (bias, residual) and conversion to BF16/FP16",
+   "kind": "feed-forward",
+   "delay_ns": 4.821,
+   "basis": "estimate",
+   "note": ""
+  },
+  {
+   "key": "addr64",
+   "name": "DMA and descriptor: 64-bit address add, 4 KiB boundary and span compare",
+   "kind": "feed-forward",
+   "delay_ns": 1.047,
+   "basis": "estimate",
+   "note": ""
+  },
+  {
+   "key": "range_check",
+   "name": "Descriptor: checked product M*N*K (32x32 multiply with overflow) and accumulator bound compare",
+   "kind": "feed-forward",
+   "delay_ns": 2.395,
+   "basis": "estimate; once per command, so it can be a multi-stage FSM",
+   "note": ""
+  },
+  {
+   "key": "arb8",
+   "name": "SRAM bank arbiter, 8 requesters, grant to bank enable",
+   "kind": "feed-forward",
+   "delay_ns": 0.377,
+   "basis": "estimate",
+   "note": ""
+  }
+ ],
+ "stages": {
+  "int8_mac_tree": [
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3
+  ],
+  "int8_mac_full": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4
+  ],
+  "int8_sparse_tree": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4
+  ],
+  "operand_unpack": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2
+  ],
+  "int8_acc_cpa": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "int8_acc_cs": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "int8_drain_cpa": [
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3
+  ],
+  "fp_product": [
+   2,
+   2,
+   3,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   5
+  ],
+  "fp32_acc_loop": [
+   3,
+   3,
+   4,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   6,
+   7,
+   8
+  ],
+  "fp32_acc_loop_opt": [
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6
+  ],
+  "fp32_fma_full": [
+   6,
+   6,
+   7,
+   7,
+   8,
+   9,
+   8,
+   9,
+   11,
+   11,
+   13,
+   16
+  ],
+  "int8_requant": [
+   5,
+   5,
+   6,
+   6,
+   6,
+   8,
+   7,
+   8,
+   9,
+   10,
+   11,
+   13
+  ],
+  "fp_epilogue": [
+   6,
+   7,
+   8,
+   8,
+   9,
+   11,
+   10,
+   11,
+   13,
+   13,
+   15,
+   18
+  ],
+  "addr64": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   2,
+   3,
+   3,
+   3,
+   4,
+   4
+  ],
+  "range_check": [
+   3,
+   4,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   7,
+   7,
+   8,
+   9
+  ],
+  "arb8": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2
+  ]
+ },
+ "loops": {
+  "int8_acc_cpa": [
+   1.79,
+   1.63,
+   1.38
+  ],
+  "int8_acc_cs": [
+   2.36,
+   2.15,
+   1.82
+  ],
+  "fp32_acc_loop": [
+   0.45,
+   0.41,
+   0.35
+  ],
+  "fp32_acc_loop_opt": [
+   0.59,
+   0.54,
+   0.45
+  ]
+ },
+ "boundaries": {
+  "1.0/0.0": {
+   "input": 0,
+   "mul": 1,
+   "drain": 0,
+   "epilogue": 5,
+   "post": 1,
+   "control": 2,
+   "int8_acc": "CPA",
+   "fp_L": 3,
+   "fp_L_opt": 2
+  },
+  "1.0/0.1": {
+   "input": 0,
+   "mul": 1,
+   "drain": 0,
+   "epilogue": 6,
+   "post": 1,
+   "control": 3,
+   "int8_acc": "CPA",
+   "fp_L": 3,
+   "fp_L_opt": 3
+  },
+  "1.0/0.3": {
+   "input": 0,
+   "mul": 2,
+   "drain": 1,
+   "epilogue": 7,
+   "post": 1,
+   "control": 3,
+   "int8_acc": "CPA",
+   "fp_L": 4,
+   "fp_L_opt": 3
+  },
+  "1.25/0.0": {
+   "input": 0,
+   "mul": 1,
+   "drain": 1,
+   "epilogue": 7,
+   "post": 1,
+   "control": 3,
+   "int8_acc": "CPA",
+   "fp_L": 4,
+   "fp_L_opt": 3
+  },
+  "1.25/0.1": {
+   "input": 0,
+   "mul": 2,
+   "drain": 1,
+   "epilogue": 8,
+   "post": 1,
+   "control": 4,
+   "int8_acc": "CPA",
+   "fp_L": 4,
+   "fp_L_opt": 3
+  },
+  "1.25/0.3": {
+   "input": 0,
+   "mul": 2,
+   "drain": 1,
+   "epilogue": 10,
+   "post": 2,
+   "control": 4,
+   "int8_acc": "CPA",
+   "fp_L": 5,
+   "fp_L_opt": 4
+  },
+  "1.5/0.0": {
+   "input": 0,
+   "mul": 2,
+   "drain": 1,
+   "epilogue": 9,
+   "post": 1,
+   "control": 4,
+   "int8_acc": "CPA",
+   "fp_L": 5,
+   "fp_L_opt": 4
+  },
+  "1.5/0.1": {
+   "input": 0,
+   "mul": 2,
+   "drain": 1,
+   "epilogue": 10,
+   "post": 2,
+   "control": 5,
+   "int8_acc": "CPA",
+   "fp_L": 5,
+   "fp_L_opt": 4
+  },
+  "1.5/0.3": {
+   "input": 0,
+   "mul": 3,
+   "drain": 1,
+   "epilogue": 12,
+   "post": 2,
+   "control": 6,
+   "int8_acc": "carry-save",
+   "fp_L": 6,
+   "fp_L_opt": 5
+  },
+  "2.0/0.0": {
+   "input": 0,
+   "mul": 3,
+   "drain": 1,
+   "epilogue": 12,
+   "post": 2,
+   "control": 6,
+   "int8_acc": "carry-save",
+   "fp_L": 6,
+   "fp_L_opt": 5
+  },
+  "2.0/0.1": {
+   "input": 1,
+   "mul": 3,
+   "drain": 2,
+   "epilogue": 14,
+   "post": 3,
+   "control": 7,
+   "int8_acc": "carry-save",
+   "fp_L": 7,
+   "fp_L_opt": 5
+  },
+  "2.0/0.3": {
+   "input": 1,
+   "mul": 4,
+   "drain": 2,
+   "epilogue": 17,
+   "post": 3,
+   "control": 8,
+   "int8_acc": "none fits",
+   "fp_L": 8,
+   "fp_L_opt": 6
+  }
+ },
+ "fp_loop": {
+  "1.0/0.0": 3,
+  "1.0/0.1": 3,
+  "1.0/0.3": 4,
+  "1.25/0.0": 4,
+  "1.25/0.1": 4,
+  "1.25/0.3": 5,
+  "1.5/0.0": 5,
+  "1.5/0.1": 5,
+  "1.5/0.3": 6,
+  "2.0/0.0": 6,
+  "2.0/0.1": 7,
+  "2.0/0.3": 8
+ },
+ "sram": {
+  "0.8": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3
+  ],
+  "1.0": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4
+  ],
+  "1.3": [
+   2,
+   2,
+   3,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   5
+  ],
+  "1.6": [
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   3,
+   4,
+   4,
+   4,
+   5,
+   5
+  ]
+ },
+ "physical": {
+  "S": {
+   "pe_mm2": 0.09,
+   "sram_mm2": 0.24,
+   "side_mm": 0.57,
+   "cross_wire_ns": 0.04
+  },
+  "M": {
+   "pe_mm2": 0.91,
+   "sram_mm2": 1.89,
+   "side_mm": 1.67,
+   "cross_wire_ns": 0.13
+  },
+  "L": {
+   "pe_mm2": 14.63,
+   "sram_mm2": 3.77,
+   "side_mm": 4.29,
+   "cross_wire_ns": 0.32
+  },
+  "X": {
+   "pe_mm2": 58.51,
+   "sram_mm2": 7.55,
+   "side_mm": 8.13,
+   "cross_wire_ns": 0.61
+  }
+ },
+ "wire_stages": {
+  "S": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "M": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  "L": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   3
+  ],
+  "X": [
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   4,
+   5
+  ]
+ }
+}
