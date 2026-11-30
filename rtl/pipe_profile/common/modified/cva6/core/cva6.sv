@@ -62,6 +62,8 @@
 // Add VlsitG10 and route it to the CSR file.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG11d (with the page-cache sizes) and route it to the CSR file and the execution stage, with pmp_written.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG11f (with the fetch page-cache sizes) and route it to the execution stage.
 module cva6
   import ariane_pkg::*;
 #(
@@ -74,6 +76,10 @@ module cva6
     parameter int unsigned VlsitG11d = 0,
     parameter int unsigned VlsitG11dIdEntries = 4,
     parameter int unsigned VlsitG11dSubEntries = 2,
+    // G11f: 1 = PMP result cached per page for instruction fetches (requires G11d); fetch page-cache sizes
+    parameter int unsigned VlsitG11f = 0,
+    parameter int unsigned VlsitG11fIdEntries = 2,
+    parameter int unsigned VlsitG11fSubEntries = 1,
     parameter int unsigned VlsitG12 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
@@ -1164,6 +1170,9 @@ module cva6
       .VlsitG11d(VlsitG11d),
       .VlsitG11dIdEntries(VlsitG11dIdEntries),
       .VlsitG11dSubEntries(VlsitG11dSubEntries),
+      .VlsitG11f(VlsitG11f),
+      .VlsitG11fIdEntries(VlsitG11fIdEntries),
+      .VlsitG11fSubEntries(VlsitG11fSubEntries),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),

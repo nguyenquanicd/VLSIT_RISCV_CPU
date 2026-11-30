@@ -10,7 +10,7 @@ Basic and feature tests that check values must pass on every build. Latency test
 build: FP-LAT, MUL-LAT, CVT-LAT unchanged; AES-LAT +N..+2N with G2 and unchanged without it; LD-LAT 0..+2 cycles per miss
 with G3 and unchanged without it; MUL-LAT +N with G4; MUL-STREAM 0..+2N with G4; all unchanged by G5 and G6; G7 may
 lower a count (no added cycle), so with G7 the lower bound is removed. G11d: LD-LAT 0..+5 cycles (one page whose PMP
-result is not cached yet), the others unchanged; every run of a G11d build must report "G11D-EQ mismatches 0" for each hart.
+result is not cached yet), the others unchanged (G11f adds no range: code pages are cached before the chains); every run of a G11d build must report "G11D-EQ mismatches 0" for each hart.
 Exit code: 0 when every expectation is met, 1 otherwise, 3 when a build was refused for lack of disk space.
 """
 import argparse
@@ -28,14 +28,14 @@ import tests_g as G
 import suite as S
 
 FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY', 'FWD-ALL', 'CNT-RW',
-        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH']
+        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH', 'PMP-FETCH']
 LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
 CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
 
 
 def setopt(opt):
-    opt = (opt + '0000000')[:9]
-    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D'), opt):
+    opt = (opt + '00000000')[:10]
+    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F'), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -65,7 +65,8 @@ def do_run(a):
 def eq_g11d(tc, a, opt):
     """G11d builds: the G11D-EQ line of every hart reports 0 mismatches; None when the run has no G11d."""
     import re
-    if (opt + '0000000')[:9][8] != '1':
+    o = (opt + '00000000')[:10]
+    if o[8] != '1':
         return None
     setopt(opt)
     f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'sim.log'
@@ -74,15 +75,19 @@ def eq_g11d(tc, a, opt):
     text = f.read_text(errors='replace')
     if 'G11D-EQ MISMATCH' in text:                      # printed at once for every early mismatch
         return False
+    if 'G11F-EQ MISMATCH' in text:
+        return False
     eq = re.findall(r'G11D-EQ mismatches (\d+)', text)
+    eqf = re.findall(r'G11F-EQ mismatches (\d+)', text)
     if not eq and tc in LAT:                            # latency tests stop with $stop by design: no final summary
         return True
-    return len(eq) == a.harts and all(x == '0' for x in eq)
+    okf = o[9] != '1' or (len(eqf) == a.harts and all(x == '0' for x in eqf))
+    return okf and len(eq) == a.harts and all(x == '0' for x in eq)
 
 
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:
@@ -105,8 +110,8 @@ def judge(a):
             cyc = r['cycles'].get(CYC[tc])
             func = r['failed'] == 1 and r['passed'] >= 1
             d = None if cyc is None else cyc - ref[tc]
-            o4 = (opt + '0000000')[:9]
-            if o4 == '000000000':
+            o4 = (opt + '00000000')[:10]
+            if o4 == '0000000000':
                 good, exp = bool(func), 'reference'
             else:
                 g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'

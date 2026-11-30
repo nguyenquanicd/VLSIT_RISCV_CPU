@@ -18,6 +18,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.10, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G11D` with `PARA_TIMING_G11D_ID_ENTRIES` and `PARA_TIMING_G11D_SUB_ENTRIES` (PMP result of loads and stores cached per page; not cycle-neutral) in Section 8.4.13 with Figures 8.4-N to 8.4-P; later subsections are renumbered.
 
+**Revision 0.11, 2026-12-01.** Section 8.4 adds the timing option `PARA_TIMING_G11F` with `PARA_TIMING_G11F_ID_ENTRIES` and `PARA_TIMING_G11F_SUB_ENTRIES` (PMP and execute-region result of instruction fetches cached per page; requires G11d; not cycle-neutral) in Section 8.4.14 with Figures 8.4-Q to 8.4-S; later subsections are renumbered.
+
 **Revision 0.8, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G12` (one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units; cycle-neutral), with before-and-after logic diagrams (Figures 8.4-J to 8.4-L); later subsections are renumbered.
 
 **Revision 0.7, 2026-11-29.** Section 8.4 adds the timing options `PARA_TIMING_G6` (registered victim-line match matrix in the coherence fabric) and `PARA_TIMING_G7` (fall-through register on the LLC read-data channel), neither of which costs a cycle, with Figures 8.4-H and 8.4-I; the overview figure and the selection guidance include them.
@@ -417,8 +419,11 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G11D` | 0 or 1 | `VlsitG11d` in CVA6, `csr_regfile`, `ex_stage`, `load_store_unit`, `cva6_mmu`, `cva6_tlb` (data TLB), `pmp_data_if` | PMP result of loads and stores cached per page (Section 8.4.13) |
 | `PARA_TIMING_G11D_ID_ENTRIES` | 1, 2, 4 (default), 8 | `VlsitG11dIdEntries` in `cva6_mmu` | identity entries of the G11d page cache (untranslated loads and stores) |
 | `PARA_TIMING_G11D_SUB_ENTRIES` | 1, 2 (default), 4 | `VlsitG11dSubEntries` in `cva6_mmu` | sub-page entries of the G11d page cache (4 KiB pages inside a DTLB page that a PMP boundary splits) |
+| `PARA_TIMING_G11F` | 0 or 1; 1 requires `PARA_TIMING_G11D` = 1 | `VlsitG11f` in CVA6, `ex_stage`, `load_store_unit`, `cva6_mmu`, `cva6_tlb` (instruction TLB), `pmp_data_if` | PMP and execute-region result of instruction fetches cached per page (Section 8.4.14) |
+| `PARA_TIMING_G11F_ID_ENTRIES` | 1, 2 (default), 4 | `VlsitG11fIdEntries` in `cva6_mmu` | identity entries of the fetch page cache (fetches without translation) |
+| `PARA_TIMING_G11F_SUB_ENTRIES` | 1 (default), 2 | `VlsitG11fSubEntries` in `cva6_mmu` | sub-page entries of the fetch page cache (4 KiB pages inside an ITLB page that a PMP boundary splits) |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`; `cva6_mmu` adds `gen_bad_g11d_param` and `gen_bad_g11d_cfg`, which require Sv32, no hypervisor and no Svnapot). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -441,9 +446,10 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G10 | `PARA_TIMING_G10` | CSR file, `csr_regfile.sv` | instret takes `instret_q + inc_q` (registered increment); CSR reads and RVFI use this exact view | commit decision + 64-bit addition into `instret_q` (96 endpoints) | none (values read by software identical in every clock) | simulated (G10-EQ, CNT-RW) |
 | G12 | `PARA_TIMING_G12` | issue and execute stages, `issue_read_operands.sv`, `scoreboard.sv`, `ex_stage.sv` | write-back data enters the operand registers through one AND-OR level; scoreboard payload enable without the branch flush; no operand silencing | ALU -> operand register loop (39 cells), branch -> scoreboard (48 cells), write-back -> forwarding (369 reported endpoints) | none (cycle-exact; every cycle count equal) | simulated (G12-EQ, FWD-ALL) |
 | G11d | `PARA_TIMING_G11D` | MMU and PMP data interface, `cva6_mmu.sv`, `cva6_tlb.sv`, `pmp_data_if.sv`; flush from `csr_regfile.sv` | PMP decision of a load or store taken in clock 1 from cached page summaries (DTLB bits, page cache, exact-access entry) and registered; clock 2 only selects the access fault | `lsu_vaddr_q` / `pmpaddr_q` -> PMP check -> access fault -> HPDcache tag/kill and load pipeline (119 + 52 endpoints, 14 to 28 cells of PMP logic) | DTLB refill +2 cycles; first access to a page without a cached result about +5; new word of a 4 KiB page split by a PMP boundary about +4; cached accesses 0 (Section 8.4.13) | simulated (G11D-EQ, G11D-COV, PMP-PAGE, PMP-MMODE, PMP-FLUSH) |
+| G11f | `PARA_TIMING_G11F` (with G11d) | MMU instruction interface and PMP data interface, `cva6_mmu.sv`, `cva6_tlb.sv`, `pmp_data_if.sv` | X decision of a fetch (PMP X and execute region) taken from cached summaries (ITLB bits, fetch page cache, line and exact entries) looked up with the I-cache `vaddr_q` in parallel with the ITLB; `fetch_valid` low until it is available | `i_itlb_tags_q` and `vaddr_q` -> PMP and PMA -> fetch exception -> I-cache valid and `npc_q` (31 + 25 endpoints, 14 to 16 cells) | ITLB refill +2 cycles; new code page (untranslated, or in a split superpage) about +4; new line or granule of code split by a PMP bound about +4 / +3; cached fetches 0 (Section 8.4.14) | simulated (G11F-EQ, G11F-COV, PMP-FETCH) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
-Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15, 16, 17 and 19.
+Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15, 16, 17, 19 and 20.
 
 #### 8.4.3 Where the options act
 
@@ -635,19 +641,66 @@ Model: 0.32 loads and stores per instruction, base CPI 1.48 (`rtl_ip_report.md` 
 
 *Verification.* `G11D-EQ` and the coverage counters `G11D-COV` (simulation only), tests `PMP-PAGE` (S-mode Sv32: 4 KiB pages and a superpage split by TOR and NAPOT bounds, uniform pages, repeated words), `PMP-MMODE` (locked and unlocked entries in M-mode, MPRV with S and U rules, one page in both classes, more pages than identity entries) and `PMP-FLUSH` (PMP change without SFENCE.VMA, untranslated and for a page already in the DTLB), the regression with G11d off and on and with the page-cache sizes 1/1 and 8/4, and lint (`rtl_ip_report.md` Section 19.11).
 
-#### 8.4.14 S2, S5, S7 and S11
+#### 8.4.14 G11f: PMP result of instruction fetches cached per page
+
+![G11f fetch path before and after](figures/timing_options/g11f_path.svg)
+
+**Figure 8.4-Q.** The fetch path before and after G11f.
+
+*Path.* In the I-cache `READ` clock the I-cache sends `fetch_req` with its registered `vaddr_q`; in the same clock the MMU looks up the ITLB and forms `fetch_paddr` (translation off: the address itself), `pmp_data_if` checks the execute regions (PMA) and the PMP (8 entries, access type X, privilege `priv_lvl_i`) and sets `INSTR_ACCESS_FAULT`, and the I-cache returns a hit or the exception to the frontend, which updates `npc_q`. In synthesis run tp2 at 1.282 ns, 31 endpoints starting at `i_itlb_tags_q` (16 cells of PMP logic, worst −0.479 ns) and 25 starting at `i_cva6_icache.vaddr_q` (14 cells, worst −0.476 ns) run through this check (`rtl_ip_report.md` Section 18.2). When `fetch_valid` is low (ITLB miss) the I-cache stays in `READ` and repeats the request every clock (`KILL_ATRANS` also waits for `fetch_valid`), so the fetch can wait without any new handshake.
+
+*Change.* G11f requires G11d (elaboration error otherwise) and uses its summary unit and its flush. The fetch decision `{uni, x}` is looked up with `vaddr_q` in parallel with the ITLB; `x` = PMP X permission of the first applicable entry AND the range lies inside one execute region; `uni` = the decision is the same for every address of the range. `fetch_valid` = (ITLB hit when translated, else `fetch_req`) AND ready; the fetch access fault in `pmp_data_if` = NOT `x` (page faults keep their priority). Levels, first uniform one decides:
+
+| Level | Key | Range | Fill and cost |
+|---|---|---|---|
+| ITLB summary bits (2 per entry) | the ITLB entry | 4 KiB or 4 MiB page, class S/U | ITLB update held in the summary unit: +2 cycles per refill |
+| Fetch page cache, identity entries (`PARA_TIMING_G11F_ID_ENTRIES`) | page number, class (M or S/U) | 4 KiB | summary unit: about +4 cycles per new page |
+| Fetch page cache, sub-page entries (`PARA_TIMING_G11F_SUB_ENTRIES`) | virtual page number, ASID | 4 KiB inside a non-uniform ITLB page | summary unit: about +4 cycles per new page |
+| Line entry (one) | virtual line address, translated, class, ASID | 64 B of a non-uniform 4 KiB page | summary unit with a 64-byte range: about +4 cycles per new line |
+| Exact entry (one) | virtual 8-byte granule, translated, class, ASID | 8 B (the PMP granule, G = 1) | `pmp` instance (X) and execute-region check on registered inputs: about +3 cycles per new granule |
+
+![G11f lookup levels and the shared summary unit](figures/timing_options/g11f_levels.svg)
+
+**Figure 8.4-R.** The fetch lookup levels and the summary unit shared with G11d.
+
+*Summary unit.* Stage 0 takes, in priority order, a DTLB update, an ITLB update, a data page miss and a fetch page or line miss (one request per clock; a request that loses is repeated by its source). The range is 4 MiB, 4 KiB or 64 B. Stage 1 also classifies the range against the execute regions of the configuration (`ExecuteRegionAddrBase`, `ExecuteRegionLength`: inside one region, overlapping a region); stage 2 gives `{uni, x, w, r}`, from which the data side takes `{uni, w, r}` and the fetch side `{uni AND (inside OR NOT overlapping), x AND inside}`. While an ITLB update is held, the shared TLB does not see a new ITLB request.
+
+*Flush and correctness.* `pmp_written` and SFENCE.VMA clear the ITLB (`flush_all_i` of the instruction-TLB copy), the fetch page cache, the line and exact entries and every fill in flight, and force ready = 0 in that clock. Unlike the data side, the fetch decision is used in the clock in which it is looked up, so a fetch always sees the PMP values of its own clock, as without G11f. In the clock in which a page-table walk for the fetch ends with an error, `fetch_valid` and the exception come from the walk as today and no cached decision is used.
+
+![G11f clock-by-clock behaviour](figures/timing_options/g11f_timing.svg)
+
+**Figure 8.4-S.** A fetch clock by clock: cached decision, page or line miss, granule miss and ITLB refill.
+
+*Cost.*
+
+| Case | Extra cycles | Example (base CPI 1.48) |
+|---|---|---|
+| translated code in pages that one PMP region covers, ITLB hit | 0 | Linux user and kernel code |
+| ITLB refill | +2 per refill | 0.01 % / 0.07 % / 0.27 % at 0.01 % / 0.05 % / 0.2 % ITLB misses per instruction |
+| new code page without a cached result | about +4 | M-mode straight-line code, new page every 1,024 instructions: 0.26 %; loops within `ID_ENTRIES` pages: 0 |
+| code in a 4 KiB page split by a PMP bound | about +4 per new 64-byte line | about 17 % while executing in that page only |
+| code in a 64-byte line split by a PMP bound | about +3 per new 8-byte granule | rare |
+
+Area: 2 bits x 16 ITLB entries; `ID + SUB` fetch page entries, one line and one exact entry (about 40 bits each); the range selection and execute-region compares of the summary unit; one more `pmp` checker. The full fetch checks in `pmp_data_if` remain only for `G11F-EQ` (every fetch whose decision comes from the caches has it equal to the full PMP and execute-region checks); synthesis removes them.
+
+*Parameters.* `PARA_TIMING_G11F` (0 or 1; 1 requires `PARA_TIMING_G11D` = 1), `PARA_TIMING_G11F_ID_ENTRIES` (1, 2, 4) and `PARA_TIMING_G11F_SUB_ENTRIES` (1, 2).
+
+*Verification.* `G11F-EQ`, coverage counters `G11F-COV`, test `PMP-FETCH` (M-mode: locked page without X, 64-byte and 8-byte regions without X inside code pages and lines, a fetch outside the execute regions, more code pages than identity entries; S-mode Sv32: the code superpage split by the locked regions, an unlocked S-only region, 4 KiB pages with and without X; PMP change without SFENCE.VMA), the regression with G11d and G11d + G11f and the fetch page-cache sizes 1/1 and 4/2, and lint (`rtl_ip_report.md` Section 20.12).
+
+#### 8.4.15 S2, S5, S7 and S11
 
 ![S2, S5, S7 and S11](figures/timing_options/s_misc.svg)
 
 **Figure 8.4-G.** One register stage each. S2 relies on the FPnew pipeline support (one more output stage). S5 uses the same `spill_register` cut style as the profile-2 boundary cuts. S7 and S11 address paths that do not appear in the 32-bit synthesis data; they are kept in `PIPE_FULL` but have no measured target.
 
-#### 8.4.15 Selection guidance
+#### 8.4.16 Selection guidance
 
 | Goal | Recommended setting | Reason |
 |---|---|---|
 | Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1`, `PARA_TIMING_G10=1`, `PARA_TIMING_G12=1` | S3, S4, G3, G5, G6, G7, G10 and G12 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6, G7, G10 and G12 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
 | Closest to the 1.282 ns synthesis clock | add `PARA_TIMING_G2=1` and `PARA_TIMING_G4=1` | they cut the AES and multiplier paths at the cost of one cycle on Zkn and MUL instructions |
 | Remove the PMP check from the load and store path | add `PARA_TIMING_G11D=1` (default sizes 4 and 2) | cuts the data-side PMP paths; costs +2 cycles per DTLB refill and a few cycles per page whose PMP result is not cached yet (Section 8.4.13); not in the no-cost row |
+| Remove the PMP check from the fetch path as well | add `PARA_TIMING_G11F=1` (with G11d; default sizes 2 and 1) | cuts the fetch-side PMP and execute-region paths; costs +2 cycles per ITLB refill and a few cycles per code page whose result is not cached yet (Section 8.4.14) |
 | Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
 
 Open items: the timing effect of every option is unmeasured until a synthesis run with the pipeline filelist; the remaining long paths after these options (LSU address translation, frontend decode, LLC-internal logic, divider and square root, HPDcache victim selection and probe-busy signal) have no option yet (timing report Sections 7 and 12). The 64-bit build accepts the parameters but is not verified with them.

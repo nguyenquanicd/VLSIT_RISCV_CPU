@@ -11,12 +11,16 @@
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11d: the data access fault uses the MMU's registered allow bit (lsu_pmp_allow_i); the full
 // check of the data access is kept only for the simulation-only G11D-EQ comparison.
+// Timing option VlsitG11f: the fetch access fault uses the MMU's cached X decision (fetch_pmp_x_i); the full PMP and
+// execute-region checks of the fetch are kept only for the simulation-only G11F-EQ comparison.
 module pmp_data_if
   import ariane_pkg::*;
 #(
     parameter int unsigned           VlsitPipe     = 0,
     // G11d: 1 = data access fault from lsu_pmp_allow_i
     parameter int unsigned           VlsitG11d     = 0,
+    // G11f: 1 = fetch access fault from fetch_pmp_x_i
+    parameter int unsigned           VlsitG11f     = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg       = config_pkg::cva6_cfg_empty,
     parameter type                   icache_areq_t = logic,
     parameter type                   exception_t   = logic
@@ -27,6 +31,8 @@ module pmp_data_if
     input icache_areq_t icache_areq_i,
     output icache_areq_t icache_areq_o,
     input [CVA6Cfg.VLEN-1:0] icache_fetch_vaddr_i,  // virtual address for tval only
+    input logic fetch_pmp_x_i,  // G11f: cached X decision (PMP and execute region) of this fetch
+    input logic fetch_pmp_cached_i,  // G11f: the decision comes from the caches (else a page-table-walk error clock)
     // LSU interface
     // this is a more minimalistic interface because the actual addressing logic is handled
     // in the LSU as we distinguish load and stores, what we do here is simple address translation
@@ -64,6 +70,10 @@ module pmp_data_if
   riscv::pmp_access_t pmp_access_type;
 
   logic no_locked_data, no_locked_if;
+  logic fetch_fault;  // fetch access fault from the PMP or the execute regions
+
+  assign fetch_fault = (VlsitG11f != 0) ? (fetch_pmp_cached_i && !fetch_pmp_x_i) :
+                                         (!match_any_execute_region || !pmp_if_allow);
 
   // For exception tval reporting, use the virtual address and resize it
   if (CVA6Cfg.VLEN >= CVA6Cfg.XLEN) begin
@@ -97,7 +107,7 @@ module pmp_data_if
     // exception
     if (icache_areq_i.fetch_valid) begin
       if (icache_areq_o.fetch_exception.cause != riscv::INSTR_PAGE_FAULT) begin
-        if (!match_any_execute_region || !pmp_if_allow) begin
+        if (fetch_fault) begin
           icache_areq_o.fetch_exception.cause = riscv::INSTR_ACCESS_FAULT;
           icache_areq_o.fetch_exception.valid = 1'b1;
           // For exception, the virtual address is required for tval, if no MMU is
@@ -210,6 +220,20 @@ module pmp_data_if
     end
   end
   final if (VlsitG11d != 0) $display("G11D-EQ mismatches %0d (checks %0d, skipped %0d)", g11d_eq_errors, g11d_eq_checks, g11d_eq_skips);
+  // G11F-EQ: for every fetch whose decision comes from the caches, it equals the full PMP and execute-region checks.
+  int unsigned g11f_eq_errors = 0, g11f_eq_checks = 0;
+  always_ff @(posedge clk_i) begin : p_g11f_eq
+    if ((VlsitG11f != 0) && rst_ni && icache_areq_i.fetch_valid && fetch_pmp_cached_i) begin
+      g11f_eq_checks <= g11f_eq_checks + 1;
+      if (fetch_pmp_x_i !== (match_any_execute_region && pmp_if_allow)) begin
+        g11f_eq_errors <= g11f_eq_errors + 1;
+        if (g11f_eq_errors < 5)
+          $display("G11F-EQ MISMATCH t=%0t paddr=%h priv=%0d cached=%0d pmp=%0d region=%0d", $time,
+                   icache_areq_i.fetch_paddr, priv_lvl_i, fetch_pmp_x_i, pmp_if_allow, match_any_execute_region);
+      end
+    end
+  end
+  final if (VlsitG11f != 0) $display("G11F-EQ mismatches %0d (checks %0d)", g11f_eq_errors, g11f_eq_checks);
   //pragma translate_on
 
   // ----------------

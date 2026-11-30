@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" role="img">
+  <title>G11f: fetch lookup levels and the shared summary unit</title>
+  <desc>The G11d summary unit gets two fetch targets (page, line), a 64-byte range size and the X and execute-region bits</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="760" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G11f: fetch lookup levels and the shared summary unit</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">The G11d summary unit gets two fetch targets (page, line), a 64-byte range size and the X and execute-region bits</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Lookup levels of a fetch (first that is uniform decides)</text>
+  <rect x="40" y="135" width="260" height="50" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="170.0" y="164.33333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">ITLB entry (translated)</text>
+  <rect x="310" y="135" width="420" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="520.0" y="164.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">whole 4 KiB or 4 MiB page</text>
+  <rect x="740" y="135" width="220" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="850.0" y="164.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">refill +2 clocks</text>
+  <rect x="40" y="197" width="260" height="50" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="170.0" y="226.33333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">fetch page cache</text>
+  <rect x="310" y="197" width="420" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="520.0" y="226.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">identity: page, class; sub-page: VA page, ASID</text>
+  <rect x="740" y="197" width="220" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="850.0" y="226.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">miss about +4 clocks</text>
+  <rect x="40" y="259" width="260" height="50" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="170.0" y="288.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">line entry</text>
+  <rect x="310" y="259" width="420" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="520.0" y="288.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">64 B line of a non-uniform 4 KiB page</text>
+  <rect x="740" y="259" width="220" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="850.0" y="288.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">new line about +4 clocks</text>
+  <rect x="40" y="321" width="260" height="50" fill="#f7f7f7" stroke="#202020" stroke-width="1.5"/>
+  <text x="170.0" y="350.3333333333333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">exact entry</text>
+  <rect x="310" y="321" width="420" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="520.0" y="350.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">8 B granule of a non-uniform line</text>
+  <rect x="740" y="321" width="220" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="850.0" y="350.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">new granule about +3 clocks</text>
+  <line x1="30" y1="400" x2="1530" y2="400" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="435" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Summary unit (shared with G11d): sources, range and outputs</text>
+  <rect x="30" y="460" width="250" height="160" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="155.0" y="512.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">stage 0 sources (priority):</text>
+  <text x="155.0" y="528.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">1 DTLB update</text>
+  <text x="155.0" y="544.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">2 ITLB update (G11f)</text>
+  <text x="155.0" y="560.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">3 data page miss</text>
+  <text x="155.0" y="576.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">4 fetch page or line miss (G11f)</text>
+  <rect x="320" y="515" width="150" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="395.0" y="545.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">stage 0</text>
+  <text x="395.0" y="509" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">request</text>
+  <rect x="510" y="460" width="320" height="160" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="670.0" y="512.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">range: 4 MiB, 4 KiB or 64 B</text>
+  <text x="670.0" y="528.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">PMP entries: disjoint / contains</text>
+  <text x="670.0" y="544.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">execute regions:</text>
+  <text x="670.0" y="560.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">  inside one region (rin)</text>
+  <text x="670.0" y="576.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">  overlaps a region (rovl)</text>
+  <rect x="870" y="515" width="150" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="945.0" y="545.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">stage 1</text>
+  <rect x="1060" y="460" width="460" height="160" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1290.0" y="512.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">priority -&gt; {uni, x, w, r}</text>
+  <text x="1290.0" y="528.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">data: {uni, w, r} -&gt; DTLB, data page cache</text>
+  <text x="1290.0" y="544.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fetch: uni_f = uni &amp; (rin | !rovl)</text>
+  <text x="1290.0" y="560.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">       x_f = x &amp; rin</text>
+  <text x="1290.0" y="576.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; ITLB, fetch page cache, line entry</text>
+  <line x1="280" y1="540" x2="318" y2="540" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="470" y1="540" x2="508" y2="540" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="830" y1="540" x2="868" y2="540" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1020" y1="540" x2="1058" y2="540" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="670" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Flush: pmp_written and SFENCE.VMA clear the ITLB (flush_all_i), the fetch page cache, the line and exact entries and every fill,</text>
+  <text x="40" y="689" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">and force ready = 0 in that clock. While an ITLB update is held, the shared TLB does not see a new ITLB request.</text>
+</svg>

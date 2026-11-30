@@ -18,5 +18,8 @@
 | `g11d_path.svg` | 8.4-N | G11d: data access path before and after (PMP decision in clock 1) |
 | `g11d_fill.svg` | 8.4-O | G11d: page summary unit, exact check, page cache and flush |
 | `g11d_timing.svg` | 8.4-P | G11d: clock-by-clock behaviour of a load (hit, misses, DTLB refill) |
+| `g11f_path.svg` | 8.4-Q | G11f: fetch path before and after (X decision from cached summaries) |
+| `g11f_levels.svg` | 8.4-R | G11f: fetch lookup levels and the shared summary unit |
+| `g11f_timing.svg` | 8.4-S | G11f: clock-by-clock behaviour of a fetch (hit, misses, ITLB refill) |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

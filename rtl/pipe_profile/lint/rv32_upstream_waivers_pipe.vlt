@@ -13,7 +13,7 @@ lint_off -rule WIDTHTRUNC -file "*cva6_hpdcache_if_adapter.sv" -lines 265
 lint_off -rule WIDTHEXPAND -file "*cva6_hpdcache_if_adapter.sv" -lines 355
 lint_off -rule WIDTHEXPAND -file "*load_unit.sv" -lines 686
 lint_off -rule WIDTHEXPAND -file "*load_unit.sv" -lines 691
-lint_off -rule SELRANGE -file "*cva6_mmu.sv" -lines 448
+lint_off -rule SELRANGE -file "*cva6_mmu.sv" -lines 468
 lint_off -rule WIDTHTRUNC -file "*multiplier.sv" -lines 216
 lint_off -rule WIDTHTRUNC -file "*alu.sv" -lines 287
 lint_off -rule WIDTHEXPAND -file "*alu.sv" -lines 401
@@ -61,7 +61,7 @@ lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1770
 lint_off -rule WIDTHCONCAT -file "*frontend.sv" -lines 377
-lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1436
+lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1445
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 670
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 264
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 280
