@@ -1,0 +1,54 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="scalable_config" name="Scalable configuration">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="frame" value="m_tensor_copro (one core; the build profile selects every optional block)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#333333;verticalAlign=top;align=left;spacingLeft=6;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="200" y="50" width="1180" height="740" as="geometry"/></mxCell>
+        <mxCell id="aon" value="Always-on domain PD-AON (clock never gated while work is pending)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2e7d32;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="215" y="75" width="310" height="340" as="geometry"/></mxCell>
+        <mxCell id="mem" value="m_mem_path (units clock-gated when idle)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#8e24aa;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="215" y="430" width="560" height="340" as="geometry"/></mxCell>
+        <mxCell id="cmp" value="Compute (per-array switchable domains PD-ARR[i])" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#8e24aa;dashed=1;verticalAlign=top;align=left;spacingLeft=6;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="800" y="75" width="570" height="695" as="geometry"/></mxCell>
+        <mxCell id="host" value="CVA6 host&#xa;CV-X-IF issue/commit/result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="20" y="100" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="apb" value="APB manager&#xa;(mode 2 only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="20" y="210" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="soc" value="SoC power controller&#xa;Q-Channel (IF-007)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="20" y="310" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="dram" value="External memory&#xa;AXI4 (IF-003)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="20" y="560" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="adapter" value="m_cvxif_adapter&#xa;queue, scoreboard, dispatch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="235" y="110" width="270" height="80" as="geometry"/></mxCell>
+        <mxCell id="csr" value="m_csr&#xa;APB regs + cap/pwr regs (v1.2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="235" y="215" width="270" height="60" as="geometry"/></mxCell>
+        <mxCell id="pwr" value="m_pwr_ctrl (new, optional)&#xa;idle policy, wake, Q-Channel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="235" y="300" width="270" height="80" as="geometry"/></mxCell>
+        <mxCell id="rd" value="AXI read DMA&#xa;descriptor + tensor reads" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="235" y="470" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="stage" value="Descriptor staging&#xa;896-byte banks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="415" y="470" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="wr" value="AXI write DMA&#xa;tensor writes + B tracking" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="595" y="470" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="wdec" value="m_wdec (new, optional)&#xa;weight decoder PARA_WDEC_MODE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="235" y="570" width="200" height="80" as="geometry"/></mxCell>
+        <mxCell id="sram" value="MEM-001 SRAM banks&#xa;bank sleep (new, optional)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="455" y="570" width="300" height="80" as="geometry"/></mxCell>
+        <mxCell id="sched" value="Tile scheduler&#xa;tiles to arrays, one active command" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="820" y="110" width="530" height="70" as="geometry"/></mxCell>
+        <mxCell id="a0" value="m_pe_array 0&#xa;ROW x COL PEs&#xa;clock gate, operand isolation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="820" y="210" width="170" height="120" as="geometry"/></mxCell>
+        <mxCell id="a1" value="m_pe_array 1&#xa;ROW x COL PEs&#xa;clock gate, operand isolation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1010" y="210" width="170" height="120" as="geometry"/></mxCell>
+        <mxCell id="an" value="m_pe_array N-1&#xa;ROW x COL PEs&#xa;(PARA_ARRAY_COUNT)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1200" y="210" width="150" height="120" as="geometry"/></mxCell>
+        <mxCell id="acc" value="m_accum&#xa;accumulator, bias" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="820" y="370" width="530" height="70" as="geometry"/></mxCell>
+        <mxCell id="ew" value="m_elemwise&#xa;scale, activation, residual" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="820" y="470" width="250" height="70" as="geometry"/></mxCell>
+        <mxCell id="red" value="m_reduce&#xa;softmax, norm, argmax" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1100" y="470" width="250" height="70" as="geometry"/></mxCell>
+        <mxCell id="legend" value="Blue: block in the HDS.  Orange dashed: new optional block of this companion.&#xa;Grey: external.  Green/purple dashed frames: power and clock-gating scope (inferred, not a netlist)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="820" y="640" width="530" height="100" as="geometry"/></mxCell>
+        <mxCell id="e0" value="CV-X-IF" style="endArrow=classic;html=1;" edge="1" parent="1" source="host" target="adapter"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" value="APB4" style="endArrow=classic;html=1;" edge="1" parent="1" source="apb" target="csr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="Q-Channel" style="endArrow=classic;html=1;" edge="1" parent="1" source="soc" target="pwr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="csr" target="pwr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="adapter" target="stage"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="dispatch" style="endArrow=classic;html=1;" edge="1" parent="1" source="adapter" target="sched"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="AXI R" style="endArrow=classic;html=1;" edge="1" parent="1" source="dram" target="rd"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="AXI W" style="endArrow=classic;html=1;" edge="1" parent="1" source="wr" target="dram"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="rd" target="wdec"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="wdec" target="sram"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="stage" target="sram"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="sram" target="wr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" value="operands" style="endArrow=classic;html=1;" edge="1" parent="1" source="sram" target="a0"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="sched" target="a0"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="a0" target="acc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="a1" target="acc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="an" target="acc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="acc" target="ew"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" value="" style="endArrow=classic;html=1;" edge="1" parent="1" source="ew" target="red"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e19" value="clock and power enables" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="pwr" target="a0"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

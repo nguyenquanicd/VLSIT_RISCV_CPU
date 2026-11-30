@@ -85,6 +85,36 @@
       "inline_lut_bytes": 256
     },
     {
+      "name": "gemm_bitmap",
+      "operation": 1,
+      "variant": 1,
+      "size": 896,
+      "config": [
+        ["m", 64, 4],
+        ["n", 68, 4],
+        ["k", 72, 4],
+        ["flags", 76, 4],
+        ["activation", 80, 1]
+      ],
+      "references": ["a", "b", "output", "initial_c", "bias", "residual", "requant", "b_index"],
+      "inline_lut_bytes": 256
+    },
+    {
+      "name": "gemm_table",
+      "operation": 1,
+      "variant": 2,
+      "size": 896,
+      "config": [
+        ["m", 64, 4],
+        ["n", 68, 4],
+        ["k", 72, 4],
+        ["flags", 76, 4],
+        ["activation", 80, 1]
+      ],
+      "references": ["a", "b", "output", "initial_c", "bias", "residual", "requant", "b_index"],
+      "inline_lut_bytes": 256
+    },
+    {
       "name": "elemwise",
       "operation": 2,
       "variant": 0,

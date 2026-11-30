@@ -346,9 +346,9 @@ def check_abi(hds):
     isa = read(DOCS / "TENSOR_COPROCESSOR_INSTRUCTION_SET.md")
     section = isa.split("### 10.2 Fixed schema-size map", 1)[1].split("### 10.3", 1)[0]
     sizes = [
-        (int(op), int(variant or 0), int(size))
-        for op, variant, size in re.findall(
-            r"^\| OP-(\d{3})[^|]*?(?:`PARA_ARGMAX_IMPL=(\d)`)?\s*\| (\d+) \|",
+        (int(op), int(argmax or variant or 0), int(size))
+        for op, argmax, variant, size in re.findall(
+            r"^\| OP-(\d{3})[^|]*?(?:`PARA_ARGMAX_IMPL=(\d)`|`implementation_variant=(\d)`)?\s*\| (\d+) \|",
             section, flags=re.M
         )
     ]
@@ -424,7 +424,36 @@ def check_build_capability():
         except ValueError:
             continue
         raise ValueError(f"invalid build profile accepted: {overrides}")
-    return values
+
+    tiers = {name: json.loads(read(DOCS / f"profiles/tcop_tier_{name}.json")) for name in "smlx"}
+    derived = {name: capability_constants(tier) for name, tier in tiers.items()}
+    if len({item["BUILD_PROFILE_ID"] for item in derived.values()}) != 4:
+        raise ValueError("tier profile identifiers are not distinct")
+    if [derived[name]["BUILD_MACS_PER_CYCLE"] for name in "smlx"] != [64, 256, 4096, 16384]:
+        raise ValueError("tier MAC counts changed")
+    if capability_constants(dict(tiers["m"], profile_name="RENAMED"))["BUILD_PROFILE_ID"] != \
+            derived["m"]["BUILD_PROFILE_ID"]:
+        raise ValueError("profile identifier depends on the profile name")
+    invalid_extended = (
+        {"pwr_domain": 1, "pwr_handshake": 0},  # Switchable domain needs the SoC handshake.
+        {"pwr_domain": 2, "bank_sleep": 0},  # Switchable SRAM needs bank sleep.
+        {"wdec_mode": 1, "axi_data_w": 64},  # Decoder needs a 128-bit or wider port.
+        {"mac_row": 24},
+        {"sram_bytes": 1000},
+        {"clk_gate": 2},
+    )
+    for overrides in invalid_extended:
+        try:
+            capability_constants(dict(tiers["m"], **overrides))
+        except ValueError:
+            continue
+        raise ValueError(f"invalid extended profile accepted: {overrides}")
+    partial = {key: value for key, value in tiers["m"].items() if key != "wdec_mode"}
+    try:
+        capability_constants(partial)
+    except ValueError:
+        return values
+    raise ValueError("extended profile with a missing key accepted")
 
 
 def check_c_encoder(hds, compiler):
@@ -450,7 +479,8 @@ int main(void)
     const struct {
         unsigned operation, variant, bytes, references, precision;
     } schemas[] = {
-        {1, 0, 832, 7, 0}, {2, 0, 640, 4, 0}, {3, 0, 192, 1, 0},
+        {1, 0, 832, 7, 0}, {1, 1, 896, 8, 0}, {1, 2, 896, 8, 0},
+        {2, 0, 640, 4, 0}, {3, 0, 192, 1, 0},
         {4, 0, 192, 1, 1}, {4, 1, 384, 4, 2}, {5, 0, 448, 5, 1},
         {6, 0, 320, 3, 2}, {7, 0, 384, 4, 1}, {8, 0, 896, 8, 0},
         {9, 0, 512, 6, 2},
@@ -477,7 +507,8 @@ int main(void)
         };
         CHECK(tcop_descriptor_schema_bytes(op, variant) == size);
         CHECK(tcop_descriptor_ref_end(op, variant) == ref_end);
-        CHECK(op == 4 || tcop_descriptor_schema_bytes(op, 1) == 0);
+        CHECK(op == 1 || op == 4 || tcop_descriptor_schema_bytes(op, 1) == 0);
+        CHECK(op == 1 || tcop_descriptor_schema_bytes(op, 2) == 0);
         memset(buffer, 0xa5, sizeof buffer);
         memset(expected_buffer, 0xa5, sizeof expected_buffer);
         CHECK(!tcop_init_descriptor(buffer, size - 1, op, precision, variant));
@@ -498,6 +529,10 @@ int main(void)
     CHECK(tcop_descriptor_schema_bytes(0, 0) == 0);
     CHECK(tcop_descriptor_schema_bytes(10, 0) == 0);
     CHECK(tcop_descriptor_schema_bytes(4, 2) == 0);
+    CHECK(tcop_descriptor_schema_bytes(1, 3) == 0);
+    CHECK(TCOP_GEMM_BITMAP_REF_B_INDEX_OFFSET == 576 && TCOP_GEMM_BITMAP_LUT_OFFSET == 640);
+    CHECK(TCOP_GEMM_TABLE_REF_B_INDEX_OFFSET == 576 && TCOP_GEMM_TABLE_LUT_OFFSET == 640);
+    CHECK(TCOP_GEMM_BITMAP_VARIANT == 1 && TCOP_GEMM_TABLE_VARIANT == 2);
 
     uint8_t descriptor[192];
     const uint8_t expected[192] = {
@@ -583,7 +618,7 @@ def check_sv_package(hds, compiler):
     for op, size in enumerate(sizes):
         checks.append(f'    if (tcop_descriptor_schema_bytes({op}, 0) !== {size}) '
                       f'$fatal(1, "schema size for OP-{op:03d}");')
-        checks.append(f'    if (tcop_descriptor_schema_bytes({op}, 1) !== {384 if op == 4 else 0}) '
+        checks.append(f'    if (tcop_descriptor_schema_bytes({op}, 1) !== {384 if op == 4 else 896 if op == 1 else 0}) '
                       f'$fatal(1, "schema variant for OP-{op:03d}");')
     for name, expected in values.items():
         checks.append(f'    if (TCOP_{name} !== 32\'d{expected}) $fatal(1, "TCOP_{name}");')
@@ -634,6 +669,117 @@ def check_sv_package(hds, compiler):
         if "PASS SystemVerilog ABI package" not in run([str(binary)], work):
             raise ValueError("SystemVerilog ABI fixture did not report completion")
     return len(values)
+
+
+def check_scalable_config():
+    """Check the compiler-side profile helpers and the weight-decoder reference of the scalable companion."""
+    sys.path.insert(0, str(ROOT / "project_support/tensor_coprocessor"))
+    import tcop_wdec_reference as wdec
+    from tcop_profile import Profile, choose_weight_variant, plan_gemm_chunks
+
+    profiles = {name: Profile.load(DOCS / f"profiles/tcop_tier_{name}.json") for name in "smlx"}
+    # HDS section 8.1 worked example: M=1,024 by N=4,096 on a 16-by-16 build is four M=256 chunks.
+    expected = [(0, 256, 0, 4096), (256, 256, 0, 4096), (512, 256, 0, 4096), (768, 256, 0, 4096)]
+    if plan_gemm_chunks(profiles["m"], 1024, 4096, 4096) != expected:
+        raise ValueError("tier M chunk plan differs from the HDS worked example")
+    if plan_gemm_chunks(profiles["x"], 1024, 4096, 4096) != [(0, 1024, 0, 4096)]:
+        raise ValueError("tier X should need no chunking for the same GEMM")
+    try:
+        plan_gemm_chunks(profiles["s"], 8, 8, 16385)
+    except ValueError:
+        pass
+    else:
+        raise ValueError("K above the cap must fall back to the host")
+    if profiles["s"].supports(5, "bf16") or not profiles["m"].supports(5, "bf16") or profiles["m"].supports(5, "int8"):
+        raise ValueError("operation/precision support differs from the tier profiles")
+
+    seed = 12345
+    def rand():
+        nonlocal seed
+        seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+        return seed
+    k, n = 300, 7
+    sparse = [[0 if rand() % 4 else rand() % 255 - 128 for _ in range(n)] for _ in range(k)]
+    stream, offsets = wdec.encode_bitmap(sparse)
+    if wdec.decode_bitmap(stream, offsets, k) != sparse:
+        raise ValueError("bitmap weight stream does not round-trip")
+    palette = (-3, 0, 7, 100)
+    table = [[palette[rand() % 4] for _ in range(n)] for _ in range(k)]
+    if wdec.decode_table(wdec.encode_table_exact(table), k, n) != table:
+        raise ValueError("table weight stream does not round-trip")
+    if wdec.bitmap_bytes_per_group(48) != 24 or wdec.TABLE_GROUP_BYTES != 144:
+        raise ValueError("weight stream group sizes changed")
+    corrupt = bytearray(stream)
+    corrupt[0] ^= 0xFF
+    try:
+        wdec.decode_bitmap(bytes(corrupt[:-1]), offsets, k)
+    except ValueError:
+        pass
+    else:
+        raise ValueError("a truncated weight stream was accepted")
+    if choose_weight_variant(profiles["s"], 4096, 2000, 2200, 4096) != 0:
+        raise ValueError("a build without a decoder must use raw weights")
+    if choose_weight_variant(profiles["x"], 4096, 5000, 2200, 4096) != 2:
+        raise ValueError("variant choice must follow the smallest stream")
+
+    # K split through the accumulator chain (DEC-085).
+    from tcop_gemm_reference import fp_gemm_dot
+    from tcop_profile import int8_carry_limit, plan_gemm_commands
+    chain = plan_gemm_commands(profiles["m"], 4, 8, 40000)
+    if [(c["k0"], c["k_len"], c["acc_in"], c["acc_out"]) for c in chain] != [
+            (0, 13334, 0, 1), (13334, 13333, 1, 1), (26667, 13333, 1, 0)]:
+        raise ValueError("tier M K-chain plan differs from the DEC-085 rule")
+    if [c["k_len"] for c in plan_gemm_commands(profiles["m"], 4, 8, 1000)] != [1000]:
+        raise ValueError("a K within the cap must stay one command")
+    for label, args in (("no chain build", (profiles["s"], 4, 8, 40000)),
+                        ("INT8 total above the 32-bit range", (profiles["m"], 4, 8, 131072))):
+        try:
+            plan_gemm_commands(*args)
+        except ValueError:
+            continue
+        raise ValueError(f"K chain accepted for: {label}")
+    if len(plan_gemm_commands(profiles["m"], 4, 8, 131071)) != 8 or len(plan_gemm_commands(profiles["m"], 4, 8, 200000, "bf16")) != 13:
+        raise ValueError("K chain length differs from ceil(K / cap)")
+    limit = int8_carry_limit(16384)
+    if limit + 16384 * 16384 != (1 << 31) - 1 or int8_carry_limit(16384, 48) <= limit:
+        raise ValueError("INT8 carried-accumulator limit is wrong")
+    # Integer chain is exact: splitting K and carrying the accumulator equals one dot product.
+    values_a = [rand() % 256 - 128 for _ in range(90)]
+    values_b = [rand() % 256 - 128 for _ in range(90)]
+    carried = 0
+    for lo, hi in ((0, 31), (31, 60), (60, 90)):
+        carried += sum(x * y for x, y in zip(values_a[lo:hi], values_b[lo:hi]))
+    if carried != sum(x * y for x, y in zip(values_a, values_b)):
+        raise ValueError("integer K chain is not exact")
+    # FP chain is bit exact: FP32 export, then FP32 start, equals one command (no addend path in between).
+    palette = (0x3F80, 0x4000, 0xBF80, 0x3F00, 0x3E80, 0xC040, 0x3FC0)
+    fa = [palette[rand() % 7] for _ in range(40)]
+    fb = [palette[rand() % 7] for _ in range(40)]
+    whole = fp_gemm_dot(fa, fb, "bf16")
+    state = 0
+    for lo, hi in ((0, 13), (13, 27)):
+        state, status = fp_gemm_dot(fa[lo:hi], fb[lo:hi], "bf16", acc_start=state, export_accumulator=True)
+        if status != "TC_STATUS_OK":
+            raise ValueError("FP accumulator export failed")
+    if fp_gemm_dot(fa[27:], fb[27:], "bf16", acc_start=state) != whole:
+        raise ValueError("FP K chain differs from one command")
+    if fp_gemm_dot(fa[:3], fb[:3], "bf16", acc_start=0x7F800000, export_accumulator=True)[1] != "TC_ERR_NUMERIC_NONFINITE":
+        raise ValueError("a carried infinity must be a numeric error")
+
+    # Capability registers: every tier maps to words that fit their fields, and the words differ per tier.
+    words = {name: profile.capability_registers(DOCS / "tcop_regs.json") for name, profile in profiles.items()}
+    if any(sorted(item) != [0x28, 0x2C, 0x30, 0x34, 0x38] for item in words.values()):
+        raise ValueError("capability register set differs from offsets 0x28 to 0x38")
+    if any(words[name][0x28] != profiles[name].profile_id for name in words):
+        raise ValueError("tcop_cap_id differs from the profile identifier")
+    if len({tuple(sorted(item.items())) for item in words.values()}) != 4:
+        raise ValueError("tier capability words are not distinct")
+    geom = words["m"][0x2C]
+    if (geom & 0xFF, geom >> 8 & 0xFF, geom >> 16 & 0xFF, geom >> 24 & 0xF, geom >> 28) != (16, 16, 1, 2, 1):
+        raise ValueError("tier M tcop_cap_geom differs from its profile")
+    if words["x"][0x34] != 2048:
+        raise ValueError("tier X tcop_cap_sram differs from its profile")
+    return len(profiles)
 
 
 def check_numerical_references():
@@ -819,10 +965,11 @@ def main():
     print(f"PASS ABI: {schemas} descriptor schemas, {fields} body offsets and {values} constants")
     check_build_capability()
     print("PASS build capability validation: mode, family dependencies and precision subsets")
+    print(f"PASS scalable configuration: {check_scalable_config()} tier profiles, chunk planner, K chain and weight streams")
     print(f"PASS numerical references: {check_numerical_references()} directed vectors")
     if args.cc:
         check_c_encoder(hds, args.cc)
-        print("PASS native C ABI fixture: 10 schema headers/TREF spans, OP-003 bytes, error priority and AXI edge")
+        print("PASS native C ABI fixture: 12 schema headers/TREF spans, OP-003 bytes, error priority and AXI edge")
     if args.verilator:
         print(f"PASS SystemVerilog ABI package: {check_sv_package(hds, args.verilator)} constants and lookups")
 

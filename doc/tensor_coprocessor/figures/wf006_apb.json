@@ -50,7 +50,7 @@
       "name": "o_apb_prdata[31:0]",
       "wave": "xxxxxxxx=xxx",
       "data": [
-        "0x00010001"
+        "0x00010002"
       ]
     }
   ],
