@@ -41,6 +41,8 @@ csr_spec: "TENSOR_COPROCESSOR_CSR.xlsx"
 21. [Glossary](#21-glossary)
 22. [References used to shape this template](#22-references-used-to-shape-this-template)
 
+Companion documents: [instruction set and datapath contract](TENSOR_COPROCESSOR_INSTRUCTION_SET.md); [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) (tiers, build profiles, detailed structure, performance and low-power options, compiler support, [tier profiles](profiles/tcop_tier_m.json)).
+
 ## 1. Purpose, scope, and product context
 
 ### 1.1 Purpose and scope
@@ -50,6 +52,8 @@ This IP is a parameterized tensor coprocessor for high-throughput, low-latency t
 **Included:** CV-X-IF issue/register/commit/result sub-interfaces; a systolic-array multiply-accumulate (MAC) datapath; per-command operation/algorithm selection; optional exact and approximate attention, normalization, epilogue, structured-sparse, and vector/decode capabilities; independently configurable elaboration-time pipeline cuts; the selected non-coherent AXI4 burst DMA plus banked local SRAM path (detailed port sizing remains open); an optional APB4 control and status register (CSR) block; clock and reset handling for the core domain and optional asynchronous APB domain.
 
 **Excluded:** The host RISC-V core (CVA6) and its pipeline; the L1/L2 cache and coherence fabric (Culsans ACE); DRAM controller and PHY; instruction decode of standard RISC-V instructions; the software compiler and runtime that generate the custom tensor instructions; the OS scheduler and memory allocator. This IP executes offloaded operations only; it does not fetch or decode instructions on its own.
+
+**Scalable configuration.** The IP is one core. A build profile (JSON) selects array size and count, precision, algorithm families, memory width and size, an optional weight decoder and optional low-power features; four named tiers (S, M, L, X) give starting points from an always-on sensor hub to a high-end edge accelerator. One instruction set, one descriptor ABI and one compiler serve every tier. See the [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) (DEC-077..084).
 
 ### 1.2 Deployment assumptions
 
@@ -74,6 +78,10 @@ This IP is a parameterized tensor coprocessor for high-throughput, low-latency t
 | FEAT-007 | Optional APB CSR block (version/control/status/config) | Optional | PARA_CTRL_MODE | REQ-REG-001, REQ-IF-002 |
 | FEAT-008 | Elaboration-time selection of datapath pipeline boundaries | Required capability; selected cuts are configurable | Pipeline configuration in §8 | REQ-PARAM-005, REQ-PERF-002 |
 | FEAT-009 | Runtime selection among dense GEMM, exact and approximate/linear attention, normalization, epilogues, structured sparse GEMM, and low-latency vector/decode modes, including greedy-token `ARGMAX` | Required capability; each family is independently enabled at elaboration | `PARA_ALGORITHM_MASK`; per-command mode selection; `PARA_ARGMAX_IMPL` selects its elaborated implementation | REQ-FUNC-007..012, REQ-FUNC-014, REQ-PARAM-003, REQ-PARAM-006, REQ-PARAM-010 |
+| FEAT-010 | One configurable core with named tiers S, M, L, X and a single build-profile source for RTL, driver and compiler | Required capability | Build profile; `profile_tier` | REQ-CFG-001, REQ-CFG-002, REQ-CFG-003, REQ-SW-001, REQ-SW-002, REQ-SW-003 |
+| FEAT-011 | Optional low-power features: hierarchical clock gating, operand isolation, array and SRAM power domains, bank sleep, Q-Channel power handshake | Optional | `PARA_CLK_GATE_EN`, `PARA_OPERAND_ISOLATE_EN`, `PARA_PWR_DOMAIN`, `PARA_BANK_SLEEP_EN`, `PARA_PWR_HANDSHAKE_EN` | REQ-PWR-001, REQ-PWR-002, REQ-PWR-003, REQ-PWR-004, REQ-PWR-005 |
+| FEAT-012 | Optional weight decoder for compressed INT8 weight streams on the memory-bound path | Optional | `PARA_WDEC_MODE` | REQ-PERF-004, REQ-SW-004 |
+| FEAT-013 | Optional accumulator chain: OP-001 exports and imports the raw 32-bit accumulator so a K above the cap runs on the array | Optional | `PARA_ACC_CHAIN_EN` | REQ-PERF-005, REQ-SW-005 |
 
 ### 1.4 Real-world applications of the features
 
@@ -85,9 +93,13 @@ This IP is a parameterized tensor coprocessor for high-throughput, low-latency t
 | FEAT-004 | Residual, bias, scale, and activation path of a transformer block | Selectable standalone or fused epilogues avoid host round-trips around projections and MLP operations | Hidden dimensions 2048–4096; candidate ReLU, tanh-approximate GELU, SiLU, and SwiGLU in §10.2.2; numeric error budget TBD | Extra issue/result round-trips dominate batch-one latency; incorrect fusion changes rounding and model outputs | REQ-FUNC-004, REQ-PARAM-003 | User answer 2026-11-15; numerical contract open in §20 |
 | FEAT-005 | Attention softmax and layer normalization | Stable normalization should be available as a runtime mode when enabled by the build | Sequence lengths 128–2048 from current workload context; exp/reciprocal/square-root accuracy targets TBD | Missing normalization forces host work or creates overflow/accuracy failures | REQ-FUNC-005, REQ-PARAM-003 | User answer 2026-11-15; numerical contract open in §20 |
 | FEAT-006 | Integration into the SoC tensor-data hierarchy | Non-coherent AXI4 burst transport with banked SRAM selected in DEC-004; local SRAM holds reusable tiles | Candidate 32×32 × 16-array × 2-GHz build needs up to 2.048 TB/s aggregate on-chip operand injection before output/metadata; external bandwidth depends on tile reuse and remains TBD | A non-coherent path without cache maintenance/ownership handoff can return stale operands; an under-sized path can starve the arrays | REQ-FUNC-006, REQ-PARAM-004 | User selected AXI4 burst + banked SRAM on 2026-11-15; detailed interface and injection sizing remain open |
-| FEAT-007 | Edge inference SoC driver for the tensor IP | The driver reads the version register, enables the IP when CSR is present, and uses CV-X-IF result handshakes for per-command completion; it reads and clears the first-error record only when needed | 32-bit APB registers; offset 0x0 = version (1.1); detailed map in §11 | Without version/error handling the driver cannot bind or attribute an execution error; CV-X-IF remains the completion path | REQ-REG-001, REQ-IF-002 | User answer 2026-11-15; CSR map reconciled 2026-11-17 |
+| FEAT-007 | Edge inference SoC driver for the tensor IP | The driver reads the version register, enables the IP when CSR is present, and uses CV-X-IF result handshakes for per-command completion; it reads and clears the first-error record only when needed | 32-bit APB registers; offset 0x0 = version (1.2); detailed map in §11 | Without version/error handling the driver cannot bind or attribute an execution error; CV-X-IF remains the completion path | REQ-REG-001, REQ-IF-002 | User answer 2026-11-15; CSR map reconciled 2026-11-17 |
 | FEAT-008 | Edge inference SoC running batch-one decode and multi-token prefill | Integrators need to choose pipeline cuts that meet the selected clock target while measuring the added cycles and area; the actual latency and area budgets are unresolved | Existing clock context is 1–2 GHz at §7.1; legal cut locations and per-build latency are TBD | An unbalanced or overly deep pipeline can miss timing, lower utilization, or exceed the allowed operation latency | REQ-PARAM-005, REQ-PERF-002 | User request 2026-11-15; target envelope open in §20 |
 | FEAT-009 | LLM and vision-transformer inference on an edge SoC, with prefill and decode phases | The runtime should select a mode per operation/tile from dense tiled GEMM, exact tiled attention, optional approximate/linear attention, stable softmax/layer norm, residual/bias/activation epilogues, optional structured 2:4 sparse GEMM, low-latency vector/decode, and greedy-token argmax; `PARA_ARGMAX_IMPL` chooses standalone or fused implementation in the build | Hidden dimensions 2048–4096 and sequence lengths 128–2048 are existing examples; vocabulary-vector length and decode latency target remain workload-specific and TBD | Without a capability superset and runtime dispatcher, the host performs more operations and memory round-trips; without argmax, greedy decode must move logits to the CPU or use a separate reduction; approximate attention may change model accuracy, while enabling every specialized block may exceed area/power limits | REQ-FUNC-007..012, REQ-FUNC-014, REQ-PARAM-003, REQ-PARAM-006, REQ-PARAM-010, REQ-PERF-002 | User request 2026-11-15 and scalar-result selection 2026-11-16; complete workload envelope open in §20 |
+| FEAT-010 | Edge SoC families that reuse one accelerator IP and one software stack from sensor hub to high-end edge | One compiler and driver for every size; capability check at start-up | Four tiers from 64 to 16,384 MACs per cycle; AXI 64 to 256 bits | A separate software stack per SoC, or a driver that runs on the wrong build | REQ-CFG-001, REQ-CFG-002, REQ-CFG-003, REQ-SW-001, REQ-SW-002, REQ-SW-003 | User request 2026-11-30; research report ISA and NPU comparison |
+| FEAT-011 | Battery-powered edge devices with long idle periods | Idle power close to zero without software involvement and no change of results | Idle gating within two cycles; array and SRAM power-down under an SoC power controller | Idle toggling of a large MAC array; unsafe gating that corrupts a command | REQ-PWR-001, REQ-PWR-002, REQ-PWR-003, REQ-PWR-004, REQ-PWR-005 | User request 2026-11-30; TD-05 |
+| FEAT-012 | Batch-one language-model decode on edge memory | Fewer weight bytes per token on a memory-bound path | 4 to 3 bits per weight from pruned or clustered models | Decode limited by external memory bandwidth, not by MACs | REQ-PERF-004, REQ-SW-004 | Research report section 9.1 (inference); user request 2026-11-30 |
+| FEAT-013 | Large-model layers with a K above the K cap | Run a wide FFN projection on the array instead of the host | A K above 16,384 | Without the chain the layer returns to the host | REQ-PERF-005, REQ-SW-005 | User decision 2026-11-30 (SW-OPEN-1) |
 
 ## 2. Normative references and precedence
 
@@ -197,6 +209,21 @@ This IP is a parameterized tensor coprocessor for high-throughput, low-latency t
 
 | REQ-PARAM-012 | Every descriptor operation shall have finite elaboration-time maxima for every dimension affecting work, traffic, tiles, or state. Before numeric reads, compute, or output writes, hardware shall validate dimensions and use checked arithmetic for counts, byte spans, and tile counts. Zero, over-cap, or unrepresentable shape returns `TC_ERR_SHAPE` with no tensor numeric DMA. First build: `PARA_MAX_REDUCE_ELEMENTS=1,048,576`; `PARA_MAX_SOFTMAX_ROWS=65,536`, `PARA_MAX_SOFTMAX_ROW_LENGTH=65,536`, `PARA_MAX_SOFTMAX_TOTAL_ELEMENTS=16,777,216`; `PARA_MAX_LN_ROWS=65,536`, `PARA_MAX_LN_ROW_WIDTH=65,536`, `PARA_MAX_LN_TOTAL_ELEMENTS=16,777,216`; and OP-009 caps batch=4, sequence=65,536, heads=64, per-head R/Dv=128, aggregate widths=4,096, state elements=16,777,216, and MAC-equivalent work=17,179,869,184. `PARA_LINEAR_MAX_ACTIVE_CONTEXTS` is required per released build and must fit with state/staging buffers in `PARA_MEM_SRAM_BYTES`. The trusted S-mode driver shall use matching build constants; DEC-018 benchmark points are not legal maxima. | User decisions 2026-11-18/19; DEC-018/057/059/060/061 | All descriptor operations | Boundary/overflow/no-DMA validation for every per-operation cap |
 | REQ-PARAM-013 | OP-001/OP-008 shall validate, before any tensor-data DMA, `1<=M<=PARA_MAX_GEMM_M`, `1<=N<=PARA_MAX_GEMM_N`, `1<=K<=PARA_MAX_K`, checked logical products `M*N*K` for dense and `M*N*(K/2)` for sparse, `ceil(M/PARA_MAC_ROW)*ceil(N/PARA_MAC_COL)<=PARA_MAX_GEMM_OUTPUT_TILES`, and the checked sums of input and output tensor-reference spans against `PARA_MAX_GEMM_READ_SPAN_BYTES` and `PARA_MAX_GEMM_WRITE_SPAN_BYTES`. First-build values are M=N=16,384; products=2^35; output tiles=4,096; read span=64 MiB; write span=64 MiB. A zero, over-cap, or unrepresentable value returns `TC_ERR_SHAPE` before tensor-data DMA, array launch, MAC, or output write. `PARA_MAX_GEMM_READ_SPAN_BYTES` counts each declared input reference once, including padding and auxiliary metadata; it is a logical-span cap, not actual AXI traffic. Each released configuration shall separately bound worst-case repeated tile reads/writes from its actual schedule and include those bytes and service assumptions in the REQ-PERF-002 hard-latency analysis. S-mode software may split a larger logical GEMM along M and/or N into non-overlapping output submatrices, never K; if any chunk fails, it shall discard the complete logical output and rerun the whole software transaction. | User authorized recommended C path 2026-11-19; DEC-018/064; §§8, 9.1, 10.2.2 | OP-001/OP-008; first-build M/N/work/tile/span constants | Boundary/overflow tests for every cap; no tensor-data DMA on precheck failure; traffic-bound analysis includes tile rereads and array configuration |
+| REQ-CFG-001 | The IP shall be configured only through the elaboration parameters of section 8 as selected by a build profile. A profile shall pass the legality rules of the scalable configuration companion section 2.3 before the generator emits RTL package constants, C constants or the compiler capability view; an illegal profile shall fail generation. The profile identifier shall be the CRC-32 of the canonical profile JSON defined there. | User request 2026-11-30; DEC-077/082 | All builds | Generator and checker execution; profile legality tests |
+| REQ-CFG-002 | All tiers shall use one instruction set, one descriptor ABI and one result and status ABI. Every option added by this companion shall default to off. A build with every new option off shall be cycle- and bit-identical at the CV-X-IF, AXI, APB and result boundaries to the release-1 build with the same release-1 parameters. | User request 2026-11-30; DEC-077 | All tiers | Option-off equivalence simulation; cross-tier conformance |
+| REQ-CFG-003 | In mode 2 the IP shall provide read-only capability registers equal to the build constants of its profile (companion section 6, `tcop_version` 1.2, accepted by DEC-081). The driver shall compare `tcop_cap_id` with its compiled profile identifier before the first command and shall not submit a command on a mismatch. | User request 2026-11-30; DEC-081 | `PARA_CTRL_MODE=2` | CSR read test and driver start-up test |
+| REQ-PERF-004 | When `PARA_WDEC_MODE` is nonzero, the weight decoder shall produce for OP-001 variants 1 and 2 exactly the INT8 weights defined by the stream formats of companion section 3.6, so the command output equals that of the raw-weight command. A stream whose offset table, span, bitmap or group count is inconsistent with K and N and is detected before the first output write shall complete with the mapped descriptor or shape status; one detected later is an accepted command failure under REQ-ERR-001 and REQ-ERR-003 and its status is `TC_ERR_WEIGHT_STREAM`. A variant above the build mode shall be rejected with `TC_ERR_DESCRIPTOR_MODE`. | User request 2026-11-30; DEC-080; research report section 9.1 | `PARA_WDEC_MODE` above 0 | Bit-exact decoder reference, malformed-stream and variant-gating tests |
+| REQ-PWR-001 | Every low-power option (clock gating, operand isolation, array power domains, SRAM bank sleep, power handshake) shall not change any architectural result, status code, result order, or CV-X-IF, AXI or APB visible protocol behaviour other than idle wake time, in every legal power state. | User request 2026-11-30; DEC-078/079 | Builds with a low-power option | Equivalence simulation with options on and off |
+| REQ-PWR-002 | With `PARA_CLK_GATE_EN`, a unit shall be clock-gated only when it holds no valid entry, credit or outstanding AXI response. Gate enables shall derive from registered state. Every integrated clock gate shall have the test enable `i_dft_test_en`. Blocks of PD-AON shall not be gated while any command, response or error is pending. | User request 2026-11-30; DEC-078; TD-05 | `PARA_CLK_GATE_EN` | Gate-enable assertions, equivalence simulation, DFT check |
+| REQ-PWR-003 | With `PARA_OPERAND_ISOLATE_EN`, PE operand registers shall hold when the valid bit is clear. Zero-operand multiplier gating is permitted for the INT8 datapath only; the BF16 and FP16 datapaths shall not skip a multiplication by a zero operand. | User request 2026-11-30; DEC-084; DEC-068 | `PARA_OPERAND_ISOLATE_EN` | Integer equivalence; floating-point vectors with zero times infinity and not-a-number |
+| REQ-PWR-004 | With `PARA_PWR_HANDSHAKE_EN`, IF-007 shall accept a quiesce request only when the IF-004 drain conditions hold and shall deny it otherwise. While quiesced the IP shall hold `issue_ready` low, and an arriving issue shall assert `o_pwr_qactive`. A Q-Channel accept shall never authorise a functional reset. | User request 2026-11-30; DEC-079; IF-004 | `PARA_PWR_HANDSHAKE_EN` | Protocol simulation of accept, deny, wake on issue and reset interaction |
+| REQ-PWR-005 | With `PARA_PWR_DOMAIN` or `PARA_BANK_SLEEP_EN`, the outputs of a powered-down array or bank shall be isolated (data zero, valid low). A domain shall be powered and acknowledged before a command uses it. No state shall be required to persist across a power-down. Sequencing and isolation shall be proven against the power-intent file. | User request 2026-11-30; DEC-079 | `PARA_PWR_DOMAIN` above 0 or `PARA_BANK_SLEEP_EN` | Power-aware simulation and power-intent check |
+| REQ-SW-001 | The compiler and runtime shall derive every capability, tile geometry and shape cap from the build profile. They shall never emit an operation/precision pair the profile does not qualify. Unsupported operations shall fall back to the host and be listed in a coverage report. | User request 2026-11-30; DEC-083 | All tiers | Compiler legalisation test against all tier profiles |
+| REQ-SW-002 | The compiler shall split OP-001 commands so that every cap of section 8 holds (M, N, K, 2^35 products, 4,096 output tiles, read and write spans). A K above the cap shall not be split silently; it falls back to the host (SW-OPEN-1). Decode streams that share a weight matrix may be stacked up to `PARA_MAC_ROW` rows. | User request 2026-11-30; DEC-083 | All tiers | Chunk-plan test against the HDS worked example and cap boundaries |
+| REQ-SW-003 | A model package shall not depend on array geometry. The same package shall produce equal bits on all tiers for integer operations and the documented per-operation equality for floating-point operations; a conformance harness shall check this. | User request 2026-11-30; DEC-077/083 | All tiers | Cross-tier conformance run |
+| REQ-SW-004 | The compiler shall select the weight variant by exact compiled stream size, raw on ties, only for variants the profile decodes and only for K of at least 256. The packed weight stream shall not depend on array geometry. | User request 2026-11-30; DEC-080/083 | `PARA_WDEC_MODE` above 0 | Variant-choice test and stream round trip |
+| REQ-PERF-005 | When `PARA_ACC_CHAIN_EN=1`, OP-001 shall accept `acc_out` and `acc_in` as defined in the instruction-set companion section 10.3: `acc_out` writes the raw 32-bit accumulator without addends or conversion; `acc_in` reads a 4-byte accumulator tensor as the starting value. A chain of commands shall give the same output as one command, bit for bit for BF16/FP16 and exactly for INT8, provided the INT8 range rule holds. For INT8 the hardware shall reject a carried word above `2^(PARA_ACCUM_W-1)-1-K*16384`, and an exported word outside the signed 32-bit range, with `TC_ERR_ACCUM_RANGE`. A build with `PARA_ACC_CHAIN_EN=0` shall reject bit5 and bit6 with `TC_ERR_DESCRIPTOR_MODE`. | User decision 2026-11-30; DEC-085; DEC-068 carries the FP32 accumulator across K tiles | `PARA_ACC_CHAIN_EN=1` | Chain-versus-single bit comparison, range boundary and gating tests |
+| REQ-SW-005 | The compiler shall split a K above the cap into a chain of ceil(K / cap) commands over the same output block only for a profile with `acc_chain=1`, alternating two accumulator buffers, setting `acc_out` on every command but the last and `acc_in` on every command but the first, and placing bias, residual, requantization and activation on the last command. For INT8 it shall refuse a K total above floor((2^31-1)/16384) = 131,071 for `PARA_ACCUM_W=32` and leave the operation on the host. | User decision 2026-11-30; DEC-085 | `PARA_ACC_CHAIN_EN=1` | Chain-plan and exactness checks (`check_tensor_spec.py`) |
 
 ## 4. Features and configurations
 
@@ -207,6 +234,15 @@ This IP is a parameterized tensor coprocessor for high-throughput, low-latency t
 | CFG-64TOPS | Target full algorithm capability set; `PARA_ARRAY_COUNT=16`, `PARA_DATA_PREC=1` | none in target profile | CV-X-IF command/result + non-coherent AXI4 DMA/banked SRAM, APB CSR, 32×32; INT8 peak plus BF16/FP16 datapaths; 2 GHz core constraint | Candidate 65.536 ideal INT8 GEMM/prefill TOPS; decode is evaluated separately by latency and tokens/s | Analytical only; all-family pair qualification, RTL, STA, PPA, and interface feasibility remain open |
 
 The algorithm capability mask removes or excludes unselected optional logic at elaboration. At runtime, each command selects one operation/algorithm and, in a multi-precision build, one precision from the enabled capabilities; a disabled selection is rejected according to DEC-002. Pipeline parameters choose register cuts for the entire built variant and are not runtime controls. The top-level port set must be provided by a fixed interface or explicit wrapper variants (DEC-004); a parameter alone does not remove ports from a SystemVerilog module declaration. Algorithm-mask dependencies and unsupported combinations are elaboration-time errors.
+
+**Scalable tiers.** The three configurations above are points of one family. The tiers of the [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) section 2.2 add a mid-size point and fix the starting option set of each point. The profile files are in [profiles](profiles/tcop_tier_m.json).
+
+| Tier | Array | MACs per cycle | Ideal INT8 peak at 1 GHz | Scope | Relation |
+|---|---|---:|---:|---|---|
+| S | 8x8 x 1 | 64 | 0.128 TOPS | Always-on sensor hub | CFG-BASE |
+| M | 16x16 x 1 | 256 | 0.512 TOPS | Mainstream edge SoC | CFG-FULL |
+| L | 32x32 x 4 | 4,096 | 8.192 TOPS | High-end edge, automotive | new |
+| X | 32x32 x 16 | 16,384 | 32.768 TOPS (65.536 at 2 GHz) | Study point | CFG-64TOPS |
 
 ## 5. Architecture
 
@@ -224,6 +260,8 @@ The coprocessor is a tightly coupled accelerator: the host CVA6 issues custom te
 | m_reduce | Max/exp/sum softmax, Welford layer-normalization statistics, pipelined piecewise special functions, attention normalization, and indexed argmax compare-reduction (optional) | vector tiles, running exact/linear attention statistics, vector indices | CLK-CORE | reduction tree, Welford state, row/head statistics, nonlinear arithmetic state, value/index winners |
 | m_mem_path | Non-coherent AXI4 burst DMA, banked SRAM access, and operand/result/attention-context buffering | IF-003 AXI4 manager plus internal SRAM ports (width/banking TBD) | CLK-CORE | SRAM banks, command/operand/result buffers |
 | m_csr | APB CSR block (optional, generated) | APB4 ports | CLK-APB | register file |
+| m_pwr_ctrl | Idle detection, gating enables, wake sequencing and IF-007 Q-Channel (optional) | idle, queue and response state in; clock and power enables out | CLK-CORE, always-on domain | idle counters and power state |
+| m_wdec | Weight decoder between the read DMA and the SRAM (optional, `PARA_WDEC_MODE`) | compressed weight stream in; INT8 weights to SRAM | CLK-CORE, gateable | group buffer |
 
 ### 5.2 Block diagram
 
@@ -607,9 +645,604 @@ The two blocks with the most control logic are drawn one level lower. These are 
 
 ![m_cvxif_adapter internal functional blocks](figures/m_cvxif_adapter_internal.svg)
 
+```json
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_cvxif_adapter_internal.drawio",
+  "layout": {
+    "gap_h": 120,
+    "gap_v": 110,
+    "margin": 80,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "Internal functional blocks",
+      "(m_cvxif_adapter)"
+    ]
+  },
+  "frame_row": [
+    "m_cvxif_adapter",
+    "CV-X-IF handshake, decode, admission, command queue, authorization and dispatch.",
+    "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3"
+  ],
+  "frame_interfaces": [
+    "ISS",
+    "CMT",
+    "RESX",
+    "CTL"
+  ],
+  "blocks": [
+    {
+      "key": "B0",
+      "label": [
+        "endpoint_decode",
+        "(per hart)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 0,
+      "row_name": "endpoint_decode (per hart)",
+      "function": "Decode operation, precision and result class for each hart and answer the issue with accept and register-read without depending on ready.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.3"
+    },
+    {
+      "key": "B1",
+      "label": [
+        "admission_arbiter",
+        "(round robin)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 1,
+      "row_name": "admission_arbiter (round robin)",
+      "function": "Choose one eligible hart per cycle; apply source validity, the global OP-003 fence and free-slot checks without locking out other harts.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.3"
+    },
+    {
+      "key": "B3",
+      "label": [
+        "operand_capture",
+        "(coupled issue/register)"
+      ],
+      "width": 280,
+      "row": 0,
+      "col": 2,
+      "row_name": "operand_capture (coupled issue/register)",
+      "function": "Capture the requested source lanes exactly once on the joint issue and register handshake.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.1 (DEC-024)"
+    },
+    {
+      "key": "B4",
+      "label": [
+        "commit_kill_match",
+        "(hart, id)"
+      ],
+      "width": 200,
+      "row": 1,
+      "col": 1,
+      "row_name": "commit_kill_match (hart, id)",
+      "function": "Match each commit packet to an accepted command by hart and id; authorize descriptor fetch, DMA and result, or cancel a killed command and its suffix.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.1"
+    },
+    {
+      "key": "B2",
+      "label": [
+        "command_queue",
+        "(contexts, scoreboard)"
+      ],
+      "width": 260,
+      "row": 1,
+      "col": 2,
+      "row_name": "command_queue (contexts, scoreboard)",
+      "function": "Keep accepted commands with mode, metadata, global dispatch order and the per-hart age used for kill decisions.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.3"
+    },
+    {
+      "key": "B6",
+      "label": [
+        "result_return",
+        "(result, status)"
+      ],
+      "width": 200,
+      "row": 2,
+      "col": 1,
+      "row_name": "result_return (result, status)",
+      "function": "Return result and status with the matching hart and id, and keep the first-error record until it is cleared.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 12.1"
+    },
+    {
+      "key": "B5",
+      "label": [
+        "dispatch_scheduler",
+        "(oldest authorized)"
+      ],
+      "width": 220,
+      "row": 2,
+      "col": 2,
+      "row_name": "dispatch_scheduler (oldest authorized)",
+      "function": "Start the oldest authorized context, route its tiles to the array copies, and gate output effects on matching authorization.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.3"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "DEC",
+      "src": "B0",
+      "src_side": "R",
+      "dst": "B1",
+      "dst_side": "L"
+    },
+    {
+      "id": "ADM",
+      "src": "B1",
+      "src_side": "R",
+      "dst": "B3",
+      "dst_side": "L"
+    },
+    {
+      "id": "QUE",
+      "src": "B3",
+      "src_side": "B",
+      "dst": "B2",
+      "dst_side": "T"
+    },
+    {
+      "id": "AUTH",
+      "src": "B4",
+      "src_side": "R",
+      "dst": "B2",
+      "dst_side": "L"
+    },
+    {
+      "id": "RUN",
+      "src": "B2",
+      "src_side": "B",
+      "dst": "B5",
+      "dst_side": "T"
+    },
+    {
+      "id": "DONE",
+      "src": "B5",
+      "src_side": "L",
+      "dst": "B6",
+      "dst_side": "R"
+    }
+  ],
+  "externals": [
+    {
+      "id": "ISS",
+      "block": "B0",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CV-X-IF ISSUE",
+        "instr, hart, id"
+      ]
+    },
+    {
+      "id": "CMT",
+      "block": "B4",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CV-X-IF COMMIT",
+        "hart, id, kill"
+      ]
+    },
+    {
+      "id": "RESX",
+      "block": "B6",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "CV-X-IF RESULT",
+        "data, hart, id"
+      ]
+    },
+    {
+      "id": "CTL",
+      "block": "B5",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "TILE DISPATCH",
+        "to compute and DMA"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "DEC",
+      "name": "Local decode result to arbiter",
+      "category": "handshake",
+      "active": "B0 -> B1",
+      "signals": "accept, register_read, requested source mask"
+    },
+    {
+      "id": "ADM",
+      "name": "Granted hart to operand capture",
+      "category": "handshake",
+      "active": "B1 -> B3",
+      "signals": "issue, register, grant"
+    },
+    {
+      "id": "QUE",
+      "name": "Captured command to queue",
+      "category": "custom",
+      "active": "B3 -> B2",
+      "signals": "instruction word, hart, id, rs1, rs2"
+    },
+    {
+      "id": "AUTH",
+      "name": "Authorization and kill to queue",
+      "category": "handshake",
+      "active": "B4 -> B2",
+      "signals": "commit_valid, commit_kill, hart, id"
+    },
+    {
+      "id": "RUN",
+      "name": "Queue head to dispatch",
+      "category": "custom",
+      "active": "B2 -> B5",
+      "signals": "mode, operation ID, precision, descriptor address"
+    },
+    {
+      "id": "DONE",
+      "name": "Completion to result return",
+      "category": "handshake",
+      "active": "B5 -> B6",
+      "signals": "result data, status, hart, id"
+    },
+    {
+      "id": "ISS",
+      "name": "Issue and register inputs",
+      "category": "handshake",
+      "active": "in",
+      "signals": "issue_valid, issue_req, register_valid, register, issue_ready, register_ready, issue_resp"
+    },
+    {
+      "id": "CMT",
+      "name": "Commit inputs",
+      "category": "handshake",
+      "active": "in",
+      "signals": "commit_valid, commit.hartid, commit.id, commit.commit_kill"
+    },
+    {
+      "id": "RESX",
+      "name": "Result outputs",
+      "category": "handshake",
+      "active": "out",
+      "signals": "result_valid, result_ready, result.hartid, result.id, result.data, result.rd, result.we"
+    },
+    {
+      "id": "CTL",
+      "name": "Dispatch outputs",
+      "category": "custom",
+      "active": "out",
+      "signals": "active command, mode, tile counts"
+    }
+  ],
+  "nets": [],
+  "legend_note": "Specification-level decomposition of a block that has no RTL yet. The boxes are the functions the specification assigns to the block, with the section that defines each; they are not RTL modules or instances. Arrows show the main request or data direction; responses return on the same bundle.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}
+```
+
 *Figure 5-2. `m_cvxif_adapter`: per-hart decode, round-robin admission, operand capture, commit and kill matching by hart and id, command queue, dispatch and result return. Source: [draw.io](figures/m_cvxif_adapter_internal.drawio), [JSON](figures/m_cvxif_adapter_internal.json). The host-side frontier that produces the commit packets is in Section 5.3.1 (HFC-1..HFC-9).*
 
 ![m_mem_path internal functional blocks](figures/m_mem_path_internal.svg)
+
+```json
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_mem_path_internal.drawio",
+  "layout": {
+    "gap_h": 120,
+    "gap_v": 110,
+    "margin": 80,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "Internal functional blocks",
+      "(m_mem_path)"
+    ]
+  },
+  "frame_row": [
+    "m_mem_path",
+    "Non-coherent AXI4 burst DMA with descriptor prefetch staging, banked SRAM and result writes.",
+    "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md sections 5.3.2, 10.5"
+  ],
+  "frame_interfaces": [
+    "AXAR",
+    "AXRD",
+    "AXWR",
+    "AXB",
+    "TILE"
+  ],
+  "blocks": [
+    {
+      "key": "B6",
+      "label": [
+        "aperture_check",
+        "(BASE / LIMIT)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 0,
+      "row_name": "aperture_check (BASE / LIMIT)",
+      "function": "Check every read and write burst against the static aperture before its address is offered.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md REQ-SEC-003"
+    },
+    {
+      "key": "B0",
+      "label": [
+        "axi_read_arbiter",
+        "(active / descriptor)"
+      ],
+      "width": 260,
+      "row": 0,
+      "col": 1,
+      "row_name": "axi_read_arbiter (active / descriptor)",
+      "function": "Grant active-command reads first; grant one younger descriptor read after at most four active grants.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.2"
+    },
+    {
+      "key": "B1",
+      "label": [
+        "read_credit_tracker",
+        "(16 credits)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 2,
+      "row_name": "read_credit_tracker (16 credits)",
+      "function": "Count read credits and keep one for a younger descriptor burst whose destination space is reserved.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.2"
+    },
+    {
+      "key": "B3",
+      "label": [
+        "descriptor_staging",
+        "(header, body bank)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "descriptor_staging (header, body bank)",
+      "function": "Hold the header and body of the next descriptor in its own bank and validate it before use.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.2"
+    },
+    {
+      "key": "B2",
+      "label": [
+        "response_tracker",
+        "(owner by ID)"
+      ],
+      "width": 200,
+      "row": 1,
+      "col": 1,
+      "row_name": "response_tracker (owner by ID)",
+      "function": "Route each returned beat to its owner by AXI ID, command key and beat position; keep a fault with its own context.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 5.3.2"
+    },
+    {
+      "key": "B4",
+      "label": [
+        "operand_sram_banks",
+        "(banked SRAM)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 2,
+      "row_name": "operand_sram_banks (banked SRAM)",
+      "function": "Banked local SRAM and operand queues that feed the array without borrowing descriptor space.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 10.5"
+    },
+    {
+      "key": "B5",
+      "label": [
+        "result_write_engine",
+        "(output tiles)"
+      ],
+      "width": 220,
+      "row": 2,
+      "col": 2,
+      "row_name": "result_write_engine (output tiles)",
+      "function": "Pack output tiles, issue write bursts and wait for every write response.",
+      "source": "doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md section 10.3"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "RNG",
+      "src": "B6",
+      "src_side": "R",
+      "dst": "B0",
+      "dst_side": "L"
+    },
+    {
+      "id": "CRD",
+      "src": "B0",
+      "src_side": "R",
+      "dst": "B1",
+      "dst_side": "L"
+    },
+    {
+      "id": "TRK",
+      "src": "B0",
+      "src_side": "B",
+      "dst": "B2",
+      "dst_side": "T"
+    },
+    {
+      "id": "DESC",
+      "src": "B2",
+      "src_side": "L",
+      "dst": "B3",
+      "dst_side": "R"
+    },
+    {
+      "id": "OPD",
+      "src": "B2",
+      "src_side": "R",
+      "dst": "B4",
+      "dst_side": "L"
+    },
+    {
+      "id": "OUT",
+      "src": "B4",
+      "src_side": "B",
+      "dst": "B5",
+      "dst_side": "T"
+    }
+  ],
+  "externals": [
+    {
+      "id": "AXAR",
+      "block": "B0",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "AXI AR",
+        "read address"
+      ]
+    },
+    {
+      "id": "AXRD",
+      "block": "B2",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "AXI R",
+        "read data, resp"
+      ]
+    },
+    {
+      "id": "AXWR",
+      "block": "B5",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "AXI AW / W",
+        "write address, data"
+      ]
+    },
+    {
+      "id": "AXB",
+      "block": "B5",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "AXI B",
+        "write response"
+      ]
+    },
+    {
+      "id": "TILE",
+      "block": "B4",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "OPERAND TILES",
+        "to array"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "RNG",
+      "name": "Checked address to read arbiter",
+      "category": "handshake",
+      "active": "B6 -> B0",
+      "signals": "address, burst length, direction"
+    },
+    {
+      "id": "CRD",
+      "name": "Credit grant to arbiter",
+      "category": "handshake",
+      "active": "B0 -> B1",
+      "signals": "credit request, credit release"
+    },
+    {
+      "id": "TRK",
+      "name": "Accepted read to response tracker",
+      "category": "custom",
+      "active": "B0 -> B2",
+      "signals": "AXI ID, command key, request class, expected beats"
+    },
+    {
+      "id": "DESC",
+      "name": "Descriptor beats to staging",
+      "category": "handshake",
+      "active": "B2 -> B3",
+      "signals": "descriptor data, beat position, owner"
+    },
+    {
+      "id": "OPD",
+      "name": "Operand beats to SRAM banks",
+      "category": "handshake",
+      "active": "B2 -> B4",
+      "signals": "operand data, bank, owner"
+    },
+    {
+      "id": "OUT",
+      "name": "Result tiles to write engine",
+      "category": "handshake",
+      "active": "B4 -> B5",
+      "signals": "output tile, byte strobes"
+    },
+    {
+      "id": "AXAR",
+      "name": "AXI read address outputs",
+      "category": "handshake",
+      "active": "out",
+      "signals": "ARVALID, ARREADY, ARADDR, ARLEN, ARSIZE, ARBURST, ARID"
+    },
+    {
+      "id": "AXRD",
+      "name": "AXI read data inputs",
+      "category": "handshake",
+      "active": "in",
+      "signals": "RVALID, RREADY, RDATA, RRESP, RLAST, RID"
+    },
+    {
+      "id": "AXWR",
+      "name": "AXI write outputs",
+      "category": "handshake",
+      "active": "out",
+      "signals": "AWVALID, AWREADY, AWADDR, AWLEN, WVALID, WREADY, WDATA, WSTRB, WLAST"
+    },
+    {
+      "id": "AXB",
+      "name": "AXI write response inputs",
+      "category": "handshake",
+      "active": "in",
+      "signals": "BVALID, BREADY, BRESP, BID"
+    },
+    {
+      "id": "TILE",
+      "name": "Operand tile outputs",
+      "category": "custom",
+      "active": "out",
+      "signals": "operand tile, sparse metadata, valid"
+    }
+  ],
+  "nets": [],
+  "legend_note": "Specification-level decomposition of a block that has no RTL yet. The boxes are the functions the specification assigns to the block, with the section that defines each; they are not RTL modules or instances. Arrows show the main request or data direction; responses return on the same bundle.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}
+```
 
 *Figure 5-3. `m_mem_path`: aperture check, active/descriptor read arbitration with read credits, response tracking by owner, descriptor staging, banked operand SRAM and the result write engine. Source: [draw.io](figures/m_mem_path_internal.drawio), [JSON](figures/m_mem_path_internal.json).*
 
@@ -813,6 +1446,7 @@ In TEST-022, arrange for a younger issue rejection to reach CVA6 writeback on th
 | IF-004 | SoC reset/quiesce control sideband; project-specific, separate from AMBA AXI4 | Coordinates ordinary functional reset after graceful drain | `quiesce_req` in / `quiesce_ack` out; it never aborts or isolates AXI traffic | CLK-CORE; wrapper synchronizes level handshake if source clock differs | Required for the tensor-enabled top | DEC-028 |
 | IF-005 | SoC service interrupt sideband | Active-high level source to the SoC interrupt controller for the dedicated service hart | `o_service_irq` out; APB serves the snapshot and W1C independently | CLK-APB; synchronize at the SoC interrupt receiver if asynchronous | Required in the selected mode-2 top | DEC-075/076 |
 | IF-006 | Tensor-local banked storage | Dedicated synchronous bank interface from the tensor core to each selected storage backend | Read/write commands out; read data/valid and acceptance in. May be exposed at the core boundary to an SRAM macro wrapper | CLK-CORE | Required for enabled macro-capable bulk buffers | MEM-001, REQ-MEM-001 |
+| IF-007 | Power Q-Channel (Arm AMBA low-power interface; revision to be pinned) | Quiesce request for clock and power control | `i_pwr_qreqn`, `o_pwr_qacceptn`, `o_pwr_qdeny`, `o_pwr_qactive`; separate from IF-004 reset quiesce | CLK-CORE | Optional | `PARA_PWR_HANDSHAKE_EN` (DEC-079) |
 
 CV-X-IF transfers the instruction and scalar register operands/control only. The cited CV-X-IF revision does not define memory request/response or memory-result sub-interfaces (REF-001 §5.5.9–§5.5.10), so IF-003 is a separate integration path. APB accesses the CSR block only. DEC-004 selects non-coherent AXI4 burst DMA plus banked local SRAM. The selected burst, drain and response rules are specified below. Actual AXI signal widths, ID and credit counts, arbitration, SRAM allocation and tile geometry must be qualified for the integrated build. The user expects tensor-local SRAM to act as a working set backed by external DRAM over this AXI path. DEC-047 selects DMA-managed tile SRAM without transparent tags; DEC-045 selects keeping active attention state in SRAM across its K/V loop; DEC-048 selects build-static tile/context configuration with a capacity check.
 IF-004 is the selected SoC reset sideband, not an AXI4 signal extension. `quiesce_req` is an active-high level held by the reset controller until `quiesce_ack` is observed; it blocks new tensor command acceptance. Reconcile legal commits and kills for previously accepted commands, and finish DMA and result delivery for authorized work. The IP asserts `quiesce_ack` only when accepted command/result state, the OP-003 scalar-check fence, and every AXI ID/response have drained. The host and memory fabric remain operational until acknowledgment; after acknowledgment, the reset controller may assert the ordinary functional reset. The reset controller latches the observed acknowledgment before asserting reset and holds `quiesce_req` through reset release. `quiesce_ack` resets low. The controller must complete the reset sequence using its latched observation. Once reset release is complete, drop `quiesce_req`. Admission is eligible again after the synchronized request falls and normal command-enable conditions hold. This handshake never cancels AXI requests and is not a recovery path for a missing response. No tensor-local abort or isolation interface exists. A missing required R/B response that reaches the SoC watchdog triggers a full SoC reset as the sole recovery; the interrupted command produces no result. The full reset covers all harts and on-SoC transaction state capable of retaining or returning the request, and release must prevent stale responses from reaching a new command. Any output possibly written before reset remains invalid under REQ-ERR-003. If clocks differ, the wrapper synchronizes the level handshake in both directions. Watchdog/reset integration details remain in DEC-029.
@@ -1072,7 +1706,7 @@ Mode 2 uses IF-005 to notify the dedicated service hart. Normal successful compl
 
 | Domain | Clock port | Edge | Frequency range | Source | Relationship to other clocks | Gating policy |
 |---|---|---|---|---|---|---|
-| CLK-CORE | i_clk_core | Rising | Host CVA6 core clock (nominal 1–2 GHz) | SoC clock | — | No internal gating |
+| CLK-CORE | i_clk_core | Rising | Host CVA6 core clock (nominal 1–2 GHz) | SoC clock | — | No gating by default; optional hierarchical gating with `PARA_CLK_GATE_EN` (DEC-078, [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) section 5) |
 | CLK-APB | i_clk_apb | Rising | APB bus clock | SoC clock | Asynchronous to CLK-CORE | No internal gating |
 
 **Host/tensor timing boundary.** In the selected first-release topology, CVA6 and IF-001 share CLK-CORE with the tensor datapath. The release clock must pass joint STA at the integrated top. Check the coupled issue/register acceptance paths in both directions, result backpressure, the host non-kill/kill pulse path and the tensor paths at the same setup/hold corners. Include real routes, clock uncertainty and generated-clock relationships. The five datapath cuts do not change the synchronous IF-001 contract. Avoid inserting a register on only one of the issue/register handshake paths. A local queue or retimed admission path must preserve atomic instruction/source capture and the matching result/commit identity.
@@ -1121,7 +1755,7 @@ In TEST-007/024/030, force an ordinary reset request after the last faulting res
 
 ### 7.4 Power intent (if applicable)
 
-**Not required (confirmed by user, 2026-11-15):** no power domains, isolation, retention, or UPF intent is defined for this IP; it shares the host core's power domain.
+**Default (confirmed by user, 2026-11-15):** a build with no power option sets no power domains, isolation, retention or UPF intent; the IP shares the host core's power domain. **Optional power intent (DEC-078/079, 2026-11-30):** a build that sets `PARA_PWR_DOMAIN`, `PARA_BANK_SLEEP_EN` or `PARA_PWR_HANDSHAKE_EN` shall provide power intent for PD-AON, PD-ARR[i] and PD-SRAM[j] with output isolation and no retention, as tabulated in the [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) section 5.5.
 
 ## 8. Parameters and elaboration configurations
 
@@ -1183,6 +1817,13 @@ In TEST-007/024/030, force an ordinary reset request after the last faulting res
 | PARA_MEM_BANK_RD_LATENCY / PARA_MEM_BANK_PORTS | Fixed read latency and port profile per bank | Set by build | Read latency >=1 cycle; 1RW or 1R1W | Check return credits, simultaneous access and hazards | Sets service rate and startup latency |
 | PARA_MEM_BANK_IMPL | Backend per bank | Set by build | Behavioral/inferred storage or SRAM macro adapter | Match the same bank contract in either implementation | Permits mixed RAM and macro use |
 | PARA_TENSOR_AXI_DATA_W | Tensor DMA AXI4 data width | 256 (candidate) | 64, 128, 256; wider builds require a fabric-width extension | Match the connected interconnect or provide a width converter; the candidate matches the current SoC top's maximum memory width | Burst bandwidth, routing and port area |
+| PARA_WDEC_MODE | Weight decoder for OP-001 compressed weight streams | 0 | 0 none; 1 bitmap stream; 2 bitmap and table streams | Values 1 and 2 require `PARA_TENSOR_AXI_DATA_W` of at least 128; descriptor variants 1 and 2 (DEC-080) | Adds `m_wdec` and OP-001 implementation variants 1 and 2 |
+| PARA_CLK_GATE_EN | Hierarchical clock gating with test enable | 0 | 0, 1 | Needs `i_dft_test_en`; DEC-078 | Adds integrated clock gates per array, epilogue, reduction, bank wrapper and decoder |
+| PARA_OPERAND_ISOLATE_EN | Operand isolation at PE inputs | 0 | 0, 1 | Integer zero-operand gating only for INT8; DEC-084 | Holds operand registers when the valid bit is clear |
+| PARA_PWR_DOMAIN | Switchable power domains | 0 | 0 none; 1 arrays; 2 arrays and SRAM banks | Requires `PARA_PWR_HANDSHAKE_EN`; value 2 requires `PARA_BANK_SLEEP_EN`; DEC-079 | Adds PD-ARR[i] and PD-SRAM[j], isolation and sequencing |
+| PARA_BANK_SLEEP_EN | SRAM bank sleep through IF-006 | 0 | 0, 1 | Requires `PARA_PWR_HANDSHAKE_EN`; DEC-079 | Adds `o_sram_slp[j]` and `i_sram_slp_ack[j]` |
+| PARA_PWR_HANDSHAKE_EN | IF-007 Q-Channel power handshake | 0 | 0, 1 | DEC-079 | Adds `m_pwr_ctrl` ports |
+| PARA_ACC_CHAIN_EN | OP-001 accumulator chain for a K above the cap | 0 | 0, 1 | DEC-085 | Adds the `acc_out` and `acc_in` flags, 32-bit accumulator write and read paths, and the carried-word comparator |
 | PARA_TENSOR_AXI_ID_W | Tensor DMA AXI4 ID width | 4 (candidate) | 4, 5, 6 | Require `max(PARA_MEM_RD_OUTSTANDING, PARA_MEM_WR_OUTSTANDING) <= 2^PARA_TENSOR_AXI_ID_W` for independent per-direction ID pools. Qualify any downstream ID remapping and its actual capacity | Reordering/concurrency storage |
 | PARA_MEM_RD_OUTSTANDING | Maximum in-flight AXI4 read transactions | 16 (candidate) | 4, 8, 16, 32 | Read IDs, return-buffer capacity, and command/tile tracking must support the selected count | Hides read latency; uses response buffering |
 | PARA_MEM_WR_OUTSTANDING | Maximum in-flight AXI4 write transactions | 8 (candidate) | 2, 4, 8, 16 | Write IDs and response tracking must support the selected count | Hides write-response latency; uses tracking storage |
@@ -1565,7 +2206,7 @@ At issue, the `funct7` operation ID selects one concrete operation, one result c
 | 10 | 1 byte | `operation_id_echo` | Must equal instruction `funct7[6:0]` zero-extended; mismatch → `TC_ERR_DESCRIPTOR_FORMAT` |
 | 11 | 1 byte | `precision_id_echo` | Must equal instruction `funct3[2:0]` zero-extended; mismatch → `TC_ERR_DESCRIPTOR_FORMAT` |
 | 12 | 4 bytes | `schema_bytes` | Unsigned little-endian total schema size including this header; must equal the operation/build constant and be a positive multiple of 64; mismatch → `TC_ERR_DESCRIPTOR_FORMAT` |
-| 16 | 1 byte | `implementation_variant` | OP-004 must equal elaborated `PARA_ARGMAX_IMPL`; every other operation must be zero. Mismatch → `TC_ERR_DESCRIPTOR_MODE` |
+| 16 | 1 byte | `implementation_variant` | OP-004 must equal elaborated `PARA_ARGMAX_IMPL`. OP-001 must be 0 (raw weights), 1 (bitmap stream) or 2 (table stream) and shall not exceed `PARA_WDEC_MODE` (DEC-080). Every other operation must be zero. Mismatch → `TC_ERR_DESCRIPTOR_MODE` |
 | 17 | 47 bytes | `reserved` | Every byte must be zero; any nonzero byte → `TC_ERR_DESCRIPTOR_FORMAT` |
 
 The descriptor schema version identifies the operation/build-specific descriptor ABI and is independent of the APB `tcop_version` IP release number (`1.1`). Every first-release operation schema uses descriptor schema version `1.0`; the hardware requires an exact version match and does not negotiate versions. A future schema change shall update the expected version for the affected operation/build schema and the matching software definition.
@@ -2504,7 +3145,7 @@ WF-005 illustrates a valid zero scalar and the owner-driven CSR acknowledgment. 
 ![WF-006 APB register write then read](figures/wf006_apb.svg)
 
 ```wavedrom
-{"head":{"text":"WF-006 APB control write and version read"},"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"i_apb_psel","wave":"011111111000"},{"name":"i_apb_penable","wave":"001110111000"},{"name":"i_apb_pwrite","wave":"011110000000"},{"name":"i_apb_paddr[15:0]","wave":"x=...=...xxx","data":["0x4","0x0"]},{"name":"i_apb_pwdata[31:0]","wave":"x=...xxxxxxx","data":["0x00000001"]},{"name":"i_apb_pstrb[3:0]","wave":"x=...=...xxx","data":["0xF","0x0"]},{"name":"o_apb_pready","wave":"000010001000"},{"name":"o_apb_prdata[31:0]","wave":"xxxxxxxx=xxx","data":["0x00010001"]}],"foot":{"text":"The write enables commands. The next transfer reads IP version 1.1. Wait cycles are illustrative."},"config":{"hscale":3}}
+{"head":{"text":"WF-006 APB control write and version read"},"signal":[{"name":"i_clk_apb","wave":"p..........."},{"name":"i_apb_psel","wave":"011111111000"},{"name":"i_apb_penable","wave":"001110111000"},{"name":"i_apb_pwrite","wave":"011110000000"},{"name":"i_apb_paddr[15:0]","wave":"x=...=...xxx","data":["0x4","0x0"]},{"name":"i_apb_pwdata[31:0]","wave":"x=...xxxxxxx","data":["0x00000001"]},{"name":"i_apb_pstrb[3:0]","wave":"x=...=...xxx","data":["0xF","0x0"]},{"name":"o_apb_pready","wave":"000010001000"},{"name":"o_apb_prdata[31:0]","wave":"xxxxxxxx=xxx","data":["0x00010002"]}],"foot":{"text":"The write enables commands. The next transfer reads IP version 1.1. Wait cycles are illustrative."},"config":{"hscale":3}}
 ```
 
 ![WF-007 IF-004 quiesce and drain before ordinary functional reset](figures/wf007_reset.svg)
@@ -3572,11 +4213,11 @@ Do not depend on read-first/write-first values of a same-address SRAM collision.
 | CSR workbook file | `doc/tensor_coprocessor/TENSOR_COPROCESSOR_CSR.xlsx` |
 | JSON source file | `doc/tensor_coprocessor/tcop_regs.json` |
 | Sheet used for this IP | `ASYNC_CSR` |
-| Workbook revision / date | 2026-11-17 |
+| Workbook revision / date | 2026-11-30 |
 | CSR source / generator | `tcop_regs.json` / `vlsit_csr_tool.py` |
 | CSR module name | `m_vlsit_csr_tcop` |
 | Register prefix | `tcop` |
-| IP version | 1.1 |
+| IP version | 1.2 |
 | Asynchronous | 1 (APB clock i_clk_apb and register clock i_clk_core differ) |
 | APB clock and register clock | i_clk_apb drives i_clk_apb; i_clk_core drives i_clk_reg |
 | Source of `i_protect_en` and `i_slverr_en` | Generator options tied by the integrator; first mode-2 integration profile ties i_slverr_en high for strict access checks |
@@ -3661,6 +4302,9 @@ Exercise two dirty/stale-line witnesses during SoC integration. First seed old d
 | `tcop_err_addr_hi.addr_hi` | status in | `w_err_addr[63:32]` | Bundled-data handshake CLK-CORE → CLK-APB | High half of associated DMA byte address; zero when not applicable |
 | `tcop_err_axi_id.axi_id` | status in | `w_err_axi_id` | Bundled-data handshake CLK-CORE → CLK-APB | Zero-extended AXI transaction ID; zero when not applicable |
 | `tcop_err_detail.detail` | status in | `w_err_detail` | Bundled-data handshake CLK-CORE → CLK-APB | Reserved for future diagnostics; first release writes zero for every status per DEC-020 |
+| `tcop_cap_id`, `tcop_cap_geom`, `tcop_cap_feat`, `tcop_cap_sram`, `tcop_cap_bus` (all fields) | status in | elaboration constants | none, static | Build constants tied to the profile; declared as a static path, with no synchronizer (DEC-081) |
+| `tcop_pwr_ctrl.idle_policy`, `tcop_pwr_ctrl.gate_delay` | control out | `w_pwr_idle_policy`, `w_pwr_gate_delay` | CLK-APB → CLK-CORE bundled request/ack CDC | Multi-bit policy, applied at the next idle boundary; one request in flight, so the two fields cross together. Builds without `PARA_CLK_GATE_EN` and `PARA_PWR_DOMAIN` ignore writes and read zero |
+| `tcop_pwr_sts.state`, `tcop_pwr_sts.arrays_on` | status in | `w_pwr_state`, `w_pwr_arrays_on` | Bundled-data snapshot CLK-CORE → CLK-APB | Informative snapshot; software shall read it twice when a transition is in progress |
 
 Do not independently synchronize each bit of the error record. The OP-003 scalar-ack request also uses a request/acknowledge CDC and is consumed only for an outstanding zero-result fence; a spurious request is discarded so it cannot release a later fence. The busy level remains asserted from OP-003 acceptance through a zero-result check and acknowledgment, including the interval after its CV-X-IF result handshake. Ordinary quiesce acknowledgment is not asserted until this fence is released.
 
@@ -3705,10 +4349,11 @@ Post-acceptance errors use a stable unsigned 32-bit enumeration. For a status-re
 | `0x0000_0020` | `TC_ERR_AXI_READ` | AXI read response reports an error, including descriptor fetch `RRESP` |
 | `0x0000_0021` | `TC_ERR_AXI_WRITE` | AXI write response reports an error (`BRESP`) |
 | `0x0000_0022` | `TC_ERR_AXI_PROTOCOL` | AXI response ID, `RLAST`, or response sequencing is inconsistent |
+| `0x0000_0031` | `TC_ERR_WEIGHT_STREAM` | OP-001 compressed weight stream (variants 1 and 2) has an offset table, span, bitmap or group count that is inconsistent with K and N, or a nonzero padding weight |
 | `0x0000_0030` | `TC_ERR_SPARSE_METADATA` | Structured sparse metadata is malformed or violates the selected 2:4 encoding |
 | `0x0000_0040` | `TC_ERR_NUMERIC_NAN` | OP-001 FP or OP-003/004/005/006/007/009 input or generated NaN in the operation-defined compute format |
 | `0x0000_0041` | `TC_ERR_ARGMAX_NO_VALID_LOGIT` | Every OP-004 candidate logit is `-Inf`, so no token remains eligible |
-| `0x0000_0042` | `TC_ERR_ACCUM_RANGE` | Conservative INT8 OP-001/OP-008 accumulator bound exceeds the signed `PARA_ACCUM_W` range before activation/weight numeric values are read or compute begins |
+| `0x0000_0042` | `TC_ERR_ACCUM_RANGE` | A carried INT8 accumulator word (`acc_in`) or an exported word (`acc_out`) is outside its limit (DEC-085); or conservative INT8 OP-001/OP-008 accumulator bound exceeds the signed `PARA_ACCUM_W` range before activation/weight numeric values are read or compute begins |
 | `0x0000_0043` | `TC_ERR_REQUANT_COEFF` | INT8 OP-001/OP-008 per-channel or OP-002 SwiGLU requantization metadata has a multiplier/exponent outside the selected encoding range or a nonzero reserved byte |
 | `0x0000_0044` | `TC_ERR_NUMERIC_NONFINITE` | OP-001 FP or OP-005/006/007/009 encountered infinity or another non-finite intermediate/output; NaN is classified separately as `TC_ERR_NUMERIC_NAN` |
 | `0x0000_0045` | `TC_ERR_NO_VALID_ATTENTION_ROW` | Every key position was masked for at least one required OP-005 query row |
@@ -3778,6 +4423,8 @@ For OP-004, `TC_INVALID_TOKEN_INDEX` is the all-ones XLEN value, and the descrip
 | PPA-008 | Nonlinear/reduction service rate | Derive request rates and queue bounds for each released per-mode schedule as described below | Declare row/element/tile geometry, unit initiation intervals and concurrent contexts. Compare available service with peak phase demand and report backpressure | Per-mode cycle model and workload measurements | hard definition; numeric target open |
 | PPA-009 | INT8 2:4 sparse selected-product rate | Target after pipeline fill: $2 \times PARA\_ARRAY\_COUNT \times PARA\_MAC\_ROW \times PARA\_MAC\_COL \times f_{core}$ selected products/s for paired lanes | Valid 2:4 metadata, both multiplier lanes occupied, no memory or backpressure stalls; zero-valued payload slots are included; this is a sparse-mode product rate and shall not be reported as dense TOPS or end-to-end speedup | Analytical lane ceiling, mapped-resource count, then per-model benchmark | selected architecture target; physical feasibility open
 | PPA-010 | Interrupt/debug handler-entry latency | Report p50/p95/p99 event-to-handler-entry for named traffic and a conditional hard bound with maximum authorized backlog, released command shapes, result-ready response, and memory-service assumptions | Use `T_event` to `T_handler`; if the SoC AXI watchdog fires, recovery is full-SoC reset and handler-entry latency is not defined for that event | CVA6/tensor cycle trace plus bounded backlog/service analysis and SoC reset-contract review | both metric types required; threshold and assumptions open |
+| PPA-011 | Power by state | Report idle and active power for PS0 to PS3 and energy per operation, options on and off, with the activity files and corner | Post-synthesis activity-driven estimate (TD-04 method); results equivalence of REQ-PWR-001 on the same netlists | Activity-driven estimate per tier | goal; numeric limit open (DEC-078/079) |
+| PPA-012 | Weight traffic on the memory-bound path | Report bytes per weight for raw, bitmap and table streams on a named model, and the decode latency change under the AXI service model | Offline packing of the named model plus a cycle model of the read path; hard bound only under DEC-039 service limits | Named model, tier and memory configuration | goal; numeric limit open (DEC-080) |
 | PERF-001 | Throughput | 1 MAC/PE/cycle sustained | steady GEMM | simulation / analysis | hard |
 
 **Representative workload baseline (DEC-018).** For initial performance comparison, use synthetic LLM workload points with hidden dimension 2,048 or 4,096 and sequence/context length 128 or 2,048 tokens. Include batch 1 and batch 4; batch 4 means four independent prompts/streams are concurrently presented to the inference service. DEC-044 now maps the four OP-005 samples to one descriptor with `batch_count=4` and per-sample tensor mapping. Internal execution may still serialize or schedule samples in bounded parallel waves; DEC-046 selects bounded sample waves limited by the build-static `PARA_ATTN_MAX_ACTIVE_SAMPLES`; `batch_count` remains runtime. The current scheduler executes one active command context, and sample state is allocated only for the active wave. These are benchmark points only: they do not define hardware-legal maxima or imply that every Cartesian combination is required. Conditional hard bounds shall instead use separately selected maximum shapes and tile counts for each operation. Treat the baseline as representative geometry, not as a claim for a named product model. Apply the service-level timestamp definitions and formulas in REQ-PERF-003, and retain the CV-X-IF command intervals in REQ-PERF-002 for hardware diagnosis. The exact vocabulary size, model identity, per-operation shape caps, numeric pass thresholds, release sample counts, and system traffic conditions remain open. Use the measurement procedure below for comparable characterization. The 64-TOPS target remains an ideal dense GEMM/prefill peak, not a decode service target.
@@ -3786,6 +4433,8 @@ For one array, a 16×16 configuration at 1 GHz has an ideal ceiling of 0.512 TOP
 
 Memory demand also differs sharply between prefill and decode. For an illustrative INT8 GEMM with `C[M,N]=A[M,K]×B[K,N]`, one read of each operand, and an INT8 output write after DEC-053 requantization, traffic is approximately `M×K + K×N + M×N` bytes and work is `2×M×N×K` operations. For batch-one decode (`M=1`, `N=K=4096`), this is about 16.8 MB for 33.6 M operations, roughly 2 operations/byte if weights are fetched for every command; at 64 GB/s the memory roof is only about 0.13 TOPS. For prefill (`M=1024`, `N=K=4096`), the same model gives about 25.2 MB for 34.4 G operations, roughly 1,365 operations/byte; 64 GB/s gives a theoretical memory roof near 87 TOPS before real protocol, controller, and compute losses. These examples exclude cache reuse, compression, scale-coefficient metadata, and attention traffic. They show why one static `PARA_ARRAY_COUNT` does not guarantee the same efficiency in decode and prefill: decode needs strong weight reuse/cache capacity or more memory channels, while prefill benefits greatly from tile reuse. Final target points require representative model shapes and a memory-system model (DEC-003..006).
 The approximately 87-TOPS memory roof above is an optimistic whole-matrix reuse case: it assumes each input operand is fetched once for the modeled operation and does not establish that the current local-memory capacity can retain the required data. With a finite `T×T` output tile and streamed K dimension, arithmetic intensity is approximately `T` operations/byte before output/staging overhead. For one ideal 64-GB/s AXI direction, the corresponding bandwidth ceilings are approximately 4.10, 8.19, 16.38, 32.77, and 65.54 TOPS for `T=64,128,256,512,1024`; these points require approximately 48 KiB, 128 KiB, 384 KiB, 1,280 KiB, and 4,608 KiB for the modeled ping-pong input plus INT32 output/accumulator storage. These are analytical candidates, not release targets. The `T=128` candidate is therefore near 8.2 TOPS in this model, while the whole-matrix memory roof is 87 TOPS and the ideal compute target is 64 TOPS; actual traffic, bank conflicts, tile tails, output staging, and attention state can lower it further. Retain 64 TOPS as the user-selected ideal dense compute ceiling, and report sustained prefill separately for a named shape and memory configuration.
+
+**Decode sizing check (inference).** For batch-one decode with M=1 and N=K=4,096 INT8, one active PE row of a 32-row array uses 32 weight bytes per cycle, the same as one 256-bit AXI beat per cycle at the same clock. Row occupancy of 3.125 % (RV-016) is therefore not what limits decode on a single port; weight bytes per second are. Fewer bytes per weight (PPA-012, `PARA_WDEC_MODE`) and stacking up to `PARA_MAC_ROW` token streams as rows of one command (REQ-SW-002) raise throughput without a new datapath. Method and numbers: [scalable configuration companion](TENSOR_COPROCESSOR_SCALABLE_CONFIG.md) section 3.6 and the research report section 9.1. Ratios only; not a latency prediction.
 
 **Nonlinear lane and queue sizing (PPA-008).** For each released compute schedule, list the native work unit and the busiest legal phase. Use the enabled precision, actual pipeline cuts, active contexts, SRAM arbitration and measured unit initiation interval. The following work counts are conservative per supported mode. Bypass, masking and reuse can lower counts only where the released schedule guarantees the saving.
 
@@ -4074,6 +4723,15 @@ Block simulation (directed + constrained-random), CV-X-IF protocol compliance, i
 | TEST-048 | REQ-SEC-002, REQ-FUNC-008, REQ-ERR-003, REQ-PERF-003 | Run the companion ISA §7.1 cache append from 128 to 129 tokens. Inject partial write failures in each K/V producer, delay visibility after an otherwise successful status, and inject an attention failure after both appends succeed. Test packed projection copying to pitched rows, an illegal overlap with the old prefix, lease conflicts with an earlier reader, and the first rejection at the cache capacity. | A dependent OP-005 issues only after all inputs are visible. The visible descriptor reads the correct current-token rows for every head. On failure the protected prefix and committed length remain usable; neither a partly written tail nor a failed output is published. Record cache layout and handoff time separately from accelerator service. | Driver and SoC integration simulation, IF-003 monitor, independent attention reference and service trace | OP-005 BF16/FP16; batch-one decode; selected DMA visibility profile |
 | TEST-049 | REQ-PERF-001, REQ-PARAM-005/008 | With admitted operands and nonblocking output, observe continuous full dense INT8 and sparse 2:4 waves after fill. Repeat with multiple arrays, tile tails, a held feedback update, delayed selector/operand delivery and a zero-valued selected weight. Use the workload window to capture real stalls and empty lanes. | Under continuous full service each assigned PE commits one dense update or one sparse pair each cycle. Count every selected sparse pair as two slots. Workload counters distinguish unassigned and stalled PE cycles, and discarded work is never counted as successful command throughput. | Directed cycle-accurate RTL simulation and trace counters | All released INT8 array and pipeline profiles, with OP-008 where enabled |
 | TEST-050 | REQ-IF-001/008, REQ-PERF-002, DEC-026/039 | Commit a younger descriptor behind continuous active reads with all credits in use. Exercise a borrowed credit, delayed ARREADY, RREADY backpressure, a page-split largest descriptor, a malformed header, and an independent active write drain. Replay with and without prefetch under the same bus profile. | One younger burst maximum including a held offer; active credit floor is preserved; eligible prefetch obtains the specified bounded grant; header validation gates the body and no younger numeric request precedes dispatch. Read and write obligations drain without cross-owner blockage. Report actual contention, prefetch completion, overlap and worst-case waits for the signed envelope. Compare every AR-to-first/next-R interval and every later-of-AW/WLAST-to-B interval with the signed observer bounds. | Directed DMA/scheduler simulation and trace accounting | Multi-command AXI build, occupied read credits, selected release arbiter |
+| TEST-051 | REQ-CFG-001/002 | Generate headers for the four tier profiles and for illegal combinations (power domain without handshake, decoder with a 64-bit bus, unsupported geometry, missing key). Rebuild each tier with every new option off and replay the release-1 reference commands | Illegal profiles fail; identifiers distinct and stable under a name change; option-off builds are cycle- and bit-identical to release 1 at the boundaries | Directed generator test plus equivalence simulation | All tiers |
+| TEST-052 | REQ-CFG-003 | Read every capability register in each mode-2 build and compare with the generated constants; start the driver with a deliberately wrong profile identifier | Registers equal constants; the driver refuses to submit on a mismatch | Directed | Tiers M, L, X |
+| TEST-053 | REQ-PERF-004, REQ-SW-004 | Decode variant 1 and 2 streams against the bit-exact reference for sparse, dense, odd-K and maximum-K weights. Inject a bad offset table, truncated column, nonzero padding, wrong span and a variant above the build mode | Output equals the raw-weight command; malformed streams fail with the mapped status and no premature output; variant gating returns `TC_ERR_DESCRIPTOR_MODE` | Directed and random | `PARA_WDEC_MODE` 1 and 2 |
+| TEST-054 | REQ-PWR-001/002 | Run random mixed-operation command streams with `PARA_CLK_GATE_EN` on and off. Stall responses, drain faults and reset in the middle. Check gate enables against valid entries, credits and outstanding responses | Identical results, status and protocol traces; no unit gated while it holds work; test enable forces clocks on | Constrained random plus assertions | Tiers S to X with clock gating |
+| TEST-055 | REQ-PWR-001/003 | Compare isolation on and off for integer and floating-point commands including zero times infinity and not-a-number operands | Integer results equal; floating-point zero operands are never skipped; identical bits | Directed vectors | `PARA_OPERAND_ISOLATE_EN` |
+| TEST-056 | REQ-PWR-001/004/005 | Exercise IF-007 accept, deny with queued work or outstanding response, wake on issue, array and bank power-up and power-down, isolation values, bank sleep during idle, and IF-004 reset after a Q-Channel accept | Accept only when drained; issue held while quiesced; wake on issue; no corrupted command; no reset implied by accept | Power-aware protocol simulation | Tiers M to X |
+| TEST-057 | REQ-CFG-001, REQ-SW-001/002/004/005 | Run the compiler helper over the four tier profiles: operation/precision legalisation, chunk plans at every cap boundary, the HDS worked example (INT8 M=1,024, N=4,096, K=4,096 gives four M=256 commands on tier M), K above the cap, and weight-variant choice | Plans satisfy every cap; no unqualified pair is emitted; K above the cap falls back to the host; raw wins ties | Directed, runs without RTL (`scripts/check_tensor_spec.py`) | Tiers S to X |
+| TEST-058 | REQ-CFG-002, REQ-SW-003 | Run one model package on every tier model and compare outputs per operation | Integer operations equal on every tier; floating-point operations equal where the numeric contract is geometry-independent; OP-005 compared only between builds with equal K/V tile width | System simulation | Tiers S to X |
+| TEST-059 | REQ-PERF-005, REQ-SW-005 | Run K chains of two to thirteen links for INT8 and BF16/FP16 against one command with the same inputs. Sweep carried INT8 words across the limit, export a word outside the signed 32-bit range, carry NaN and infinity, set the flags on a build without the chain, and set bit2..4, activation or LUT with `acc_out` | Chain output equals the single command (bit-identical for FP); out-of-range words return `TC_ERR_ACCUM_RANGE`; illegal flag combinations return `TC_ERR_DESCRIPTOR_MODE`; no output after an error | Directed and random | `PARA_ACC_CHAIN_EN` 1 and 0 |
 
 
 ### 15.3 Assertions and coverage
@@ -4133,7 +4791,7 @@ Block simulation (directed + constrained-random), CV-X-IF protocol compliance, i
 | Test-mode entry/exit and safe state | idle safe state on test enable |
 | MBIST, memory repair, LBIST | MBIST for MEM-001 SRAM; no LBIST |
 | Test access, wrappers, test points | SRAM wrapper test hooks (REF-003 HIE-06) |
-| Clock-gating test enable | no internal ICG; N/A (no clock gating is used) |
+| Clock-gating test enable | with `PARA_CLK_GATE_EN` every integrated clock gate has `i_dft_test_en` that forces its clock on; without it no internal gating and N/A |
 | ATPG constraints and exclusions | provided by DFT team |
 
 ## 17. Physical design and timing integration
@@ -4171,7 +4829,7 @@ The IP delivers an SDC with the SoC integrator; placeholders below describe requ
 | Hard/memory macros and views | SRAM macro for MEM-001 |
 | Floorplan, placement region, pin placement | near host core for CV-X-IF |
 | Utilization/congestion target | MAC-array bounded |
-| Power intent, clock/reset trees | share host domain |
+| Power intent, clock/reset trees | share host domain by default; with `PARA_PWR_DOMAIN` or `PARA_BANK_SLEEP_EN` see section 7.4 |
 | Delivery form: RTL/netlist/hardened layout | soft RTL |
 
 ## 18. Security, safety, and reliability
@@ -4262,6 +4920,21 @@ Extend the stale-data and DMA-ownership cases in TEST-046/048. Use distinct clie
 
 | REQ-PARAM-012 | operation-specific descriptor validators, driver build constants, operation controller, m_mem_path | TEST-033, TEST-034, TEST-035, TEST-039, TEST-040, TEST-041, TEST-042, TEST-043, SVA-015, COV-014 | Per-operation dimension caps, checked derived products/tile counts, boundary rejection, and no numeric DMA/output for invalid shapes | OP-001..OP-009; per-build caps; benchmark points are not maxima |
 | REQ-PARAM-013 | descriptor validator, driver build constants, tile scheduler, m_mem_path, completion/error path | TEST-045, SVA-017, COV-016 | Checked M/N/product/tile/logical-span caps before tensor-data DMA; release traffic model includes actual tile rereads | OP-001/OP-008; DEC-064 first-build values |
+| REQ-CFG-001 | generator and checker scripts, build profile | TEST-051, TEST-057 | tool execution and directed tests | all tiers |
+| REQ-CFG-002 | m_tensor_copro, all new optional blocks | TEST-051, TEST-058 | option-off equivalence and cross-tier conformance | all tiers |
+| REQ-CFG-003 | m_csr, driver start-up | TEST-052 | CSR read and driver refusal | `PARA_CTRL_MODE=2` |
+| REQ-PERF-004 | m_wdec, m_mem_path | TEST-053 | bit-exact reference and malformed-stream tests | `PARA_WDEC_MODE` above 0 |
+| REQ-PWR-001 | m_pwr_ctrl, all gated units | TEST-054, TEST-055, TEST-056 | equivalence simulation with options on and off | builds with a power option |
+| REQ-PWR-002 | clock-gate wrappers, m_pwr_ctrl | TEST-054 | assertions and equivalence simulation | `PARA_CLK_GATE_EN` |
+| REQ-PWR-003 | m_systolic_array PE inputs | TEST-055 | integer equivalence and floating-point vectors | `PARA_OPERAND_ISOLATE_EN` |
+| REQ-PWR-004 | m_pwr_ctrl, m_cvxif_adapter | TEST-056 | protocol simulation | `PARA_PWR_HANDSHAKE_EN` |
+| REQ-PWR-005 | m_pwr_ctrl, power-intent file, SRAM wrapper | TEST-056 | power-aware simulation | `PARA_PWR_DOMAIN`, `PARA_BANK_SLEEP_EN` |
+| REQ-SW-001 | compiler capability view (`tcop_profile.py`) | TEST-057 | directed tests over tier profiles | all tiers |
+| REQ-SW-002 | compiler chunk planner | TEST-057 | cap-boundary chunk plans | all tiers |
+| REQ-SW-003 | model package and conformance harness | TEST-058 | cross-tier run | all tiers |
+| REQ-SW-004 | compiler weight packing | TEST-053, TEST-057 | round trip and variant choice | `PARA_WDEC_MODE` above 0 |
+| REQ-PERF-005 | m_gemm_ctrl, m_mem_path, accumulator read and write paths | TEST-059 | chain-versus-single comparison and range boundaries | `PARA_ACC_CHAIN_EN=1` |
+| REQ-SW-005 | compiler chunk planner (`plan_gemm_commands`) | TEST-057, TEST-059 | chain plan and exactness checks | `PARA_ACC_CHAIN_EN=1` |
 
 ## 20. Assumptions, dependencies, and decisions
 
@@ -4291,6 +4964,8 @@ Extend the stale-data and DMA-ownership cases in TEST-046/048. Use distinct clie
 | RV-020 / High | AXI write errors can occur after earlier beats or output tiles have reached memory; there is no hardware rollback contract. | Software may consume a partly updated output or incorrectly retry only the failed tile, while non-coherent cache lines can retain stale/partially overwritten copies. | Resolved by DEC-022/REQ-ERR-003: the entire command destination is invalid after any accepted failure or interrupted execution; stop unstarted work, drain accepted writes/responses, report failure, and require software to discard/reinitialize/recompute the whole output. No rollback or per-tile validity is promised. |
 | RV-021 / High | A local core reset cannot cancel AXI requests already accepted by the fabric. | A delayed response may collide with a reused ID, and a write may complete after software believes reset cleared the command. | Normal functional reset must quiesce and drain. If a required response fails to arrive before the SoC watchdog timeout, the selected recovery is full SoC reset; reset must include every on-SoC transaction agent holding the request and must prevent stale responses after release. Exact sequencing remains open in DEC-028/029. |
 | RV-022 / Critical | AXI4 has no requester-side cancel for an accepted transaction, and the SoC watchdog/reset contract is not yet fully specified. | A CV-X-IF instruction can remain pending indefinitely without a result; a late response/write also makes local reset or ID reuse unsafe. | User rejected tensor-local abort/isolation and selected full SoC reset as the only recovery after a missing-response timeout. Do not add `TC_ERR_AXI_TIMEOUT`, local completion, local ID recycle, or tensor isolation. The reset abandons the in-flight instruction and invalidates its output. Define the watchdog threshold/owner, reset coverage/release, reset-cause capture, and software restart in DEC-029. |
+| RV-023 / High | Section 7.1 and section 16 stated that the IP has no internal clock gating and no clock-gating test enable, while TD-05 allows approved integrated clock gates with `i_dft_test_en` and PPA-003 counts clock-gated idle arrays. Section 7.4 stated no power intent although the product class is battery-powered. | A power goal without a gating mechanism, and two contradicting statements about the same design | Resolved by DEC-078/079: optional gating and power domains with test enable and isolation rules; defaults unchanged. The review of 2026-11-30 records the details. |
+| RV-024 / Medium | RV-016 attributed batch-one decode inefficiency to 3.125 % row occupancy. At the same clock one active row consumes about as many weight bytes per second as one 256-bit AXI port delivers, so on a single port the limit is weight bytes, not row occupancy. | A new matrix-vector datapath would add area without a gain while the port is the limit | Prefer fewer bytes per weight (`PARA_WDEC_MODE`, 2:4 sparsity) and stacking token streams as rows (REQ-SW-002); keep split-K and vector lanes as a comparison to run only if bandwidth rises well above one port. |
 
 ### 20.2 Decisions required to close the architecture
 
@@ -4376,6 +5051,15 @@ Extend the stale-data and DMA-ownership cases in TEST-046/048. Use distinct clie
 | DEC-074 | Decision / AXI malformed response drain | User selected A: require RLAST at the matching beat expected from ARLEN. The first DMA integration candidate uses one live burst per ID per direction. An early RLAST records a fault without releasing the ID. Accept normal fault completion only when every eligible response retires, including a matched terminal read at its expected count. Wrong-ID, surplus or premature responses cannot retire transactions. An unresolved response obligation uses the existing SoC watchdog and full reset policy. | REQ-ERR-001, REQ-RESET-002, §6.3, §12, TEST-024 | Framing policy selected. AXI fabric, watchdog and reset integration verification remain open. |
 | DEC-075 | Decision / independent mode-2 CSR progress | User selected independently scheduled CSR service, then selected A for its implementation: one reserved privileged service hart, separate from submitting harts, in the first tensor-enabled mode-2 top. Reserve an error slot and bind each journaled command to a stable handle before non-kill authorization. The service agent saves the complete ordinary fault after APB publication and before W1C, and progresses without the submitting hart or its deferred handler. Keep DEC-026 committed prefetch and DEC-035 precise retirement. OP-003 zero remains owner-serviced under DEC-021. | REQ-ERR-002/004, REQ-IF-007, REQ-PERF-002, section 13, TEST-017/025/030 | Dedicated hart and IRQ-primary/polling-fallback discovery are selected under DEC-076. Physical routing, host join, journal sizing, debug-stop continuity and bounded service remain integration/qualification items. |
 | DEC-076 | Decision / mode-2 error discovery | User selected C on 2026-11-20. Route a level IRQ to the dedicated service hart as the primary notification and retain bounded periodic polling as fallback. Both paths use one serialized reader and the same per-generation save/W1C protocol. Fenced OP-003 is owner-serviced and does not raise the ordinary service IRQ. | IF-005, CDC-008, REQ-ERR-002, TEST-017/025/030, sections 6.4 and 13 | Architecture selected. IRQ number, routing and masking, fallback interval and maximum service times must be qualified on the target SoC. |
+| DEC-077 | Decision / one configurable core and tiers | One core, one ISA and descriptor ABI, build profiles, and four named tiers S, M, L, X (section 4, companion section 2.2) | REQ-CFG-001/002, REQ-SW-003, sections 4 and 8 | Proposed by the 2026-11-30 update; tier sizes are candidates, not qualified |
+| DEC-078 | Decision / clock gating and operand isolation | Replace the no-internal-gating rule by optional hierarchical gating with test enable (`PARA_CLK_GATE_EN`) and operand isolation (`PARA_OPERAND_ISOLATE_EN`); defaults off | REQ-PWR-001/002/003, sections 7.1 and 16, TD-05 | Proposed; needs the DFT owner. Equivalence verification required |
+| DEC-079 | Decision / power domains and handshake | Optional array and SRAM power domains without retention, SRAM bank sleep and IF-007 Q-Channel, kept separate from IF-004 reset quiesce | REQ-PWR-001/004/005, section 7.4, IF-007 | Proposed; needs the SoC power-controller owner and a pinned Q-Channel revision |
+| DEC-080 | Decision / weight decoder and OP-001 descriptor variants | Add bitmap and table weight streams for OP-001 as implementation variants 1 and 2 (896-byte schema), tier-independent stream layout; OP-008 and fused OP-004 not extended | REQ-PERF-004, REQ-SW-004, companion section 3.6, PPA-012 | Accepted 2026-11-30 and merged into `descriptor_layout.json` as schemas `gemm_bitmap` and `gemm_table`. `schema_minor` stays 0 because the variant byte selects the layout and an older build already rejects an unknown variant; new status `TC_ERR_WEIGHT_STREAM` (0x31). Gain depends on model weight statistics |
+| DEC-081 | Decision / capability and power registers | Add read-only capability registers and a power policy register at offsets 0x28 to 0x40, `tcop_version` 1.2 | REQ-CFG-003, companion section 6 | Accepted 2026-11-30 and merged into `tcop_regs.json` and the `ASYNC_CSR` worksheet; `tcop_version` reads 0x00010002 |
+| DEC-082 | Decision / single configuration source | The build-profile JSON v2 generates RTL package constants, C constants, the compiler view and the profile identifier | REQ-CFG-001, generator and checker | Implemented in `generate_tensor_descriptor_layout.py` and `check_tensor_spec.py` |
+| DEC-083 | Decision / compiler strategy | Framework hook first, chunk planner and descriptor emitter from the profile, no instruction scheduling; native MLIR/TOSA back end later | REQ-SW-001/002/003/004, companion section 7 | Proposed; open items SW-OPEN-1 (K split), SW-OPEN-2 (first framework hook), SW-OPEN-3 (table quantiser) |
+| DEC-084 | Decision / zero-operand gating | Allow multiplier zero-operand gating for INT8 only; never skip a floating-point multiplication by zero | REQ-PWR-003, DEC-068 | Proposed; floating-point exceptional values make a skip unsafe |
+| DEC-085 | Decision / OP-001 accumulator chain | Resolve SW-OPEN-1 by adding `acc_out` and `acc_in` flags (flags bits 5 and 6) behind `PARA_ACC_CHAIN_EN`; raw 32-bit accumulator between commands, start-value semantics for `acc_in`, dynamic carried-word comparison for INT8; no layout or schema-size change | REQ-PERF-005, REQ-SW-005, instruction-set companion section 10.3 | Accepted 2026-11-30 (user chose the 32-bit accumulator export over the host fallback). Costs a 32-bit accumulator write and read path and 8 bytes of traffic per output element per link; bit-exactness for FP follows from DEC-068 |
 | DEP-001 | Dependency | CVA6 core with CV-X-IF integration (issue/register/commit/result); AXI4 memory fabric/arbiter, non-coherent tensor DMA, and banked SRAM wrapper | host / memory subsystem | external; protocol family selected, port/buffer integration details open |
 | DEP-002 | Dependency | SRAM macro compiler for MEM-001 (SRAM path) | physical | external |
 | DEP-003 | Dependency | The fetched CV-X-IF document is the Development v1.0.1-dev.0 build (the "v1.0.0" download URL serves it); the v1.0.0 ratified signal set is a subset | §2.1 REF-001 | open — confirm ratified v1.0.0 if required |
@@ -4390,7 +5074,7 @@ Each row closes an item that the review of 2026-11-20 left open, with a default 
 | TD-02 | Sustained throughput is reported against a roofline: sustained = min(compute peak, operations per byte x AXI bandwidth). With one 256-bit port at 0.286 GHz the bandwidth is 9.1 GB/s, so INT8 GEMM becomes compute bound only when reuse exceeds about 1,000 operations per byte (a square tile edge near 1,500). First-release target: at least 50 percent of the roofline for each released operation, with the figure and its assumptions in PPA-006. | PPA-004, PPA-007, Section 6.1.1; arithmetic of this row. | Replace the 50 percent by a measured value after the first benchmark. |
 | TD-03 | Latency targets are set as multiples of the roofline lower bound of the reference workload of DEC-018: time to first token and inter-token latency at most 2 times that bound at p50 and 3 times at p99. Handler-entry latency is bounded by the service time of the largest authorized backlog (queue depth commands) plus 1,000 cycles. | RV-002 asks for numeric targets; the formula needs no model name. | The architect names the model and replaces the multiples by absolute times. |
 | TD-04 | Area proxy: 16 arrays x 32 x 32 processing elements hold 16,384 accumulators of 32 bits, so at least 524,288 flops, about 5.5 mm2 at 10.56 um2 per flop in the cluster 55LPx run, before multipliers, operand registers and SRAM (proxy, not a mapped number). Power method: activity-based estimate from the post-synthesis netlist driven by a GEMM tile run at the evaluation corner, reported with its activity file. | Cluster synthesis flop area; PPA-002. | Replace by mapped area and power after RTL. |
-| TD-05 | Approved integrated clock gates are allowed on array and buffer clocks that are idle between commands, with one `i_dft_test_en` input as in the cluster (PD-05). PPA-003 counts clock-gated idle arrays. Without gating, operand isolation is the fallback. | Idle arrays would toggle the clock tree otherwise (Section 7.1). | Final port name follows the DFT owner. |
+| TD-05 | Approved integrated clock gates are allowed on array and buffer clocks that are idle between commands, with one `i_dft_test_en` input as in the cluster (PD-05). PPA-003 counts clock-gated idle arrays. Without gating, operand isolation is the fallback. | Idle arrays would toggle the clock tree otherwise (Section 7.1). | Final port name follows the DFT owner. See DEC-078. |
 | TD-06 | Port budgets: CV-X-IF and APB inputs and outputs use 25 percent of the period as external delay in the evaluation SDC, and every output comes from a register. The IF-003 data-path budget follows the same rule once the port is sized. | Same rule as the interface timing contract and PD-02 of the cluster specification. | Replace by the SoC budget. |
 | TD-07 | REF-001 is the Core-V eXtension interface v1.0.0 document converted in the repository. Features that exist only in v1.0.1-dev.0 are not used. A clause reference in this specification means that document. | The converted text is the one the specification was written against. | Re-pin when the ratified release is available and record the differences. |
 | TD-08 | REQ-ERR-004 keeps its approved behavior. The test plan adds a measurement of the share of OP-003 results that are zero in the benchmark workloads, reported with PPA-006, to decide later whether the result should carry an error flag. | The stall is a user decision; the frequency is not known. | A frequent zero result reopens the decision. |
@@ -4409,6 +5093,10 @@ Each row closes an item that the review of 2026-11-20 left open, with a default 
 | BF16 | bfloat16 (8-bit exponent, 7-bit mantissa) |
 | CVA6 | OpenHW 6-stage in-order RISC-V core |
 | CSR | Control and status register |
+| Tier | Named starting profile of the configurable core: S, M, L or X |
+| Build profile | JSON file that configures the hardware build, the generated constants and the compiler view |
+| Q-Channel | Quiesce-request handshake of the Arm AMBA low-power interface, used by IF-007 |
+| WDEC | Optional weight decoder (`PARA_WDEC_MODE`) |
 
 ## 22. References used to shape this template
 
