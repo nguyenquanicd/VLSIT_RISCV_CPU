@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="860" viewBox="0 0 1560 860" role="img">
+  <title>G11d: page summary unit, exact check and flush</title>
+  <desc>Summary {uni, w, r} of a page for a class: the first applicable PMP entry that intersects the page decides; uni = it contains the whole page</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="860" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G11d: page summary unit, exact check and flush</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Summary {uni, w, r} of a page for a class: the first applicable PMP entry that intersects the page decides; uni = it contains the whole page</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Summary unit (three register stages; every stage starts at registers)</text>
+  <rect x="30" y="140" width="230" height="90" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="173.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">DTLB update from the</text>
+  <text x="145.0" y="189.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">shared TLB (priority)</text>
+  <text x="145.0" y="205.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">page: 4 KiB or 4 MiB, class S/U</text>
+  <rect x="30" y="250" width="230" height="90" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="283.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">page-cache miss (clock 2):</text>
+  <text x="145.0" y="299.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">physical 4 KiB page of</text>
+  <text x="145.0" y="315.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">the access, class of the access</text>
+  <rect x="300" y="190" width="150" height="60" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="375.0" y="225.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">stage 0</text>
+  <text x="375.0" y="184" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">request</text>
+  <line x1="260" y1="185" x2="298" y2="210" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="260" y1="295" x2="298" y2="235" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="490" y="140" width="300" height="160" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="640.0" y="178.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">classify each entry i vs [pb, pe):</text>
+  <text x="640.0" y="193.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">TOR [A(i-1), A(i)), A = pmpaddr, bit 0 cleared:</text>
+  <text x="640.0" y="208.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">  disjoint: A(i) &lt;= pb | A(i-1) &gt;= pe | empty</text>
+  <text x="640.0" y="223.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">  contains: A(i-1) &lt;= pb &amp; A(i) &gt;= pe</text>
+  <text x="640.0" y="238.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">NAPOT mask = ~(a ^ (a + 1)) &lt;&lt; 2:</text>
+  <text x="640.0" y="253.66666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">  overlap and size &gt;= page: contains</text>
+  <text x="640.0" y="268.6666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">NA4, OFF: disjoint (NA4 never matches)</text>
+  <line x1="450" y1="220" x2="488" y2="220" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="830" y="190" width="150" height="60" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="905.0" y="225.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">stage 1</text>
+  <text x="905.0" y="184" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">2 bits x 8</text>
+  <line x1="790" y1="220" x2="828" y2="220" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1020" y="150" width="260" height="140" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1150.0" y="186.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">priority (as pmp.sv):</text>
+  <text x="1150.0" y="201.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">first entry with (S/U or locked)</text>
+  <text x="1150.0" y="216.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">and not disjoint:</text>
+  <text x="1150.0" y="231.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">  contains -&gt; {1, w, r}</text>
+  <text x="1150.0" y="246.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">  partial  -&gt; {0, 0, 0}</text>
+  <text x="1150.0" y="261.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">none -&gt; {1, M, M}</text>
+  <line x1="980" y1="220" x2="1018" y2="220" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1320" y="140" width="200" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1420.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">DTLB entry write</text>
+  <text x="1420.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(held update + bits)</text>
+  <rect x="1320" y="230" width="200" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1420.0" y="256.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">page-cache entry write</text>
+  <text x="1420.0" y="272.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(round robin)</text>
+  <line x1="1280" y1="200" x2="1318" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1280" y1="240" x2="1318" y2="260" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="800" y="345" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">DTLB refill: update captured at U, classified at U+1, written at U+2 (+2 clocks); the shared TLB sees no new DTLB request meanwhile</text>
+  <line x1="30" y1="370" x2="1530" y2="370" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="405" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Exact check (4 KiB page not uniform) and page cache</text>
+  <rect x="30" y="430" width="230" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="458.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">word miss (clock 2):</text>
+  <text x="145.0" y="474.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">paddr, store, class,</text>
+  <text x="145.0" y="490.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">vaddr word, ASID</text>
+  <rect x="300" y="445" width="150" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="375.0" y="475.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">x regs</text>
+  <text x="375.0" y="439" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">request</text>
+  <rect x="490" y="430" width="220" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="600.0" y="458.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">pmp instance (8 entries)</text>
+  <text x="600.0" y="474.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">on registered inputs</text>
+  <text x="600.0" y="490.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(NAPOT mask/base of S4)</text>
+  <rect x="750" y="445" width="200" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="850.0" y="475.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">exact entry</text>
+  <text x="850.0" y="439" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">1 entry</text>
+  <line x1="260" y1="470" x2="298" y2="470" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="450" y1="470" x2="488" y2="470" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="710" y1="470" x2="748" y2="470" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1010" y="420" width="500" height="110" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1260.0" y="455.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">page cache, NPc = ID + SUB entries:</text>
+  <text x="1260.0" y="471.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">identity [0, ID): key {page, class M or S/U}, untranslated accesses</text>
+  <text x="1260.0" y="487.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">sub-page [ID, NPc): key {virtual 4 KiB page, ASID}, inside a</text>
+  <text x="1260.0" y="503.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">non-uniform DTLB page; value {uni, w, r}</text>
+  <line x1="30" y1="565" x2="1530" y2="565" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="600" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Flush</text>
+  <rect x="30" y="625" width="300" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="180.0" y="653.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">csr_regfile: pmp_written_q =</text>
+  <text x="180.0" y="669.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(pmpcfg_next != pmpcfg_q) |</text>
+  <text x="180.0" y="685.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(pmpaddr_next != pmpaddr_q)</text>
+  <rect x="380" y="625" width="300" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="530.0" y="661.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">high in the clock in which</text>
+  <text x="530.0" y="677.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">the new PMP values are visible</text>
+  <rect x="730" y="615" width="380" height="100" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="920.0" y="645.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">clears: every DTLB entry (flush_all_i), the page</text>
+  <text x="920.0" y="661.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">cache, the exact entry, stages 0 and 1, x regs;</text>
+  <text x="920.0" y="677.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">blocks the stage-2 and exact writes; forces</text>
+  <text x="920.0" y="693.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ready = 0 in clock 1 of that clock (retry)</text>
+  <rect x="1160" y="625" width="350" height="80" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1335.0" y="661.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">SFENCE.VMA (flush_tlb_i) does the same</text>
+  <text x="1335.0" y="677.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(virtual keys of sub-page and exact entries)</text>
+  <line x1="330" y1="665" x2="378" y2="665" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="680" y1="665" x2="728" y2="665" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="760" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Check point: the decision of an access is taken in clock 1 (today: clock 2). An access whose clock 1 precedes the clock in which new PMP values</text>
+  <text x="40" y="779" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">become visible uses the previous values, as an access translated before the CSR write commits does today; SFENCE.VMA after a PMP change</text>
+  <text x="40" y="798" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">(required by the privileged specification when results are cached) orders every later access.</text>
+</svg>

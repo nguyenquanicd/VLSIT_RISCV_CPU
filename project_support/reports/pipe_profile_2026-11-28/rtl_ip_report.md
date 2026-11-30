@@ -6114,3 +6114,255 @@ The first version of the `G10-EQ` shadow counter took its next value from `instr
 | Not done | synthesis (the cut of the 96 `instret_q` endpoints is an estimate until a DC run); 64-bit build not linted or simulated with G10 (out of scope) |
 
 Status: completed (plan version 1).
+
+## 18. Timing option G11: PMP result cached per page (analysis and separate plan, version 1)
+
+### 18.1 Requirement
+
+Continue with G11 (user, 2026-11-30): take the PMP check out of the access path. Target: slack ≥ 0 at 1.282 ns (600 MHz with the 30 % margin, about 30 cells per stage at SS); option selectable by `PARA_TIMING_G11` (default 0). Unlike G6, G7, G10 and G12, G11 cannot be free of cycle cost (18.5); the cost is stated so that it can be decided. Scope: 32-bit pipeline build. No RTL change before approval.
+
+### 18.2 Evidence (DC run tp2; `timing_analysis_rv32_2026-11-29/scripts/via_g11.py`)
+
+`pmp_data_if` (`load_store_unit.sv:427`) checks PMP for **both** the instruction fetch (`icache_areq`) and the load/store unit, on the physical address that the MMU produces from the registered TLB result (or directly from the virtual address when translation is off). Its result (access fault, valid) goes the same clock to the I-cache request and the next PC, and to the load unit, the HPDcache request and the load pipeline register.
+
+| Endpoints whose worst path runs through the PMP check logic (≥ 8 cells inside `pmp_data_if`) | Count | Cells in the PMP check (worst path) | Worst slack | Path depth |
+|---|---:|---:|---:|---:|
+| starting at `lsu_vaddr_q` (data access) -> HPDcache controller | 33 | 23 | −0.474 | 45 |
+| starting at `i_itlb_tags_q` (translated fetch) -> `npc_q` and I-cache | 31 | 16 | −0.479 | 43 |
+| starting at `pmpaddr_q` -> load pipeline (S4 shortens the NAPOT decode only) | 27 | 28 | −0.474 | 51 |
+| starting at `i_cva6_icache.vaddr_q` (fetch; translated or not) -> frontend, counters | 25 | 14 | −0.476 | 38 |
+| other starts | 3 | | | |
+| **Total** | **119** | | | |
+
+A further 52 endpoints start at `pmpaddr_q` and run through PMP logic merged into the LSU (store and load access-fault exceptions into the scoreboard); 18 endpoints only pass the physical address through `pmp_data_if` (2 cells) and are not PMP paths. The PTW's own PMP check of page-table accesses (19 endpoints) is S4's target and is not changed by G11.
+
+Removing the PMP check from these paths leaves about 22 to 27 cells: below the 30-cell target.
+
+### 18.3 Rule that allows caching
+
+The privileged specification lets an implementation check and cache PMP results in its address-translation caches between translation and access; after writing PMP CSRs, M-mode software executes `SFENCE.VMA` with rs1 = rs2 = x0 to resynchronize (privileged ISA, PMP section; the requirement and its rationale are discussed in the RISC-V isa-dev thread "PMP update and the content of TLB" and in the OpenSBI patch series of February 2026 that adds the missing fence after `pmp_set`). Because that patch series shows that some software paths do not fence, G11 additionally **flushes its cached PMP results in hardware on every write of a `pmpcfg` or `pmpaddr` CSR**, so correctness does not depend on software.
+
+### 18.4 Design (strategy A)
+
+**Principle.** The PMP check is done once per page instead of once per access. Each page summary holds four bits: `r`, `w`, `x` (permission for the privilege class of the access) and `uni` (the whole page is covered uniformly: the first PMP entry that intersects the page contains the page entirely, or no entry intersects it). An access uses the cached bits; only an access to a non-uniform page takes the full check, one clock later.
+
+| Part | Change |
+|---|---|
+| Page summary unit (new logic in the pipeline copy of `pmp_data_if.sv`) | For a page range [base, base + 4 KiB) or a 4 MiB Sv32 superpage, and for each of the 8 PMP entries: classify as disjoint, containing or partial (TOR: two comparisons of the page bounds with `pmpaddr[i-1]`, `pmpaddr[i]`; NAPOT: S4 mask and base against the page; NA4: partial if inside the page). The first non-disjoint entry gives the permissions; `uni` = it contains the page (or none intersects). Privilege class: S/U (entries apply) or M (only locked entries apply, no match = allow), as in `pmp.sv:64-76` |
+| ITLB and DTLB entries (`cva6_tlb.sv` pipeline copy) | +4 bits per entry (16 + 16 entries), written with the entry |
+| TLB update path (`cva6_mmu.sv` pipeline copy) | the L1 TLB update coming from the shared TLB is registered one clock; the page summary is computed from the registered PPN and written with it: **+1 clock per L1 TLB refill**; the existing PTW PMP check is unchanged |
+| Untranslated accesses (M-mode, bare, translation off) | a small identity summary cache per side (fetch and data, 4 entries each, tag = physical page number and privilege class, 4 bits): hit -> bits; miss -> one clock to compute from the registered address, one clock to fill: **+2 clocks per miss** |
+| Access path (`pmp_data_if`) | the access fault comes from the cached bits (one AND-OR per access type), registered alongside the TLB result; a non-uniform page or an identity-cache miss holds the request (fetch: no `fetch_valid`; data: `lsu_valid_o` low, as for a DTLB miss) and the full PMP check runs in the next clock from registered inputs |
+| PMP CSR write | clears every cached summary (TLB PMP bits invalid -> refetch from the shared TLB, identity caches invalid) |
+| Option off | today's `pmp_data_if` and TLBs, unchanged |
+
+The full PMP check remains in the design, but only for the hold clock, starting at registers; no single-clock path from an address to the access decision passes through it.
+
+### 18.5 Impact
+
+| Item | Effect |
+|---|---|
+| Timing | the 119 endpoints lose 14 to 28 cells (about 22 to 27 cells left, target 30); the 52 merged-LSU endpoints that start at `pmpaddr_q` lose the PMP part (they then start at the cached bits) |
+| New paths | page summary: registered PPN -> 8-entry classification -> TLB entry (in its own clock, about the depth of today's PMP check); identity cache: registered page -> compare -> bits; the hold control adds one term to `lsu_valid_o` and `fetch_valid` [the depth of these terms is to be confirmed by synthesis] |
+| Performance, translated access to a uniform page with a TLB hit | **none** |
+| Performance, L1 TLB refill | **+1 clock per refill** (a refill from the shared TLB takes a few clocks, a page walk tens of clocks) [effect on CPI below 0.1 % for TLB miss rates under 1 % of accesses; estimate] |
+| Performance, non-uniform page (PMP boundary inside a 4 KiB page or inside a 4 MiB superpage) | **+1 clock per access** to that page; operating systems normally place PMP boundaries on page boundaries, but a firmware region inside a superpage triggers it |
+| Performance, untranslated accesses (M-mode firmware, bare-metal programs) | **+2 clocks per identity-cache miss** (4 pages per side); sequential code misses once per 4 KiB; data loops touching up to 4 pages hit; programs walking many pages pay on every new page [estimate: below 1 % for typical firmware loops, several % for page-scattered access in M-mode] |
+| Security | unchanged: no access is issued before its PMP result is known; the cache is flushed on every PMP CSR write |
+| Area | 4 bits x 32 TLB entries, 8 identity-cache entries (about 26 bits each), one page-summary unit per side (about the size of one PMP checker) |
+| Change size | estimated 350 to 450 lines in about 6 RTL files (`pmp_data_if`, `cva6_tlb`, `cva6_mmu`, `load_store_unit`, the frontend request handling and the wiring): **about 0.11 % to 0.14 %, close to the 0.15 % budget** |
+| Verification effort | high: PMP compliance (TOR, NAPOT, NA4, OFF; boundaries inside and at page edges; superpages; locked entries in M-mode; MPRV; S and U), flush on PMP write, hold behavior for fetch, load, store and AMO |
+
+### 18.6 Alternatives examined
+
+| Option | Why not |
+|---|---|
+| B: check PMP one clock later, in parallel with the cache access, and raise the fault late | a load to a protected MMIO region would be issued to the bus before the fault (read side effects); a protected line could be brought into the cache (side channel); rejected |
+| C: cache only for translated accesses | timing is structural: the untranslated path through the full check stays, so the 25 `icache_vaddr` and part of the 33 `lsu_vaddr` endpoints keep their depth; does not close the target |
+| D: one more pipeline stage for every access (PMP after translation) | +1 clock on every load (load-use) and on every fetch redirect; larger performance cost than A |
+
+### 18.7 Phasing proposal
+
+Because of the size, G11 can be done in two plans: **G11d** (data side: DTLB bits, data identity cache, LSU hold; targets the 33 + 27 + 52 data-side endpoints) and **G11f** (fetch side: ITLB bits, fetch identity cache, frontend hold; targets the 31 + 25 fetch-side endpoints). Each part has its own parameter bit and fits the change budget on its own.
+
+### 18.8 Test plan (both parts)
+
+| Test | Kind | Checks |
+|---|---|---|
+| `PMP-NAPOT` (existing) | regression | unchanged results |
+| `PMP-PAGE` (new) | feature | S-mode and U-mode load, store, fetch with Sv32: page fully inside a region, page split by a TOR bound, by a small NAPOT region, by an NA4 region; superpage split by a region; access faults with the right cause and tval; same results with G11 off and on |
+| `PMP-MMODE` (new) | feature | M-mode with locked and unlocked entries, MPRV loads and stores, identity cache with more than 4 pages (misses and refills) |
+| `PMP-FLUSH` (new) | feature | change a PMP entry without SFENCE.VMA and access the same page: the new rule applies (hardware flush) |
+| simulation-only check | feature | in every clock the cached decision equals the full PMP check of the same access |
+| regression and lint | basic | `suite_g.py` with G11 off and on; expected cycle changes: refill +1 per TLB refill, +2 per identity miss, none elsewhere |
+
+### 18.9 Decisions requested
+
+1. Accept the performance cost of 18.5 (+1 clock per L1 TLB refill, +1 clock per access to a non-uniform page, +2 clocks per identity-cache miss in M-mode or bare mode), or stop G11.
+2. If accepted: one plan for the whole of G11, or the two phases of 18.7 (recommended: **G11d first**, then G11f).
+3. Identity-cache size: 4 entries per side (proposed) or another value.
+
+No RTL change is made until a detailed plan for the chosen scope is approved.
+
+## 19. Timing option G11d: PMP result cached per page for loads and stores (separate plan, version 1)
+
+### 19.1 Requirement and decisions
+
+The user accepted the cost of Section 18.5 and chose the data-side phase first (2026-11-30: "Làm G11d"), with a detailed specification update and a parameter for every choice that needs one. Target: the data-side endpoints of 18.2 (33 starting at `lsu_vaddr_q`, 27 starting at `pmpaddr_q` through `pmp_data_if`, 52 starting at `pmpaddr_q` through the PMP logic merged in the LSU) at slack ≥ 0 at 1.282 ns. The fetch side (G11f) is a later plan. No RTL change before approval.
+
+### 19.2 How the data access works today (pipeline copies)
+
+| Clock | What happens | RTL |
+|---|---|---|
+| 1 (lookup) | the load or store unit sends the virtual address; the DTLB is looked up; `lsu_dtlb_hit_o` returns in the same clock (always 1 when translation is off) | `cva6_mmu.sv:546`, `cva6_tlb.sv` |
+| 1 -> 2 | `lsu_vaddr_q`, `dtlb_pte_q`, `dtlb_hit_q` registered | `cva6_mmu.sv` data interface |
+| 2 (check) | the physical address is formed; `pmp_data_if` runs the full PMP check of 8 entries on it (`i_pmp_data`) and turns a refusal into a load or store access fault; the load unit sends the tag to the HPDcache (`SEND_TAG`) and kills the request on an exception | `pmp_data_if.sv:128-183`, `load_unit.sv:367-423` |
+| miss | on `!dtlb_hit` the unit aborts (`ABORT_TRANSACTION`) and waits in `WAIT_TRANSLATION`, requesting translation every clock until `dtlb_hit`, then requests the cache again | `load_unit.sv:425-447`, `store_unit.sv:254-266` |
+| refill | the shared TLB (fed by the PTW) writes the DTLB through `update_dtlb` | `cva6_mmu.sv`, `cva6_tlb.sv:407-427` |
+
+The long paths of 18.2 are clock 2: registered address -> PMP check -> exception -> tag/kill and the HPDcache controller.
+
+### 19.3 Design
+
+**Principle.** The PMP decision for an access is known in clock 1 from cached information and registered into clock 2, where it only selects the access fault. Whenever the cached information is missing or not usable, the access takes the existing translation-miss way (abort, `WAIT_TRANSLATION`, retry) while the MMU fills the information; no new handshake is added to the load and store units.
+
+**Page summary.** For a page (4 KiB, or a 4 MiB Sv32 superpage) and a privilege class (S/U, or M where only locked entries apply and no match allows, as in `pmp.sv:64-76`), the summary is three bits: `r`, `w` (permission) and `uni` (uniform: the first PMP entry that intersects the page contains it entirely, or no entry intersects it). Computed by the summary unit in two registered steps: (a) per entry, classify the entry region against the page as disjoint, containing or partial (TOR: comparisons of the page bounds with `pmpaddr[i-1]`, `pmpaddr[i]`; NAPOT: decoded base and size, from the S4 registers when `PARA_TIMING_PIPE` ≥ 2; NA4: partial if inside the page, else disjoint; OFF: disjoint); (b) priority over the 8 entries.
+
+| Part | Where | Change |
+|---|---|---|
+| DTLB PMP bits | `cva6_tlb.sv` (pipeline copy, DTLB instance only) | per entry `r`, `w`, `uni` written with the entry; lookup output `lu_pmp_o` |
+| DTLB update | `cva6_mmu.sv` (pipeline copy) | `update_dtlb` is held two clocks while the summary of its page is computed (S/U class: a translated access never runs with M privilege), then written with the summary; a flush (`flush_tlb_i`) or a PMP write in between drops it: **+2 clocks per DTLB refill** |
+| Identity cache (translation off: M-mode, MPRV off, bare) | `cva6_mmu.sv` | `PARA_TIMING_G11D_ID_ENTRIES` entries (default 4), each: valid, physical page number, class (M or S/U), `r`, `w`, `uni`; round-robin replacement; a miss fills the entry through the summary unit: **about +5 clocks per miss** (abort, two summary clocks, retry) |
+| Exact-access entry (page not uniform) | `cva6_mmu.sv` | one entry: valid, virtual word address, store/load, class, allow; on a lookup of a non-uniform page that does not match it, the full PMP check runs once on the registered physical address (a `pmp` instance with registered inputs) and fills the entry: **about +4 clocks per access to a new word of a non-uniform page**, then 0 for repeated accesses to the same word |
+| Hit seen by the load and store units | `cva6_mmu.sv:546` | `lsu_dtlb_hit_o = (translated ? dtlb_lu_hit : 1) & pmp_ready`, where `pmp_ready` = cached summary present and uniform, or exact-access entry match |
+| Access fault | `cva6_mmu.sv`, `pmp_data_if.sv` (pipeline copy) | the allow bit for the access type is chosen from the cached bits in clock 1 and registered (`pmp_allow_q`); in clock 2 `pmp_data_if` uses it instead of `i_pmp_data` (one AND-OR); misaligned-exception priority and tval unchanged |
+| Flush | `csr_regfile.sv` (pipeline copy) -> `cva6.sv` -> `ex_stage.sv` -> `load_store_unit.sv` -> MMU | a pulse `pmp_written` (any committed write of `pmpcfg` or `pmpaddr`) flushes the DTLB, the identity cache and the exact-access entry in the next clock, so a later access never uses a stale result even if software omits `SFENCE.VMA`; SFENCE.VMA (`flush_tlb_i`) also clears them |
+| Option off | all files | today's behavior; the new logic is not generated |
+
+Accesses already translated before the PMP write commits use the old PMP settings, as today (a PMP CSR write does not flush the pipeline in this CVA6: `csr_regfile.sv`, `CSR_PMPCFG*` case, no `flush_o`).
+
+### 19.4 Parameters
+
+| Parameter | Values | Meaning |
+|---|---|---|
+| `PARA_TIMING_G11D` | 0 (default) or 1 | PMP result cached per page for loads and stores |
+| `PARA_TIMING_G11D_ID_ENTRIES` | 1, 2, 4 (default), 8 | identity-cache entries for untranslated loads and stores (more entries: fewer misses in M-mode or bare code, more area) |
+
+Both get a range check in the TOP and are carried as `VlsitG11d` and `VlsitG11dIdEntries` to CVA6.
+
+### 19.5 Impact
+
+| Item | Effect |
+|---|---|
+| Timing, clock 2 | the full PMP check (14 to 28 cells) leaves the path; clock 2 keeps the address formation, a registered allow bit and the HPDcache tag path (about 22 to 27 cells, target 30) [estimate] |
+| New paths | clock 1: DTLB lookup -> AND with the cached `uni` bits (one level) -> `lsu_dtlb_hit_o`; identity-cache tag compare (22 bits, 4 entries) in parallel with the DTLB lookup; the summary unit and the exact check start and end at registers |
+| Performance, translated loads and stores to uniform pages with a DTLB hit | none |
+| Performance, DTLB refill | +2 clocks per refill |
+| Performance, M-mode or bare loads and stores | +5 clocks per identity-cache miss (first access to each new page beyond `PARA_TIMING_G11D_ID_ENTRIES` pages), 0 on a hit; the regression programs run in M-mode, so their cycle counts will grow by a few clocks per page (expected range in 19.7) |
+| Performance, non-uniform pages | +4 clocks per access to a new word, 0 when the same word is accessed again |
+| Security | no load or store is issued before its PMP result is known; caches flushed on every PMP write |
+| Area | 3 bits x 16 DTLB entries; identity cache (4 x about 26 bits); one summary unit; one extra `pmp` instance for the exact check; about 70 flip-flops |
+| Change size | estimated 300 to 380 lines: about 0.09 % to 0.12 % (budget 0.15 %) |
+
+### 19.6 Affected files (pipeline build, existing copies; no new file)
+
+`cva6_mmu.sv`, `cva6_tlb.sv`, `pmp_data_if.sv`, `load_store_unit.sv`, `ex_stage.sv`, `csr_regfile.sv`, `cva6.sv`, both CPU tiles, the CPU tile array, the cluster core and the TOP (parameters and the `pmp_written` wiring).
+
+### 19.7 Test plan
+
+| Test | Kind | Checks | Expected |
+|---|---|---|---|
+| G11D-EQ (simulation-only, in the MMU) | feature | for every access that reaches clock 2, the cached decision equals the full PMP check of the same access | 0 mismatches |
+| `PMP-NAPOT` (existing) | regression | unchanged results | pass |
+| `PMP-PAGE` (new) | feature | Sv32, S-mode and U-mode loads and stores: page fully inside a TOR region, page split by a TOR bound, by a small NAPOT region, by an NA4 region; superpage split by a region; repeated access to one word of a split page; right cause and tval; values from the PMP rules | pass with G11d off and on |
+| `PMP-MMODE` (new) | feature | M-mode loads and stores with locked and unlocked entries; MPRV with MPP = S; more pages than identity entries | pass |
+| `PMP-FLUSH` (new) | feature | change a PMP entry without SFENCE.VMA, then access the same page: the new rule applies | pass |
+| regression | basic | `suite_g.py` profile 0 and 2, PIPE 0 and 3, G11d off and on; functional tests pass; latency tests may grow by at most 5 clocks per page touched in M-mode (LD-LAT, FP-LAT and the others) and by 2 clocks per DTLB refill | expectations met |
+| lint | basic | 32-bit pipeline builds with G11d 0 and 1 and with `PARA_TIMING_G11D_ID_ENTRIES` 1 and 8 | 0 warnings, 0 errors |
+
+### 19.8 Specification update
+
+RV32 HDS Section 8.4: G11d in the parameter and summary tables; a new subsection with the data path before and after (timeline of clocks 1 and 2), the page-summary rule, the identity cache, the exact-access entry, the flush rule and the cost table, with block and timing diagrams (before and after) in the style of Figures 8.4-J to 8.4-M; selection guidance (G11d is not in the "no performance cost" row).
+
+Do you approve plan version 1 of this item (G11d as described, with the two parameters), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+### 19.9 Performance evaluation of plan version 1 (user question, 2026-11-30)
+
+CPI model of the 32-bit core: 0.32 loads and stores per instruction, base CPI 1.48 (suite averages); cost = extra clocks per event x events per instruction / base CPI.
+
+| Scenario | Event rate | Extra clocks | CPU throughput loss |
+|---|---|---|---|
+| Linux user code, DTLB refill (0.1 % / 0.5 % / 2 % of accesses miss the DTLB) | per refill | +2 | 0.04 % / 0.22 % / 0.86 % |
+| M-mode firmware loop touching at most 4 pages | none after the first access | 0 | 0 % |
+| M-mode stream, 4-byte stride (one new page every 1024 accesses) | per new page | +5 | 0.11 % |
+| M-mode stream, one access per cache line (one new page every 64 accesses) | per new page | +5 | 1.7 % |
+| M-mode, every access to a new page (worst case) | every access | +5 | about 14 % |
+| Linux on a 4 MiB superpage that holds a PMP boundary, plan version 1 (word granularity) | every new word | +4 | about 17 % |
+| same, plan version 2 (4 KiB sub-page summary) | per new 4 KiB page of the superpage | +5 | 0.02 % |
+
+The superpage case of version 1 was too costly, so the plan was revised.
+
+### 19.10 Plan version 2 (approved by the user, 2026-11-30: "Mô tả chi tiết phương án sửa, có hình minh họa và đánh giá vào spec, thêm parameter chọn và tôi duyệt")
+
+Changes from version 1:
+
+| Item | Version 2 |
+|---|---|
+| Non-uniform DTLB page | a **sub-page cache** holds the summary of single 4 KiB pages inside a non-uniform DTLB page (key: virtual page number, ASID); only a 4 KiB page that is itself non-uniform uses the exact-access entry |
+| Identity cache | key: page number, privilege class (M or S/U); used when translation is off |
+| One page cache array | identity entries (`PARA_TIMING_G11D_ID_ENTRIES`) and sub-page entries (`PARA_TIMING_G11D_SUB_ENTRIES`) in one array with two partitions, round-robin replacement in each partition |
+| Exact-access entry | key: virtual word address, store or load, translated or not, class, ASID; filled by a `pmp` instance with registered inputs (one clock) |
+| NA4 | never matches in this CVA6 (`pmp_entry.sv`, default case; `csr_regfile.sv` keeps the old mode on an NA4 write): classified as disjoint, as OFF |
+| Summary unit | three stages: request register (page number, superpage, class, target), classification of the 8 entries (TOR: comparisons of the page bounds with the cleared-LSB bounds; NAPOT: mask from `pmpaddr ^ (pmpaddr + 1)`, no leading-zero counter), priority; the DTLB write and the page-cache write take the priority result directly |
+| Flush | `csr_regfile` registers "some `pmpcfg`/`pmpaddr` value changed" (`pmp_written`), visible in the same clock as the new values; with SFENCE.VMA it clears the DTLB (new `flush_all_i` of the DTLB copy), the page cache, the exact entry and every fill in flight; an access in clock 2 during that clock or the next is held and retried |
+| Duplicate refills | while a DTLB update is held in the summary unit, the shared TLB does not see the DTLB request |
+
+Parameters (TOP, range checked, carried as `VlsitG11d`, `VlsitG11dIdEntries`, `VlsitG11dSubEntries`):
+
+| Parameter | Values | Meaning |
+|---|---|---|
+| `PARA_TIMING_G11D` | 0 (default), 1 | PMP result cached per page for loads and stores |
+| `PARA_TIMING_G11D_ID_ENTRIES` | 1, 2, 4 (default), 8 | identity entries (untranslated accesses) |
+| `PARA_TIMING_G11D_SUB_ENTRIES` | 1, 2 (default), 4 | sub-page entries (4 KiB pages inside a non-uniform DTLB page) |
+
+Costs: DTLB refill +2 clocks; page-cache miss about +5; new word in a non-uniform 4 KiB page about +4; translated uniform hit 0. Affected files and tests as in 19.6 and 19.7, plus the parameter `PARA_TIMING_G11D_SUB_ENTRIES` in lint (values 1 and 4) and the superpage case in `PMP-PAGE`.
+
+### 19.11 Implementation and results (plan version 2)
+
+**RTL (pipeline copies, no new file).**
+
+| File | Change |
+|---|---|
+| `cva6_mmu.sv` | block `gen_g11d`: clock-1 lookups (DTLB bits, page cache with identity and sub-page partitions, exact entry), `ready`/`allow` registered into clock 2, three-stage summary unit (request, classification of the 8 entries, priority), held DTLB update, exact check with a `pmp` instance on registered inputs, flush; `lsu_dtlb_hit_o` AND ready; clock-2 valid gated by `ready_q`; shared-TLB DTLB request gated while an update is held; simulation-only coverage counters `G11D-COV`; parameter checks `gen_bad_g11d_param`, `gen_bad_g11d_cfg` |
+| `cva6_tlb.sv` | parameter `VlsitG11d`: 3 PMP bits per entry written with the entry (same condition), read with the hit (`lu_pmp_o`); `flush_all_i` |
+| `pmp_data_if.sv` | data access fault from `lsu_pmp_allow_i` when `VlsitG11d` = 1; simulation-only `G11D-EQ` comparison with the full check (skipped in a clock with `pmp_written`) |
+| `csr_regfile.sv` | `pmp_written_o`: registered "a `pmpcfg`/`pmpaddr` value changed" |
+| `load_store_unit.sv`, `ex_stage.sv`, `cva6.sv`, both CPU tiles, CPU tile array, cluster core, TOP | parameters `PARA_TIMING_G11D`, `PARA_TIMING_G11D_ID_ENTRIES`, `PARA_TIMING_G11D_SUB_ENTRIES` (range checks `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`), `pmp_written`, NAPOT mask/base to the MMU |
+| `rv32_upstream_waivers_pipe.vlt` | line numbers of 11 existing waivers moved by the added lines (no new waiver) |
+
+**Verification files.** `run.py` (option G11d as the ninth character of the build name; `VLSIT_G11D_ID`, `VLSIT_G11D_SUB`, suffix `_id<n>s<m>` for non-default sizes), `run_lint.sh` (G11D, G11D_ID, G11D_SUB), `tb/tb_rv32_cluster.sv` (parameters), `suite_g.py` (option string of 9 characters; G11D-EQ judged on every G11d run: no `G11D-EQ MISMATCH` line and, when the test ends normally, one summary line per hart with 0; LD-LAT range 0..+5 with G11d), `tests_g.py` (tests PMP-PAGE, PMP-MMODE, PMP-FLUSH). Two errors in the first version of the new tests were corrected in the tests (not in the RTL, not in an expected value of another test): the regions lay outside the 1 MiB memory of the testbench, and the PMP configuration used the PTE flag constant (R = bit 1) instead of the `pmpcfg` R bit (bit 0); after the correction both builds give the expected values.
+
+**Lint** (`verification/pipe_profile/lint_g11d_summary.log`): 8 builds, 0 warnings and 0 errors each: G11d 0 (TP2 PIPE3); G11d 1 with TP0/TP2 x PIPE0/PIPE3; sizes 1/1 and 8/4; G11d with G3, G5, G6, G7, G10 and G12. Earlier matrix of the same RTL without the coverage counters: 11 builds, 0/0.
+
+**Regression** (`suite_g.py`, 2 harts, 31 tests, reference = all options 0):
+
+| Build | Functional tests | Latency tests (measured chain) | G11D-EQ |
+|---|---|---|---|
+| TP2 PIPE3, G11d 0 / 1 | 25/25 and 25/25 (TC-09 after the change below) | FP-LAT, MUL-LAT, CVT-LAT, LD-LAT, AES-LAT, MUL-STREAM: **+0 cycles** | 0 mismatches |
+| TP0 PIPE0, G11d 0 / 1 | 25/25 and 25/25 | all +0 cycles | 0 mismatches |
+| TP2 PIPE3, sizes 1/1 and 8/4 | PMP-PAGE, PMP-MMODE, PMP-FLUSH, PMP-NAPOT, ASID-SW, TC-01, TC-05, DIR-SET: pass | LD-LAT 339 (= reference) | 0 mismatches |
+
+Over all G11d runs: 130 `G11D-EQ` summary lines, 18,709 compared accesses, 0 mismatches, no `G11D-EQ MISMATCH` line.
+
+**TC-09 on TP2 PIPE3 with G11d.** In the first run every check of the test passed (4 MMIO write-order entries, 3 read values), but the run was reported FAIL because the required coverage assertion `MMIO-03` (AR payload stable while ARREADY low) was not exercised: the MMIO device model asserts ARREADY only on even clocks (`tb_rv32_cluster.sv:216`, `cycles % 2 == 0`), and the identity-cache miss of the MMIO page moved both MMIO reads onto even clocks. With G11d 0 the assertion was hit only once on TP2 PIPE3, so the requirement depended on clock parity. On the user's decision (2026-11-30, "Add MMIO reads to TC-09") TC-09 (`verification/rv32_profile/tests.py`, shared with the baseline flow) reads the four device registers once more, separated by 0, 1, 2 and 3 NOPs, so the read requests fall on both clock parities; the four new checks expect the values written by the test (device-model oracle); no existing expected value or requirement changed. Results (checks passed / MMIO-03 hits): TP2 PIPE3 G11d 0: 11/11, 6; G11d 1: 11/11, 6; TP0 PIPE0 G11d 0: 11/11, 6; G11d 1: 11/11, 7; baseline `rtl/rv32_profile` TP2: 11/11, 3. Both matrices now meet every expectation (`suite_g11d_judge_tp2.log`, `suite_g11d_judge_tp0.log`).
+
+**Coverage of the G11d paths** (`G11D-COV`, sum of the functional runs that end normally, TP2 PIPE3, sizes 4/2): accesses without a decision in clock 1: 1,509; DTLB summaries uniform / split: 15 / 3; page-cache fills identity / sub-page: 694 / 18, of which non-uniform 18; exact checks: 60; PMP-change flushes: 37; dropped second DTLB update: 0 (the case did not occur). PMP-PAGE alone exercises every fill kind (DTLB uniform 2, split 3, identity 14, sub-page 18, non-uniform pages 10, exact 32, flushes 8). Sizes 1/1 and 8/4 change the number of identity fills as expected (DIR-SET: 104 with 1 entry, 63 with 4, 57 with 8).
+
+**Cycle cost seen in the regression.** The measured chains of the latency tests are unchanged (their pages are cached before the chain). Whole-test cycle counts, which include the first touch of every page in M-mode: TP2 PIPE3 76,064 -> 76,750 (+686, +0.9 %), TP0 PIPE0 74,042 -> 74,850 (+808, +1.1 %); largest PMP-MMODE +206 (12 pages walked twice with 4 identity entries) and VIC-BUSY +288 to +300; some tests are shorter (FWD-ALL -18, PMP-PAGE -16) because the shifted timing changes cache and fabric interleaving. These programs are short and touch a new page every few hundred instructions, so the percentage is an upper bound for M-mode firmware rather than a CPI figure (Section 19.9).
+
+**Change size.** RTL code lines (comments and blank lines excluded, line-ending changes ignored): 499 added, 24 deleted, about 0.16 % of the 324,447-line baseline, of which about 45 lines are simulation-only (G11D-EQ, G11D-COV). Plan estimate 0.09 % to 0.12 % (budget 0.15 %): **the budget is exceeded by about 0.01 %**, because version 2 added the sub-page partition, the third parameter and the parameter wiring through seven files.
+
+**Specification.** RV32 HDS rev 0.10: parameters (8.4.1), summary row (8.4.2), new Section 8.4.13 with Figures 8.4-N (data path before and after), 8.4-O (summary unit, exact check, flush) and 8.4-P (clock-by-clock behaviour), cost table, selection guidance (8.4.15); figures generated by `figures/timing_options/gen_figures.py`. Main HDS rev 0.46: pointer of Section 8.3.
+
+**Open items.** Timing effect to be measured by a synthesis run with `PARA_TIMING_G11D=1`; fetch side (G11f) not started. Nothing committed.
+

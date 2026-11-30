@@ -60,6 +60,8 @@
 // Add VlsitG12 and route it to the issue stage and the execution stage.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG10 and route it to the CSR file.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG11d (with the page-cache sizes) and route it to the CSR file and the execution stage, with pmp_written.
 module cva6
   import ariane_pkg::*;
 #(
@@ -68,6 +70,10 @@ module cva6
     parameter int unsigned VlsitG4 = 0,
     parameter int unsigned VlsitG5 = 0,
     parameter int unsigned VlsitG10 = 0,
+    // G11d: 1 = PMP result cached per page for loads and stores; identity and sub-page entries of the page cache
+    parameter int unsigned VlsitG11d = 0,
+    parameter int unsigned VlsitG11dIdEntries = 4,
+    parameter int unsigned VlsitG11dSubEntries = 2,
     parameter int unsigned VlsitG12 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
@@ -762,6 +768,7 @@ module cva6
   logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_mask;
   logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base;
   logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_csr_ex;
+  logic pmp_written_csr_ex;
   logic [31:0] mcountinhibit_csr_perf;
   //jvt
   jvt_t jvt;
@@ -1154,6 +1161,9 @@ module cva6
       .VlsitG4(VlsitG4),
       .VlsitG5(VlsitG5),
       .VlsitG12(VlsitG12),
+      .VlsitG11d(VlsitG11d),
+      .VlsitG11dIdEntries(VlsitG11dIdEntries),
+      .VlsitG11dSubEntries(VlsitG11dSubEntries),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),
@@ -1305,6 +1315,7 @@ module cva6
       .pmp_napot_mask_i             (pmp_napot_mask),
       .pmp_napot_base_i             (pmp_napot_base),
       .asid_next_i                  (asid_next_csr_ex),
+      .pmp_written_i                (pmp_written_csr_ex),
       //RVFI
       .rvfi_lsu_ctrl_o              (rvfi_lsu_ctrl),
       .rvfi_mem_paddr_o             (rvfi_mem_paddr),
@@ -1413,6 +1424,7 @@ module cva6
   csr_regfile #(
       .VlsitPipe         (VlsitPipe),
       .VlsitG10          (VlsitG10),
+      .VlsitG11d         (VlsitG11d),
       .CVA6Cfg           (CVA6Cfg),
       .exception_t       (exception_t),
       .jvt_t             (jvt_t),
@@ -1505,6 +1517,7 @@ module cva6
       .pmp_napot_mask_o                   (pmp_napot_mask),
       .pmp_napot_base_o                   (pmp_napot_base),
       .asid_next_o                        (asid_next_csr_ex),
+      .pmp_written_o                      (pmp_written_csr_ex),
       .mcountinhibit_o                    (mcountinhibit_csr_perf),
       .mcbie_o                            (mcbie),
       .scbie_o                            (scbie),

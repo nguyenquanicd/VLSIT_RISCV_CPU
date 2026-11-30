@@ -33,6 +33,8 @@
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG10: registered increment of instret (inc_q) and an exact view instret_q + inc_q for CSR
 // reads and RVFI; a write of MINSTRET/MINSTRETH applies the increment of its own clock directly.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG11d: pmp_written_o, high in the clock in which a changed pmpcfg/pmpaddr value becomes visible.
 
 module csr_regfile
   import ariane_pkg::*;
@@ -40,6 +42,8 @@ module csr_regfile
     parameter int unsigned           VlsitPipe          = 0,
     // G10: 0 = original instret update, 1 = registered increment with an exact view
     parameter int unsigned           VlsitG10           = 0,
+    // G11d: 1 = export pmp_written_o (flush of the cached PMP results)
+    parameter int unsigned           VlsitG11d          = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg            = config_pkg::cva6_cfg_empty,
     parameter type                   exception_t        = logic,
     parameter type                   jvt_t              = logic,
@@ -153,6 +157,8 @@ module csr_regfile
     // NAPOT mask and base per PMP entry, computed on the pmpaddr write (PIPE_PMP and above) - EX_STAGE
     output logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_mask_o,
     output logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_o,
+    // G11d: a pmpcfg or pmpaddr value changed at the last clock edge (new values visible now) - EX_STAGE
+    output logic pmp_written_o,
     // TO_BE_COMPLETED - EX_STAGE
     output logic [CVA6Cfg.PPNW-1:0] vsatp_ppn_o,
     // TO_BE_COMPLETED - EX_STAGE
@@ -3247,6 +3253,20 @@ module csr_regfile
   end else begin : gen_pmp_napot_off
     assign pmp_napot_mask_o = '0;
     assign pmp_napot_base_o = '0;
+  end
+
+  // G11d: registered "some PMP value changed", so the pulse and the new values are visible in the same clock.
+  if ((VlsitG11d != 0) && (CVA6Cfg.NrPMPEntries > 0)) begin : gen_g11d_pmp_written
+    logic pmp_written_q;
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_pmp_written
+      if (~rst_ni) pmp_written_q <= 1'b0;
+      else
+        pmp_written_q <= (pmpcfg_next[CVA6Cfg.NrPMPEntries-1:0] != pmpcfg_q[CVA6Cfg.NrPMPEntries-1:0]) ||
+                         (pmpaddr_next[CVA6Cfg.NrPMPEntries-1:0] != pmpaddr_q[CVA6Cfg.NrPMPEntries-1:0]);
+    end
+    assign pmp_written_o = pmp_written_q;
+  end else begin : gen_g11d_pmp_written_off
+    assign pmp_written_o = 1'b0;
   end
 
   //-------------

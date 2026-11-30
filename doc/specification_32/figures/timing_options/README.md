@@ -15,5 +15,8 @@
 | `g12b_scoreboard.svg` | 8.4-K | G12b: scoreboard entry write enables before and after |
 | `g12c_silencing.svg` | 8.4-L | G12c: operand silencing of the one-cycle units before and after |
 | `g10_instret.svg` | 8.4-M | G10: retired-instruction counter with a registered increment, before and after |
+| `g11d_path.svg` | 8.4-N | G11d: data access path before and after (PMP decision in clock 1) |
+| `g11d_fill.svg` | 8.4-O | G11d: page summary unit, exact check, page cache and flush |
+| `g11d_timing.svg` | 8.4-P | G11d: clock-by-clock behaviour of a load (hit, misses, DTLB refill) |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

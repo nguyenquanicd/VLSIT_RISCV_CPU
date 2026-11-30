@@ -46,12 +46,15 @@ MIN_FREE_BYTES = int(float(os.environ.get('VLSIT_PIPE_MIN_FREE_GB', '1.0')) * 10
 
 def cfg_name(harts, profile, pipe, xlen):
     tag = os.environ.get('VLSIT_PIPE_TAG', '')          # separate build folder for a diagnostic build
-    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10))   # options G2..G7, G12, G10
+    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D'))  # G2..G7, G12, G10, G11d
+    g11 = (os.environ.get('VLSIT_G11D_ID', '4'), os.environ.get('VLSIT_G11D_SUB', '2'))
+    g = g[:8] if g[8:] == '0' else g                     # names of the builds without G11d unchanged
     g = g[:7] if g[7:] == '0' else g                     # names of the builds without G10 unchanged
     g = g[:6] if g[6:] == '0' else g                     # names of the builds without G12 unchanged
     g = g[:4] if g[4:] == '00' else g                    # names of the builds without G6 and G7 unchanged
     return (f'rv{xlen}_{harts}h_tp{profile}_pipe' + {-1: 'base', -2: 'before'}.get(pipe, str(pipe))
-            + (f'_g{g[:2] if g[2:] == "00" else g}' if g != '0000' else '') + (f'_{tag}' if tag else ''))
+            + (f'_g{g[:2] if g[2:] == "00" else g}' if g != '0000' else '')
+            + (f'_id{g11[0]}s{g11[1]}' if len(g) == 9 and g11 != ('4', '2') else '') + (f'_{tag}' if tag else ''))
 
 
 def build(harts, profile, pipe, jobs, xlen):
@@ -73,7 +76,8 @@ def build(harts, profile, pipe, jobs, xlen):
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir)]
     base = pipe < 0                      # baseline: original filelist and the testbench without the PIPE parameter
     if not base:
-        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10)]
+        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D')]
+        cmd += [f"-GG11D_ID={os.environ.get('VLSIT_G11D_ID', '4')}", f"-GG11D_SUB={os.environ.get('VLSIT_G11D_SUB', '2')}"]
     cmd += [str(BASE_WAIVERS if base else WAIVERS)] if xlen == 32 else ['-DTB_RV64']
     tbdir = LEGACY / 'tb' if base else HERE / 'tb'
     cmd += [f'+incdir+{p.as_posix()}' for p in INCLUDE_DIRS] + [f'+incdir+{tbdir.as_posix()}']
