@@ -12,6 +12,7 @@ Testcases:
   DIR-SET   feature  two harts share more lines than a directory set has ways (evictions, victim reuse, PLRU)
   DIR-PING  feature  two harts alternately write one line (owner transfer, one directory update per transfer)
   VIC-BUSY  feature  a request for a line while the directory evicts that line (victim-line busy check, option G6)
+  FWD-ALL   feature  every forwarding source to every consumer at distance 0, 1, 2; FMA third operand; mispredict (G12)
 """
 import hashlib
 import sys
@@ -771,10 +772,152 @@ def vic_busy(p, harts):
         p.done()
 
 
+# ============================================================================ FWD-ALL
+F_A, F_B = 0x3FC00000, 0x40100000          # 1.5 and 2.25 (float32)
+F_SUM = 0x40700000                          # 1.5 + 2.25 = 3.75
+F_SUM2 = 0x40C00000                         # 3.75 + 2.25 = 6.0
+F_FMA = 0x40E40000                          # 1.5 * 2.25 + 3.75 = 7.125
+
+
+def _fmadd_s(p, rd, rs1, rs2, rs3):
+    p.raw((rs3 << 27) | (rs2 << 20) | (rs1 << 15) | (rd << 7) | 0x43, f'fmadd.s f{rd},f{rs1},f{rs2},f{rs3}')
+
+
+def fwd_all(p, harts):
+    """FWD-ALL. Objective: every forwarding source reaches every consumer with the right value at every distance
+    (option G12 changes how the write-back data enters the operand registers). Producers (write-back ports): ALU,
+    load, MUL, AES, CSR read, FPU-to-integer (fmv.x.w); consumers: ALU, store data, branch, MUL, load address; with 0,
+    1 and 2 independent instructions in between. Also FPU -> FPU, FPU -> FMA third operand, and a mispredicted branch
+    whose wrong path holds dependent instructions. Expected values are computed here."""
+    prologue(p, harts, fp=True)
+    p.label('main_h0')
+    x, y = 0x0F1E2D3C, 0x91A2B3C4
+    buf = DATA + 0x600
+    p.li('a3', x)
+    p.li('a4', y)
+    p.li('s7', buf)
+    p.li('a5', F_A)
+    p.li('a6', F_B)
+    p.fmv_w_x(1, 'a5')
+    p.fmv_w_x(2, 'a6')
+    vals = {'alu': (x + y) & M32, 'load': 0x5A5A1234, 'mul': mul_ref('mul', x, y),
+            'aes': aes32('esi', x, y, 0), 'csr': 0x00C0FFEE, 'fpu': F_SUM}
+    p.li('t2', vals['load'])
+    p.sw('t2', 's7', 0)
+    p.li('t2', vals['csr'])
+    p.csrw('mscratch', 't2')
+
+    def produce(kind):
+        if kind == 'alu':
+            p.add('t0', 'a3', 'a4')
+        elif kind == 'load':
+            p.lw('t0', 's7', 0)
+        elif kind == 'mul':
+            mul_i(p, 'mul', 't0', 'a3', 'a4')
+        elif kind == 'aes':
+            aes_i(p, 'esi', 't0', 'a3', 'a4', 0)
+        elif kind == 'csr':
+            p.csrr('t0', 'mscratch')
+        else:
+            p.fadd_s(3, 1, 2)
+            p.fmv_x_w('t0', 3)
+
+    def gap(n):
+        for k in range(n):
+            p.xor('s11', 'a3', 'a4')
+
+    nb = 0
+    for kind, v in vals.items():
+        for g in range(3):
+            # ALU consumer
+            produce(kind)
+            gap(g)
+            p.addi('t1', 't0', 5)
+            p.check(0, f'fwd.{kind}.g{g}.alu', 't1', (v + 5) & M32)
+            # store-data consumer (read back)
+            produce(kind)
+            gap(g)
+            p.sw('t0', 's7', 16)
+            p.lw('t1', 's7', 16)
+            p.check(0, f'fwd.{kind}.g{g}.store', 't1', v)
+            # branch consumer
+            p.li('t2', v)
+            p.li('t3', 0xBAD)
+            produce(kind)
+            gap(g)
+            p.beq('t0', 't2', f'fwd_br_{nb}')
+            p.j(f'fwd_br_end_{nb}')
+            p.label(f'fwd_br_{nb}')
+            p.li('t3', 0x600D)
+            p.label(f'fwd_br_end_{nb}')
+            nb += 1
+            p.check(0, f'fwd.{kind}.g{g}.branch', 't3', 0x600D)
+            # MUL consumer
+            produce(kind)
+            gap(g)
+            mul_i(p, 'mul', 't1', 't0', 'a4')
+            p.check(0, f'fwd.{kind}.g{g}.mul', 't1', mul_ref('mul', v, y))
+    # load-address consumer: every producer delivers an address
+    addr = buf + 32
+    p.li('t2', 0x13579BDF)
+    p.sw('t2', 's7', 32)
+    p.sw('t2', 's7', 36)          # holds nothing useful; keeps the line warm
+    p.li('t4', addr)
+    p.sw('t4', 's7', 40)          # pointer for the load producer
+    p.li('a2', 1)
+    p.li('t5', addr)
+    p.fmv_w_x(6, 't5')
+    p.csrw('mscratch', 't5')
+    for g in range(3):
+        for kind in ('alu', 'load', 'mul', 'csr', 'fpu'):
+            if kind == 'alu':
+                p.addi('t0', 's7', 32)
+            elif kind == 'load':
+                p.lw('t0', 's7', 40)
+            elif kind == 'mul':
+                mul_i(p, 'mul', 't0', 't5', 'a2')
+            elif kind == 'csr':
+                p.csrr('t0', 'mscratch')
+            else:
+                p.fmv_x_w('t0', 6)
+            gap(g)
+            p.lw('t1', 't0', 0)
+            p.check(0, f'fwd.addr.{kind}.g{g}', 't1', 0x13579BDF)
+    # FPU -> FPU and FPU -> FMA third operand
+    for g in range(3):
+        p.fadd_s(3, 1, 2)
+        gap(g)
+        p.fadd_s(4, 3, 2)
+        p.fmv_x_w('t1', 4)
+        p.check(0, f'fwd.fpu.fpu.g{g}', 't1', F_SUM2)
+        p.fadd_s(3, 1, 2)
+        gap(g)
+        _fmadd_s(p, 5, 1, 2, 3)
+        p.fmv_x_w('t1', 5)
+        p.check(0, f'fwd.fpu.fma.g{g}', 't1', F_FMA)
+    # mispredicted taken branch: the wrong path holds instructions that depend on each other and on the branch source
+    for n in range(4):
+        p.li('t0', 7)
+        p.li('t2', 7)
+        p.li('t3', 0x55)
+        p.li('t4', 0x66)
+        p.beq('t0', 't2', f'mp_tgt_{n}')
+        p.add('t0', 't0', 'a3')            # wrong path
+        p.addi('t3', 't0', 1)              # wrong path, depends on the line above
+        p.addi('t4', 't3', 1)              # wrong path
+        p.label(f'mp_tgt_{n}')
+        p.addi('t1', 't0', 1)              # right path, depends on t0 written before the branch
+        p.check(0, f'fwd.mispredict.{n}.t1', 't1', 8)
+        p.check(0, f'fwd.mispredict.{n}.t3', 't3', 0x55)
+        p.check(0, f'fwd.mispredict.{n}.t4', 't4', 0x66)
+    p.done()
+    _idle_harts(p, harts)
+
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
-         'VIC-BUSY': vic_busy}
+         'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all}
 
 
 if __name__ == '__main__':

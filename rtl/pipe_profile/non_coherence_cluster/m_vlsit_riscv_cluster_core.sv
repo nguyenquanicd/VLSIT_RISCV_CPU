@@ -36,6 +36,8 @@
 // Pass the timing options PARA_TIMING_G4 and PARA_TIMING_G5 to the CPU tile array.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pass PARA_TIMING_G6 to the CPU tile array; PARA_TIMING_G7 adds a fall-through register on the LLC R channel.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G12 to the CPU tile array.
 module m_vlsit_riscv_cluster_core #(
   // Parameter Description: number of active CVA6 harts.
   // Parameter values: 2 or 4; default is 4.
@@ -73,6 +75,11 @@ module m_vlsit_riscv_cluster_core #(
   // Parameter values: 0 = off, 1 = on (no added cycle; RREADY to the LLC comes from a flip-flop).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G7 = 32'd0,
+  // Parameter Description: compile-time option G12, one-level write-back forwarding, scoreboard payload written
+  // without the mispredict flush, no operand silencing of the one-cycle units.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -576,6 +583,7 @@ module m_vlsit_riscv_cluster_core #(
     .PARA_TIMING_G4(PARA_TIMING_G4),
     .PARA_TIMING_G5(PARA_TIMING_G5),
     .PARA_TIMING_G6(PARA_TIMING_G6),
+    .PARA_TIMING_G12(PARA_TIMING_G12),
     .PARA_CMO_EN(32'd1),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),

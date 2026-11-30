@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="470" viewBox="0 0 1500 470" role="img">
+  <title>G12c (PARA_TIMING_G12 = 1): no operand silencing of the one-cycle units</title>
+  <desc>Every user of one_cycle_data already qualifies it with its own valid, so silencing only saved switching power</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="470" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G12c (PARA_TIMING_G12 = 1): no operand silencing of the one-cycle units</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Every user of one_cycle_data already qualifies it with its own valid, so silencing only saved switching power</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before</text>
+  <rect x="30" y="140" width="220" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="140.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">alu_valid | branch_valid |</text>
+  <text x="140.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">csr_valid | aes_valid</text>
+  <path d="M300,155 Q322,155 336,170 Q322,185 300,185 Q309,170 300,155 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="316" y="150" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">OR</text>
+  <line x1="250" y1="170" x2="298" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="380" y="150" width="140" height="40" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="450.0" y="166.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">buffer tree</text>
+  <text x="450.0" y="181.16666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">(about 100 bits)</text>
+  <line x1="336" y1="170" x2="378" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="30" y="230" width="220" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="140.0" y="256.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fu_data_q (operands)</text>
+  <path d="M570,190 L588,190 A15,15 0 0 1 588,220 L570,220 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="586" y="185" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">AND (silence)</text>
+  <polyline points="520,170 545,170 545,198 568,198" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="250,252 545,252 545,212 568,212" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="650" y="180" width="140" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="720.0" y="201.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ALU, branch,</text>
+  <text x="720.0" y="217.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CSR, AES</text>
+  <line x1="606" y1="205" x2="648" y2="205" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="850" y="175" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Cells 1 to 5 of the 39-cell ALU loop and of</text>
+  <text x="850" y="195" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">the 48-cell branch -&gt; scoreboard path (tp2)</text>
+  <line x1="30" y1="300" x2="1470" y2="300" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="340" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <rect x="30" y="370" width="220" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="140.0" y="396.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fu_data_q (operands)</text>
+  <rect x="650" y="365" width="140" height="50" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="720.0" y="386.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ALU, branch,</text>
+  <text x="720.0" y="402.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CSR, AES</text>
+  <line x1="250" y1="392" x2="648" y2="390" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="850" y="375" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Results are used only under alu/branch/csr/aes valid</text>
+  <text x="850" y="395" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">(FLU multiplexer, branch unit, CSR buffer, AES latch).</text>
+  <text x="850" y="415" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Cost: the units also switch when fu_data_q holds an</text>
+  <text x="850" y="435" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">LSU, MUL or FPU instruction (small dynamic power).</text>
+</svg>

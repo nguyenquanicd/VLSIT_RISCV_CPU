@@ -5864,3 +5864,125 @@ Approval record: the user replied "APPROVE" on 2026-11-29 (G6 strategy A, G7 str
 
 Status: completed (plan version 1).
 
+## 16. Timing option G12: write-back forwarding and scoreboard issue without new risky paths (separate plan, version 1)
+
+### 16.1 Requirement
+
+Close the write-back, forwarding and scoreboard paths at the real target, 600 MHz with the 30 % margin (1.282 ns, about 30 cells per stage at SS; TIMING_ANALYSIS_RV32_REPORT.md Section 13), with **no performance cost** and **no new path that can become critical** (user, 2026-11-30). Option `PARA_TIMING_G12`, default 0 (RTL unchanged). Scope: 32-bit pipeline build. No RTL change before approval.
+
+### 16.2 Evidence (DC run tp2, `timing_analysis_rv32_2026-11-29/scripts/paths_by_end.py`, `seg.py`, `via.py`)
+
+**Path A: ALU result -> operand register (the back-to-back ALU loop), 39 cells, slack −0.475 ns.**
+
+| Cells | Segment | RTL |
+|---|---|---|
+| 1 to 5 | `alu_valid_q` gates the operands of the one-cycle units (`one_cycle_data = one_cycle_select ? fu_data_i : '0`); the valid fans out to about 100 bits | `ex_stage.sv:348-369` |
+| 5 to 26 | ALU (21 cells) | `alu.sv` |
+| 26 to 28 | FLU result multiplexer | `ex_stage.sv` (`flu_result_o`) |
+| 28 to 39 | forwarding: write-back data overrides `fwd_res[trans_id]` for every write-back port, then an 8:1 multiplexer by the hazard index, then the operand multiplexer | `issue_read_operands.sv:536-561, 686-727` |
+
+369 endpoints of the reported paths pass through the write-back -> forwarding data path (AES, FPU and ALU sources; AES and FPU are also cut by G2 and S2).
+
+**Path B: branch resolution -> scoreboard entry enable, 48 cells, slack −0.478 ns.** `alu_valid_q` (1) -> operand gating (to 6) -> ALU branch comparison `alu_branch_res` (to 26) -> `resolved_branch` (29) -> `flush_unissued_instr` (31) -> scoreboard write condition `decoded_instr_valid & ack & !flush_unissued_instr` (`scoreboard.sv:177`) -> clock-gating enable of the entry payload fields (45 to 48). 56 endpoints pass through `resolved_branch`: 40 are the scoreboard `rd` fields and 10 their ICG latches.
+
+Other paths into the scoreboard (`sbe.rd`, `sbe.ex.cause`) start at `pmpaddr_q` (cut by S4) or at the FMA (cut by S2) and are not part of G12.
+
+### 16.3 Design: three cycle-level-neutral changes
+
+**G12a: one-level forwarding of the write-back data.** Today the write-back data passes three multiplexer levels before the operand multiplexer: the per-entry override (one 2:1 per write-back port), the 8:1 selection by the hazard index, and the operand multiplexer. The selects of all three come only from control signals that are available early: `wb[p].valid`, `wb[p].ex_valid`, `wb[p].trans_id` (from issue registers or unit valid flags) and `idx_hzd_rs*` (from the raw checker on registered scoreboard state). G12a computes, for each operand, a one-hot select from these control signals only:
+
+- `sel_wb[p] = forward_rs & wb[p].valid & ~wb[p].ex_valid & (wb[p].trans_id == idx_hzd) & ~(a later port p' > p also matches) & ~override`, where `override` = `use_pc` or `use_zimm` (rs1) or the immediate case (rs2), exactly the later assignments of `forwarding_operand_select` that win today;
+- `base` = the same operand computed exactly as today but with `fwd_res` taken from the registered scoreboard entries only (`fwd_i.sbe[idx].result`, regfile, PC, zimm, immediate);
+- `operand = (|sel_wb) ? OR_p(sel_wb[p] & wb[p].data) : base`.
+
+The write-back data then passes one AND-OR level (about 2 to 3 cells) instead of about 11. The function is identical in every cycle (same priority: the last write-back port wins as in the loop of lines 543-548; the later PC/zimm/immediate assignments still win), so the change is **cycle-exact**. The same applies to `rs3` (FP fused operations) and to `rs1_forwarding_o` (SFENCE.VMA address and ASID, endpoints `vaddr_to_be_flushed`, `asid_to_be_flushed`). The validity signals (`rs*_valid`) and the stall logic are not changed.
+
+**G12b: scoreboard payload written without the mispredict flush.** Today a whole entry, payload and status, is written only when `!flush_unissued_instr_i`. G12b splits the write: the status bits (`issued`, `cancelled`, `sbe.valid`, `sbe.ex.valid`) and the issue counter keep the condition `valid & ack & !flush_unissued_instr_i`; the payload fields (`rd`, `rs1`, `rs2`, `op`, `fu`, `pc`, `result`, `bp`, `ex` cause and tval, macro flags) are written on `valid & ack` alone. Why this is invisible: the slot at the issue pointer is free (`~issue_full`), so its payload is not used before the slot becomes issued again:
+
+| Reader of a scoreboard entry | Condition that makes a free slot irrelevant |
+|---|---|
+| raw checker (hazards, `rd_list`) | `same_rd_as_rs = ... & still_issued_i[i]` (`raw_checker.sv:55`) |
+| forwarding (`fwd_res`) | used only through `idx_hzd` of an issued entry and `sbe.valid` (status, still gated) |
+| "FU NONE becomes valid" | `mem_q[i].issued` (status) |
+| commit (`commit_instr_o = mem_q[commit_pointer].sbe`) | every state change needs `commit_instr_i[0].valid` (status); `pc_o` and `commit_tran_id_o` act only through a committed valid instruction (exception, debug request, fence, fence.i, SFENCE.VMA, CSR flush, AMO: `controller.sv`, `csr_regfile.sv:2312, 2321`) |
+| write-back | `wt_valid_i & mem_q[trans_id].issued` (status) |
+
+Architectural behavior and every cycle count stay the same; only the content of a free slot can differ (the payload of a squashed wrong-path instruction instead of stale content of an older one). The clock-gating enable of the payload fields loses the flush term, which removes cells 31 to 45 of Path B from those endpoints.
+
+**G12c: no operand silencing for the one-cycle units.** `one_cycle_data = one_cycle_select ? fu_data_i : '0` exists only to reduce switching. Every consumer of `one_cycle_data` uses it under its own valid: the FLU result multiplexer selects the ALU, branch or CSR result only with `alu_valid`/`branch_valid`/`csr_valid`, `flu_trans_id_o` is used only with `flu_valid_o`, the branch unit, CSR buffer and AES latch their inputs only with their valid. With G12c `one_cycle_data = fu_data_i`, which removes cells 1 to 5 from Paths A and B. Cost: the ALU and branch comparator also switch when `fu_data_q` holds an LSU, MUL or FPU instruction (operands change only at issue) [small dynamic power, not quantified].
+
+### 16.4 New paths: why none becomes critical
+
+| Change | New or changed logic | Start points | Assessment |
+|---|---|---|---|
+| G12a | one-hot `sel_wb` from `wb.valid`, `wb.ex_valid`, `wb.trans_id`, `idx_hzd` | the same control signals that today drive the override multiplexer and `rs*_valid` | no new start point; the select is a 3-bit compare and an AND, shorter than today's override-plus-8:1 chain; the `base` operand uses only registered sources |
+| G12a | AND-OR of the write-back data before `fu_data_q` | write-back data (ALU, load, FPU, AES) | shorter than today on every source (one level instead of three) |
+| G12b | payload enable = `decoded_instr_valid & decoded_instr_ack` | issue handshake | a subset of today's enable; no new start point |
+| G12c | operand silencing removed | `fu_data_q` | removes logic only |
+
+No multiplexer is added at the start of the execute stage, so no path that starts at `fu_data_q` (ALU, branch, LSU address, MUL, FPU, CSR, AES) becomes longer.
+
+### 16.5 Expected depth (estimate, cells at SS; target about 30)
+
+| Path | Today | After G12 |
+|---|---:|---:|
+| A: ALU -> operand register | 39 | about 27 (−4 G12c, −8 G12a) |
+| B: branch -> scoreboard payload enable | 48 | removed from these endpoints (the enable no longer depends on the branch) |
+| branch -> scoreboard status bits and issue pointer (not in the 10,000-endpoint list) | about 35 [estimate] | about 31 (−4 G12c); to be confirmed by synthesis |
+| AES/FPU -> operand register | 46 to 49 | short with G2/S2; G12a removes another 8 |
+
+Not covered by G12: the 87 register-file write endpoints (`ariane_regfile`, `ariane_fp_regfile`; no full path in the reports), the branch -> I-cache redirect (6 endpoints), the decoder.
+
+### 16.6 Performance
+
+None: G12a and G12c are cycle-exact, and G12b changes only the content of free slots. Every cycle count of the regression must be **equal** with G12 = 0 and 1, and the committed instruction trace must be identical.
+
+### 16.7 Affected files (all under `rtl/pipe_profile/`)
+
+| Module | File | Change |
+|---|---|---|
+| option wiring | `m_vlsit_riscv_cluster_axi_top.sv`, `m_vlsit_riscv_cluster_core.sv`, `m_vlsit_riscv_cpu_tile_array.sv`, both `m_vlsit_riscv_cpu_tile.sv`, `cva6.sv` | `PARA_TIMING_G12` (range check), carried as `VlsitG12` to the issue stage and the execute stage |
+| issue stage (new pipeline copy) | `common/third_party/cva6/core/issue_stage.sv` | pass `VlsitG12` to `issue_read_operands` and `scoreboard` |
+| operand read (new pipeline copy) | `common/modified/cva6/core/issue_read_operands.sv` | G12a generate branch: one-hot selects, `base` operands, AND-OR; simulation-only check against the original expression |
+| scoreboard (new pipeline copy) | `common/modified/cva6/core/scoreboard.sv` | G12b: payload and status writes split |
+| execute stage | `common/modified/cva6/core/ex_stage.sv` (existing copy) | G12c: `one_cycle_data` without silencing |
+| filelists (supporting) | `filelists/cva6_rv32_pipe.Flist`, `filelists/cva6_pipe.Flist` | point to the three new copies |
+
+### 16.8 Test plan
+
+| Test | Kind | Checks | Expected |
+|---|---|---|---|
+| G12-EQ (simulation-only check inside `issue_read_operands`, G12 = 1) | feature | in every clock `fu_data_n` (operands a, b, imm) and `rs1_forwarding_o` equal the original expression computed in parallel | 0 mismatches in every test |
+| G12-TRACE | feature | committed instruction trace (`trace_hart_*.dasm`: PC, instruction, written register and value) identical with G12 = 0 and 1 | identical |
+| `FWD-ALL` (new, `tests_g.py`) | feature | dependent pairs from every write-back port to every consumer: ALU->ALU, ALU->load address, ALU->store data, ALU->branch, load->ALU, MUL->ALU, FPU->FPU, FPU->FMA third operand, AES->ALU, CSR read->ALU, with 0, 1 and 2 independent instructions between; mispredicted branches whose wrong path holds dependent instructions; values computed by the generator | pass on G12 = 0 and 1, equal cycle counts |
+| regression | basic | `suite_g.py`, profile 0 and 2, PIPE 0 and 3, options G2..G7, G12 = 0 and 1 (G12 as a seventh bit) | all expectations met; every cycle count equal with G12 on |
+| lint | basic | 32-bit pipeline builds with G12 = 0 and 1 | 0 warnings, 0 errors |
+
+### 16.9 Budget and approval
+
+| Item | Value |
+|---|---|
+| Change budget | about 150 added plus deleted lines (G12a about 80, G12b about 25, G12c about 5, wiring about 40): about 0.05 % of 325,018; three new pipeline copies counted only for their changed lines |
+| Files | 7 existing pipeline files, 3 new pipeline copies |
+| Registers, CSR, software | no change |
+
+Do you approve plan version 1 of this item (option G12: G12a, G12b, G12c), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+
+Approval record: the user replied "Duyệt" (approve) on 2026-11-30 and asked for a detailed specification update with before/after logic diagrams.
+
+### 16.10 Results of plan version 1 (G12)
+
+| Item | Result |
+|---|---|
+| RTL change | New pipeline copies `rtl/pipe_profile/common/modified/cva6/core/issue_read_operands.sv` (G12a: `g12_wb_match`, `rs*_res_sb`, `fu_data_pre`, `gen_g12_fwd` with the one-hot AND-OR and the simulation-only `G12-EQ` check), `scoreboard.sv` (G12b: payload written on the issue handshake, status bits and pointer still on `!flush_unissued_instr_i`), `rtl/pipe_profile/common/third_party/cva6/core/issue_stage.sv` (carries `VlsitG12`); `ex_stage.sv` (G12c: `one_cycle_data` without silencing when `VlsitG12` = 1); parameter wiring in the TOP (`gen_bad_g12`), cluster core, CPU tile array, both CPU tiles and `cva6.sv`; both pipeline filelists point to the new copies; lint waiver line of `cva6.sv` moved from 1415 to 1420 (line shift only). One dated history entry per file |
+| Change metrics | baseline 325,018 RTL code lines; 129 added, 19 deleted (code lines, comments excluded; new copies compared with their originals): **0.046 %** (budget 0.15 %); about 25 of the added lines are the simulation-only check |
+| Lint, Verilator 5.053 | profile 0 and 2 x PIPE 0 and 3 with G12 = 1, profile 1 PIPE 2 (4 harts) with G12 = 1, profile 2 PIPE 3 with G2 to G7 and G12 all on, profile 0 PIPE 0 with all options off: **7 builds, 0 warnings, 0 errors** (`verification/pipe_profile/lint_g12_summary.log`) |
+| `G12-EQ` | operands equal to the original expression in every clock: **0 mismatches** in every functional test of both profiles (the latency tests end with `$stop`, so their final count is not printed; their traces are compared below) |
+| `G12-TRACE` (`g12_trace_cmp.py`) | committed-instruction traces (every line carries the commit time) **identical** with G12 = 0 and 1 for all 27 tests at profile 2 PIPE 3 and all 27 tests at profile 0 PIPE 0 (`g12_trace_tp2.log`, `g12_trace_tp0.log`): the change is cycle-exact on every committed instruction |
+| `FWD-ALL` (new) | 105 checks: 6 producers (ALU, load, MUL, AES, CSR read, FPU-to-integer) x 4 consumers (ALU, store data, branch, MUL) x distances 0, 1, 2; 5 producers x load address x 3 distances; FPU -> FPU and FPU -> FMA third operand x 3; 4 mispredicted branches with dependent wrong-path instructions. **PASS** on all 6 builds |
+| `suite_g.py`, profile 2 PIPE 3 and profile 0 PIPE 0, options (G2..G7, G12) 0000000, 0000001, 1111111 | **ALL EXPECTATIONS MET** on both matrices (`suite_g12_judge.log`): 21 functional tests pass on every build; with G12 every cycle count equals the reference (FP-LAT 67/51, MUL-LAT 34, CVT-LAT 65/49, LD-LAT 339/312, AES-LAT 18, MUL-STREAM 50); with all options on only G2 and G4 add their known cycles |
+| Specification | RV32 HDS rev 0.8: Section 8.4.11 (G12a, G12b, G12c with before-and-after logic diagrams, Figures 8.4-J to 8.4-L, equivalence arguments, expected effect, files, verification), tables of 8.4.1 and 8.4.2, selection guidance; main HDS rev 0.44 pointer |
+| Not done | synthesis (the depth reduction of about 12 cells on the ALU loop and the removal of the branch term from the payload enables are estimates until a DC run); the 64-bit build was not linted or simulated with G12 (out of scope) |
+
+Status: completed (plan version 1).

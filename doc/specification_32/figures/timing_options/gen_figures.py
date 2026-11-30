@@ -3,7 +3,7 @@
 Usage:   python gen_figures.py            (writes the SVG files next to this script)
 Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
-         g7_llc_r.svg
+         g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -91,9 +91,9 @@ def link(s, a, b, label=None):
 # ---------------------------------------------------------------- overview
 def overview():
     s = Svg(1500, 820, 'Timing options of the RV32 pipeline build: where each one acts',
-            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7; all default to 0 = unchanged RTL')
+            'PARA_TIMING_PIPE levels (S-items) and the independent options G2 to G7 and G12; all default to 0 = unchanged RTL')
     s.group(30, 100, 960, 560, 'CPU tile (one per hart): CVA6 core and HPDcache')
-    iss = s.box(50, 300, 150, 90, ['Issue stage', 'operand regs', 'fu_data_q'])
+    iss = s.box(50, 300, 150, 90, ['Issue stage', 'fu_data_q, scoreboard', 'G12: fwd, sb write'], size=13)
     alu = s.box(270, 140, 200, 50, ['ALU / branch / CSR'])
     mul = s.box(270, 210, 200, 60, ['Multiplier', 'G4: two stages'])
     aes = s.box(270, 290, 200, 60, ['AES / SHA (Zkn)', 'G2: result reg, G5: table S-box'], size=13)
@@ -128,7 +128,7 @@ def overview():
     s.poly([(700, 532), (700, 605), (1048, 605)])
     s.text(800, 597, 'refill reads (AXI AR/R)', 13)
     s.note(40, 690, ['S-items come in cumulative levels: PARA_TIMING_PIPE 1 = S2, S3, S5;  2 = + S4;  3 = + S7, S8, S11.',
-                     'G2 to G7 are separate 0/1 parameters (PARA_TIMING_G2 .. PARA_TIMING_G7) that combine with any PIPE level and any PARA_TIMING_PROFILE.',
+                     'G2 to G7 and G12 are separate 0/1 parameters (PARA_TIMING_G2 .. G7, G12) that combine with any PIPE level and any PARA_TIMING_PROFILE.',
                      'Hatched REG blocks in the following figures are the registers each option adds.'], 15)
     s.save('overview.svg')
 
@@ -387,5 +387,181 @@ def g7():
     s.save('g7_llc_r.svg')
 
 
+# ---------------------------------------------------------------- G12 helpers: gate symbols
+def mux(s, x, y, h, n_in, label='', sel_label=''):
+    """Trapezoid multiplexer, inputs on the left, output on the right; returns (out_x, out_y, in_ys)."""
+    w = 34
+    s.s.append(f'  <path d="M{x},{y} L{x + w},{y + 10} L{x + w},{y + h - 10} L{x},{y + h} Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>')
+    if label:
+        s.text(x + w / 2, y + h / 2 + 4, label, 11)
+    if sel_label:
+        s.arrow(x + w / 2, y + h + 26, x + w / 2, y + h - 4)
+        s.text(x + w / 2, y + h + 40, sel_label, 11)
+    ys = [y + (k + 1) * h / (n_in + 1) for k in range(n_in)]
+    return x + w, y + h / 2, ys
+
+
+def gate(s, x, y, kind, label=''):
+    """AND / OR gate symbol 36 x 30; returns (out_x, out_y, in_y1, in_y2)."""
+    if kind == 'and':
+        s.s.append(f'  <path d="M{x},{y} L{x + 18},{y} A15,15 0 0 1 {x + 18},{y + 30} L{x},{y + 30} Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>')
+    else:
+        s.s.append(f'  <path d="M{x},{y} Q{x + 22},{y} {x + 36},{y + 15} Q{x + 22},{y + 30} {x},{y + 30} Q{x + 9},{y + 15} {x},{y} Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>')
+    if label:
+        s.text(x + 16, y - 5, label, 11)
+    return x + 36, y + 15, y + 8, y + 22
+
+
+def g12a():
+    s = Svg(1500, 900, 'G12a (PARA_TIMING_G12 = 1): one-level forwarding of the write-back data',
+            'Same function in every clock; the write-back data passes one AND-OR level instead of three multiplexer levels')
+    # ---------------- before
+    s.text(40, 112, 'Before: write-back data -> per-entry override -> 8:1 by hazard index -> operand multiplexer -> fu_data_q (about 11 cells)', 16, True, 'start')
+    s.box(30, 150, 150, 50, ['wb[p].data', '(ALU, load, FPU...)'], size=12)
+    s.box(30, 230, 150, 50, ['sbe[e].result', '(scoreboard regs)'], size=12)
+    xs = []
+    for e in range(3):
+        ox, oy, ys = mux(s, 260, 135 + e * 55, 50, 2, 'e%d' % e if e < 2 else 'e7')
+        s.poly([(180, 175), (220, 175), (220, ys[0]), (258, ys[0])])
+        s.poly([(180, 255), (230, 255), (230, ys[1]), (258, ys[1])])
+        xs.append((ox, oy))
+    s.text(285, 318, 'override per entry: wb[p].valid & trans_id == e', 11)
+    s.text(285, 333, '(one 2:1 per write-back port)', 11)
+    mx, my, mys = mux(s, 420, 130, 170, 3, '8:1')
+    for k, (ox, oy) in enumerate(xs):
+        s.poly([(ox, oy), (380, oy), (380, mys[k]), (418, mys[k])])
+    s.arrow(437, 340, 437, 302, None)
+    s.text(437, 356, 'idx_hzd_rs1 (raw checker)', 11)
+    s.text(470, 125, 'fwd_res[idx]', 11)
+    s.box(560, 280, 140, 46, ['regfile, PC,', 'zimm, imm'], size=12)
+    ox2, oy2, ys2 = mux(s, 740, 160, 140, 2, 'op')
+    s.poly([(mx, my), (710, my), (710, ys2[0]), (738, ys2[0])])
+    s.poly([(700, 303), (720, 303), (720, ys2[1]), (738, ys2[1])])
+    s.arrow(757, 340, 757, 292, None)
+    s.text(757, 356, 'forward_rs1, use_pc, use_zimm', 11)
+    s.reg(880, 205, 120, 50, 'fu_data_q', None)
+    s.arrow(ox2, oy2, 878, 230)
+    s.text(1040, 200, 'Data levels after the write-back data:', 13, True, 'start')
+    s.text(1040, 222, '1. override 2:1 per port (chain)', 13, False, 'start')
+    s.text(1040, 242, '2. 8:1 by the hazard index (3 levels)', 13, False, 'start')
+    s.text(1040, 262, '3. operand multiplexer (2 to 4 levels)', 13, False, 'start')
+    s.text(1040, 288, 'Measured: cells 28 to 39 of the 39-cell', 13, False, 'start')
+    s.text(1040, 306, 'ALU -> fu_data_q path (tp2)', 13, False, 'start')
+    s.s.append('  <line x1="30" y1="390" x2="1470" y2="390" stroke="#999999" stroke-dasharray="6,4"/>')
+    # ---------------- after
+    s.text(40, 430, 'After: the operand multiplexer sees the scoreboard value only; the write-back data is chosen last by a one-hot select', 16, True, 'start')
+    s.box(30, 470, 160, 50, ['sbe[e].result', '(scoreboard regs)'], size=12)
+    m1x, m1y, m1ys = mux(s, 240, 455, 80, 2, '8:1')
+    s.poly([(190, 495), (215, 495), (215, m1ys[0]), (238, m1ys[0])])
+    s.arrow(257, 560, 257, 527, None)
+    s.text(257, 575, 'idx_hzd_rs1', 11)
+    s.box(330, 560, 130, 46, ['regfile, PC,', 'zimm, imm'], size=12)
+    m2x, m2y, m2ys = mux(s, 500, 455, 120, 2, 'op')
+    s.poly([(m1x, m1y), (480, m1y), (480, m2ys[0]), (498, m2ys[0])])
+    s.poly([(460, 583), (485, 583), (485, m2ys[1]), (498, m2ys[1])])
+    s.text(560, 450, 'base operand (registered sources only)', 11)
+    # control
+    s.box(30, 660, 220, 70, ['wb[p].valid, wb[p].ex_valid,', 'wb[p].trans_id, idx_hzd_rs1,', 'forward_rs1, use_pc, use_zimm'], size=12)
+    s.box(300, 660, 200, 70, ['compare trans_id == idx', 'last port wins (priority)', '-> one-hot wbm[p], sel'], size=12)
+    s.arrow(250, 695, 298, 695)
+    s.text(150, 750, 'control signals only (no data)', 11)
+    # data and-or
+    s.box(560, 760, 150, 50, ['wb[p].data', '(ALU, load, FPU...)'], size=12)
+    gx, gy, gi1, gi2 = gate(s, 780, 740, 'and', 'AND per port')
+    s.poly([(710, 785), (740, 785), (740, gi2), (778, gi2)])
+    s.poly([(500, 695), (760, 695), (760, gi1), (778, gi1)])
+    ox3, oy3, _, _ = gate(s, 860, 740, 'or', 'OR')
+    s.arrow(gx, gy, 858, gy)
+    m3x, m3y, m3ys = mux(s, 960, 470, 300, 2, '2:1', '')
+    s.poly([(m2x, m2y), (900, m2y), (900, m3ys[0]), (958, m3ys[0])])
+    s.poly([(ox3, oy3), (930, oy3), (930, m3ys[1]), (958, m3ys[1])])
+    s.poly([(400, 730), (400, 830), (977, 830), (977, 762)])
+    s.text(700, 848, 'sel = forward_rs1 & |wbm & ~use_pc & ~use_zimm', 12)
+    s.reg(1040, 595, 120, 50, 'fu_data_q', None)
+    s.arrow(m3x, m3y, 1038, 620)
+    s.text(1190, 560, 'Write-back data now passes:', 13, True, 'start')
+    s.text(1190, 582, 'AND + OR + 2:1 (about 2 to 3 cells)', 13, False, 'start')
+    s.text(1190, 608, 'Same priority as before: the last', 13, False, 'start')
+    s.text(1190, 626, 'write-back port wins; PC, zimm and', 13, False, 'start')
+    s.text(1190, 644, 'immediate still win over forwarding.', 13, False, 'start')
+    s.text(1190, 670, 'rs2 and rs3 (FMA third operand) and', 13, False, 'start')
+    s.text(1190, 688, 'rs1_forwarding_o use the same scheme.', 13, False, 'start')
+    s.save('g12a_forwarding.svg')
+
+
+def g12b():
+    s = Svg(1500, 640, 'G12b (PARA_TIMING_G12 = 1): scoreboard payload written without the mispredict flush',
+            'The slot at the issue pointer is free, so its payload is not read before the slot is issued again')
+    s.text(40, 112, 'Before: one write enable for the whole entry', 16, True, 'start')
+    s.box(30, 140, 180, 60, ['branch compare (ALU)', '-> resolved_branch', '-> flush_unissued'], size=12)
+    s.box(30, 220, 180, 44, ['decoded_instr_valid', '& decoded_instr_ack'], size=12)
+    gx, gy, g1, g2 = gate(s, 270, 190, 'and', 'valid & ack & !flush')
+    s.poly([(210, 170), (240, 170), (240, g1), (268, g1)])
+    s.poly([(210, 242), (240, 242), (240, g2), (268, g2)])
+    s.s.append(f'  <circle cx="264" cy="{g1}" r="4" fill="white" stroke="#202020"/>')
+    s.icg = None
+    s.box(380, 175, 150, 60, ['ICG enable', 'of the entry'], size=12)
+    s.arrow(gx, gy, 378, 205)
+    s.reg(580, 140, 220, 50, 'payload: rd, op, fu, pc, result...', None)
+    s.reg(580, 220, 220, 50, 'status: issued, valid, ex.valid', None)
+    s.poly([(530, 205), (555, 205), (555, 165), (578, 165)])
+    s.poly([(555, 205), (555, 245), (578, 245)])
+    s.text(850, 165, 'Path B (tp2): ALU compare 20 cells -> flush (31) ->', 13, False, 'start')
+    s.text(850, 185, 'enable of every payload field (45 to 48 cells);', 13, False, 'start')
+    s.text(850, 205, '40 rd endpoints and 10 ICG latches', 13, False, 'start')
+    s.s.append('  <line x1="30" y1="310" x2="1470" y2="310" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 350, 'After: two enables', 16, True, 'start')
+    s.box(30, 380, 180, 44, ['decoded_instr_valid', '& decoded_instr_ack'], size=12)
+    s.box(30, 470, 180, 60, ['branch compare (ALU)', '-> resolved_branch', '-> flush_unissued'], size=12)
+    s.box(380, 380, 150, 44, ['ICG enable', '(payload)'], size=12)
+    s.arrow(210, 402, 378, 402)
+    gx, gy, g1, g2 = gate(s, 270, 460, 'and', 'valid & ack & !flush')
+    s.poly([(240, 402), (240, g1), (268, g1)])
+    s.poly([(210, 500), (240, 500), (240, g2), (268, g2)])
+    s.s.append(f'  <circle cx="264" cy="{g2}" r="4" fill="white" stroke="#202020"/>')
+    s.box(380, 455, 150, 44, ['enable (status bits,', 'issue pointer)'], size=12)
+    s.arrow(gx, gy, 378, 477)
+    s.reg(580, 377, 220, 50, 'payload: rd, op, fu, pc, result...', None)
+    s.reg(580, 452, 220, 50, 'status: issued, valid, ex.valid', None)
+    s.arrow(530, 402, 578, 402)
+    s.arrow(530, 477, 578, 477)
+    s.text(850, 395, 'Payload enable no longer depends on the branch.', 13, True, 'start')
+    s.text(850, 418, 'If the instruction is flushed: payload written, issued = 0,', 13, False, 'start')
+    s.text(850, 438, 'valid and ex.valid keep their value, pointer not advanced.', 13, False, 'start')
+    s.text(850, 462, 'Readers check issued / valid first: raw checker (still_issued),', 13, False, 'start')
+    s.text(850, 482, 'forwarding, write-back (issued), commit (valid).', 13, False, 'start')
+    s.text(40, 590, 'Status logic and issue pointer keep the flush (about 31 cells after G12c); payload ICGs and rd fields leave the branch path.', 13, False, 'start')
+    s.save('g12b_scoreboard.svg')
+
+
+def g12c():
+    s = Svg(1500, 470, 'G12c (PARA_TIMING_G12 = 1): no operand silencing of the one-cycle units',
+            'Every user of one_cycle_data already qualifies it with its own valid, so silencing only saved switching power')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(30, 140, 220, 60, ['alu_valid | branch_valid |', 'csr_valid | aes_valid'], size=12)
+    gx, gy, g1, g2 = gate(s, 300, 155, 'or', 'OR')
+    s.arrow(250, 170, 298, 170)
+    s.box(380, 150, 140, 40, ['buffer tree', '(about 100 bits)'], size=11)
+    s.arrow(gx, gy, 378, 170)
+    s.box(30, 230, 220, 44, ['fu_data_q (operands)'], size=12)
+    ax, ay, a1, a2 = gate(s, 570, 190, 'and', 'AND (silence)')
+    s.poly([(520, 170), (545, 170), (545, a1), (568, a1)])
+    s.poly([(250, 252), (545, 252), (545, a2), (568, a2)])
+    s.box(650, 180, 140, 50, ['ALU, branch,', 'CSR, AES'], size=12)
+    s.arrow(ax, ay, 648, 205)
+    s.text(850, 175, 'Cells 1 to 5 of the 39-cell ALU loop and of', 13, False, 'start')
+    s.text(850, 195, 'the 48-cell branch -> scoreboard path (tp2)', 13, False, 'start')
+    s.s.append('  <line x1="30" y1="300" x2="1470" y2="300" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 340, 'After', 16, True, 'start')
+    s.box(30, 370, 220, 44, ['fu_data_q (operands)'], size=12)
+    s.box(650, 365, 140, 50, ['ALU, branch,', 'CSR, AES'], size=12)
+    s.arrow(250, 392, 648, 390)
+    s.text(850, 375, 'Results are used only under alu/branch/csr/aes valid', 13, False, 'start')
+    s.text(850, 395, '(FLU multiplexer, branch unit, CSR buffer, AES latch).', 13, False, 'start')
+    s.text(850, 415, 'Cost: the units also switch when fu_data_q holds an', 13, False, 'start')
+    s.text(850, 435, 'LSU, MUL or FPU instruction (small dynamic power).', 13, False, 'start')
+    s.save('g12c_silencing.svg')
+
+
 if __name__ == '__main__':
-    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7()
+    overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c()

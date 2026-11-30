@@ -21,6 +21,8 @@
  *              Carry PARA_TIMING_G4 and PARA_TIMING_G5 to the tiles.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Carry PARA_TIMING_G6 to the coherence array.
+ * 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Carry PARA_TIMING_G12 to the tiles.
  */
 `timescale 1ns/1ps
 
@@ -65,6 +67,11 @@ module m_vlsit_riscv_cpu_tile_array #(
   // Parameter values: 0 = off, 1 = on (same latency and results, fewer logic levels).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G5 = 32'd0,
+  // Parameter Description: compile-time option G12, one-level write-back forwarding, scoreboard payload written
+  // without the mispredict flush, no operand silencing of the one-cycle units.
+  // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
   // Parameter unit: mode.
@@ -352,7 +359,8 @@ module m_vlsit_riscv_cpu_tile_array #(
         .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
         .PARA_TIMING_G2(PARA_TIMING_G2),
         .PARA_TIMING_G4(PARA_TIMING_G4),
-        .PARA_TIMING_G5(PARA_TIMING_G5)
+        .PARA_TIMING_G5(PARA_TIMING_G5),
+        .PARA_TIMING_G12(PARA_TIMING_G12)
       ) u_vlsit_riscv_cpu_tile (
         .o_cmo_req_valid(o_cmo_req_valid[tile_idx]),
         .i_cmo_req_ready(i_cmo_req_ready[tile_idx]),

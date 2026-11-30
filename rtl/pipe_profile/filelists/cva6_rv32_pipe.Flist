@@ -150,8 +150,8 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/decoder.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/ex_stage.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/instr_realign.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/id_stage.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/issue_read_operands.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/issue_stage.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/issue_read_operands.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/third_party/cva6/core/issue_stage.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/load_unit.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/load_store_unit.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/lsu_bypass.sv
@@ -162,7 +162,7 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/ariane_regfile_ff.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/ariane_regfile_fpga.sv
 // NOTE: scoreboard.sv modified for DSIM (unchanged for other simulators)
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/scoreboard.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/scoreboard.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/raw_checker.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/store_buffer.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/amo_buffer.sv

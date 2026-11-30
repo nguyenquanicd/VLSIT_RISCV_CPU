@@ -1,0 +1,70 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="640" viewBox="0 0 1500 640" role="img">
+  <title>G12b (PARA_TIMING_G12 = 1): scoreboard payload written without the mispredict flush</title>
+  <desc>The slot at the issue pointer is free, so its payload is not read before the slot is issued again</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1500" height="640" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G12b (PARA_TIMING_G12 = 1): scoreboard payload written without the mispredict flush</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">The slot at the issue pointer is free, so its payload is not read before the slot is issued again</text>
+  <line x1="24" y1="82" x2="1476" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: one write enable for the whole entry</text>
+  <rect x="30" y="140" width="180" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="158.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">branch compare (ALU)</text>
+  <text x="120.0" y="174.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; resolved_branch</text>
+  <text x="120.0" y="190.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; flush_unissued</text>
+  <rect x="30" y="220" width="180" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="238.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">decoded_instr_valid</text>
+  <text x="120.0" y="254.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">&amp; decoded_instr_ack</text>
+  <path d="M270,190 L288,190 A15,15 0 0 1 288,220 L270,220 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="286" y="185" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">valid &amp; ack &amp; !flush</text>
+  <polyline points="210,170 240,170 240,198 268,198" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="210,242 240,242 240,212 268,212" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <circle cx="264" cy="198" r="4" fill="white" stroke="#202020"/>
+  <rect x="380" y="175" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="455.0" y="201.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ICG enable</text>
+  <text x="455.0" y="217.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">of the entry</text>
+  <line x1="306" y1="205" x2="378" y2="205" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="580" y="140" width="220" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="690.0" y="170.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">payload: rd, op, fu, pc, result...</text>
+  <rect x="580" y="220" width="220" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="690.0" y="250.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">status: issued, valid, ex.valid</text>
+  <polyline points="530,205 555,205 555,165 578,165" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="555,205 555,245 578,245" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="850" y="165" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Path B (tp2): ALU compare 20 cells -&gt; flush (31) -&gt;</text>
+  <text x="850" y="185" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">enable of every payload field (45 to 48 cells);</text>
+  <text x="850" y="205" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">40 rd endpoints and 10 ICG latches</text>
+  <line x1="30" y1="310" x2="1470" y2="310" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="350" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: two enables</text>
+  <rect x="30" y="380" width="180" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="398.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">decoded_instr_valid</text>
+  <text x="120.0" y="414.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">&amp; decoded_instr_ack</text>
+  <rect x="30" y="470" width="180" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="120.0" y="488.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">branch compare (ALU)</text>
+  <text x="120.0" y="504.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; resolved_branch</text>
+  <text x="120.0" y="520.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; flush_unissued</text>
+  <rect x="380" y="380" width="150" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="455.0" y="398.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">ICG enable</text>
+  <text x="455.0" y="414.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(payload)</text>
+  <line x1="210" y1="402" x2="378" y2="402" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M270,460 L288,460 A15,15 0 0 1 288,490 L270,490 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="286" y="455" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">valid &amp; ack &amp; !flush</text>
+  <polyline points="240,402 240,468 268,468" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="210,500 240,500 240,482 268,482" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <circle cx="264" cy="482" r="4" fill="white" stroke="#202020"/>
+  <rect x="380" y="455" width="150" height="44" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="455.0" y="473.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">enable (status bits,</text>
+  <text x="455.0" y="489.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">issue pointer)</text>
+  <line x1="306" y1="475" x2="378" y2="477" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="580" y="377" width="220" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="690.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">payload: rd, op, fu, pc, result...</text>
+  <rect x="580" y="452" width="220" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="690.0" y="482.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">status: issued, valid, ex.valid</text>
+  <line x1="530" y1="402" x2="578" y2="402" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="530" y1="477" x2="578" y2="477" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="850" y="395" text-anchor="start" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#202020">Payload enable no longer depends on the branch.</text>
+  <text x="850" y="418" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">If the instruction is flushed: payload written, issued = 0,</text>
+  <text x="850" y="438" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">valid and ex.valid keep their value, pointer not advanced.</text>
+  <text x="850" y="462" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Readers check issued / valid first: raw checker (still_issued),</text>
+  <text x="850" y="482" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">forwarding, write-back (issued), commit (valid).</text>
+  <text x="40" y="590" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Status logic and issue pointer keep the flush (about 31 cells after G12c); payload ICGs and rd fields leave the branch path.</text>
+</svg>
