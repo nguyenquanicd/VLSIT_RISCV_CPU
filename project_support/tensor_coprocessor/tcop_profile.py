@@ -56,6 +56,14 @@ class Profile:
     def wdec_variants(self):
         return tuple(range(0, self.data["wdec_mode"] + 1))
 
+    def fp_rate(self):
+        """FP32 accumulate rate per PE as a fraction of one FMA per cycle: min(1, C / L) (companion section 10)."""
+        return min(1.0, self.data["fp_acc_contexts"] / self.data["fp_acc_loop_stages"])
+
+    def pipeline_latency_cycles(self):
+        """Extra cycles added by every pipeline depth. Results never depend on it; only time to first result does."""
+        return sum(value for key, value in self.data.items() if key.startswith("pipe_depth_"))
+
     def capability_registers(self, model_path=None):
         """Values the capability registers (offsets 0x28 to 0x38) read for this build, as {offset: word}.
 
@@ -76,6 +84,12 @@ class Profile:
             "operand_isolate": data["operand_isolate"], "pwr_domain": data["pwr_domain"],
             "bank_sleep": data["bank_sleep"], "pwr_handshake": data["pwr_handshake"],
             "acc_chain": data["acc_chain"],
+            "depth_input": data["pipe_depth_input"], "depth_mul": data["pipe_depth_mul"],
+            "depth_drain": data["pipe_depth_drain"], "depth_epilogue": data["pipe_depth_epilogue"],
+            "depth_post": data["pipe_depth_post"], "depth_xbar": data["pipe_depth_xbar"],
+            "depth_ctrl": data["pipe_depth_ctrl"], "depth_mem": data["pipe_depth_mem"],
+            "acc_cs": data["acc_cs"], "clk_async": data["clk_tensor_async"],
+            "fp_contexts": data["fp_acc_contexts"], "fp_loop_stages": data["fp_acc_loop_stages"],
             "sram_kib": data["sram_bytes"] // 1024,
             "axi_data_w": data["axi_data_w"], "pipeline_cuts": data["pipeline_cuts"],
         }

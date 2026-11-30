@@ -766,10 +766,86 @@ def check_scalable_config():
     if fp_gemm_dot(fa[:3], fb[:3], "bf16", acc_start=0x7F800000, export_accumulator=True)[1] != "TC_ERR_NUMERIC_NONFINITE":
         raise ValueError("a carried infinity must be a numeric error")
 
+    # Timing-closure profiles (DEC-086 to DEC-089): every profile that claims closure meets the model minimums.
+    sys.path.insert(0, str(ROOT / "project_support/reports/tensor_1ghz_2026-11-30/scripts"))
+    import timing_model
+    fast = {name: Profile.load(DOCS / f"profiles/tcop_tier_{name}_1ghz.json") for name in "smlx"}
+    for name, profile in fast.items():
+        data = profile.data
+        if not data["timing_closure"] or (data["target_freq_mhz"], data["dc_margin_pct"]) != (1000, 30):
+            raise ValueError(f"tier {name} 1 GHz profile does not claim the DEC-086 target")
+        need = timing_model.required_depths(data["target_freq_mhz"] / 1000.0, data["dc_margin_pct"] / 100.0)
+        for key, boundary in (("pipe_depth_input", "input"), ("pipe_depth_mul", "mul"), ("pipe_depth_drain", "drain"),
+                              ("pipe_depth_epilogue", "epilogue"), ("pipe_depth_post", "post"),
+                              ("pipe_depth_ctrl", "control")):
+            if data[key] < need[boundary]:
+                raise ValueError(f"tier {name}: {key} {data[key]} is below the model minimum {need[boundary]}")
+        if data["pipe_depth_xbar"] < timing_model.xbar_depth(name.upper(), 1.0, 0.3):
+            raise ValueError(f"tier {name}: global wire ranks below the model minimum")
+        if need["int8_acc"] == "carry-save" and not data["acc_cs"]:
+            raise ValueError(f"tier {name}: the INT8 accumulator adder does not fit the target")
+        if need["int8_acc"] == "none fits":
+            raise ValueError(f"tier {name}: no INT8 accumulator form fits the target")
+        if data["data_precision"] and data["fp_acc_loop_stages"] < need["fp_L"]:
+            raise ValueError(f"tier {name}: FP accumulate loop has fewer ranks than the model needs")
+        if data["fp_acc_contexts"] < data["fp_acc_loop_stages"]:
+            raise ValueError(f"tier {name}: a 1 GHz profile shall interleave at least L contexts")
+        if profile.fp_rate() != 1.0 and data["data_precision"]:
+            raise ValueError(f"tier {name}: FP rate below one FMA per cycle")
+    if len({profile.profile_id for profile in fast.values()} | {profile.profile_id for profile in profiles.values()}) != 8:
+        raise ValueError("eight tier profiles shall have distinct identifiers")
+    if any(profiles[name].data["timing_closure"] for name in "smlx"):
+        raise ValueError("the bring-up tier profiles make no timing claim")
+    # A profile that claims closure must reject a lower depth: the checker would catch it.
+    broken = dict(fast["m"].data, pipe_depth_epilogue=2)
+    if timing_model.required_depths(1.0, 0.3)["epilogue"] <= broken["pipe_depth_epilogue"]:
+        raise ValueError("timing check cannot detect a too-shallow epilogue")
+    # Selection options stay legal or illegal as specified.
+    for override, label in (({"clk_tensor_async": 0}, "target above the host clock on the shared clock"),
+                            ({"fp_numeric_mode": 1}, "reserved FP numeric mode"),
+                            ({"pipeline_cuts": 0}, "cut bits not derived from depths"),
+                            ({"fp_acc_contexts": 9}, "nine contexts"),
+                            ({"pipe_depth_epilogue": 13}, "epilogue depth out of range")):
+        try:
+            capability_constants(dict(fast["m"].data, **override))
+        except ValueError:
+            continue
+        raise ValueError(f"illegal timing option accepted: {label}")
+    try:
+        capability_constants(dict(profiles["s"].data, fp_acc_contexts=2))
+    except ValueError:
+        pass
+    else:
+        raise ValueError("a build without floating point accepted two accumulator contexts")
+    if fast["m"].fp_rate() != 1.0 or Profile(dict(fast["m"].data, fp_acc_contexts=2)).fp_rate() != 0.5:
+        raise ValueError("FP rate min(1, C / L) is wrong")
+
+    # FP accumulate lane schedule (REQ-TIME-003): C contexts, L ranks, one issue per cycle, a context issues
+    # again only when its previous result is available. Completion matches the HDS formula and the rate is C / L.
+    def lane_cycles(contexts, loop, features):
+        ready = [0] * contexts
+        issued = [0] * contexts
+        cycle = last = 0
+        while min(issued) < features:
+            # Periodic schedule of the HDS: serve the ready context with the fewest issued features first.
+            ready_slots = [slot for slot in range(contexts) if issued[slot] < features and ready[slot] <= cycle]
+            if ready_slots:
+                slot = min(ready_slots, key=lambda s: (issued[s], s))
+                issued[slot] += 1
+                ready[slot] = cycle + loop
+                last = max(last, ready[slot])
+            cycle += 1
+        return last
+
+    for contexts, loop, features in ((1, 4, 64), (4, 4, 64), (2, 5, 40), (8, 3, 17), (3, 3, 100)):
+        formula = (features - 1) * max(loop, contexts) + (contexts - 1) + loop
+        if lane_cycles(contexts, loop, features) != formula:
+            raise ValueError(f"FP lane schedule differs from the HDS formula for C={contexts}, L={loop}")
+
     # Capability registers: every tier maps to words that fit their fields, and the words differ per tier.
     words = {name: profile.capability_registers(DOCS / "tcop_regs.json") for name, profile in profiles.items()}
-    if any(sorted(item) != [0x28, 0x2C, 0x30, 0x34, 0x38] for item in words.values()):
-        raise ValueError("capability register set differs from offsets 0x28 to 0x38")
+    if any(sorted(item) != [0x28, 0x2C, 0x30, 0x34, 0x38, 0x44] for item in words.values()):
+        raise ValueError("capability register set differs from offsets 0x28 to 0x38 and 0x44")
     if any(words[name][0x28] != profiles[name].profile_id for name in words):
         raise ValueError("tcop_cap_id differs from the profile identifier")
     if len({tuple(sorted(item.items())) for item in words.values()}) != 4:
@@ -965,7 +1041,7 @@ def main():
     print(f"PASS ABI: {schemas} descriptor schemas, {fields} body offsets and {values} constants")
     check_build_capability()
     print("PASS build capability validation: mode, family dependencies and precision subsets")
-    print(f"PASS scalable configuration: {check_scalable_config()} tier profiles, chunk planner, K chain and weight streams")
+    print(f"PASS scalable configuration: {check_scalable_config()} tier profiles, chunk planner, K chain, weight streams and timing options")
     print(f"PASS numerical references: {check_numerical_references()} directed vectors")
     if args.cc:
         check_c_encoder(hds, args.cc)

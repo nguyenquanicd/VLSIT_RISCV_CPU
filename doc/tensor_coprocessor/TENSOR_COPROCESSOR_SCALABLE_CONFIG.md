@@ -63,6 +63,11 @@ The file [tcop_tier_m.json](profiles/tcop_tier_m.json) is the reference example.
 | `mac_row`, `mac_col`, `array_count`, `cmd_queue_depth`, `axi_data_w` | as section 2.1 | `TCOP_BUILD_MAC_ROW` and so on |
 | `sram_bytes` | multiple of 1,024 | `TCOP_BUILD_SRAM_BYTES` |
 | `pipeline_cuts` | 0 to 31 | `TCOP_BUILD_PIPELINE_CUTS` |
+| `pipe_depth_input`, `_mul`, `_drain`, `_epilogue`, `_post`, `_mem`, `_xbar`, `_ctrl` | 0 to 2, 0 to 4, 0 to 2, 0 to 12, 0 to 3, 0 to 4, 0 to 3, 0 to 8 | `TCOP_BUILD_PIPE_DEPTH_INPUT` and so on; `pipeline_cuts` shall equal the bits of depths input, mul, epilogue, post and mem that are above 0 |
+| `acc_cs`, `clk_tensor_async` | 0, 1 | `TCOP_BUILD_ACC_CS`, `TCOP_BUILD_CLK_TENSOR_ASYNC` |
+| `fp_acc_contexts`, `fp_acc_loop_stages` | 1 to 8, both 1 without floating point | `TCOP_BUILD_FP_ACC_CONTEXTS`, `TCOP_BUILD_FP_ACC_LOOP_STAGES`, `TCOP_BUILD_FP_RATE_16` |
+| `fp_numeric_mode` | 0 only (1 reserved) | `TCOP_BUILD_FP_NUMERIC_MODE` |
+| `target_freq_mhz`, `dc_margin_pct`, `timing_closure` | 100 to 4000, 0 to 100, 0 or 1 | informative; `timing_closure=1` is a claim the checker verifies; a target above the host limit needs `clk_tensor_async` |
 | `wdec_mode`, `clk_gate`, `operand_isolate`, `pwr_domain`, `bank_sleep`, `pwr_handshake`, `acc_chain` | as section 2.1 | `TCOP_BUILD_WDEC_MODE` and so on |
 | derived | | `TCOP_BUILD_MACS_PER_CYCLE` = rows x columns x arrays; `TCOP_BUILD_PROFILE_ID` = CRC-32 of the canonical JSON (sorted keys, no spaces, UTF-8) of every key except `profile_name` and `_comment` |
 
@@ -235,6 +240,7 @@ Registers of release 1.1 are unchanged. The extension adds read-only capability 
 | 0x38 | `tcop_cap_bus` | RO | `axi_data_w` [15:0], `pipeline_cuts` [20:16] |
 | 0x3C | `tcop_pwr_ctrl` | RW | `idle_policy` [1:0], `gate_delay` [11:4] in units of 16 cycles |
 | 0x40 | `tcop_pwr_sts` | RO | `state` [2:0], `arrays_on` [15:8] |
+| 0x44 | `tcop_cap_pipe` | RO | `depth_input` [1:0], `depth_mul` [4:2], `depth_drain` [6:5], `depth_epilogue` [10:7], `depth_post` [12:11], `depth_xbar` [14:13], `depth_ctrl` [18:15], `depth_mem` [21:19], `acc_cs` [22], `clk_async` [23], `fp_contexts` [27:24], `fp_loop_stages` [31:28] |
 
 Capability registers are static build constants and need no new CDC. `tcop_pwr_ctrl` and `tcop_pwr_sts` use the generated asynchronous CSR bridge like the existing core-domain registers, so the CDC inventory of HDS section 7.2 gains no entry. Software reads `tcop_cap_id` before the first command and shall stop if it differs from its compiled `TCOP_BUILD_PROFILE_ID`.
 
@@ -302,6 +308,9 @@ Open items: SW-OPEN-2 (which framework hook first), SW-OPEN-3 (lossy table quant
 | TEST-057 | Compiler legalisation, chunk plans and variant choice against the HDS caps |
 | TEST-058 | One model on every tier: equal bits for integer operations, per-operation rule for floating point |
 | TEST-059 | OP-001 accumulator chain against one command, range boundaries and flag gating |
+| TEST-060 | Depth sweep equivalence and the model minimum of each timing profile |
+| TEST-061 | Clock-domain crossing of commands, results and errors with the separate tensor clock |
+| TEST-062 | FP accumulator contexts and loop ranks against the ordered reference and the lane formula |
 
 Rows for these tests, the requirements and the decisions are in HDS sections 3, 15.2, 19 and 20.2. `python scripts/check_tensor_spec.py` runs the profile, chunk-plan and weight-stream checks that need no RTL.
 
@@ -318,5 +327,47 @@ Rows for these tests, the requirements and the decisions are in HDS sections 3, 
 | DEC-083 | Compiler strategy: framework hook first, chunk planner, no instruction scheduling | Proposed |
 | DEC-084 | Integer zero-skip only; no floating-point zero-skip | Proposed |
 | DEC-085 | OP-001 accumulator chain for a K above the cap (closes SW-OPEN-1) | Accepted 2026-11-30 |
+| DEC-086 | Timing target above 1 GHz: frequency, corner and DC margin | Accepted 2026-11-30: 1 GHz, SS, margin 0.3 |
+| DEC-087 | Selectable separate tensor clock with an asynchronous command FIFO after commit | Accepted 2026-11-30 as a parameter |
+| DEC-088 | Selectable pipeline depths and a carry-save INT8 accumulator | Accepted 2026-11-30 as parameters |
+| DEC-089 | Selectable FP32 loop ranks and accumulator contexts (interleave, lower rate); wide accumulator reserved | Accepted 2026-11-30 as parameters |
+| DEC-090 | `PARA_FP_NUMERIC_MODE=1` reserved until a numeric contract exists | Accepted 2026-11-30 |
 
 Not decided here: process technology and corner, absolute power and area, the tier SRAM sizes, the Q-Channel revision, and the lossy table quantiser.
+
+## 10. Timing closure: parameters chosen per circumstance
+
+Full analysis: [TENSOR_1GHZ_TIMING_STUDY.md](../../project_support/reports/tensor_1ghz_2026-11-30/TENSOR_1GHZ_TIMING_STUDY.md). The estimates come from unit delays measured in the cluster DC runs (SS, 40.4 ps per cell, full adder 145 ps); no tensor RTL exists, so the depths are candidates verified only against that model (REQ-TIME-004). The accepted target is 1 GHz, SS, DC margin 0.3 (DEC-086). Every option below is a build parameter (DEC-087 to DEC-090): one core, and the SoC picks the implementation that fits its clock, area and workload.
+
+### 10.1 Parameters
+
+| Parameter (profile key) | Choices | Selects |
+|---|---|---|
+| `PARA_CLK_TENSOR_ASYNC_EN` (`clk_tensor_async`) | 0, 1 | 0: datapath on the host clock, no crossing. 1: own clock, asynchronous command FIFO after commit; required above the host limit |
+| `PARA_PIPE_DEPTH_*` (`pipe_depth_*`) | see section 2.3 | extra register ranks at eight boundaries; results do not depend on them |
+| `PARA_ACC_CS_EN` (`acc_cs`) | 0, 1 | 0: INT8 accumulator with a 32-bit adder (closes to 1.38 GHz at margin 0.3). 1: carry-save with the final adder in the drain |
+| `PARA_FP_ACC_LOOP_STAGES` (`fp_acc_loop_stages`) | 1 to 8 | L, register ranks in the FP32 accumulate loop |
+| `PARA_FP_ACC_CONTEXTS` (`fp_acc_contexts`) | 1 to 8 | C, interleaved accumulators per PE. Rate per PE is min(1, C / L) |
+| `PARA_FP_NUMERIC_MODE` (`fp_numeric_mode`) | 0 | 0 only; 1 is reserved |
+
+### 10.2 Which implementation for which circumstance
+
+| Circumstance | Setting | Cost |
+|---|---|---|
+| Host-limited clock, bring-up (about 0.5 GHz or less) | `clk_tensor_async` 0, depths 0, C = L = 1, `acc_cs` 0 | none: the release-1 behaviour; the tier profiles `tcop_tier_{s,m,l,x}.json` |
+| 1 GHz, SS, margin 0.3, full FP rate | `clk_tensor_async` 1; mul 2, drain 1, epilogue 7, post 1, ctrl 3, mem 2 (placeholder for the macro), xbar 1 on tier X; C = L = 4 | PE area +40 % (S) to +53 % (M, L, X); profiles `tcop_tier_{s,m,l,x}_1ghz.json` |
+| 1 GHz, area first, FP rarely used | as above with C = 1 and L = 4 | FP rate per PE 1/4; saves three accumulator contexts per PE |
+| 1 GHz with a proven dual-path FP adder | L = 3, C = 3 | one rank and one context less; needs RTL evidence |
+| INT8 only | `PARA_DATA_PREC` 0: C = L = 1, no FP product ranks | smallest PE |
+| 1.5 GHz, SS, margin 0.3 | mul 3, drain 1, epilogue 12, post 2, ctrl 6, `acc_cs` 1, L = C = 6, xbar 2 on tier X | more ranks and contexts; see the study |
+| The host also reaches the target | `clk_tensor_async` 0 | removes the crossing |
+| Slow SRAM macro or a large die | raise `pipe_depth_mem`, `pipe_depth_xbar` | latency only |
+| 2 GHz, SS, margin 0.3 | not reachable by pipeline alone (the carry-save loop 0.34 ns exceeds the 0.305 ns budget) | needs margin 0 or a faster node |
+
+### 10.3 Rules
+
+- Results, status codes and error priority do not depend on any depth, on `acc_cs` or on C and L (REQ-TIME-001). Within one context the FP32 order and rounding of DEC-068 hold.
+- `pipeline_cuts` (for the capability register `tcop_cap_bus`) derives from the depths: bit 0 input, 1 multiplier, 2 epilogue, 3 post, 4 memory response.
+- A build without floating point has C = L = 1. A target above `HOST_FMAX_MHZ_SS` (550 MHz, from the worst cluster path of 1.77 ns) needs `clk_tensor_async`.
+- `tcop_cap_pipe` (0x44) reports all of them so the driver and the compiler performance model can read the build; the compiler uses `Profile.fp_rate()` and `Profile.pipeline_latency_cycles()`.
+- A profile with `timing_closure=1` is checked against the model minimum for its target by `python scripts/check_tensor_spec.py` (REQ-TIME-004). That is not a replacement for STA.
