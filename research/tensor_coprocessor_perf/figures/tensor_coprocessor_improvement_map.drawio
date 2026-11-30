@@ -1,0 +1,45 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="improvement_map" name="Improvement map">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="Tensor coprocessor: existing blocks (HDS section 5.1) and evidence-linked improvement candidates (report section 9)" style="text;html=1;fontSize=16;fontStyle=1;align=left;" vertex="1" parent="1"><mxGeometry x="40" y="20" width="1300" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="host" value="CVA6 host&#xa;(HDS: CV-X-IF custom-0 issue/commit/result)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="40" y="120" width="160" height="70" as="geometry"/></mxCell>
+        <mxCell id="adapter" value="m_cvxif_adapter&#xa;decode, command queue, dispatch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="260" y="120" width="170" height="70" as="geometry"/></mxCell>
+        <mxCell id="mem" value="m_mem_path&#xa;AXI4 DMA, banked SRAM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="260" y="300" width="170" height="70" as="geometry"/></mxCell>
+        <mxCell id="dram" value="External memory&#xa;(256-bit AXI candidate, ~64 GB/s per direction in HDS sec. 6.1.1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="40" y="300" width="160" height="70" as="geometry"/></mxCell>
+
+        <mxCell id="wdec" value="IP-1 weight decoder (proposed)&#xa;lossless compression + 4/2-bit table weights&#xa;Evidence: D6 sec. 2.4, D9 Direct Convolution Mode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="520" y="290" width="230" height="90" as="geometry"/></mxCell>
+        <mxCell id="array" value="m_systolic_array x PARA_ARRAY_COUNT&#xa;dense / 2:4 sparse MAC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="840" y="290" width="200" height="90" as="geometry"/></mxCell>
+        <mxCell id="gemv" value="IP-2 matrix-vector datapath (proposed, low confidence)&#xa;decode GEMV, split-K merge&#xa;Evidence: P9; HDS RV-016. Sizing check: port-limited, not occupancy-limited" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="840" y="460" width="200" height="90" as="geometry"/></mxCell>
+        <mxCell id="accum" value="m_accum&#xa;accumulator, bias" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1110" y="290" width="150" height="90" as="geometry"/></mxCell>
+        <mxCell id="epi" value="m_elemwise / m_reduce&#xa;epilogue, softmax, norm, argmax" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1110" y="120" width="150" height="90" as="geometry"/></mxCell>
+        <mxCell id="chain" value="IP-3 operator chaining (proposed)&#xa;Evidence: D6 sec. 2.6.3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="840" y="120" width="200" height="70" as="geometry"/></mxCell>
+        <mxCell id="prune" value="IP-5 attention pruning top-k (proposed, low confidence)&#xa;Evidence: P8, P12, P13" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="520" y="460" width="230" height="70" as="geometry"/></mxCell>
+        <mxCell id="mx" value="IP-4 alternative: MX-style matrix tiles on the host vector unit&#xa;(replaces, not extends, this block; Evidence: P5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="40" y="460" width="390" height="70" as="geometry"/></mxCell>
+        <mxCell id="pins" value="Pads / PHY / package for the AXI port&#xa;UNKNOWN: not documented in retained sources" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;" vertex="1" parent="1"><mxGeometry x="40" y="600" width="390" height="60" as="geometry"/></mxCell>
+
+        <mxCell id="e1" style="endArrow=classic;html=1;" edge="1" parent="1" source="host" target="adapter"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="endArrow=classic;html=1;" edge="1" parent="1" source="adapter" target="mem"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="endArrow=classic;html=1;startArrow=classic;" edge="1" parent="1" source="dram" target="mem"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="mem" target="wdec"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="wdec" target="array"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="endArrow=classic;html=1;" edge="1" parent="1" source="array" target="accum"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" style="endArrow=classic;html=1;" edge="1" parent="1" source="accum" target="epi"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="epi" target="chain"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="mem" target="gemv"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="345" y="505"/></Array></mxGeometry></mxCell>
+        <mxCell id="e10" style="endArrow=classic;html=1;dashed=1;strokeColor=#d79b00;" edge="1" parent="1" source="gemv" target="accum"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1185" y="505"/></Array></mxGeometry></mxCell>
+        <mxCell id="e11" style="endArrow=classic;html=1;dashed=1;strokeColor=#999999;" edge="1" parent="1" source="mem" target="pins"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="235" y="630"/></Array></mxGeometry></mxCell>
+
+        <mxCell id="lg_title" value="Legend" style="text;html=1;fontStyle=1;align=left;" vertex="1" parent="1"><mxGeometry x="520" y="600" width="80" height="20" as="geometry"/></mxCell>
+        <mxCell id="lg1" value="Block in the HDS (documented in repository)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="520" y="625" width="260" height="30" as="geometry"/></mxCell>
+        <mxCell id="lg2" value="Proposal linked to cited evidence (hypothesis)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1"><mxGeometry x="800" y="625" width="260" height="30" as="geometry"/></mxCell>
+        <mxCell id="lg3" value="Unknown or not documented" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;" vertex="1" parent="1"><mxGeometry x="1080" y="625" width="200" height="30" as="geometry"/></mxCell>
+        <mxCell id="note" value="Block placement of IP-1, IP-2, IP-3 is inferred by the researcher from the cited documents; no source shows these blocks in this coprocessor. IDs refer to the report sections 2 and 9." style="text;html=1;whiteSpace=wrap;align=left;fontSize=11;" vertex="1" parent="1"><mxGeometry x="520" y="680" width="760" height="40" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

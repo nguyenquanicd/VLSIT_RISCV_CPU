@@ -33,7 +33,8 @@ def _decode_finite(bits, shape):
     return sign, magnitude
 
 
-def fp_gemm_dot(a, b, precision, *, initial_c=None, bias=None, residual=None):
+def fp_gemm_dot(a, b, precision, *, initial_c=None, bias=None, residual=None,
+                acc_start=0, export_accumulator=False):
     """Return (output bits or None, status symbol) for one logical output.
 
     a and b provide unsigned input encodings in increasing logical K order.
@@ -44,12 +45,17 @@ def fp_gemm_dot(a, b, precision, *, initial_c=None, bias=None, residual=None):
     if precision not in FLOAT16_FORMATS or not len(a) or len(a) != len(b):
         raise ValueError("invalid GEMM precision or K extent")
     shape = FLOAT16_FORMATS[precision]
-    accumulator = 0
+    accumulator = acc_start
     try:
+        if acc_start:
+            _decode_finite(acc_start, FP32)  # a carried NaN or infinity is a numeric error
         for left, right in zip(a, b):
             x, y = _widen_finite((left, right), shape)
             accumulator = fma_fp32(x, y, accumulator)
             _decode_finite(accumulator, FP32)
+        if export_accumulator:
+            # acc_out: the raw FP32 accumulator bits, no addend and no conversion (DEC-085).
+            return accumulator, "TC_STATUS_OK"
         for addend in (initial_c, bias, residual):
             if addend is not None:
                 widened, = _widen_finite((addend,), shape)
