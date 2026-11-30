@@ -39,6 +39,8 @@
 // Pass the timing options PARA_TIMING_G4 and PARA_TIMING_G5 to CVA6 as VlsitG4 and VlsitG5.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass the timing option PARA_TIMING_G12 to CVA6 as VlsitG12.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass the timing option PARA_TIMING_G10 to CVA6 as VlsitG10.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -92,6 +94,11 @@ module m_vlsit_riscv_cpu_tile #(
   // without the mispredict flush, no operand silencing of the one-cycle units.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
   // Parameter unit: mode.
+  // Parameter Description: compile-time option G10, registered increment of the retired-instruction counter with an
+  // exact view for CSR reads.
+  // Parameter values: 0 = off, 1 = on (counter values read by software unchanged in every clock).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G10 = 32'd0,
   parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
@@ -408,6 +415,7 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG2(32'(PARA_TIMING_G2)),
     .VlsitG4(32'(PARA_TIMING_G4)),
     .VlsitG5(32'(PARA_TIMING_G5)),
+    .VlsitG10(32'(PARA_TIMING_G10)),
     .VlsitG12(32'(PARA_TIMING_G12)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),

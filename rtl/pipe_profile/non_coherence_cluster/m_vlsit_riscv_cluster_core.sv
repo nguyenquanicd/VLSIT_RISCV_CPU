@@ -38,6 +38,8 @@
 // Pass PARA_TIMING_G6 to the CPU tile array; PARA_TIMING_G7 adds a fall-through register on the LLC R channel.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G12 to the CPU tile array.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G10 to the CPU tile array.
 module m_vlsit_riscv_cluster_core #(
   // Parameter Description: number of active CVA6 harts.
   // Parameter values: 2 or 4; default is 4.
@@ -79,6 +81,11 @@ module m_vlsit_riscv_cluster_core #(
   // without the mispredict flush, no operand silencing of the one-cycle units.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
   // Parameter unit: mode.
+  // Parameter Description: compile-time option G10, registered increment of the retired-instruction counter with an
+  // exact view for CSR reads.
+  // Parameter values: 0 = off, 1 = on (counter values read by software unchanged in every clock).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G10 = 32'd0,
   parameter logic [31:0] PARA_TIMING_G12 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
@@ -583,6 +590,7 @@ module m_vlsit_riscv_cluster_core #(
     .PARA_TIMING_G4(PARA_TIMING_G4),
     .PARA_TIMING_G5(PARA_TIMING_G5),
     .PARA_TIMING_G6(PARA_TIMING_G6),
+    .PARA_TIMING_G10(PARA_TIMING_G10),
     .PARA_TIMING_G12(PARA_TIMING_G12),
     .PARA_CMO_EN(32'd1),
     .PARA_CPU_NUM(PARA_CPU_NUM),

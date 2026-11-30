@@ -30,11 +30,16 @@
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: PIPE_PMP and above export NAPOT mask/base per PMP entry computed from the value written to pmpaddr;
 // PIPE_FULL exports the ASID that satp takes at the next clock edge.
+// 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG10: registered increment of instret (inc_q) and an exact view instret_q + inc_q for CSR
+// reads and RVFI; a write of MINSTRET/MINSTRETH applies the increment of its own clock directly.
 
 module csr_regfile
   import ariane_pkg::*;
 #(
     parameter int unsigned           VlsitPipe          = 0,
+    // G10: 0 = original instret update, 1 = registered increment with an exact view
+    parameter int unsigned           VlsitG10           = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg            = config_pkg::cva6_cfg_empty,
     parameter type                   exception_t        = logic,
     parameter type                   jvt_t              = logic,
@@ -367,6 +372,13 @@ module csr_regfile
 
   logic [63:0] cycle_q, cycle_d;
   logic [63:0] instret_q, instret_d;
+
+  // G10 (VlsitG10 = 1): registered increment of instret. inc_q holds the number of instructions retired in the previous
+  // clock; instret_view = instret_q + inc_q equals, in every clock, the value instret_q has without G10. CSR reads and
+  // RVFI use the view; a CSR write of MINSTRET/MINSTRETH applies the increment of its own clock (k) directly.
+  logic [63:0] instret_orig_d, instret_view, instret_view_k, instret_rd;
+  logic [1:0] g10_inc_raw, g10_inc_n, g10_inc_q;
+  logic g10_wr_lo, g10_wr_hi, g10_k;
 
   riscv::pmpcfg_t [63:0] pmpcfg_q, pmpcfg_d, pmpcfg_next;
   logic [63:0][CVA6Cfg.PLEN-3:0] pmpaddr_q, pmpaddr_d, pmpaddr_next;
@@ -730,9 +742,9 @@ module csr_regfile
         riscv::CSR_MCYCLEH:
         if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(cycle_q[63:32]);
         else read_access_exception = 1'b1;
-        riscv::CSR_MINSTRET: csr_rdata = instret_q[CVA6Cfg.XLEN-1:0];
+        riscv::CSR_MINSTRET: csr_rdata = instret_rd[CVA6Cfg.XLEN-1:0];
         riscv::CSR_MINSTRETH:
-        if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(instret_q[63:32]);
+        if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(instret_rd[63:32]);
         else read_access_exception = 1'b1;
         riscv::CSR_CYCLE:
         if (CVA6Cfg.RVZicntr) csr_rdata = cycle_q[CVA6Cfg.XLEN-1:0];
@@ -743,11 +755,11 @@ module csr_regfile
           else read_access_exception = 1'b1;
         else read_access_exception = 1'b1;
         riscv::CSR_INSTRET:
-        if (CVA6Cfg.RVZicntr) csr_rdata = instret_q[CVA6Cfg.XLEN-1:0];
+        if (CVA6Cfg.RVZicntr) csr_rdata = instret_rd[CVA6Cfg.XLEN-1:0];
         else read_access_exception = 1'b1;
         riscv::CSR_INSTRETH:
         if (CVA6Cfg.RVZicntr)
-          if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(instret_q[63:32]);
+          if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(instret_rd[63:32]);
           else read_access_exception = 1'b1;
         else read_access_exception = 1'b1;
         //Event Selector
@@ -1035,6 +1047,70 @@ module csr_regfile
       endcase
     end
   end
+
+  // ---------------------------
+  // G10: retired-instruction counter with a registered increment
+  // ---------------------------
+  // Today's increment of this clock (the same condition as the counter loop of csr_update).
+  always_comb begin : g10_inc
+    g10_inc_raw = '0;
+    if (!(CVA6Cfg.DebugEn && debug_mode_q)) begin
+      for (int i = 0; i < CVA6Cfg.NrCommitPorts; i++) begin
+        if (commit_ack_i[i] && !ex_i.valid && (!CVA6Cfg.PerfCounterEn || (CVA6Cfg.PerfCounterEn && !mcountinhibit_q[2])))
+          g10_inc_raw = g10_inc_raw + 2'd1;
+      end
+    end
+    // a write of MINSTRET/MINSTRETH applies its own increment (k) in the same clock
+    g10_inc_n = (g10_wr_lo || g10_wr_hi) ? 2'd0 : g10_inc_raw;
+  end
+  // In a write clock the CSR instruction is the commit head and retires alone (commit_stage: no second commit after a
+  // CSR head), so today's increment of that clock is 1 unless debug mode or mcountinhibit[2] blocks counting.
+  assign g10_k = !(CVA6Cfg.DebugEn && debug_mode_q) && !(CVA6Cfg.PerfCounterEn && mcountinhibit_q[2]);
+  assign instret_view = instret_q + 64'(g10_inc_q);
+  assign instret_view_k = instret_view + 64'(g10_k);
+  assign instret_rd = (VlsitG10 != 0) ? instret_view : instret_q;
+  always_comb begin : g10_instret_next
+    if (VlsitG10 == 0) begin
+      instret_d = instret_orig_d;
+    end else begin
+      instret_d = instret_view;
+      if (g10_wr_lo) begin
+        instret_d = instret_view_k;
+        instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+      end
+      if (g10_wr_hi) begin
+        instret_d = instret_view_k;
+        instret_d[63:32] = csr_wdata[31:0];
+      end
+    end
+  end
+  if ((VlsitG10 != 0) && CVA6Cfg.Sdtrig) begin : gen_bad_g10_sdtrig
+    $error("VlsitG10 requires Sdtrig = 0 (the icount trigger would see the registered counter)");
+  end
+  //pragma translate_off
+  // G10-EQ: a shadow counter updated with today's equation must equal the view in every clock.
+  logic [63:0] g10_shadow_q;
+  int unsigned g10_eq_errors = 0;
+  logic [63:0] g10_shadow_d;
+  always_comb begin
+    // today's equation applied to the shadow itself: add the increment, then replace the written half
+    g10_shadow_d = g10_shadow_q + 64'(g10_inc_raw);
+    if (g10_wr_lo) g10_shadow_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+    if (g10_wr_hi) g10_shadow_d[63:32] = csr_wdata[31:0];
+  end
+  always @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) g10_shadow_q <= 64'b0;
+    else g10_shadow_q <= g10_shadow_d;
+  end
+  always @(posedge clk_i) begin
+    if ((VlsitG10 != 0) && rst_ni && (instret_view !== g10_shadow_q)) begin
+      g10_eq_errors <= g10_eq_errors + 1;
+      if (g10_eq_errors < 5) $display("G10-EQ MISMATCH t=%0t view=%h shadow=%h", $time, instret_view, g10_shadow_q);
+    end
+  end
+  final if (VlsitG10 != 0) $display("G10-EQ mismatches %0d", g10_eq_errors);
+  //pragma translate_on
+
   // ---------------------------
   // CSR Write and update logic
   // ---------------------------
@@ -1046,6 +1122,8 @@ module csr_regfile
     automatic logic [63:0] instret;
 
     mtval_d = '0;
+    g10_wr_lo = 1'b0;
+    g10_wr_hi = 1'b0;
 
     if (CVA6Cfg.RVS) begin
       satp = satp_q;
@@ -1062,7 +1140,7 @@ module csr_regfile
     // Counters
     // --------------------
     cycle_d         = cycle_q;
-    instret_d       = instret_q;
+    instret_orig_d  = instret_q;
     dcache_d        = dcache_q;
 
     if (!(CVA6Cfg.DebugEn && debug_mode_q)) begin
@@ -1071,7 +1149,7 @@ module csr_regfile
         if (commit_ack_i[i] && !ex_i.valid && (!CVA6Cfg.PerfCounterEn || (CVA6Cfg.PerfCounterEn && !mcountinhibit_q[2])))
           instret++;
       end
-      instret_d = instret;
+      instret_orig_d = instret;
       // increment the cycle count
       if (!CVA6Cfg.PerfCounterEn || (CVA6Cfg.PerfCounterEn && !mcountinhibit_q[0]))
         cycle_d = cycle_q + 1'b1;
@@ -1842,9 +1920,15 @@ module csr_regfile
         riscv::CSR_MCYCLEH:
         if (CVA6Cfg.IS_XLEN32) cycle_d[63:32] = csr_wdata[31:0];
         else update_access_exception = 1'b1;
-        riscv::CSR_MINSTRET: instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+        riscv::CSR_MINSTRET: begin
+          instret_orig_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+          g10_wr_lo = 1'b1;
+        end
         riscv::CSR_MINSTRETH:
-        if (CVA6Cfg.IS_XLEN32) instret_d[63:32] = csr_wdata[31:0];
+        if (CVA6Cfg.IS_XLEN32) begin
+          instret_orig_d[63:32] = csr_wdata[31:0];
+          g10_wr_hi = 1'b1;
+        end
         else update_access_exception = 1'b1;
         //Event Selector
         riscv::CSR_MHPM_EVENT_3,
@@ -2984,6 +3068,7 @@ module csr_regfile
       // timer and counters
       cycle_q                <= 64'b0;
       instret_q              <= 64'b0;
+      g10_inc_q              <= 2'b0;
       // aux registers
       en_ld_st_translation_q <= 1'b0;
       // wait for interrupt
@@ -3082,6 +3167,7 @@ module csr_regfile
       // timer and counters
       cycle_q                <= cycle_d;
       instret_q              <= instret_d;
+      g10_inc_q              <= g10_inc_n;
       // aux registers
       en_ld_st_translation_q <= en_ld_st_translation_d;
       // wait for interrupt
@@ -3290,7 +3376,7 @@ module csr_regfile
   assign rvfi_csr_o.fiom_q = fiom_q;
   assign rvfi_csr_o.mcountinhibit_q = mcountinhibit_q;
   assign rvfi_csr_o.cycle_q = cycle_q;
-  assign rvfi_csr_o.instret_q = instret_q;
+  assign rvfi_csr_o.instret_q = instret_rd;
   assign rvfi_csr_o.dcache_q = dcache_q;
   assign rvfi_csr_o.icache_q = icache_q;
   assign rvfi_csr_o.acc_cons_q = CVA6Cfg.EnableAccelerator ? acc_cons_q : '0;

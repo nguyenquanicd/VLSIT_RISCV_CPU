@@ -3,7 +3,7 @@ document_type: asic_ip_design_specification
 document_id: "VLSIT-RISCV32-DUAL-QUAD-CPU-CLUSTER"
 title: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification"
 ip_name: "VLSIT RISC-V 32-bit Dual/Quad CPU Cluster"
-version: "0.8"
+version: "0.9"
 status: "Draft - RV32 profile of the 64-bit cluster; RTL in rtl/rv32_profile (lint clean), directed simulation in verification/rv32_profile"
 language: "English"
 rtl_rules: "VLSIT_RTL_Design_Rule.md v2"
@@ -13,6 +13,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 # VLSIT RISC-V 32-bit Dual/Quad CPU Cluster Design Specification
 
 **Revision 0.1, 2026-11-25.** First draft. Defines a 32-bit (RV32) profile of the VLSIT dual/quad CPU cluster. The cluster architecture, coherence protocol, interfaces and CSR map are those of the 64-bit cluster; only the CVA6 core configuration and the CPU tile adapter change. The Vietnamese companion summary is [README.md](README.md).
+
+**Revision 0.9, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G10` (retired-instruction counter with a registered increment and an exact view for CSR reads; cycle-neutral) with Figure 8.4-M; later subsections are renumbered.
 
 **Revision 0.8, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G12` (one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units; cycle-neutral), with before-and-after logic diagrams (Figures 8.4-J to 8.4-L); later subsections are renumbered.
 
@@ -408,9 +410,10 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G5` | 0 or 1 | `VlsitG5` in CVA6, `aes` | table form of the AES S-box |
 | `PARA_TIMING_G6` | 0 or 1 | `PARA_TIMING_G6` in the CPU tile array, the coherence tile array and the fabric | registered victim-line match matrix in the coherence fabric |
 | `PARA_TIMING_G7` | 0 or 1 | used in `m_vlsit_riscv_cluster_core.sv` | fall-through register on the LLC read-data channel |
+| `PARA_TIMING_G10` | 0 or 1 | `VlsitG10` in CVA6, `csr_regfile` | retired-instruction counter with a registered increment and an exact view |
 | `PARA_TIMING_G12` | 0 or 1 | `VlsitG12` in CVA6, `issue_stage`, `issue_read_operands`, `scoreboard`, `ex_stage` | one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g12`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -430,10 +433,11 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G4 | `PARA_TIMING_G4` | multiplier, `multiplier.sv`, `mult.sv`, `ex_stage.sv` | four 17 x 17 products in stage 1, sum in stage 2; `flu_ready_o` low while stage 1 holds a multiplication | `fu_data_q -> mult_result_q` (2.5 %) | dependent MUL +1 cycle (MUL-LAT +16 over 16); one more issue bubble after each MUL (MUL-STREAM +16 over 16) | simulated |
 | G5 | `PARA_TIMING_G5` | crypto unit, `aes.sv` | table S-box (16 rows of 128 bits) instead of the bitsliced circuit for the RV32 instructions | AES S-box (part of the 11.0 % of G2) | none (same latency and results) | simulated (SBOX-ALL) |
 | G6 | `PARA_TIMING_G6` | coherence fabric, `m_vlsit_riscv_coh_fabric.sv` | victim-line compares moved to the write side into a registered 8 x 8 match matrix | `reg_ctx_victim_line`, `reg_ctx_pa_line` -> busy -> allocation and FSM (0.3 %) | none (cycle-exact; every cycle count equal) | simulated (VIC-BUSY, invariant probe) |
+| G10 | `PARA_TIMING_G10` | CSR file, `csr_regfile.sv` | instret takes `instret_q + inc_q` (registered increment); CSR reads and RVFI use this exact view | commit decision + 64-bit addition into `instret_q` (96 endpoints) | none (values read by software identical in every clock) | simulated (G10-EQ, CNT-RW) |
 | G12 | `PARA_TIMING_G12` | issue and execute stages, `issue_read_operands.sv`, `scoreboard.sv`, `ex_stage.sv` | write-back data enters the operand registers through one AND-OR level; scoreboard payload enable without the branch flush; no operand silencing | ALU -> operand register loop (39 cells), branch -> scoreboard (48 cells), write-back -> forwarding (369 reported endpoints) | none (cycle-exact; every cycle count equal) | simulated (G12-EQ, FWD-ALL) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
-Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15 and 16.
+Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15, 16 and 17.
 
 #### 8.4.3 Where the options act
 
@@ -554,17 +558,31 @@ Files (pipeline build): `issue_read_operands.sv`, `scoreboard.sv` and `issue_sta
 
 Verification: `G12-EQ` (operands equal to the original expression in every clock), test `FWD-ALL` (every write-back source to every consumer at distance 0, 1 and 2, FPU to FMA third operand, mispredicted branches with dependent wrong-path instructions), the regression of `verification/pipe_profile` with G12 off and on (every cycle count equal), and lint. Results: `rtl_ip_report.md` Section 16.10.
 
-#### 8.4.12 S2, S5, S7 and S11
+#### 8.4.12 G10: retired-instruction counter
+
+![G10 before and after](figures/timing_options/g10_instret.svg)
+
+**Figure 8.4-M.** The retired-instruction counter before and after G10.
+
+*Path.* `csr_regfile.sv` adds, every clock, the number of `commit_ack_i[i] & !ex_i.valid` (outside debug mode and when `mcountinhibit[2]` is clear) to the 64-bit `instret_q`, and replaces one half on a CSR write of MINSTRET or MINSTRETH. `commit_ack_i` carries the whole commit decision (CSR exception check, store buffer, commit head), so the commit decision and a 64-bit carry chain share one clock: 96 endpoints of `instret_q` (both tiles) in synthesis run tp2, worst −0.426 ns at 1.282 ns (about 10.5 cells too long; the reports hold no full path, so the split is estimated at about 28 to 30 cells of commit logic and about 10 to 12 cells of addition and write multiplexer).
+
+*Change.* `inc_n` (0 to 2) is today's increment of the clock, 0 in a clock that writes MINSTRET or MINSTRETH; it is registered in `inc_q`. The counter takes `instret_view = instret_q + inc_q`, an addition of registered values. On a write of MINSTRET it takes `{(instret_view + k)[63:32], csr_wdata}`, on a write of MINSTRETH `{csr_wdata, (instret_view + k)[31:0]}`, where `k` is 1 unless debug mode or `mcountinhibit[2]` blocks counting. CSR reads (MINSTRET, MINSTRETH, INSTRET, INSTRETH) and the RVFI port use `instret_view`.
+
+*Why the values are exact.* `instret_view` equals, in every clock, the value `instret_q` has without G10: without a write, `view(t+1) = view(t) + count(t)`, the same recurrence as today. In a write clock the CSR instruction is the commit head and retires alone (the commit stage does not commit a second instruction after a CSR head), so today's increment in that clock is exactly `k`; G10 applies `k` directly and does not register an increment, which reproduces both halves and the carry between them. Software therefore reads the same counter value in the same clock as without G10; no read is delayed. A simulation-only shadow counter computed with today's equation is compared with `instret_view` in every clock (`G10-EQ`).
+
+*Effect and cost.* The 96 counter endpoints are fed by `instret_q + inc_q` (about 12 cells); the commit decision now ends at the two `inc_q` bits, as long as the existing commit -> register-file write paths. The CSR read multiplexer gets the view adder at one input, in parallel with the CSR address decode [to be confirmed by synthesis]. Cost: two flip-flops per tile. Restriction: the icount trigger (`instr_count`) would see the registered counter; `Sdtrig` is 0 in this configuration and G10 raises an elaboration error otherwise. Parameter `PARA_TIMING_G10` (range check `gen_bad_g10`, carried as `VlsitG10` to `csr_regfile`). Verification: `G10-EQ`, test `CNT-RW` (reads at distances 0 to 9, user aliases, `mcountinhibit` set and clear, read right after a write, carry from the low to the high half, high write with a wrapping low half), committed traces identical with G10 off and on, regression and lint (`rtl_ip_report.md` Section 17.8).
+
+#### 8.4.13 S2, S5, S7 and S11
 
 ![S2, S5, S7 and S11](figures/timing_options/s_misc.svg)
 
 **Figure 8.4-G.** One register stage each. S2 relies on the FPnew pipeline support (one more output stage). S5 uses the same `spill_register` cut style as the profile-2 boundary cuts. S7 and S11 address paths that do not appear in the 32-bit synthesis data; they are kept in `PIPE_FULL` but have no measured target.
 
-#### 8.4.13 Selection guidance
+#### 8.4.14 Selection guidance
 
 | Goal | Recommended setting | Reason |
 |---|---|---|
-| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1`, `PARA_TIMING_G12=1` | S3, S4, G3, G5, G6, G7 and G12 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6, G7 and G12 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
+| Lowest risk, no performance cost | `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=2`, `PARA_TIMING_G3=1`, `PARA_TIMING_G5=1`, `PARA_TIMING_G6=1`, `PARA_TIMING_G7=1`, `PARA_TIMING_G10=1`, `PARA_TIMING_G12=1` | S3, S4, G3, G5, G6, G7, G10 and G12 add no latency to instructions (S3 and G3 only delay directory operations by one clock; G6, G7, G10 and G12 add no cycle at all); S2 and S5 add one cycle to FP operations and AXI4-Lite responses |
 | Closest to the 1.282 ns synthesis clock | add `PARA_TIMING_G2=1` and `PARA_TIMING_G4=1` | they cut the AES and multiplier paths at the cost of one cycle on Zkn and MUL instructions |
 | Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
 
