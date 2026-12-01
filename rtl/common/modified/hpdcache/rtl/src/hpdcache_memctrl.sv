@@ -125,6 +125,9 @@ import hpdcache_pkg::*;
     input  hpdcache_nline_t                     dir_probe_state_update_nline_i,
     input  hpdcache_way_vector_t                dir_probe_state_update_way_i,
     input  logic [1:0]                          dir_probe_state_update_state_i,
+    // C.23 F4/F8: a Shared-hit upgrade of this line waits for ownership (its way keeps fetch and stays visible)
+    input  logic                                dir_probe_upgrade_pending_i,
+    input  hpdcache_nline_t                     dir_probe_upgrade_nline_i,
 
     input  logic                                dir_cmo_check_entry_i,
     input  hpdcache_set_t                       dir_cmo_check_entry_set_i,
@@ -627,7 +630,8 @@ import hpdcache_pkg::*;
                         wback: (dir_probe_state_update_state_i != LPARA_MESI_I),
                         dirty: (dir_probe_state_update_state_i == LPARA_MESI_M),
                         exclusive: (dir_probe_state_update_state_i == LPARA_MESI_E),
-                        fetch: 1'b0,
+                        fetch: dir_probe_upgrade_pending_i &&  // C.23 F4
+                               (dir_probe_upgrade_nline_i == dir_probe_state_update_nline_i),
                         tag: dir_probe_state_update_tag
                     };
                 end
@@ -779,8 +783,13 @@ import hpdcache_pkg::*;
     always_comb begin : p_com_probe_hit_decode
         dir_probe_hit_way = '0;
         for (int probe_way_idx = 0; probe_way_idx < HPDcacheCfg.u.ways; probe_way_idx++) begin
+            // C.23 F8: a way being refilled keeps the victim tag only as a placeholder (its data is written
+            // back or clean); a probe of that victim line sees I. A Shared-hit upgrade way stays visible.
             dir_probe_hit_way[probe_way_idx] = dir_valid[probe_way_idx]
-                                             & (dir_tags[probe_way_idx] == dir_probe_tag_q);
+                                             & (dir_tags[probe_way_idx] == dir_probe_tag_q)
+                                             & (~dir_fetch[probe_way_idx]
+                                                | (dir_probe_upgrade_pending_i
+                                                   & (dir_probe_upgrade_nline_i == dir_probe_nline_q)));
         end
     end
 
@@ -1095,6 +1104,19 @@ import hpdcache_pkg::*;
         hpdcache_compute_data_ram_cs(data_req_write_size_i, data_req_write_word_i);
 
     assign rd_wr_conflict_o = |(word_sel_req_rd & word_sel_req_wr);
+
+    //pragma translate_off
+    // C.23 SVA: no stage-0 read in the clock of a column-conflicting stage-1 write (F1), and no AMO write in
+    // the clock of another data-array access.
+    always_ff @(posedge clk_i) begin : p_c23_data_sva
+        if (rst_ni) begin
+            if (data_req_read_i && data_req_write_i && rd_wr_conflict_o)
+                $error("C23-SVA: stage-0 data read during a column-conflicting stage-1 write");
+            if (data_amo_write_i && (data_req_read_i || data_req_write_i || data_refill_i))
+                $error("C23-SVA: AMO write in the clock of another data-array access");
+        end
+    end
+    //pragma translate_on
 
     always_comb
     begin : data_ctrl_comb

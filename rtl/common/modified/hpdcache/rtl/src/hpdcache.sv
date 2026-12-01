@@ -65,12 +65,18 @@
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: connect probe/eviction reservation invalidation and protect
 // the local cached atomic read-modify-write against same-line probes.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23: LrscHoldCycles parameter to the controller; F4 upgrade-pending wiring.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23 F8: a probe waits while the write-back of its line is pending in the flush unit.
 module hpdcache
 import hpdcache_pkg::*;
     //  Parameters
     //  {{{
 #(
     parameter hpdcache_cfg_t HPDcacheCfg = '0,
+    // C.23 F2b: cycles a line stays held from probes after an LR (0 = no hold; 16 to 255)
+    parameter int unsigned LrscHoldCycles = 64,
 
     parameter type wbuf_timecnt_t = logic,
 
@@ -430,6 +436,7 @@ import hpdcache_pkg::*;
     logic                  flush_busy;
     hpdcache_nline_t       flush_check_nline;
     logic                  flush_check_hit;
+    logic                  coh_probe_flush_busy;   // C.23 F8: write-back of the probed line pending
     logic                  flush_alloc;
     logic                  flush_alloc_ready;
     // BUG-002: refill grant seen by the miss handler, withheld in a flush allocation clock
@@ -470,6 +477,8 @@ import hpdcache_pkg::*;
     hpdcache_nline_t       coh_probe_lookup_rsp_nline;
 
     logic                  coh_probe_state_update_valid;
+    logic                  coh_probe_upgrade_pending;   // C.23 F4
+    hpdcache_nline_t       coh_probe_upgrade_nline;
     logic                  coh_probe_state_update_ready;
     hpdcache_nline_t       coh_probe_state_update_nline;
     hpdcache_way_vector_t  coh_probe_state_update_way;
@@ -610,6 +619,7 @@ import hpdcache_pkg::*;
 
     hpdcache_ctrl #(
         .HPDcacheCfg                        (HPDcacheCfg),
+        .LrscHoldCycles                     (LrscHoldCycles),
         .hpdcache_nline_t                   (hpdcache_nline_t),
         .hpdcache_tag_t                     (hpdcache_tag_t),
         .hpdcache_set_t                     (hpdcache_set_t),
@@ -678,6 +688,8 @@ import hpdcache_pkg::*;
         .coh_probe_state_update_nline_i      (coh_probe_state_update_nline),
         .coh_probe_state_update_way_i        (coh_probe_state_update_way),
         .coh_probe_state_update_state_i      (coh_probe_state_update_state),
+        .coh_probe_upgrade_pending_i         (coh_probe_upgrade_pending),
+        .coh_probe_upgrade_nline_i           (coh_probe_upgrade_nline),
 
         .st0_mshr_check_o                   (miss_mshr_check),
         .st0_mshr_check_offset_o            (miss_mshr_check_offset),
@@ -968,6 +980,8 @@ import hpdcache_pkg::*;
         .probe_check_valid_i                (coh_probe_query_valid_i),
         .probe_check_nline_i                (coh_probe_query_nline_i),
         .probe_line_busy_o                  (coh_probe_mshr_busy),
+        .probe_upgrade_pending_o            (coh_probe_upgrade_pending),
+        .probe_upgrade_nline_o              (coh_probe_upgrade_nline),
 
         .mshr_alloc_ready_o                 (miss_mshr_alloc_ready),
         .mshr_alloc_i                       (miss_mshr_alloc),
@@ -1038,8 +1052,42 @@ import hpdcache_pkg::*;
     assign coh_cpu_idle_o = rtab_empty && ctrl_empty && miss_mshr_empty;
 
     assign coh_probe_line_busy_o = coh_probe_mshr_busy | coh_probe_pipeline_busy |
+        (coh_probe_query_valid_i && coh_probe_flush_busy) |  // C.23 F8
         (coh_probe_query_valid_i && uc_local_atomic_busy &&
          (coh_probe_query_nline_i == uc_local_atomic_nline));
+
+    //pragma translate_off
+    // C.23 diagnosis: a core request not accepted for 5000 clocks prints the cache state once.
+    int unsigned c23_stall_cnt;
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_c23_stall_mon
+        if (!rst_ni) c23_stall_cnt <= 0;
+        else begin
+            c23_stall_cnt <= (arb_req_valid && !arb_req_ready) ? c23_stall_cnt + 1 : 0;
+            if (c23_stall_cnt == 5000)
+                $display("C23-MON t=%0t %m core request stalled: ctrl_empty=%b rtab_empty=%b mshr_empty=%b flush_empty=%b wbuf_empty=%b uc_ready=%b refill_busy=%b missfsm=%0d refillfsm=%0d flushfsm=%0d memrd=%b/%b memwr=%b/%b wdata=%b/%b own=%b/%b probe=%b/%b",
+                         $time, ctrl_empty, rtab_empty, miss_mshr_empty, flush_empty, wbuf_empty_o, uc_ready,
+                         refill_busy, hpdcache_miss_handler_i.miss_req_fsm_q,
+                         hpdcache_miss_handler_i.refill_fsm_q, gen_flush.flush_i.flush_fsm_q,
+                         mem_req_read_valid_o, mem_req_read_ready_i, mem_req_write_valid_o,
+                         mem_req_write_ready_i, mem_req_write_data_valid_o, mem_req_write_data_ready_i,
+                         coh_own_req_valid_o, coh_own_req_ready_i, coh_probe_req_valid_i, coh_probe_req_ready_o);
+        end
+    end
+    //pragma translate_on
+
+    // C.23 diagnosis: report which term keeps a probe query busy for 1000 clocks.
+    int unsigned c23_busy_cnt;
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_c23_busy_mon
+        if (!rst_ni) c23_busy_cnt <= 0;
+        else begin
+            c23_busy_cnt <= (coh_probe_query_valid_i && coh_probe_line_busy_o) ? c23_busy_cnt + 1 : 0;
+            if (c23_busy_cnt == 1000)
+                $display("C23-MON t=%0t %m probe nline %h busy: mshr=%b pipeline=%b uc_atomic=%b",
+                         $time, coh_probe_query_nline_i, coh_probe_mshr_busy, coh_probe_pipeline_busy,
+                         uc_local_atomic_busy);
+        end
+    end
+    //pragma translate_on
     //  }}}
 
     //  Uncacheable request handler
@@ -1309,6 +1357,8 @@ import hpdcache_pkg::*;
 
             .flush_check_nline_i           (flush_check_nline),
             .flush_check_hit_o             (flush_check_hit),
+            .probe_check_nline_i           (coh_probe_query_nline_i),
+            .probe_check_hit_o             (coh_probe_flush_busy),
 
             .flush_alloc_i                 (flush_alloc),
             .flush_alloc_ready_o           (flush_alloc_ready),
@@ -1346,6 +1396,7 @@ import hpdcache_pkg::*;
         assign flush_empty                     = 1'b1;
         assign flush_busy                      = 1'b0;
         assign flush_check_hit                 = 1'b0;
+        assign coh_probe_flush_busy            = 1'b0;
         assign flush_alloc_ready               = 1'b1;
         assign ctrl_flush_alloc_ready          = 1'b1;
         assign cmo_flush_alloc_ready           = 1'b1;

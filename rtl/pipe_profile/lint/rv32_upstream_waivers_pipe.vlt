@@ -1,7 +1,7 @@
 `verilator_config
 lint_off -rule WIDTHTRUNC -file "*hpdcache_uncached.sv" -lines 631
 lint_off -rule WIDTHTRUNC -file "*hpdcache_uncached.sv" -lines 824
-lint_off -rule WIDTHEXPAND -file "*hpdcache_miss_handler.sv" -lines 834
+lint_off -rule WIDTHEXPAND -file "*hpdcache_miss_handler.sv" -lines 841
 lint_off -rule SELRANGE -file "*cva6_ptw.sv" -lines 536
 lint_off -rule SELRANGE -file "*cva6_ptw.sv" -lines 598
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 246
@@ -61,7 +61,7 @@ lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1770
 lint_off -rule WIDTHCONCAT -file "*frontend.sv" -lines 377
-lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1455
+lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1459
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 670
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 312
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 328

@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="740" viewBox="0 0 1560 740" role="img">
+  <title>C.23 B3/F3: LLC tag store, ring pop in the clock of a hit hand-off (DEC-050)</title>
+  <desc>Before: the pop override cleared the hit hand-off and left the tag store busy with no read. After: a busy-time pop only for a full-ring-stalled miss</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="740" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">C.23 B3/F3: LLC tag store, ring pop in the clock of a hit hand-off (DEC-050)</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Before: the pop override cleared the hit hand-off and left the tag store busy with no read. After: a busy-time pop only for a full-ring-stalled miss</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="455.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t</text>
+  <line x1="360" y1="120" x2="360" y2="640" stroke="#dddddd"/>
+  <text x="645.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t+1</text>
+  <line x1="550" y1="120" x2="550" y2="640" stroke="#dddddd"/>
+  <text x="835.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t+2</text>
+  <line x1="740" y1="120" x2="740" y2="640" stroke="#dddddd"/>
+  <text x="1025.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t+3</text>
+  <line x1="930" y1="120" x2="930" y2="640" stroke="#dddddd"/>
+  <text x="1215.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t+4</text>
+  <line x1="1120" y1="120" x2="1120" y2="640" stroke="#dddddd"/>
+  <text x="1405.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">t+5</text>
+  <line x1="1310" y1="120" x2="1310" y2="640" stroke="#dddddd"/>
+  <text x="40" y="150" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before (pending ring full: 4 misses of 4 sets)</text>
+  <text x="350" y="178" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">lookup result hit, hand-off</text>
+  <polyline points="360,190 550,190 550,164 740,164 740,190 930,190 930,190 1120,190 1120,190 1310,190 1310,190 1500,190" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="350" y="218" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">ring head done: pending_pop</text>
+  <polyline points="360,230 550,230 550,204 740,204 740,230 930,230 930,230 1120,230 1120,230 1310,230 1310,230 1500,230" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="258" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">busy_q</text>
+  <polyline points="360,244 550,244 550,244 740,244 740,244 930,244 930,244 1120,244 1120,244 1310,244 1310,244 1500,244" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="298" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">SRAM read data valid</text>
+  <polyline points="360,284 550,284 550,284 740,284 740,310 930,310 930,310 1120,310 1120,310 1310,310 1310,310 1500,310" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="338" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">LLC ready for the next request</text>
+  <polyline points="360,350 550,350 550,350 740,350 740,350 930,350 930,350 1120,350 1120,350 1310,350 1310,350 1500,350" fill="none" stroke="#b03030" stroke-width="2"/>
+  <rect x="745" y="355" width="420" height="46" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="955.0" y="374.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">busy forever, AR/AW stall: all harts freeze;</text>
+  <text x="955.0" y="389.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">the dirty-bit write of that hit is also lost</text>
+  <line x1="30" y1="415" x2="1530" y2="415" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="445" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <text x="350" y="473" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">lookup result hit, hand-off</text>
+  <polyline points="360,485 550,485 550,459 740,459 740,485 930,485 930,485 1120,485 1120,485 1310,485 1310,485 1500,485" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="350" y="513" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">pending_pop (stalled miss only)</text>
+  <polyline points="360,525 550,525 550,525 740,525 740,499 930,499 930,525 1120,525 1120,525 1310,525 1310,525 1500,525" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="350" y="553" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">busy_q</text>
+  <polyline points="360,539 550,539 550,539 740,539 740,565 930,565 930,565 1120,565 1120,565 1310,565 1310,565 1500,565" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="350" y="593" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">LLC ready for the next request</text>
+  <polyline points="360,605 550,605 550,605 740,605 740,605 930,605 930,579 1120,579 1120,605 1310,605 1310,605 1500,605" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="40" y="660" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">axi_llc_tag_store.sv: pending_pop = (!busy_q || (Lookup &amp;&amp; pending_full &amp;&amp; read data valid &amp;&amp; !hit)) &amp;&amp; head done &amp;&amp; write-back OK.</text>
+  <text x="40" y="678" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Needs 4 outstanding misses (EvictFifoDepth = 4), which matches the report: 18 four-hart freezes near cycle 26 k, rare with 2 harts.</text>
+</svg>

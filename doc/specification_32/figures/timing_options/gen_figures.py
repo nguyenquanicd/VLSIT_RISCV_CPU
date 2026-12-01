@@ -1044,8 +1044,143 @@ def g19():
     s.save('g19_regfile.svg')
 
 
+def _c23_waves(s, x0, cw, ncyc, y0, y1, labels):
+    for i, c in enumerate(labels):
+        s.text(x0 + i * cw + cw / 2, y0, c, 12)
+        s.s.append(f'  <line x1="{x0 + i * cw}" y1="{y0 + 10}" x2="{x0 + i * cw}" y2="{y1}" stroke="#dddddd"/>')
+
+    def wave(y, name, vals, color='#202020'):
+        s.text(x0 - 10, y + 18, name, 13, anchor='end')
+        pts = []
+        for i, v in enumerate(vals):
+            yy = y + (4 if v else 30)
+            pts += [(x0 + i * cw, yy), (x0 + (i + 1) * cw, yy)]
+        s.s.append('  <polyline points="' + ' '.join(f'{a},{b}' for a, b in pts) +
+                   f'" fill="none" stroke="{color}" stroke-width="2"/>')
+    return wave
+
+
+def c23_b1():
+    s = Svg(1560, 760, 'C.23 B1/F1: stage-0 data read of an AMO or LR during a stage-1 store write (DEC-050)',
+            'Before: the stage-1 store NOP covered loads only. After: one predicate st0_req_reads_data drives the read and the NOP')
+    x0, cw = 360, 190
+    wave = _c23_waves(s, x0, cw, 6, 110, 660, ['t-1', 't', 't+1', 't+2', 't+3', 't+4'])
+    s.text(40, 150, 'Before', 16, True, 'start')
+    wave(160, 'stage 1: SW to line P, word w', [1, 0, 0, 0, 0, 0])
+    wave(200, 'stage 0: AMOADD line C, word w', [1, 0, 0, 0, 0, 0], '#b03030')
+    wave(240, 'data array: write column w', [1, 0, 0, 0, 0, 0])
+    wave(280, 'data array: AMO read column w', [1, 0, 0, 0, 0, 0], '#b03030')
+    wave(320, 'AMO result write (old + 1)', [0, 0, 1, 0, 0, 0], '#b03030')
+    s.box(x0 + 2, 360, 370, 46, ['the write address is muxed into column w:', 'the AMO reads wrong data, the update is lost'], size=11, fill='#f4d6d6')
+    s.s.append('  <line x1="30" y1="425" x2="1530" y2="425" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 455, 'After', 16, True, 'start')
+    wave(465, 'stage 1: SW to line P, word w', [1, 0, 0, 0, 0, 0])
+    wave(505, 'st1_nop (rd_wr_conflict & reads_data)', [1, 0, 0, 0, 0, 0], '#2a7a2a')
+    wave(545, 'stage 0: AMO accepted, data read', [0, 1, 0, 0, 0, 0], '#2a7a2a')
+    wave(585, 'AMO result write (correct old + 1)', [0, 0, 0, 1, 0, 0], '#2a7a2a')
+    s.note(40, 680, ['Measured on the unfixed RTL: SYNC-AMO-ST returns a wrong old value in 199 of 200 private pairs (counter 1, expected 200); SYNC-LR-ST',
+                     'loses half of the LR/SC increments (100 of 200). After the fix both pass with 2 and 4 harts. Cost: one bubble only on a column conflict.'], 13)
+    s.save('c23_b1_amo_column.svg')
+
+
+def c23_b2():
+    s = Svg(1560, 800, 'C.23 B2/F2: LR/SC forward progress against a writer of the same line (DEC-050)',
+            'Before: LR takes S and the hold ends at the LR response. After: LR takes E/M and the line stays held up to PARA_LRSC_HOLD_CYCLES')
+    x0, cw = 360, 150
+    wave = _c23_waves(s, x0, cw, 7, 110, 700, ['LR rsp', '+1', '+2..9', 'SC', '+1', '+2', 'next'])
+    s.text(40, 150, 'Before', 16, True, 'start')
+    wave(160, 'hart 0 atomic hold (LR)', [1, 0, 0, 0, 0, 0, 0])
+    wave(200, 'hart 1 PREPARE admitted', [0, 1, 0, 0, 0, 0, 0], '#b03030')
+    wave(240, 'line lock on hart 0', [0, 0, 1, 1, 1, 0, 0], '#b03030')
+    wave(280, 'SC parked in RTAB, COMMIT-I', [0, 0, 0, 1, 1, 0, 0], '#b03030')
+    wave(320, 'SC fails, LR misses again', [0, 0, 0, 0, 0, 1, 1], '#b03030')
+    s.box(x0 + 5 * cw + 5, 360, 290, 46, ['about 110 cycles per attempt,', 'repeats forever (livelock)'], size=11, fill='#f4d6d6')
+    s.s.append('  <line x1="30" y1="425" x2="1530" y2="425" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 455, 'After', 16, True, 'start')
+    wave(465, 'hart 0 LR hold (line E/M)', [1, 1, 1, 1, 0, 0, 0], '#2a7a2a')
+    wave(505, 'hart 1 PREPARE waits', [0, 1, 1, 1, 0, 0, 0])
+    wave(545, 'SC hits E/M, succeeds locally', [0, 0, 0, 1, 1, 0, 0], '#2a7a2a')
+    wave(585, 'hart 1 PREPARE admitted', [0, 0, 0, 0, 0, 1, 0], '#2a7a2a')
+    wave(625, 'backoff: next LR arms no hold', [0, 0, 0, 0, 0, 1, 1])
+    s.note(40, 720, ['The hold ends on the next atomic of the hart (SC, AMO or LR), a local invalidation, an error or after PARA_LRSC_HOLD_CYCLES (default 64). When a probe',
+                     'waited during the hold or the hold expired, the next LR response arms no hold, so a hart spinning on LR cannot keep a line. SYNC-LRSC-W: timeout before, 11 k cycles after.'], 13)
+    s.save('c23_b2_lrsc_hold.svg')
+
+
+def c23_b3():
+    s = Svg(1560, 740, 'C.23 B3/F3: LLC tag store, ring pop in the clock of a hit hand-off (DEC-050)',
+            'Before: the pop override cleared the hit hand-off and left the tag store busy with no read. After: a busy-time pop only for a full-ring-stalled miss')
+    x0, cw = 360, 190
+    wave = _c23_waves(s, x0, cw, 6, 110, 640, ['t', 't+1', 't+2', 't+3', 't+4', 't+5'])
+    s.text(40, 150, 'Before (pending ring full: 4 misses of 4 sets)', 16, True, 'start')
+    wave(160, 'lookup result hit, hand-off', [0, 1, 0, 0, 0, 0])
+    wave(200, 'ring head done: pending_pop', [0, 1, 0, 0, 0, 0], '#b03030')
+    wave(240, 'busy_q', [1, 1, 1, 1, 1, 1], '#b03030')
+    wave(280, 'SRAM read data valid', [1, 1, 0, 0, 0, 0], '#b03030')
+    wave(320, 'LLC ready for the next request', [0, 0, 0, 0, 0, 0], '#b03030')
+    s.box(x0 + 2 * cw + 5, 355, 420, 46, ['busy forever, AR/AW stall: all harts freeze;', 'the dirty-bit write of that hit is also lost'], size=11, fill='#f4d6d6')
+    s.s.append('  <line x1="30" y1="415" x2="1530" y2="415" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 445, 'After', 16, True, 'start')
+    wave(455, 'lookup result hit, hand-off', [0, 1, 0, 0, 0, 0])
+    wave(495, 'pending_pop (stalled miss only)', [0, 0, 1, 0, 0, 0], '#2a7a2a')
+    wave(535, 'busy_q', [1, 1, 0, 0, 0, 0], '#2a7a2a')
+    wave(575, 'LLC ready for the next request', [0, 0, 0, 1, 0, 0], '#2a7a2a')
+    s.note(40, 660, ['axi_llc_tag_store.sv: pending_pop = (!busy_q || (Lookup && pending_full && read data valid && !hit)) && head done && write-back OK.',
+                     'Needs 4 outstanding misses (EvictFifoDepth = 4), which matches the report: 18 four-hart freezes near cycle 26 k, rare with 2 harts.'], 13)
+    s.save('c23_b3_llc_pop.svg')
+
+
+def c23_b6():
+    s = Svg(1560, 760, 'C.23 B6/F8: probe of a line whose way is being refilled (victim placeholder) (DEC-050)',
+            'Before: the victim tag stays valid with fetch = 1 and looks Shared, the directory says M, ABORT fails, the CCU context waits forever')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(40, 135, 300, 70, ['hart 0 misses line N; the victim way', 'holds line V (M): flush, fetch = 1'], size=12)
+    s.box(380, 135, 300, 70, ['CCU: directory set full; evicts V', '(holder hart 0, state M): PREPARE-I'], size=12)
+    s.box(720, 135, 300, 70, ['probe lookup hits the placeholder:', 'valid, clean, not exclusive -> S'], size=12, fill='#f4d6d6')
+    s.box(1060, 135, 300, 70, ['S != M: ABORT; ABORT ack S != M is', 'a protocol error: ABORT_WAIT forever'], size=12, fill='#f4d6d6')
+    for x1, x2 in ((340, 378), (680, 718), (1020, 1058)):
+        s.arrow(x1, 170, x2, 170)
+    s.note(40, 240, ['Seen on SYNC-LLC: both harts stop at cycle 86.9 k (2 harts) when the 32 KiB data cache starts replacing dirty lines; the request of hart 0 waits',
+                     'in MISS_REQ_OWN_WAIT for a grant that never comes (fabric ctx 2 EVICT_WAIT, victim ctx 3 ABORT_WAIT). Pre-existing; it explains the report matmul timeouts.'], 13)
+    s.s.append('  <line x1="30" y1="300" x2="1530" y2="300" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 335, 'After', 16, True, 'start')
+    s.box(40, 360, 300, 70, ['hart 0 misses line N; the victim way', 'holds line V (M): flush, fetch = 1'], size=12)
+    s.box(380, 360, 300, 70, ['CCU: PREPARE-I for V', '(admission query of the tile)'], size=12)
+    s.box(720, 360, 300, 70, ['line busy while the flush unit holds', 'the write-back of V (probe check port)'], size=12, fill='#dff0d8')
+    s.box(1060, 360, 300, 70, ['lookup ignores a fetch way unless an', 'upgrade of that line waits: I, accepted'], size=12, fill='#dff0d8')
+    for x1, x2 in ((340, 378), (680, 718), (1020, 1058)):
+        s.arrow(x1, 395, x2, 395)
+    s.note(40, 470, ['I is always accepted by the fabric (DEC-013), and the data of V is already in memory when the probe proceeds, so no hart can read a stale copy.',
+                     'The Shared-hit upgrade way (F4) stays visible to probes, so its S copy is still invalidated by a COMMIT-I. SYNC-LLC passes with 2 and 4 harts after the fix.'], 13)
+    s.save('c23_b6_victim_probe.svg')
+
+
+def c23_f7():
+    s = Svg(1560, 700, 'C.23 F7: atomic probe hold only while the atomic can execute (DEC-050)',
+            'Before: an atomic with E/M permission held probes while parked behind its own misses. After: the hold needs an empty MSHR and a no-pending pass')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(40, 135, 330, 70, ['hart 0: AMO on line B hits M, but other', 'misses of hart 0 are pending: RTAB'], size=12)
+    s.box(410, 135, 330, 70, ['atomic hold: probes of B refused', '(atomic_pending & permission)'], size=12, fill='#f4d6d6')
+    s.box(780, 135, 330, 70, ['hart 1 context for B holds its directory', 'set and waits for the PREPARE to hart 0'], size=12)
+    s.box(1150, 135, 330, 70, ['hart 0 misses need that directory set:', 'nobody moves (deadlock)'], size=12, fill='#f4d6d6')
+    for x1, x2 in ((370, 408), (740, 778), (1110, 1148)):
+        s.arrow(x1, 170, x2, 170)
+    s.s.append('  <line x1="30" y1="260" x2="1530" y2="260" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 295, 'After', 16, True, 'start')
+    s.box(40, 320, 330, 70, ['permission re-evaluated on every pass', 'of the atomic (replay included)'], size=12, fill='#dff0d8')
+    s.box(410, 320, 330, 70, ['hold term = pending & permission', '& mshr_empty & same line'], size=12, fill='#dff0d8')
+    s.box(780, 320, 330, 70, ['while other misses wait, the probe', 'gets through; those misses complete'], size=12)
+    s.box(1150, 320, 330, 70, ['the atomic replays with no pending', 'transaction and then holds its line'], size=12)
+    for x1, x2 in ((370, 408), (740, 778), (1110, 1148)):
+        s.arrow(x1, 355, x2, 355)
+    s.note(40, 440, ['Seen on SYNC-UPG with 4 harts (barrier AMOADD of hart 0 parked behind 12 same-set misses): timeout before, PASS after. While the refill of the',
+                     "atomic's own line runs, the miss handler still refuses probes of that line, so the DEC-038 protection against ownership stealing is kept."], 13)
+    s.save('c23_f7_atomic_hold.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
     g14a(); g17(); bug001b(); bug002(); g18(); g19()
+    c23_b1(); c23_b2(); c23_b3(); c23_b6(); c23_f7()

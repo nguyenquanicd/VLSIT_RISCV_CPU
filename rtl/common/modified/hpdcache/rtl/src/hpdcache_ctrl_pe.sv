@@ -19,6 +19,10 @@
  *    Export write intent separately from CBUF dirty-data allocation so a
  *    write miss still requests exclusive permission when the CBUF is full.
  */
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23 F1: one stage-0 'reads data' predicate drives both the data read and the stage-1 store hazard
+// NOP (AMO, LR, SC, ECC partial store and scrub included). F2a: LR takes unique ownership like every
+// other AMO. F5: an SC that misses fails.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: unique refill/replay and local cached atomic execution.
 module hpdcache_ctrl_pe
@@ -327,6 +331,7 @@ import hpdcache_pkg::*;
         automatic logic st2_nop; //  Do not consume a request in stage 0 because of stage 2 hazard
         automatic logic st0_req_is_pstore;
         automatic logic st0_req_is_pamo;
+        automatic logic st0_req_reads_data; // C.23 F1: stage 0 reads the data array
 
         uc_req_valid_o                      = 1'b0;
 
@@ -347,6 +352,11 @@ import hpdcache_pkg::*;
         st0_req_cachedata_read              = 1'b0;
         st0_req_is_pstore                   = st0_req_is_store_i & st0_req_is_partial_i;
         st0_req_is_pamo                     = st0_req_is_amo_i & st0_req_is_partial_i;
+        st0_req_reads_data                  = ~st0_req_is_uncacheable_i &
+                                              (st0_req_is_load_i | st0_req_is_amo_i |
+                                               (HPDcacheCfg.u.eccEn & st0_req_is_pstore) |
+                                               (HPDcacheCfg.u.eccEn & HPDcacheCfg.u.eccScrubberEn &
+                                                st0_req_is_scrub_i));
 
         st1_req_valid_o                     = st1_req_valid_i;
         st1_nop                             = 1'b0;
@@ -770,7 +780,8 @@ import hpdcache_pkg::*;
                             // DEC-038: execute only after unique permission. A Shared
                             // hit is replayed as a unique refill; never modify peers'
                             // shared data or forward cached atomics to uncached AXI.
-                            if (st1_req_is_amo_sc_i && !uc_lrsc_match_i) begin
+                            // C.23 F5: an SC without reservation or without the line fails.
+                            if (st1_req_is_amo_sc_i && (!uc_lrsc_match_i || !st1_dir_hit_i)) begin
                                 // Failed SC needs neither ownership nor a refill.
                                 uc_req_valid_o = 1'b1;
                             end else if (st1_mshr_hit_i || st1_dir_hit_fetch_i) begin
@@ -779,7 +790,7 @@ import hpdcache_pkg::*;
                             end else if (st1_flush_check_hit_i) begin
                                 st1_rtab_alloc = 1'b1;
                                 st1_rtab_flush_hit_o = 1'b1;
-                            end else if (st1_dir_hit_i && !st1_req_is_amo_lr_i &&
+                            end else if (st1_dir_hit_i &&  // C.23 F2a: LR included
                                          !st1_dir_hit_dirty_i && !st1_dir_hit_exclusive_i) begin
                                 // Preserve S (and LR reservation) until the CCU
                                 // decides this upgrade. Prior probes must drain.
@@ -827,7 +838,7 @@ import hpdcache_pkg::*;
                     //  {{{
                     if ((|{st1_req_is_load_i, st1_req_is_cmo_prefetch_i} ||
                          (st1_req_is_amo_i && !st1_dir_hit_i &&
-                          !(st1_req_is_amo_sc_i && !uc_lrsc_match_i) &&
+                          !st1_req_is_amo_sc_i &&  // C.23 F5: an SC never refills
                           (st1_no_pend_trans_i || st1_req_rtab_i))) && !st1_err_o)
                     begin
                         //  Cache miss
@@ -922,7 +933,7 @@ import hpdcache_pkg::*;
                                 st2_mshr_alloc_dirty_o = 1'b0;
                                 if (st1_req_is_amo_i) begin
                                     // The refill is preparatory, not the AMO result.
-                                    st2_mshr_alloc_exclusive_o = !st1_req_is_amo_lr_i;
+                                    st2_mshr_alloc_exclusive_o = 1'b1;  // C.23 F2a: LR included
                                     st2_mshr_alloc_wback_o = 1'b1;
                                     st2_mshr_alloc_need_rsp_o = 1'b0;
                                     st1_rtab_commit_o = 1'b0;
@@ -1033,17 +1044,9 @@ import hpdcache_pkg::*;
                         // data if the st0 request is a load operation with word access overlapping
                         // with the write
                         else begin
+                            // C.23 F1: every stage-0 data read, not only loads.
                             st1_nop = (st1_req_rtab_i & ~rtab_req_valid_i) |
-                                      (rd_wr_conflict_i & st0_req_is_load_i);
-
-                            if (HPDcacheCfg.u.eccEn) begin
-                                if (rd_wr_conflict_i) begin
-                                    st1_nop |= (st0_req_is_pstore | st0_req_is_pamo);
-                                    if (HPDcacheCfg.u.eccScrubberEn) begin
-                                        st1_nop |= st0_req_is_scrub_i;
-                                    end
-                                end
-                            end
+                                      (rd_wr_conflict_i & st0_req_reads_data);
                         end
 
                         //  Enable the data RAM in case of write. However, the actual write
@@ -1443,17 +1446,7 @@ import hpdcache_pkg::*;
                 // cacheable-only data read path
                 if(!st0_req_is_uncacheable_i) begin
                     if (HPDcacheCfg.u.lowLatency) begin
-                        if (HPDcacheCfg.u.eccEn) begin
-                            st0_req_cachedata_read = st0_req_is_load_i
-                                                | st0_req_is_pstore
-                                                | st0_req_is_amo_i;
-
-                            if (HPDcacheCfg.u.eccScrubberEn) begin
-                                st0_req_cachedata_read |= st0_req_is_scrub_i;
-                            end
-                        end else begin
-                            st0_req_cachedata_read = st0_req_is_load_i | st0_req_is_amo_i;
-                        end
+                        st0_req_cachedata_read = st0_req_reads_data;  // C.23 F1
                     end
                 end
 

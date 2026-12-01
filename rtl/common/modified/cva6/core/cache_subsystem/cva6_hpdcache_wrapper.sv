@@ -34,6 +34,8 @@
 // Change: Connect coherent FENCE.I walker sidebands to native HPDcache.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: preserve cached atomic errors and precise retirement fault state.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23: carry LrscHoldCycles to the HPDcache.
 module cva6_hpdcache_wrapper
 //  Parameters
 //  {{{
@@ -44,6 +46,8 @@ module cva6_hpdcache_wrapper
     parameter type dcache_req_o_t = logic,
     parameter int NumPorts = 4,
     parameter int NrHwPrefetchers = 4,
+    // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
+    parameter int unsigned LrscHoldCycles = 64,
 
     parameter type hpdcache_mem_addr_t = logic,
     parameter type hpdcache_mem_id_t = logic,
@@ -391,6 +395,7 @@ module cva6_hpdcache_wrapper
 
   hpdcache #(
       .HPDcacheCfg          (HPDcacheCfg),
+      .LrscHoldCycles       (LrscHoldCycles),
       .wbuf_timecnt_t       (hpdcache_wbuf_timecnt_t),
       .hpdcache_tag_t       (hpdcache_tag_t),
       .hpdcache_data_word_t (hpdcache_data_word_t),

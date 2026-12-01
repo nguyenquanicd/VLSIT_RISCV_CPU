@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="700" viewBox="0 0 1560 700" role="img">
+  <title>C.23 F7: atomic probe hold only while the atomic can execute (DEC-050)</title>
+  <desc>Before: an atomic with E/M permission held probes while parked behind its own misses. After: the hold needs an empty MSHR and a no-pending pass</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="700" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">C.23 F7: atomic probe hold only while the atomic can execute (DEC-050)</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Before: an atomic with E/M permission held probes while parked behind its own misses. After: the hold needs an empty MSHR and a no-pending pass</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before</text>
+  <rect x="40" y="135" width="330" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="205.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hart 0: AMO on line B hits M, but other</text>
+  <text x="205.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">misses of hart 0 are pending: RTAB</text>
+  <rect x="410" y="135" width="330" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="575.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">atomic hold: probes of B refused</text>
+  <text x="575.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(atomic_pending &amp; permission)</text>
+  <rect x="780" y="135" width="330" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="945.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hart 1 context for B holds its directory</text>
+  <text x="945.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">set and waits for the PREPARE to hart 0</text>
+  <rect x="1150" y="135" width="330" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="1315.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hart 0 misses need that directory set:</text>
+  <text x="1315.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">nobody moves (deadlock)</text>
+  <line x1="370" y1="170" x2="408" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="740" y1="170" x2="778" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1110" y1="170" x2="1148" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="30" y1="260" x2="1530" y2="260" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="295" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <rect x="40" y="320" width="330" height="70" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="205.0" y="351.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">permission re-evaluated on every pass</text>
+  <text x="205.0" y="367.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">of the atomic (replay included)</text>
+  <rect x="410" y="320" width="330" height="70" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="575.0" y="351.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hold term = pending &amp; permission</text>
+  <text x="575.0" y="367.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">&amp; mshr_empty &amp; same line</text>
+  <rect x="780" y="320" width="330" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="945.0" y="351.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">while other misses wait, the probe</text>
+  <text x="945.0" y="367.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">gets through; those misses complete</text>
+  <rect x="1150" y="320" width="330" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1315.0" y="351.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">the atomic replays with no pending</text>
+  <text x="1315.0" y="367.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">transaction and then holds its line</text>
+  <line x1="370" y1="355" x2="408" y2="355" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="740" y1="355" x2="778" y2="355" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1110" y1="355" x2="1148" y2="355" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="440" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Seen on SYNC-UPG with 4 harts (barrier AMOADD of hart 0 parked behind 12 same-set misses): timeout before, PASS after. While the refill of the</text>
+  <text x="40" y="458" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">atomic's own line runs, the miss handler still refuses probes of that line, so the DEC-038 protection against ownership stealing is kept.</text>
+</svg>

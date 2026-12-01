@@ -45,6 +45,8 @@
  *              Timing options PARA_TIMING_G14A and PARA_TIMING_G17: range check and pass to the cluster core.
  * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing options PARA_TIMING_G18 and PARA_TIMING_G19: range check and pass to the cluster core.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              PARA_LRSC_HOLD_CYCLES (report C.23): range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -143,6 +145,11 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
+  // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
+  // (LR/SC forward progress, report Section C.23).
+  // Parameter values: 0 = no hold, 16 to 255; default 64.
+  // Parameter unit: clock cycles.
+  parameter logic [31:0] PARA_LRSC_HOLD_CYCLES = 32'd64,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -389,6 +396,10 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (PARA_TIMING_G19 > 32'd1) begin : gen_bad_g19
     $error("PARA_TIMING_G19 must be 0 or 1");
+  end
+  if ((PARA_LRSC_HOLD_CYCLES != 32'd0) &&
+      ((PARA_LRSC_HOLD_CYCLES < 32'd16) || (PARA_LRSC_HOLD_CYCLES > 32'd255))) begin : gen_bad_lrsc_hold
+    $error("PARA_LRSC_HOLD_CYCLES must be 0 or 16 to 255");
   end
   if ((PARA_COH_TXN_NUM < 32'd2) | (PARA_COH_TXN_NUM > 32'd16)) begin : gen_bad_contexts
     $error("PARA_COH_TXN_NUM must be in 2..16");
@@ -753,6 +764,7 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G17(PARA_TIMING_G17),
     .PARA_TIMING_G18(PARA_TIMING_G18),
     .PARA_TIMING_G19(PARA_TIMING_G19),
+    .PARA_LRSC_HOLD_CYCLES(PARA_LRSC_HOLD_CYCLES),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),

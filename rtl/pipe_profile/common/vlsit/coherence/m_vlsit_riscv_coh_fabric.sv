@@ -1447,6 +1447,36 @@ module m_vlsit_riscv_coh_fabric #(
 
   // Register only each FSM's current state in its dedicated sequential process.
   // The process above is the sole state owner; payload registers are isolated separately.
+  //pragma translate_off
+  // C.23 diagnosis: no context changes state for 5000 clocks while one is active -> print every context once.
+  int unsigned c23_fab_cnt;
+  logic [PARA_COH_TXN_NUM-1:0][4:0] c23_prev_state;
+  logic c23_active, c23_change;
+  always_comb begin
+    c23_active = 1'b0; c23_change = 1'b0;
+    for (int unsigned k = 0; k < PARA_COH_TXN_NUM; k++) begin
+      c23_active |= (reg_fsm_ctx_current_state[k] != ENUM_ST_IDLE);
+      c23_change |= (5'(reg_fsm_ctx_current_state[k]) != c23_prev_state[k]);
+    end
+  end
+  always_ff @(posedge i_clk_cluster or negedge i_rst_n_cluster) begin : p_c23_fab_mon
+    if (!i_rst_n_cluster) begin c23_fab_cnt <= 0; c23_prev_state <= '0; end
+    else begin
+      for (int unsigned k = 0; k < PARA_COH_TXN_NUM; k++) c23_prev_state[k] <= 5'(reg_fsm_ctx_current_state[k]);
+      c23_fab_cnt <= (c23_active && !c23_change) ? c23_fab_cnt + 1 : 0;
+      if (c23_fab_cnt == 5000) begin
+        $display("C23-MON t=%0t %m fabric stuck: req_valid=%b req_ready=%b", $time, i_req_valid, o_req_ready);
+        for (int unsigned k = 0; k < PARA_COH_TXN_NUM; k++)
+          if (reg_fsm_ctx_current_state[k] != ENUM_ST_IDLE)
+            $display("C23-MON   ctx %0d state=%0d hart=%0d line=%h victim=%b dir_resv=%b vic_valid=%b vic_line=%h parent=%0d holders=%b new=%b old_state=%0d",
+                     k, reg_fsm_ctx_current_state[k], reg_ctx_hart[k], w_ctx_pa_line[k], reg_ctx_is_victim[k],
+                     reg_ctx_dir_reserved[k], reg_ctx_victim_valid[k], reg_ctx_victim_line[k],
+                     reg_ctx_parent_tag[k], reg_ctx_probe_holders[k], reg_ctx_new_holders[k], reg_ctx_old_state[k]);
+      end
+    end
+  end
+  //pragma translate_on
+
   assign o_coh_proto_diag_event = w_table_diag | (|w_dir_diag)
                                 | (|w_probe_diag) | w_lookup_diag_event | w_ack_state_diag;
 

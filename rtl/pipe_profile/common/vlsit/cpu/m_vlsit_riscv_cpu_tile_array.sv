@@ -33,6 +33,8 @@
  *              Carry PARA_TIMING_G17 to the tiles and PARA_TIMING_G14A to the coherence array.
  * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Carry PARA_TIMING_G18 and PARA_TIMING_G19 to the tiles.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Carry PARA_LRSC_HOLD_CYCLES to the tiles.
  */
 `timescale 1ns/1ps
 
@@ -135,6 +137,11 @@ module m_vlsit_riscv_cpu_tile_array #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
+  // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
+  // (LR/SC forward progress, report Section C.23).
+  // Parameter values: 0 = no hold, 16 to 255; default 64.
+  // Parameter unit: clock cycles.
+  parameter logic [31:0] PARA_LRSC_HOLD_CYCLES = 32'd64,
   // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
   // Parameter unit: mode.
@@ -434,7 +441,8 @@ module m_vlsit_riscv_cpu_tile_array #(
         .PARA_TIMING_G11F_SUB_ENTRIES(PARA_TIMING_G11F_SUB_ENTRIES),
         .PARA_TIMING_G17(PARA_TIMING_G17),
         .PARA_TIMING_G18(PARA_TIMING_G18),
-        .PARA_TIMING_G19(PARA_TIMING_G19)
+        .PARA_TIMING_G19(PARA_TIMING_G19),
+        .PARA_LRSC_HOLD_CYCLES(PARA_LRSC_HOLD_CYCLES)
       ) u_vlsit_riscv_cpu_tile (
         .o_cmo_req_valid(o_cmo_req_valid[tile_idx]),
         .i_cmo_req_ready(i_cmo_req_ready[tile_idx]),

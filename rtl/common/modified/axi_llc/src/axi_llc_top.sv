@@ -1093,4 +1093,24 @@ module axi_llc_top #(
 `endif
 // pragma translate_on
 
+// pragma translate_off
+// C.23 diagnosis: a CPU-side request not accepted for 5000 clocks prints the channel state once.
+int unsigned c23_llc_cnt;
+always_ff @(posedge clk_i or negedge rst_ni) begin : p_c23_llc_mon
+  if (!rst_ni) c23_llc_cnt <= 0;
+  else begin
+    c23_llc_cnt <= ((slv_req_i.ar_valid && !slv_resp_o.ar_ready) ||
+                    (slv_req_i.aw_valid && !slv_resp_o.aw_ready) ||
+                    (slv_req_i.w_valid && !slv_resp_o.w_ready)) ? c23_llc_cnt + 1 : 0;
+    if (c23_llc_cnt == 5000)
+      $display("C23-MON t=%0t %m CPU port stalled: ar=%b/%b aw=%b/%b w=%b/%b r=%b/%b b=%b/%b | mem ar=%b/%b aw=%b/%b w=%b/%b r=%b/%b b=%b/%b", $time,
+               slv_req_i.ar_valid, slv_resp_o.ar_ready, slv_req_i.aw_valid, slv_resp_o.aw_ready,
+               slv_req_i.w_valid, slv_resp_o.w_ready, slv_resp_o.r_valid, slv_req_i.r_ready,
+               slv_resp_o.b_valid, slv_req_i.b_ready, mst_req_o.ar_valid, mst_resp_i.ar_ready,
+               mst_req_o.aw_valid, mst_resp_i.aw_ready, mst_req_o.w_valid, mst_resp_i.w_ready,
+               mst_resp_i.r_valid, mst_req_o.r_ready, mst_resp_i.b_valid, mst_req_o.b_ready);
+  end
+end
+// pragma translate_on
+
 endmodule

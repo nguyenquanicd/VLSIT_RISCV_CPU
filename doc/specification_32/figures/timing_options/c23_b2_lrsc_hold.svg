@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="800" viewBox="0 0 1560 800" role="img">
+  <title>C.23 B2/F2: LR/SC forward progress against a writer of the same line (DEC-050)</title>
+  <desc>Before: LR takes S and the hold ends at the LR response. After: LR takes E/M and the line stays held up to PARA_LRSC_HOLD_CYCLES</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="800" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">C.23 B2/F2: LR/SC forward progress against a writer of the same line (DEC-050)</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Before: LR takes S and the hold ends at the LR response. After: LR takes E/M and the line stays held up to PARA_LRSC_HOLD_CYCLES</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="435.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">LR rsp</text>
+  <line x1="360" y1="120" x2="360" y2="700" stroke="#dddddd"/>
+  <text x="585.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">+1</text>
+  <line x1="510" y1="120" x2="510" y2="700" stroke="#dddddd"/>
+  <text x="735.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">+2..9</text>
+  <line x1="660" y1="120" x2="660" y2="700" stroke="#dddddd"/>
+  <text x="885.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">SC</text>
+  <line x1="810" y1="120" x2="810" y2="700" stroke="#dddddd"/>
+  <text x="1035.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">+1</text>
+  <line x1="960" y1="120" x2="960" y2="700" stroke="#dddddd"/>
+  <text x="1185.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">+2</text>
+  <line x1="1110" y1="120" x2="1110" y2="700" stroke="#dddddd"/>
+  <text x="1335.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">next</text>
+  <line x1="1260" y1="120" x2="1260" y2="700" stroke="#dddddd"/>
+  <text x="40" y="150" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before</text>
+  <text x="350" y="178" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">hart 0 atomic hold (LR)</text>
+  <polyline points="360,164 510,164 510,190 660,190 660,190 810,190 810,190 960,190 960,190 1110,190 1110,190 1260,190 1260,190 1410,190" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="350" y="218" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">hart 1 PREPARE admitted</text>
+  <polyline points="360,230 510,230 510,204 660,204 660,230 810,230 810,230 960,230 960,230 1110,230 1110,230 1260,230 1260,230 1410,230" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="258" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">line lock on hart 0</text>
+  <polyline points="360,270 510,270 510,270 660,270 660,244 810,244 810,244 960,244 960,244 1110,244 1110,270 1260,270 1260,270 1410,270" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="298" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">SC parked in RTAB, COMMIT-I</text>
+  <polyline points="360,310 510,310 510,310 660,310 660,310 810,310 810,284 960,284 960,284 1110,284 1110,310 1260,310 1260,310 1410,310" fill="none" stroke="#b03030" stroke-width="2"/>
+  <text x="350" y="338" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">SC fails, LR misses again</text>
+  <polyline points="360,350 510,350 510,350 660,350 660,350 810,350 810,350 960,350 960,350 1110,350 1110,324 1260,324 1260,324 1410,324" fill="none" stroke="#b03030" stroke-width="2"/>
+  <rect x="1115" y="360" width="290" height="46" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="1260.0" y="379.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">about 110 cycles per attempt,</text>
+  <text x="1260.0" y="394.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">repeats forever (livelock)</text>
+  <line x1="30" y1="425" x2="1530" y2="425" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="455" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <text x="350" y="483" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">hart 0 LR hold (line E/M)</text>
+  <polyline points="360,469 510,469 510,469 660,469 660,469 810,469 810,469 960,469 960,495 1110,495 1110,495 1260,495 1260,495 1410,495" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="350" y="523" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">hart 1 PREPARE waits</text>
+  <polyline points="360,535 510,535 510,509 660,509 660,509 810,509 810,509 960,509 960,535 1110,535 1110,535 1260,535 1260,535 1410,535" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="350" y="563" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">SC hits E/M, succeeds locally</text>
+  <polyline points="360,575 510,575 510,575 660,575 660,575 810,575 810,549 960,549 960,549 1110,549 1110,575 1260,575 1260,575 1410,575" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="350" y="603" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">hart 1 PREPARE admitted</text>
+  <polyline points="360,615 510,615 510,615 660,615 660,615 810,615 810,615 960,615 960,615 1110,615 1110,589 1260,589 1260,615 1410,615" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="350" y="643" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">backoff: next LR arms no hold</text>
+  <polyline points="360,655 510,655 510,655 660,655 660,655 810,655 810,655 960,655 960,655 1110,655 1110,629 1260,629 1260,629 1410,629" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="40" y="720" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">The hold ends on the next atomic of the hart (SC, AMO or LR), a local invalidation, an error or after PARA_LRSC_HOLD_CYCLES (default 64). When a probe</text>
+  <text x="40" y="738" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">waited during the hold or the hold expired, the next LR response arms no hold, so a hart spinning on LR cannot keep a line. SYNC-LRSC-W: timeout before, 11 k cycles after.</text>
+</svg>

@@ -104,6 +104,9 @@ import hpdcache_pkg::*;
     input  logic                  probe_check_valid_i,
     input  hpdcache_nline_t       probe_check_nline_i,
     output logic                  probe_line_busy_o,
+    // C.23 F4: a Shared-hit upgrade is waiting for ownership (probes are admitted meanwhile)
+    output logic                  probe_upgrade_pending_o,
+    output hpdcache_nline_t       probe_upgrade_nline_o,
     //      }}}
 
     //      MISS interface
@@ -678,6 +681,10 @@ import hpdcache_pkg::*;
                                    (probe_check_nline_i == mshr_alloc_nline_q) &&
                                    (miss_req_fsm_q inside {MISS_REQ_OWN_REQ,MISS_REQ_OWN_WAIT}))) ||
                                 (refill_busy_o && (refill_nline_o == probe_check_nline_i)));
+
+    assign probe_upgrade_pending_o = mshr_alloc_probe_shared_q &&
+                                     (miss_req_fsm_q inside {MISS_REQ_OWN_REQ, MISS_REQ_OWN_WAIT});
+    assign probe_upgrade_nline_o   = mshr_alloc_nline_q;
 
     assign inval_nline_o = refill_fifo_resp_meta_rdata.inval_nline;
 
