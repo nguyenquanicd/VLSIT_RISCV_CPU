@@ -32,6 +32,8 @@
  */
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // Extend physical line addresses explicitly to the external memory address width.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23 F8: probe check port (pending write-back of the probed line).
 module hpdcache_flush
 //  {{{
 import hpdcache_pkg::*;
@@ -72,6 +74,9 @@ import hpdcache_pkg::*;
     //      {{{
     input  hpdcache_nline_t       flush_check_nline_i,
     output logic                  flush_check_hit_o,
+    // C.23 F8: a probe of a line whose write-back is still pending waits
+    input  hpdcache_nline_t       probe_check_nline_i,
+    output logic                  probe_check_hit_o,
     //      }}}
 
     //      ALLOC interface
@@ -267,6 +272,13 @@ import hpdcache_pkg::*;
         assign flush_check_hit[gen_i] = (flush_check_nline_i == flush_dir_q[gen_i].nline);
     end
     assign flush_check_hit_o = |(flush_dir_valid_q & ~flush_dir_ack_bv & flush_check_hit);
+
+    // C.23 F8: same check for the coherence probe line
+    logic [FlushEntries-1:0] probe_check_hit;
+    for (gen_i = 0; gen_i < FlushEntries; gen_i++) begin : gen_probe_check
+        assign probe_check_hit[gen_i] = (probe_check_nline_i == flush_dir_q[gen_i].nline);
+    end
+    assign probe_check_hit_o = |(flush_dir_valid_q & ~flush_dir_ack_bv & probe_check_hit);
     //  }}}
 
     //  Internal state

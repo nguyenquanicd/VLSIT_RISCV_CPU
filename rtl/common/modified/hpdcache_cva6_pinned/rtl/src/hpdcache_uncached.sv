@@ -361,8 +361,8 @@ import hpdcache_pkg::*;
                                 //  Reset previous reservation (if any)
                                 lrsc_uc_reset = 1'b1;
 
-                                //  SC with valid reservation
-                                if (lrsc_uc_hit) begin
+                                //  SC with valid reservation (C.23 F5: a cached SC also needs its line)
+                                if (lrsc_uc_hit && (req_uc_i || (|req_hit_way_i))) begin
                                     if (req_uc_i) begin
                                         uc_fsm_d = UC_MEM_REQ;
                                     end else begin

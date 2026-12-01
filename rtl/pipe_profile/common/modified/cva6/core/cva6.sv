@@ -68,6 +68,8 @@
 // Add VlsitG17 and route it to the issue stage (scoreboard).
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG18 (to the execution stage) and VlsitG19 (to the issue stage).
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitLrscHold (C.23 F2b) and route it to the HPDcache subsystem.
 module cva6
   import ariane_pkg::*;
 #(
@@ -88,6 +90,8 @@ module cva6
     parameter int unsigned VlsitG17 = 0,
     parameter int unsigned VlsitG18 = 0,
     parameter int unsigned VlsitG19 = 0,
+    // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
+    parameter int unsigned VlsitLrscHold = 64,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
     parameter config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(
@@ -1797,6 +1801,7 @@ module cva6
   begin : gen_cache_hpd
     cva6_hpdcache_subsystem #(
         .CVA6Cfg   (CVA6Cfg),
+        .LrscHoldCycles(VlsitLrscHold),
         .icache_areq_t(icache_areq_t),
         .icache_arsp_t(icache_arsp_t),
         .icache_dreq_t(icache_dreq_t),

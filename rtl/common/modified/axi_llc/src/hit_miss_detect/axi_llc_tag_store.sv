@@ -6,6 +6,10 @@
 // Date:   06.06.2019
 
 // VLSIT Modification History:
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+//   C.23 F3: a busy-time ring pop only while the current lookup is a full-ring-stalled miss, so a hit
+//   hand-off can no longer coincide with a pop (busy lock-up and lost dirty-bit write).
+
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 //   Defer way-flush tag invalidation until successful AXI writeback completion.
 //   Preserve dirty line state on a failed writeback; reset is required for recovery.
@@ -182,7 +186,8 @@ module axi_llc_tag_store #(
                         && res_valid && res_ready && !res.hit;
   // A full-table miss must not prevent the SRAM commit that frees its slot.
   // During this stall there is no outgoing lookup response or new SRAM read.
-  assign pending_pop = (!busy_q || (req_q.mode == axi_llc_pkg::Lookup && pending_full))
+  assign pending_pop = (!busy_q || (req_q.mode == axi_llc_pkg::Lookup && pending_full &&
+                                     ((|ram_rvalid) | (|ram_rvalid_q)) && !(|hit)))  // C.23 F3
                        && !maint_finish && pending_valid_q[pending_read_q]
                        && pending_done_q[pending_read_q] && pending_wb_ok_q[pending_read_q];
   always_comb begin
@@ -471,6 +476,27 @@ module axi_llc_tag_store #(
       gen_valid = 1'b0;
     end
   end
+
+  //pragma translate_off
+  // C.23 SVA: a ring pop never coincides with a result hand-off; a busy lookup always gets its data.
+  int unsigned c23_dead_cnt, c23_stall_cnt;
+  always_ff @(posedge clk_i or negedge rst_ni) begin : p_c23_llc_sva
+    if (!rst_ni) begin c23_dead_cnt <= 0; c23_stall_cnt <= 0; end
+    else begin
+      if (pending_pop && res_valid && res_ready)
+        $error("C23-SVA: LLC tag store ring pop in the clock of a result hand-off");
+      c23_dead_cnt <= (busy_q && req_q.mode == axi_llc_pkg::Lookup && !res_valid &&
+                       !((|ram_rvalid) | (|ram_rvalid_q)) && !pending_full) ? c23_dead_cnt + 1 : 0;
+      if (c23_dead_cnt == 64) $error("C23-SVA: LLC tag store busy lookup without read data for 64 clocks");
+      c23_stall_cnt <= (valid_i && !ready_o) ? c23_stall_cnt + 1 : 0;
+      if (c23_stall_cnt == 5000)
+        $display("C23-MON t=%0t %m request stalled: busy=%b mode=%0d res=%b/%b hit=%b blocked=%b full=%b ring v=%b done=%b wbok=%b rd=%0d wr=%0d maint=%b flushwait=%b req_index=%h",
+                 $time, busy_q, req_q.mode, res_valid, res_ready, |hit, request_blocked, pending_full,
+                 pending_valid_q, pending_done_q, pending_wb_ok_q, pending_read_q, pending_write_q,
+                 maint_pending_q, flush_wait_q, req_i.index);
+    end
+  end
+  //pragma translate_on
 
   `FFLARN(req_q, req_i, load_req, store_req_t'(0), clk_i, rst_ni)
   `FFLARN(busy_q, busy_d, switch_busy, 1'b0, clk_i, rst_ni)

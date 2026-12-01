@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" role="img">
+  <title>C.23 B6/F8: probe of a line whose way is being refilled (victim placeholder) (DEC-050)</title>
+  <desc>Before: the victim tag stays valid with fetch = 1 and looks Shared, the directory says M, ABORT fails, the CCU context waits forever</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="760" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">C.23 B6/F8: probe of a line whose way is being refilled (victim placeholder) (DEC-050)</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Before: the victim tag stays valid with fetch = 1 and looks Shared, the directory says M, ABORT fails, the CCU context waits forever</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before</text>
+  <rect x="40" y="135" width="300" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="190.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hart 0 misses line N; the victim way</text>
+  <text x="190.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">holds line V (M): flush, fetch = 1</text>
+  <rect x="380" y="135" width="300" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="530.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CCU: directory set full; evicts V</text>
+  <text x="530.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(holder hart 0, state M): PREPARE-I</text>
+  <rect x="720" y="135" width="300" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="870.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">probe lookup hits the placeholder:</text>
+  <text x="870.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">valid, clean, not exclusive -&gt; S</text>
+  <rect x="1060" y="135" width="300" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="1210.0" y="166.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">S != M: ABORT; ABORT ack S != M is</text>
+  <text x="1210.0" y="182.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">a protocol error: ABORT_WAIT forever</text>
+  <line x1="340" y1="170" x2="378" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="680" y1="170" x2="718" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1020" y1="170" x2="1058" y2="170" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="240" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Seen on SYNC-LLC: both harts stop at cycle 86.9 k (2 harts) when the 32 KiB data cache starts replacing dirty lines; the request of hart 0 waits</text>
+  <text x="40" y="258" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">in MISS_REQ_OWN_WAIT for a grant that never comes (fabric ctx 2 EVICT_WAIT, victim ctx 3 ABORT_WAIT). Pre-existing; it explains the report matmul timeouts.</text>
+  <line x1="30" y1="300" x2="1530" y2="300" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="335" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <rect x="40" y="360" width="300" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="190.0" y="391.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hart 0 misses line N; the victim way</text>
+  <text x="190.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">holds line V (M): flush, fetch = 1</text>
+  <rect x="380" y="360" width="300" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="530.0" y="391.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">CCU: PREPARE-I for V</text>
+  <text x="530.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(admission query of the tile)</text>
+  <rect x="720" y="360" width="300" height="70" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="870.0" y="391.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">line busy while the flush unit holds</text>
+  <text x="870.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">the write-back of V (probe check port)</text>
+  <rect x="1060" y="360" width="300" height="70" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="1210.0" y="391.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">lookup ignores a fetch way unless an</text>
+  <text x="1210.0" y="407.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">upgrade of that line waits: I, accepted</text>
+  <line x1="340" y1="395" x2="378" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="680" y1="395" x2="718" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1020" y1="395" x2="1058" y2="395" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="470" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">I is always accepted by the fabric (DEC-013), and the data of V is already in memory when the probe proceeds, so no hart can read a stale copy.</text>
+  <text x="40" y="488" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">The Shared-hit upgrade way (F4) stays visible to probes, so its S copy is still invalidated by a COMMIT-I. SYNC-LLC passes with 2 and 4 harts after the fix.</text>
+</svg>

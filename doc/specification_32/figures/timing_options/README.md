@@ -25,6 +25,11 @@
 | `g17_sb_result.svg` | 8.4-U | G17: scoreboard write-back result register and result view, before and after |
 | `g18_lsu_dtlb.svg` | 8.4-V | G18: LSU address and sum-addressed DTLB lookup, before and after |
 | `g19_regfile.svg` | 8.4-W | G19: register-file write register and read view, before and after |
+| `c23_b1_amo_column.svg` | main HDS 14-10 | C.23 B1/F1: stage-0 AMO/LR data read during a stage-1 store write |
+| `c23_b2_lrsc_hold.svg` | main HDS 14-11 | C.23 B2/F2: LR/SC against a writer, LR hold and backoff |
+| `c23_b3_llc_pop.svg` | main HDS 14-12 | C.23 B3/F3: LLC tag-store ring pop and hit hand-off |
+| `c23_b6_victim_probe.svg` | main HDS 14-13 | C.23 B6/F8: probe of a victim placeholder way |
+| `c23_f7_atomic_hold.svg` | main HDS 14-14 | C.23 B7/F7: atomic probe hold while parked behind other misses |
 | `bug001b_fxarb.svg` | REF-001 Figure 14-9 | BUG-001b: HPDcache fixed arbiter grant of a withdrawn request, before and after (DEC-049) |
 | `bug002_hpd_flush_refill.svg` | REF-001 Figure 14-8 | BUG-002: HPDcache flush allocation and refill grant in the same clock, before and after (DEC-048) |
 

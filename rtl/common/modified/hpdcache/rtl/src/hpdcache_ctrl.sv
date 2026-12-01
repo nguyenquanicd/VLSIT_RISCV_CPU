@@ -35,6 +35,13 @@
  *    Export the active Stage-1 request and selected victim line addresses for
  *    tile-level lock observation; busy-query admission remains authoritative.
  */
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23 F2a: LR needs unique permission like every AMO. F2b/F2c: after an LR the line stays held from
+// probes for at most LrscHoldCycles (ends on the next atomic, a local invalidation, an error or expiry),
+// with a backoff after expiry. F4: a probe state update keeps the fetch bit of a pending upgrade.
+// F8: probes see a victim placeholder way as I (see memctrl).
+// F7: the atomic probe hold applies only while the atomic executes now and no other miss of this cache
+// is pending (a parked atomic must not block the CCU set its own misses need).
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // Make destination-width extension and truncation explicit at RTL assignments.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
@@ -49,6 +56,8 @@ import hpdcache_pkg::*;
     // {{{
 #(
     parameter hpdcache_cfg_t HPDcacheCfg = '0,
+    // C.23 F2b: cycles a line stays held from probes after an LR (0 = no hold; 16 to 255)
+    parameter int unsigned LrscHoldCycles = 64,
 
     parameter type hpdcache_nline_t = logic,
     parameter type hpdcache_tag_t = logic,
@@ -138,6 +147,9 @@ import hpdcache_pkg::*;
     input  hpdcache_nline_t       coh_probe_state_update_nline_i,
     input  hpdcache_way_vector_t  coh_probe_state_update_way_i,
     input  logic [1:0]            coh_probe_state_update_state_i,
+    // C.23 F4: Shared-hit upgrade of this line waiting for ownership (its way keeps fetch)
+    input  logic                  coh_probe_upgrade_pending_i,
+    input  hpdcache_nline_t       coh_probe_upgrade_nline_i,
 
     //      Miss handler interface
     output logic                  st0_mshr_check_o,
@@ -921,18 +933,22 @@ import hpdcache_pkg::*;
             atomic_nline_q <= '0;
             atomic_lr_q <= 1'b0;
         end else begin
+            // C.23 F7: re-evaluate on every pass of the same atomic (a replay included), and hold probes only
+            // when the atomic executes now. An atomic parked behind other pending transactions of this cache
+            // must not hold its line: those transactions may need the CCU set that the held probe occupies.
             if (st1_req_valid_q && st1_req_is_amo && !st1_req_is_uncacheable &&
-                !st1_req_abort && !atomic_pending_q) begin
+                !st1_req_abort && (!atomic_pending_q || (st1_req_nline == atomic_nline_q))) begin
                 atomic_pending_q <= 1'b1;
                 atomic_nline_q <= st1_req_nline;
                 atomic_lr_q <= st1_req_is_amo_lr;
-                atomic_permission_q <= st1_dir_hit &&
-                                   (st1_dir_hit_dirty || st1_dir_hit_exclusive || st1_req_is_amo_lr) &&
-                                   !st1_coh_line_locked;
+                atomic_permission_q <= st1_dir_hit &&  // C.23 F2a: no LR exception
+                                   (st1_dir_hit_dirty || st1_dir_hit_exclusive) &&
+                                   !st1_coh_line_locked &&
+                                   (st1_no_pend_trans || st1_req.from_rtab);  // C.23 F7
             end
             // DEC-046: an S grant gives no permission (except LR), so probes complete before the unique grant.
             if (atomic_pending_q && coh_atomic_grant_i &&
-                (coh_atomic_grant_unique_i || atomic_lr_q) &&
+                coh_atomic_grant_unique_i &&  // C.23 F2a: no LR exception
                 (coh_atomic_grant_nline_i == atomic_nline_q)) begin
                 atomic_permission_q <= 1'b1;
             end
@@ -943,6 +959,64 @@ import hpdcache_pkg::*;
                 atomic_permission_q <= 1'b0;
             end
         end
+    end
+
+    // C.23 F2b/F2c: LR hold. When an LR that holds unique permission responds, its line stays held from
+    // probes until the next atomic of this cache enters stage 1 (that atomic then holds the line itself),
+    // until a local invalidation of the line, or until LrscHoldCycles expire. Backoff: when a probe of the
+    // held line was waiting during the hold, or the hold expired, the next LR response arms no hold, so the
+    // waiting probe gets through (a hart spinning on LR can never keep a line forever).
+    localparam int unsigned LrHoldW = 8;
+    logic                  lr_hold_q, lr_backoff_q;
+    logic [LrHoldW-1:0]    lr_hold_cnt_q;
+    hpdcache_nline_t       lr_hold_nline_q;
+    logic                  lr_rsp_ok, lr_hold_end, lr_probe_waiting;
+    assign lr_rsp_ok = (LrscHoldCycles != 0) && uc_core_rsp_valid_i && uc_core_rsp_ready_o &&
+                       !uc_core_rsp_i.error && atomic_pending_q && atomic_lr_q && atomic_permission_q;
+    assign lr_probe_waiting = lr_hold_q && coh_probe_query_valid_i &&
+                              (coh_probe_query_nline_i == lr_hold_nline_q);
+    assign lr_hold_end = (st1_req_valid_q && st1_req_is_amo && !st1_req_is_uncacheable) ||
+                         (uc_lrsc_invalidate_o && (uc_lrsc_invalidate_nline_o == lr_hold_nline_q));
+    always_ff @(posedge clk_i or negedge rst_ni) begin : lr_hold_ff
+        if (!rst_ni) begin
+            lr_hold_q       <= 1'b0;
+            lr_backoff_q    <= 1'b0;
+            lr_hold_cnt_q   <= '0;
+            lr_hold_nline_q <= '0;
+        end else begin
+            if (lr_rsp_ok && !lr_backoff_q) begin
+                lr_hold_q       <= 1'b1;
+                lr_hold_cnt_q   <= LrHoldW'(LrscHoldCycles - 1);
+                lr_hold_nline_q <= atomic_nline_q;
+            end else if (lr_hold_q && lr_hold_end) begin
+                lr_hold_q <= 1'b0;
+            end else if (lr_hold_q) begin
+                if (lr_hold_cnt_q == '0) begin
+                    lr_hold_q    <= 1'b0;
+                    lr_backoff_q <= 1'b1;
+                end
+                lr_hold_cnt_q <= lr_hold_cnt_q - 1'b1;
+            end
+            if (lr_probe_waiting) lr_backoff_q <= 1'b1;            // a probe waited on the held line
+            if (lr_rsp_ok && lr_backoff_q) lr_backoff_q <= 1'b0;   // one LR without a hold
+        end
+    end
+    //pragma translate_off
+    int unsigned c23_pbusy_cnt;
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_c23_pbusy_mon
+        if (!rst_ni) c23_pbusy_cnt <= 0;
+        else begin
+            c23_pbusy_cnt <= coh_probe_pipeline_busy_o ? c23_pbusy_cnt + 1 : 0;
+            if (c23_pbusy_cnt == 1000)
+                $display("C23-MON t=%0t %m pipeline busy: st1=%b(%h) st0acc=%b atomic=%b/%b(%h lr=%b) lrhold=%b(%h) bo=%b flush=%b",
+                         $time, st1_req_valid_q, st1_req_nline, st0_req_accept, atomic_pending_q,
+                         atomic_permission_q, atomic_nline_q, atomic_lr_q, lr_hold_q, lr_hold_nline_q,
+                         lr_backoff_q, st2_flush_alloc_q);
+        end
+    end
+    //pragma translate_on
+    if (LrscHoldCycles != 0 && (LrscHoldCycles < 16 || LrscHoldCycles > 255)) begin : gen_bad_lrsc_hold
+        $error("LrscHoldCycles must be 0 or 16 to 255");
     end
 
     // Match the current request and selected replacement victim against active CCU locks.
@@ -1177,8 +1251,9 @@ import hpdcache_pkg::*;
             coh_probe_pipeline_busy_o =
                 (st1_req_valid_q & (st1_req_nline == coh_probe_query_nline_i))
               | (st0_req_accept & (st0_req_nline == coh_probe_query_nline_i))
-              | (atomic_pending_q & atomic_permission_q &
+              | (atomic_pending_q & atomic_permission_q & mshr_empty_i &  // C.23 F7: no other miss pending
                  (atomic_nline_q == coh_probe_query_nline_i))
+              | (lr_hold_q & (lr_hold_nline_q == coh_probe_query_nline_i))  // C.23 F2b
               | (st2_flush_alloc_q &&
                  ((st2_flush_alloc_nline_q == coh_probe_query_nline_i) ||
                   (st2_mshr_alloc_q &&
@@ -1292,6 +1367,8 @@ import hpdcache_pkg::*;
         .dir_probe_state_update_nline_i (coh_probe_state_update_nline_i),
         .dir_probe_state_update_way_i   (coh_probe_state_update_way_i),
         .dir_probe_state_update_state_i (coh_probe_state_update_state_i),
+        .dir_probe_upgrade_pending_i    (coh_probe_upgrade_pending_i),  // C.23 F4/F8
+        .dir_probe_upgrade_nline_i      (coh_probe_upgrade_nline_i),
 
         .dir_cmo_check_entry_i         (cmo_dir_check_entry_i),
         .dir_cmo_check_entry_set_i     (cmo_dir_check_entry_set_i),

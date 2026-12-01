@@ -210,4 +210,6 @@ CASES = {'FP-LAT': fp_lat, 'MUL-LAT': mul_lat, 'CVT-LAT': cvt_lat, 'LD-LAT': ld_
 
 import tests_g                                   # timing options G2 and G3 (Zkn and directory testcases)
 CASES.update(tests_g.CASES)
+import tests_sync  # noqa: E402  (C.23 synchronization tests)
+CASES.update(tests_sync.CASES)
 LATENCY = LATENCY | tests_g.LATENCY

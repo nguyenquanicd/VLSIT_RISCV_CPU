@@ -40,6 +40,8 @@
 // Change: Forward coherent FENCE.I scan requests, terminal completions and physical fault line.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: preserve cached atomic errors and precise retirement fault state.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// C.23: carry LrscHoldCycles to the HPDcache wrapper.
 module cva6_hpdcache_subsystem
 //  Parameters
 //  {{{
@@ -62,7 +64,9 @@ module cva6_hpdcache_subsystem
     parameter type axi_b_chan_t = logic,
     parameter type axi_r_chan_t = logic,
     parameter type noc_req_t = logic,
-    parameter type noc_resp_t = logic
+    parameter type noc_resp_t = logic,
+    // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
+    parameter int unsigned LrscHoldCycles = 64
 )
 //  }}}
 
@@ -379,6 +383,7 @@ module cva6_hpdcache_subsystem
 
   cva6_hpdcache_wrapper #(
       .CVA6Cfg(CVA6Cfg),
+      .LrscHoldCycles(LrscHoldCycles),
       .HPDcacheCfg(HPDcacheCfg),
       .dcache_req_i_t(dcache_req_i_t),
       .dcache_req_o_t(dcache_req_o_t),

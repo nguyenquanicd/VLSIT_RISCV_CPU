@@ -16,6 +16,8 @@
  *              Export per-tag line-lock vectors to the native HPDcache path.
  * 2026-11-14 - Quan Nguyen and Codex - VLSI Technology page:
  *              Gate PREPARE forwarding until the matching MSHR/refill query clears.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              C.23 simulation-only monitors of probe errors and held PREPAREs.
  * Rule note    : HIE-02: functional adapter combines transport RTL and lock instance.
  * History      : Quan Nguyen and Codex - VLSI Technology page.
  *                DEC-045: Add optional cluster boundary timing profile support.
@@ -204,6 +206,33 @@ module m_vlsit_riscv_tile_coh_adapter #(
   assign o_probe_rsp_phase = i_cache_probe_rsp_phase;
   assign o_probe_rsp_state = i_cache_probe_rsp_state;
   assign o_probe_rsp_err = i_cache_probe_rsp_err;
+
+  //pragma translate_off
+  // C.23 monitors S1/S2 (simulation only): a probe response with error (expected only in fault tests) and a
+  // PREPARE held off by the cache for more than 1024 clocks (a probe hold must stay bounded).
+  int unsigned c23_hold_cnt;
+  bit c23_trace;
+  initial c23_trace = $test$plusargs("C23TRACE");
+  always_ff @(posedge i_clk_cluster or negedge i_rst_n_cluster) begin : p_c23_mon
+    if (!i_rst_n_cluster) c23_hold_cnt <= 0;
+    else begin
+      if (i_cache_probe_rsp_valid && o_cache_probe_rsp_ready && i_cache_probe_rsp_err)
+        $display("C23-MON t=%0t probe response with error", $time);
+      c23_hold_cnt <= (i_probe_req_valid && w_handshake_active && !o_probe_req_ready) ? c23_hold_cnt + 1 : 0;
+      if (c23_hold_cnt == 1024) $display("C23-MON t=%0t PREPARE held for 1024 clocks", $time);
+      if (c23_trace && i_probe_req_valid && o_probe_req_ready)
+        $display("C23-TRC t=%0t %m probe req tag=%0d line=%h phase=%0d target=%0d wb=%b", $time, i_probe_req_tag,
+                 i_probe_req_pa_line, i_probe_req_phase, i_probe_req_target_state, i_probe_req_wback_en);
+      if (c23_trace && i_cache_probe_rsp_valid && o_cache_probe_rsp_ready)
+        $display("C23-TRC t=%0t %m probe rsp tag=%0d line=%h phase=%0d state=%0d err=%b wbdone=%b", $time,
+                 i_cache_probe_rsp_tag, i_cache_probe_rsp_pa_line, i_cache_probe_rsp_phase, i_cache_probe_rsp_state,
+                 i_cache_probe_rsp_err, i_cache_probe_rsp_wback_done);
+      if (c23_hold_cnt == 1024 || (c23_trace && c23_hold_cnt == 5000))
+        $display("C23-MON t=%0t %m probe pending tag=%0d line=%h phase=%0d allow=%b cache_ready=%b", $time,
+                 i_probe_req_tag, i_probe_req_pa_line, i_probe_req_phase, w_probe_req_allow, i_cache_probe_req_ready);
+    end
+  end
+  //pragma translate_on
   assign o_probe_rsp_wback_done = i_cache_probe_rsp_wback_done;
 
   // Store the req payload only on its source handshake.

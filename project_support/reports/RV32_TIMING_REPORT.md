@@ -7679,6 +7679,248 @@ Latency tests end without the final report lines, as for G14a and G17; they are 
 
 **Open.** The timing effect (G18 about 5 to 6 cells on 400 LSU endpoints, G19 on 87 register-file endpoints) needs a new DC run; the 88 load-pipe `i_pipe` endpoints are not addressed.
 
+### C.23 Multi-hart synchronization bugs: deep analysis and one-shot fix plan (version 2)
+
+Version 1 (fixes for L2 and L3 only, L4 diagnosis only) was not approved: "Phân tích chuyên sâu lại, bao gồm các RTL liên quan để tìm giải pháp tối ưu fix 1 lần và rà soát các bug tương tự" (2026-12-01). Version 2 is based on a review of every RTL block on the atomic, coherence and LLC paths. Each finding below was checked against the code: CONFIRMED means the failing path is visible in the RTL; SUSPECTED means the path exists but no failing run proves it yet.
+
+#### C.23.1 Scope and source
+
+- **Report.** `report_20261201.zip`: regression of a Linux clone (`multicore_third`), rv64, tp0, C tests in `verification/non_coherence_cluster/soc`. Those tests are not in this repository.
+- **The 32-bit cluster is affected.** Every faulty file below is in the 32-bit build:
+  - `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` lines 40, 45, 46, 51;
+  - `filelist_llc_unique.f` line 201;
+  - the coherence files of `filelist_vlsit_cluster_rv32_pipe.f`.
+- **Blocks reviewed:**
+  - HPDcache: `hpdcache_ctrl_pe.sv`, `hpdcache_ctrl.sv`, `hpdcache_memctrl.sv`, `hpdcache_miss_handler.sv`, `hpdcache_rtab.sv`, `hpdcache_uncached.sv`, and both `hpdcache.sv` copies;
+  - coherence: probe engine, tile adapter, line locks, coherence fabric, sharer directory, probe scheduler, transaction table;
+  - LLC: every modified `axi_llc` file, diffed against upstream.
+- **Rule.** No RTL change before approval.
+
+#### C.23.2 Evidence from the report
+
+46 of 150 C-test runs fail:
+
+| Harts | Wrong data | Timeout |
+|---|---:|---:|
+| 2 | 13 | 2 |
+| 4 | 9 | 22 |
+
+- In 18 of the 22 four-hart timeouts, all four harts stop committing within cycles 25,700 to 28,500. This happens in every test, including `hello`, which takes no locks.
+- The report waveform shows the LLC holding `arready = 0` while all four sources are valid and DRAM is idle.
+
+| Report label | Symptom | Failed runs |
+|---|---|---|
+| L2 | `amoadd(in_cs,+1) returned old=ffffffff`; counter 3, expected 3000 | `amoadd_stress` 8, `spinlock` 7 |
+| L3 | 2 harts: `livelock, 2198 sc fails`. 4 harts: `phase B: counter 4, expected 10000` (lost updates) | `lrsc_contend` 10, `lrsc_stress` 3 |
+| L4 | system freeze near cycle 26 k, LLC `arready = 0` | 18 four-hart timeouts |
+
+#### C.23.3 Findings: confirmed bugs to fix
+
+**B1. Stage-0 data read collides with the stage-1 store write (report L2; also the cause of the LR lost updates).** CONFIRMED.
+- Where: `hpdcache_ctrl_pe.sv:1036-1045`, against the reads at `:1447-1455`.
+- VLSIT reads the data array in stage 0 for every AMO: `st0_req_cachedata_read = st0_req_is_load_i | st0_req_is_amo_i`. Upstream reads only for loads.
+- `is_amo` includes LR and SC (`hpdcache_pkg.sv:114-127`).
+- The stage-1 store NOP covers only loads, plus partial AMOs when ECC is on.
+- The conflict is per data-RAM word column, not per line. The write address is muxed into every RAM row of the written column (`hpdcache_memctrl.sv:1115`), even when the store misses. So two different lines at the same offset collide, as in the waveform: line c40 against line d80.
+- **Effect on AMO.** The read value is the AMO operand and the rd result (`hpdcache_ctrl.sv:1428`, `hpdcache_uncached.sv:944-945`). The update is lost.
+- **Effect on LR.** A cached LR returns the same stale value (`hpdcache_uncached.sv:342-346`, state `UC_CORE_RSP`) and still sets the reservation. The SC then succeeds with a value computed from stale data, which is a lost update. This explains `lrsc_stress` "counter 4, expected 10000".
+- **Trigger.** A write-back store hit, then an AMO or LR in the next cycle. One hart is enough.
+
+**B2. LR/SC has no forward progress against a writer (report L3, livelock).** CONFIRMED.
+- An LR miss fetches the line Shared (`hpdcache_ctrl_pe.sv:925`: `st2_mshr_alloc_exclusive_o = !st1_req_is_amo_lr_i`). An LR on a Shared hit is not upgraded (`:782`).
+- Probes are already held for an atomic by `atomic_pending_q & atomic_permission_q` (`hpdcache_ctrl.sv:924-945`, used at `:1180-1181`). For LR, an S grant counts as permission (`:930`, `:935`).
+- That hold ends on the LR's core-response handshake (`:939`). The writer's PREPARE, already waiting, gets in 1 cycle later.
+- The SC then meets the line lock (`hpdcache_ctrl_pe.sv:526`) and parks in the RTAB. COMMIT-I clears the reservation (`hpdcache.sv:1095-1098`) and the SC fails.
+- This repeats about every 110 cycles, which matches the waveform: LR response, then PREPARE 1 cycle later, then COMMIT when the SC arrives.
+- An SC on a Shared line also needs a CCU round trip that the writer's queued request always wins.
+
+**B3. LLC tag store: a ring pop in the same cycle as a hit hand-off freezes the LLC, and loses the dirty bit (report L4).** CONFIRMED.
+- Where: `rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv:185`, `:350`, `:461-473`, `:479-480`.
+- With the pending ring full, `pending_pop` is allowed while the tag store is busy with a Lookup, whether the current result is a miss or a hit. The full-ring gating at `:350` masks only misses.
+- When a hit result hands off (`res_valid && res_ready`) in the pop cycle, the pop block forces `switch_busy = 0` and `load_req = 0`, and replaces the SRAM access with the head's tag write. The hand-off also clears `ram_rvalid_q`.
+- Next cycle the tag store is `busy_q = 1` in Lookup with no read data in flight. `res_valid` never rises again, the LLC never accepts another request, and AR/AW stall forever.
+- The same override drops the dirty-bit tag write of that hit (`:355-365`). A later eviction then skips the write-back and the data is lost.
+- **Why it needs 4 harts.** The ring has `EvictFifoDepth = 4` entries (`axi_llc_pkg.sv:228`), so 4 outstanding misses to 4 different sets are required. Four harts reach this during cold-start misses; two rarely do.
+- **Not an alternative cause.** No "Q6" exists in the `axi_llc` files. This bug is a complete explanation of the freeze.
+
+**B4. A probe COMMIT clears the `fetch` bit of a way that has a refill pending.** CONFIRMED.
+- Where: `hpdcache_memctrl.sv:620-633`, which writes `fetch: 1'b0` on every probe state update.
+- A Shared-hit upgrade marks its way with `fetch = 1` (`hpdcache_ctrl_pe.sv:798-803`) and stays open to probes in OWN_REQ/OWN_WAIT (`hpdcache_miss_handler.sv:675-679`).
+- A COMMIT in that window clears `fetch`. Victim selection then considers the way free (`hpdcache_victim_sel.sv:65`).
+- A same-set miss can refill into the same way that the upgrade's refill also writes. One line is dropped, including dirty data, with no write-back.
+
+**B5. An SC that misses may still succeed.** CONFIRMED path, used for hardening.
+- Where: `hpdcache_ctrl_pe.sv:829-831`. An SC with a matching reservation that misses in the cache takes an exclusive refill and then succeeds.
+- A reservation on a line that is no longer present cannot be kept coherent, because a probe that misses performs no state update.
+- RISC-V allows the SC to fail here, so this costs nothing.
+
+#### C.23.4 Findings: suspected, to be checked with assertions in the same change
+
+| Id | Suspected issue | Evidence | Action in this plan |
+|---|---|---|---|
+| S1 | A unique grant still in the fabric or adapter registers is overtaken by a later PREPARE for the same line. The PREPARE is admitted because the MSHR exemption is keyed on local OWN_REQ/OWN_WAIT. Result: two M owners, or a PREPARE that sees S where M is expected, then ABORT with error and the lock never released (`m_vlsit_riscv_tile_coh_adapter.sv:163`) | `hpdcache_miss_handler.sv:675-680`, `m_vlsit_riscv_coh_fabric.sv:574-591, 886-892, 1275-1281` | SVA: at most one M/E holder per line across tiles; no PREPARE response error. Fix only if it fires |
+| S2 | Deadlock: the MSHR of a stale-holder store request holds an incoming PREPARE, while that request waits for the directory set held by the same context | `hpdcache_miss_handler.sv:675-680`, `m_vlsit_riscv_sharer_directory.sv:297` | watchdog SVA: a held PREPARE must be admitted within N cycles |
+| S3 | `rtab_req_ready_o` lacks the `~uc_busy_i` term that `core_req_ready_o` has, so a replay can enter while the uncached handler is busy | `hpdcache_ctrl_pe.sv:1394-1422` | add `~uc_busy_i` (cheap hardening); SVA that no AMO write coincides with another data-array access |
+
+The victim-escape 2-hart watchdog in the report is a different testbench failure and is outside this plan.
+
+#### C.23.5 Design: one change set that fixes B1 to B5
+
+| Fix | Location | Change | Why it is the optimal form |
+|---|---|---|---|
+| F1 (B1) | `hpdcache_ctrl_pe.sv` | one stage-0 predicate `st0_req_reads_data = ~uncacheable & (load \| amo \| (eccEn & pstore) \| (eccEn & scrubEn & scrub))`, used both for `st0_req_cachedata_read` (`:1445-1456`) and for the stage-1 store NOP: `st1_nop = (st1_req_rtab_i & ~rtab_req_valid_i) \| (rd_wr_conflict_i & st0_req_reads_data)` (replaces `:1036-1045`) | the read and its protection can no longer diverge; it covers AMO, LR, SC, ECC full-word AMOs and both the core and RTAB issue paths; one bubble only on a column conflict; no memctrl change |
+| F2a (B2) | `hpdcache_ctrl_pe.sv:782, 925`; `hpdcache_ctrl.sv:930, 935` | LR takes unique ownership like every other AMO: a miss uses an exclusive refill, a Shared hit takes the existing upgrade path, and the `atomic_lr_q` exceptions are removed | a successful SC becomes local (E/M hit, no CCU); without it a probe hold would deadlock against the SC's own upgrade |
+| F2b (B2) | `hpdcache_ctrl.sv` (existing atomic hold, `:924-945`, `:1180-1181`) | extend the existing hold instead of adding a new path. On the LR core-response handshake with permission, switch to an LR hold: `lr_hold_q`, line, counter = `PARA_LRSC_HOLD_CYCLES`. Keep `coh_probe_pipeline_busy_o` asserted for that line while the counter runs. The hold ends on any atomic of the hart entering stage 1 (SC, AMO or a new LR; that atomic then holds the line itself until its response), on a local invalidation of the line (`uc_lrsc_invalidate_o`), on a fault response, or on expiry | reuses the protection the design already has for AMOs, with no new port in `hpdcache.sv`, the uncached handler or the coherence blocks. Bounded, so no deadlock: the worst case is a probe waiting `PARA_LRSC_HOLD_CYCLES` |
+| F2c (B2) | `hpdcache_ctrl_pe.sv` (core ready) | backoff: after an LR hold ends, while a probe for that line is waiting, an LR to that line is not accepted for 4 cycles | stops a hart that loops LR/SC with no gap from starving a writer forever (same idea as Rocket's `lrscBackoff`) |
+| F3 (B3) | `axi_llc_tag_store.sv:185` | allow the busy-time pop only while the current Lookup is a full-ring-stalled miss: `pending_pop = (!busy_q \|\| (req_q.mode == Lookup && pending_full && ((\|ram_rvalid) \| (\|ram_rvalid_q)) && !(\|hit))) && ...` | in that state `res_valid` is forced to 0, so a hand-off cannot coincide with a pop; a full-ring hit completes normally and the head pops in the next idle cycle (the existing `request_blocked` term at `:200` guarantees that cycle); also restores the dirty-bit write |
+| F4 (B4) | `hpdcache_memctrl.sv:630` and the probe update source | keep the current `fetch` bit of the updated way on a probe COMMIT, so that `fetch` is cleared only by the refill | removes the double refill into one way |
+| F5 (B5) | `hpdcache_ctrl_pe.sv:773` | an SC that misses fails (`st1_req_is_amo_sc_i && (!uc_lrsc_match_i \|\| !st1_dir_hit_i)`) | an architecturally allowed failure; closes the absent-line reservation hole |
+| F6 (S3) | `hpdcache_ctrl_pe.sv:1417` | add `~uc_busy_i` to `rtab_req_ready_o` | hardening, no cycle cost in normal operation |
+
+These fixes repair correctness and liveness, so the proposal is that they are always on, not selectable. The only parameter is the hold length.
+
+| Parameter | Values | Carried as |
+|---|---|---|
+| `PARA_LRSC_HOLD_CYCLES` | 0 = no hold (then F2a and F2c still apply), 16 to 255; default 64 | from the TOP through the cluster core, tile array and CPU tile to the HPDcache config, with a range check in the TOP |
+
+Default 64 because the measured LR-response-to-SC distance in the failing trace is 10 cycles (`lrsc_contend`, O2), and an instruction-cache miss between LR and SC takes about 55.
+
+#### C.23.6 Impact
+
+| Item | Effect |
+|---|---|
+| Function | AMO, LR, SC and lock results correct; LR/SC loops complete against writers; the LLC no longer freezes and keeps dirty hits; no double refill into one way |
+| Performance | F1: one bubble only when an AMO or LR follows a store in the same word column. F2a: an LR on a read-shared line costs an upgrade, as an AMO does today. F2b: a probe to a line held after LR waits at most 64 cycles. F3: a full-ring hit that coincides with a head commit waits one cycle. F5, F6: none in normal use |
+| Area | a 6-bit counter, one line register and a backoff counter per hart; a few gates elsewhere |
+| Timing | F1 adds one OR term to the stage-0 NOP (the same depth as the existing load term). F2b uses registered state only. F3 adds terms on the tag-store pop, which is registered state plus the existing `hit`. No new long path [estimate] |
+| Risk | F2b blocks the probe channel of one tile for at most 64 cycles. Deadlock-free because it is bounded, and it never waits on the CCU: the SC is local after F2a. All changes are in VLSIT-modified copies; upstream `third_party` stays unchanged |
+
+#### C.23.7 Affected files
+
+- **RTL:**
+  - `rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv` (F1, F2a, F2c, F5, F6);
+  - `hpdcache_ctrl.sv` (F2a, F2b);
+  - `hpdcache_memctrl.sv` (F4), with the probe-update fetch source in `hpdcache_ctrl.sv`/`hpdcache.sv` if needed;
+  - `rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv` (F3);
+  - the parameter chain: HPDcache config package/subsystem, CPU tiles, tile array, cluster core, TOP.
+- **Simulation-only checks (SVA in `translate_off`):**
+  - LLC: no pop during a hand-off; no dead busy state;
+  - HPDcache: no stage-0 read during a column-conflicting write; no AMO write coinciding with another data-array access;
+  - coherence: at most one E/M owner per line; a held PREPARE is admitted within the bound (S1, S2).
+
+#### C.23.8 Test plan
+
+New directed tests in `tests_g.py`:
+- Run with 2 and 4 harts: rv32, plus rv64 where `run.py --xlen 64` builds.
+- Profiles TP0 PIPE0 and TP2 PIPE3.
+- Each test is run first on the current RTL, where it must reproduce the failure (recorded as evidence), then after the fix.
+
+| Test | Bug | Program and expected result |
+|---|---|---|
+| SYNC-AMO-ST | B1 | 1 to 4 harts: a write-back store hit to word w of a private line, then immediately `amoadd` / `amoswap` to word w of a shared line, K times; final value = harts x K, every returned old value distinct |
+| SYNC-LR-ST | B1 | the same with LR/SC increments; counter = harts x K |
+| SYNC-LRSC-W | B2 | hart 0: K LR/SC increments; other harts store continuously to another word of the same line; completes within a cycle bound, counter = K |
+| SYNC-LOCK | B1, B2 | spinlocks with `amoswap` and with LR/SC, 4 harts, non-atomic counter and a 4-word record inside the critical section; counter = harts x K, record consistent |
+| SYNC-LLC-FULL | B3 | 4 harts miss on 4 different LLC sets at once while others hit (store hits included), repeated with shifted timing; completes; dirty data written by the hits is read back correct after eviction; LLC SVA silent |
+| SYNC-UPG-SET | B4 | a Shared-line store upgrade while another hart writes the same line and the first hart misses on the same set; data of both lines correct |
+| existing `suite_g.py`, 2 harts, TP0 and TP2 | regression | all PASS; latency counts equal to the reference except tests that measure an AMO or LR right after a store (reported with the cycle difference) |
+| existing benches in `verification/non_coherence_cluster` (atomic, holder, victim, CMO) | regression | same result as before the change |
+| lint `run_lint.sh` | basic | 0 warnings, 0 errors |
+
+- Expected values come from the programs (harts x K, written records), never from simulation output.
+- The report's C tests can be rerun by the user on the Linux clone. Expected result: the L2, L3 and L4 failures disappear.
+
+#### C.23.9 Specification update
+
+- **Main HDS:** the coherence and atomic sections, plus a new decision record that supersedes the DEC-038 choice "LR keeps Shared". It covers:
+  - the stage-0 read rule;
+  - LR ownership, the hold, its bound and its backoff;
+  - SC failure on a miss;
+  - preservation of the `fetch` bit on COMMIT;
+  - the LLC pop rule.
+- **RV32 HDS:** a pointer to the main HDS and the new parameter.
+- **Figures, before and after:**
+  - the store-then-AMO column conflict;
+  - the LR/SC and probe sequence;
+  - the LLC ring pop against the hit hand-off.
+
+#### C.23.10 Open questions
+
+1. Do you agree that F1 to F6 are always on (bug fixes), with only `PARA_LRSC_HOLD_CYCLES` as a parameter (default 64)? The alternative is a selection parameter with default 0 for each fix.
+2. F2a supersedes the DEC-038 choice that LR keeps a Shared line. Do you approve?
+3. S1 and S2: do you want assertions only (fix if they fire), as proposed, or a preventive fix in this change?
+
+Do you approve plan version 2 of these items (F1 to F6, the parameter, the assertions), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+#### C.23.11 Approval
+
+The user approved plan version 2 on 2026-12-01 ("APPROVE") without changing the open questions, so the proposals of C.23.10 apply: F1 to F6 are always on, `PARA_LRSC_HOLD_CYCLES` (default 64) is the only parameter, DEC-038 "LR keeps Shared" is superseded, and S1 and S2 get assertions only.
+
+#### C.23.12 Results (2026-12-02)
+
+**Directed tests.**
+- New file `verification/pipe_profile/tests_sync.py`, registered in `tests_pipe.py`, with expected values from the programs only.
+- Run on the 32-bit cluster testbench at profile 0 / PIPE 0, first on the unfixed RTL and then on the fixed RTL.
+- Timeout 3,000,000 cycles.
+
+| Test | Bug | Unfixed RTL, 2 harts | Unfixed RTL, 4 harts | Fixed RTL, 2 and 4 harts, TP0 PIPE0 and TP2 PIPE3 |
+|---|---|---|---|---|
+| SYNC-AMO-ST | B1 | FAIL: 199 of 200 AMO old values wrong per hart, private counter 1 (expected 200), shared 398 (400) | FAIL (same) | PASS |
+| SYNC-LR-ST | B1 on LR | FAIL: private counter 100 (200), shared 299 (400) | FAIL | PASS |
+| SYNC-LRSC-W | B2 | FAIL: timeout (livelock) | FAIL: timeout | PASS (11 k / 14 k cycles) |
+| SYNC-LOCK, -SW, -LR | B1, B2 | timeout (first version of the test) | PASS (first version) | PASS |
+| SYNC-LLC | B6 (and B3) | FAIL: all harts stop at cycle 86.9 k | FAIL | PASS |
+| SYNC-UPG | B7 (and B4) | PASS | FAIL: timeout | PASS |
+
+**Test correction.** The first SYNC-LOCK ran its AMOSWAP and LR/SC phases without a barrier between them. Both phases share the counter and the record but use different lock words, so one hart could be in the LR/SC section while another was still in the AMOSWAP section. This was a test error. Each lock kind passes alone; a barrier between the phases was added. No expected value changed.
+
+**Findings during verification (beyond plan version 2).** All three were found with the new simulation-only monitors and fixed after diagnosis. Deviations from the approved plan:
+1. **Hold backoff gap (F2c).** The first LR-hold backoff armed only on expiry. A hart spinning on `lr; bnez` re-armed the hold before it expired, so the lock holder's PREPARE was held for more than 1024 clocks (`C23-MON`). Fixed: a probe waiting on the held line also sets the backoff.
+2. **B7 (F7), atomic hold while parked.** SYNC-UPG with 4 harts also hangs on the unfixed RTL. The monitor showed tile 0 refusing a PREPARE for the barrier line through the existing atomic hold (`atomic_pending & permission`) while its AMOADD was parked behind 12 same-set misses, and those misses needed the directory set the PREPARE's context held. Fixed:
+   - permission is re-evaluated on every pass of the atomic and requires no pending transaction or a replay;
+   - the hold term also requires an empty MSHR.
+3. **B6 (F8), victim placeholder way.** SYNC-LLC hangs on the unfixed RTL with 2 harts at cycle 86.9 k, when the 32 KiB data cache starts replacing dirty lines. The diagnosis chain:
+   - a. Both tiles wait in `MISS_REQ_OWN_WAIT`.
+   - b. In the fabric, context 2 (hart 0, line `0x8003802`) sits in EVICT_WAIT, and victim context 3 (line `0x8003002`, recorded M) sits in ABORT_WAIT.
+   - c. The probe trace (`+C23TRACE`) shows PREPARE-I answered with state S, then ABORT answered with S.
+   - d. The fabric treats the ABORT answer as a protocol error and never leaves ABORT_WAIT.
+   - e. Cause: the miss allocation keeps the victim tag valid with `fetch = 1`, clean and not exclusive (`hpdcache_ctrl_pe.sv` miss branch, `hpdcache_memctrl.sv` always writes `exclusive = 0`), so a probe sees S.
+
+   Fixed:
+   - the probe lookup ignores a fetching way, except an upgrade of that line;
+   - a probe waits while the flush unit holds the write-back of its line.
+
+   This also explains the report's `matmul` timeouts.
+4. **F6 not applied.** Upstream HPDcache deliberately leaves the RTAB replay free of `uc_busy`, and no failure needed the change.
+
+**Regression of the 32-bit cluster on the fixed RTL.**
+
+| Check | Result |
+|---|---|
+| lint `run_lint.sh`: profiles 0 and 2 x PIPE 0 and 3, plus all timing options | 0 warnings, 0 errors. Waiver line numbers moved: `hpdcache_miss_handler.sv` 834 -> 841 in both RV32 waiver files, `cva6.sv` 1455 -> 1459 |
+| `suite_g.py`: TP2 PIPE3 with options `00000000` and `11111111111111`; TP0 PIPE0 with `00000000` | judges 0 FAIL, all expectations met |
+| traces against the 98 saved runs from before the fix | 81 identical, including cycle stamps, and every latency count unchanged |
+| the remaining 17 runs | all PASS. 15 are the multi-hart coherence tests DIR-PING, DIR-SET, TC-06, TC-07 and VIC-BUSY, whose commit interleaving changes; last commit of hart 0 −1.6 % to +4.6 % (DIR-SET +3.3 % to +4.6 %, VIC-BUSY +1.5 % to +2.7 %, TC-06 faster). The other 2 are PMP-PAGE at TP2, whose saved runs predate the G18 additions to the program; at TP0, with the same program, it is identical |
+| simulation-only checks and monitors (`C23-SVA`, `C23-MON`) in all final runs | none fired |
+| 64-bit end-to-end suites `verification/non_coherence_cluster` (atomic: success, lrsc_contention, amo/lr/owner fault, 2 and 4 harts) | **not run**: the testbench stops at time 0 on `$fopen` of its wave file ("wave output unavailable"), also with a short local file name. This is a host environment problem of that testbench; no repository file was changed by the attempt |
+
+**Not verified here.**
+- The report's C tests (rv64) need the Linux clone; the user can rerun them there.
+- The timing effect of the new terms: one OR term on the stage-0 NOP, a registered hold, the LLC pop qualifier and the probe flush check. It needs a new DC run.
+
+**Files changed.**
+- RTL:
+  - HPDcache: `hpdcache_ctrl_pe.sv`, `hpdcache_ctrl.sv`, `hpdcache_memctrl.sv`, `hpdcache_miss_handler.sv`, `hpdcache_flush.sv`, both `hpdcache.sv`, `hpdcache_uncached.sv`;
+  - LLC: `axi_llc_tag_store.sv`, `axi_llc_top.sv` (monitor only);
+  - coherence: `m_vlsit_riscv_tile_coh_adapter.sv` and the pipeline `m_vlsit_riscv_coh_fabric.sv` (monitors only);
+  - parameter chain: `cva6_hpdcache_wrapper.sv`, `cva6_hpdcache_subsystem.sv`, and the pipeline `cva6.sv`, CPU tiles, tile array, cluster core and TOP;
+  - both RV32 lint waiver files.
+- Verification: `tests_sync.py` (new) and `tests_pipe.py`.
+- Specification:
+  - main HDS revision 0.51, Section 14.10, DEC-050, Figures 14-10 to 14-14;
+  - RV32 HDS revision 0.16 (parameter `PARA_LRSC_HOLD_CYCLES`);
+  - figures in `doc/specification_32/figures/timing_options/` (`gen_figures.py`, `c23_*.svg`).
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.
