@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="800" viewBox="0 0 1560 800" role="img">
+  <title>G19 (PARA_TIMING_G19 = 1): register-file write ports registered, exact read view</title>
+  <desc>view = data of the latest registered write of the read address (integer: not x0), otherwise the register file</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="800" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G19 (PARA_TIMING_G19 = 1): register-file write ports registered, exact read view</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">view = data of the latest registered write of the read address (integer: not x0), otherwise the register file</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: commit decision -&gt; we / waddr / wdata -&gt; 32-way decode -&gt; write enable (clock gate) of every word, in one clock</text>
+  <rect x="30" y="140" width="230" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="163.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit stage:</text>
+  <text x="145.0" y="179.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">exception, CSR, store buffer,</text>
+  <text x="145.0" y="195.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit head -&gt; we_gpr, we_fpr</text>
+  <rect x="300" y="140" width="200" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="400.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">decode waddr</text>
+  <text x="400.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">32 words x 2 ports</text>
+  <rect x="540" y="140" width="200" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="640.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">write enable /</text>
+  <text x="640.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">clock gate of mem[i]</text>
+  <rect x="780" y="150" width="170" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="865.0" y="180.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">register file</text>
+  <rect x="990" y="140" width="220" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1100.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">read ports (2 integer,</text>
+  <text x="1100.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">3 floating point) -&gt; operands</text>
+  <line x1="260" y1="175" x2="298" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="500" y1="175" x2="538" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="740" y1="175" x2="778" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="950" y1="175" x2="988" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="30" y1="270" x2="1530" y2="270" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="305" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: the commit decision ends at wq; the register files are written from wq one clock later</text>
+  <rect x="30" y="330" width="230" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="145.0" y="361.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">commit stage</text>
+  <text x="145.0" y="377.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(unchanged)</text>
+  <rect x="300" y="345" width="200" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="400.0" y="375.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">wq: we, waddr, wdata</text>
+  <text x="400.0" y="339" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#000000">G19</text>
+  <rect x="540" y="330" width="200" height="70" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="640.0" y="361.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">decode, write enable</text>
+  <text x="640.0" y="377.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">(from wq)</text>
+  <rect x="780" y="345" width="170" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="865.0" y="375.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">register file</text>
+  <line x1="260" y1="370" x2="298" y2="370" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="500" y1="370" x2="538" y2="370" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="740" y1="370" x2="778" y2="370" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M1010,420 L1044,430 L1044,500 L1010,510 Z" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1027.0" y="469.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">view</text>
+  <polyline points="865,395 865,480.0 1008,480.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <polyline points="400,395 400,450.0 1008,450.0" fill="none" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="1100" y="430" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1200.0" y="461.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">operand multiplexer</text>
+  <text x="1200.0" y="477.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; fu_data_q</text>
+  <line x1="1044" y1="465.0" x2="1098" y2="465" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="760" y="540" width="360" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="940.0" y="566.1666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">hit = we_q[p] and waddr_q[p] == raddr (integer: raddr not 0);</text>
+  <text x="940.0" y="581.1666666666666" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">the later commit port wins, as in the register file</text>
+  <line x1="1027" y1="540" x2="1027" y2="512" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="40" y="660" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">Invariant: a commit in clock t is in the register file from clock t+1 today; with G19 it is in wq at t+1 (the view returns it) and in the</text>
+  <text x="40" y="679" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">register file from t+2. A commit in t+1 to the same register reloads wq and wins, as today. Cost: 2 x (1 + 1 + 5 + 32) flip-flops per tile.</text>
+  <text x="40" y="698" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">ASIC register files only (elaboration error with FpgaEn). Check: G19-EQ (shadow register files compared with every read port every clock).</text>
+</svg>

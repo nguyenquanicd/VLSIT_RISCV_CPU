@@ -30,6 +30,9 @@
 // allow bit replaces the PMP check of the data access in the PMP data interface.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11f: pass the parameters to the MMU and its cached fetch decision to the PMP data interface.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG18: the MMU gets the two addends of the load/store address (operand_a and imm of the issued
+// instruction when the bypass FIFO is empty, otherwise the registered address and 0) for a sum-addressed DTLB lookup.
 module load_store_unit
   import ariane_pkg::*;
 #(
@@ -43,6 +46,8 @@ module load_store_unit
     parameter int unsigned VlsitG11f = 0,
     parameter int unsigned VlsitG11fIdEntries = 2,
     parameter int unsigned VlsitG11fSubEntries = 1,
+    // G18: 1 = sum-addressed DTLB lookup on the addends of the address
+    parameter int unsigned VlsitG18 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type dcache_req_i_t = logic,
     parameter type dcache_req_o_t = logic,
@@ -278,6 +283,11 @@ module load_store_unit
   logic         pmp_translation_valid;
   logic         g11d_pmp_allow;  // G11d: registered PMP decision of the access in clock 2
   logic         g11f_fetch_x, g11f_fetch_cached;  // G11f: cached X decision of the fetch, from the caches
+  logic [CVA6Cfg.VLEN-1:0] g18_va_a, g18_va_b;  // G18: addends of the address seen by the MMU
+  // lsu_ctrl is the incoming request (vaddr = imm + operand_a) when the bypass FIFO is empty (lsu_ready_o), else
+  // a registered entry; the load and store units send lsu_ctrl.vaddr to the MMU
+  assign g18_va_a = lsu_ready_o ? fu_data_i.operand_a[CVA6Cfg.VLEN-1:0] : lsu_ctrl.vaddr;
+  assign g18_va_b = lsu_ready_o ? fu_data_i.imm[CVA6Cfg.VLEN-1:0] : '0;
   logic dtlb_hit, cva6_dtlb_hit, acc_dtlb_hit;
   logic [CVA6Cfg.PPNW-1:0] dtlb_ppn, cva6_dtlb_ppn, acc_dtlb_ppn;
 
@@ -317,6 +327,7 @@ module load_store_unit
         .VlsitG11f     (VlsitG11f),
         .VlsitG11fIdEntries(VlsitG11fIdEntries),
         .VlsitG11fSubEntries(VlsitG11fSubEntries),
+        .VlsitG18      ((VlsitG18 != 0) && !CVA6Cfg.EnableAccelerator ? 1 : 0),
         .CVA6Cfg       (CVA6Cfg),
         .exception_t   (exception_t),
         .icache_areq_t (icache_areq_t),
@@ -340,6 +351,8 @@ module load_store_unit
         .misaligned_ex_i(misaligned_exception),
         .lsu_req_i(translation_req),
         .lsu_vaddr_i(mmu_vaddr),
+        .lsu_va_a_i(g18_va_a),
+        .lsu_va_b_i(g18_va_b),
         .lsu_tinst_i(mmu_tinst),
         .lsu_is_store_i(st_translation_req),
         .csr_hs_ld_st_inst_o(csr_hs_ld_st_inst_o),

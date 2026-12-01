@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="860" viewBox="0 0 1560 860" role="img">
+  <title>G18 (PARA_TIMING_G18 = 1): LSU address and DTLB lookup without the address adder in front</title>
+  <desc>Sum-addressed compare: a + b + c == k exactly when (a xor b xor k) == {g[n-2:0], c}, g = (a and b) or ((a or b) and not k)</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="860" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">G18 (PARA_TIMING_G18 = 1): LSU address and DTLB lookup without the address adder in front</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">Sum-addressed compare: a + b + c == k exactly when (a xor b xor k) == {g[n-2:0], c}, g = (a and b) or ((a or b) and not k)</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="40" y="112" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before: fu_data_q -&gt; silencing -&gt; adder imm + operand_a (about 7 cells) -&gt; bypass mux -&gt; tag compare -&gt; hit -&gt; FSM -&gt; enable (34 cells)</text>
+  <rect x="30" y="150" width="140" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="100.0" y="180.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">fu_data_q</text>
+  <rect x="200" y="140" width="140" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="270.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">LSU silencing</text>
+  <text x="270.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">lsu_valid ? data : 0</text>
+  <rect x="370" y="140" width="150" height="70" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="445.0" y="170.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">adder</text>
+  <text x="445.0" y="187.83333333333334" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#202020">imm + operand_a</text>
+  <rect x="550" y="140" width="140" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="620.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">bypass FIFO</text>
+  <text x="620.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">fall-through mux</text>
+  <rect x="720" y="140" width="200" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="820.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">DTLB: vaddr[31:22], [21:12]</text>
+  <text x="820.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">== tag (16 entries)</text>
+  <rect x="950" y="140" width="150" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1025.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hit OR</text>
+  <text x="1025.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">lsu_dtlb_hit_o</text>
+  <rect x="1130" y="140" width="170" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="1215.0" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">load/store FSM</text>
+  <text x="1215.0" y="187.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; FIFO enable</text>
+  <line x1="170" y1="175" x2="198" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="340" y1="175" x2="368" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="520" y1="175" x2="548" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="690" y1="175" x2="718" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="920" y1="175" x2="948" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="1100" y1="175" x2="1128" y2="175" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="30" y1="270" x2="1530" y2="270" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="305" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After: the DTLB compares the tag with the two addends; the carries into bits 12 and 22 are computed in parallel</text>
+  <rect x="30" y="345" width="140" height="50" fill="url(#h)" stroke="#202020" stroke-width="2"/>
+  <text x="100.0" y="375.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#202020">fu_data_q</text>
+  <rect x="200" y="330" width="170" height="80" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="285.0" y="358.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">A = empty ? operand_a</text>
+  <text x="285.0" y="374.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">      : lsu_ctrl.vaddr</text>
+  <text x="285.0" y="390.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">B = empty ? imm : 0</text>
+  <rect x="410" y="320" width="250" height="100" fill="#dff0d8" stroke="#202020" stroke-width="1.5"/>
+  <text x="535.0" y="350.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">per entry and level:</text>
+  <text x="535.0" y="366.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">g = (A and B) or ((A or B) and not K)</text>
+  <text x="535.0" y="382.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">match = (A xor B xor K)</text>
+  <text x="535.0" y="398.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">        == {g[8:0], c_in}</text>
+  <rect x="410" y="440" width="250" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="535.0" y="466.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">c12 = carry(A[11:0] + B[11:0])</text>
+  <text x="535.0" y="481.1666666666667" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#202020">c22 = carry(A[21:0] + B[21:0])</text>
+  <rect x="700" y="345" width="150" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="775.0" y="371.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">hit OR</text>
+  <text x="775.0" y="387.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">lsu_dtlb_hit_o</text>
+  <rect x="880" y="345" width="170" height="60" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="965.0" y="371.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">load/store FSM</text>
+  <text x="965.0" y="387.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; FIFO enable</text>
+  <line x1="170" y1="370" x2="198" y2="370" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="370" y1="370" x2="408" y2="370" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="660" y1="375" x2="698" y2="375" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="850" y1="375" x2="878" y2="375" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="535" y1="440" x2="535" y2="422" stroke="#202020" stroke-width="1.6" marker-end="url(#a)"/>
+  <rect x="200" y="530" width="300" height="70" fill="#ffffff" stroke="#202020" stroke-width="1.5"/>
+  <text x="350.0" y="553.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">adder imm + operand_a (unchanged)</text>
+  <text x="350.0" y="569.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">-&gt; cache index, misaligned check,</text>
+  <text x="350.0" y="585.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">lsu_vaddr_q, physical address</text>
+  <text x="40" y="650" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">G18a: lsu_data = fu_data (no silencing): every LSU consumer is qualified by lsu_valid, as for G12c. About 1 cell.</text>
+  <text x="40" y="669" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">G18b: A + B equals lsu_vaddr_i in every case (bypass empty: the adder output; FIFO entry: registered vaddr + 0), and the compare is an</text>
+  <text x="40" y="688" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">identity, so every match bit equals today's. About 5 to 6 cells leave the path. With G11d the page-cache (20 bits, c12) and</text>
+  <text x="40" y="707" text-anchor="start" font-family="Arial, sans-serif" font-size="14" fill="#202020">exact-entry (30 bits, c2) compares use the same form. Checks: G18-EQ (sum on every request; every DTLB match bit on every lookup).</text>
+</svg>

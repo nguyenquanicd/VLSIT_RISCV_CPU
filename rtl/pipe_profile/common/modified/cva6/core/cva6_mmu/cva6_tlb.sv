@@ -30,12 +30,16 @@
 // 2026-11-30 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Timing option G11d (VlsitG11d = 1, data TLB only): 3 PMP summary bits per entry (r, w, uni) written with the entry
 // and read with the lookup (lu_pmp_o); flush_all_i invalidates every entry (PMP configuration changed).
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option G18 (VlsitG18 = 1, data TLB only, Sv32 without hypervisor): the VPN match of each level compares the
+// tag with lu_va_a_i + lu_va_b_i without forming the sum (sum-addressed compare); lu_vaddr_i serves everything else.
 module cva6_tlb
   import ariane_pkg::*;
 #(
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter int unsigned VlsitPipe = 0,
     parameter int unsigned VlsitG11d = 0,
+    parameter int unsigned VlsitG18 = 0,
     parameter type pte_cva6_t = logic,
     parameter type tlb_update_cva6_t = logic,
     parameter int unsigned TLB_ENTRIES = 4,
@@ -59,6 +63,8 @@ module cva6_tlb
     input logic [CVA6Cfg.ASID_WIDTH-1:0] lu_asid_next_i,
     input logic [CVA6Cfg.VMID_WIDTH-1:0] lu_vmid_i,
     input logic [CVA6Cfg.VLEN-1:0] lu_vaddr_i,
+    input logic [CVA6Cfg.VLEN-1:0] lu_va_a_i = '0,  // G18: addends of lu_vaddr_i
+    input logic [CVA6Cfg.VLEN-1:0] lu_va_b_i = '0,
     output logic [CVA6Cfg.GPLEN-1:0] lu_gpaddr_o,
     output pte_cva6_t lu_content_o,
     output pte_cva6_t lu_g_content_o,
@@ -118,6 +124,37 @@ module cva6_tlb
   // Translation
   //-------------
 
+  // G18: carry into the first bit of each VPN field (bit 12, bit 22 for Sv32), computed in parallel with the compares
+  logic [CVA6Cfg.PtLevels-1:0] g18_cin;
+  for (genvar x = 0; x < CVA6Cfg.PtLevels; x++) begin : gen_g18_cin
+    localparam int unsigned LO = 12 + (CVA6Cfg.VpnLen / CVA6Cfg.PtLevels) * x;
+    logic [LO:0] s;
+    assign s = {1'b0, lu_va_a_i[LO-1:0]} + {1'b0, lu_va_b_i[LO-1:0]};
+    assign g18_cin[x] = s[LO];
+  end
+  if ((VlsitG18 != 0) && (CVA6Cfg.RVH || (CVA6Cfg.PtLevels != 2) || CVA6Cfg.SvnapotEn)) begin : gen_bad_g18
+    $error("VlsitG18 requires Sv32 (PtLevels = 2), no hypervisor and no Svnapot");
+  end
+
+  //pragma translate_off
+  // G18-EQ (TLB part): every sum-addressed match bit equals the compare of lu_vaddr_i on every lookup
+  int unsigned g18_eq_errors = 0;
+  always @(posedge clk_i) begin : p_g18_eq_match
+    if ((VlsitG18 != 0) && rst_ni && lu_access_i) begin
+      for (int unsigned i = 0; i < TLB_ENTRIES; i++) begin
+        for (int unsigned x = 0; x < CVA6Cfg.PtLevels; x++) begin
+          if (vpn_match[i][x] !== (lu_vaddr_i[12+(CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*x+:CVA6Cfg.VpnLen/CVA6Cfg.PtLevels]
+                                   == tags_q[i].vpn[x])) begin
+            g18_eq_errors <= g18_eq_errors + 1;
+            if (g18_eq_errors < 5) $display("G18-EQ MISMATCH t=%0t entry %0d level %0d", $time, i, x);
+          end
+        end
+      end
+    end
+  end
+  final if (VlsitG18 != 0) $display("G18-EQ mismatches %0d (DTLB match)", g18_eq_errors);
+  //pragma translate_on
+
   genvar i_gen, x_gen, z_gen, w_gen;
   generate
     for (i_gen = 0; i_gen < TLB_ENTRIES; i_gen++) begin
@@ -159,6 +196,17 @@ module cva6_tlb
           assign vpn_match[i_gen][x_gen] = lu_vaddr_i[12+((CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*(x_gen+1))-1:12+((CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*x_gen)] == tags_q[i_gen].vpn[x_gen]
               && (s_st_enbl_i || lu_vaddr_i[12+CVA6Cfg.GPPNW-1:12+((CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*(x_gen+1))] == tags_q[i_gen].vpn[x_gen+HYP_EXT][(CVA6Cfg.GPPNW%(CVA6Cfg.VpnLen/CVA6Cfg.PtLevels))-1:0]);
 
+        end else if (VlsitG18 != 0) begin : gen_g18_match
+          // G18: sum-addressed match: a + b + c == k exactly when (a ^ b ^ k) == {g[n-2:0], c}, where
+          // g = (a & b) | ((a | b) & ~k) is the carry each bit must produce and c the carry into the field
+          localparam int unsigned LO = 12 + (CVA6Cfg.VpnLen / CVA6Cfg.PtLevels) * x_gen;
+          localparam int unsigned W = CVA6Cfg.VpnLen / CVA6Cfg.PtLevels;
+          logic [W-1:0] fa, fb, fk, fg;
+          assign fa = lu_va_a_i[LO+:W];
+          assign fb = lu_va_b_i[LO+:W];
+          assign fk = tags_q[i_gen].vpn[x_gen];
+          assign fg = (fa & fb) | ((fa | fb) & ~fk);
+          assign vpn_match[i_gen][x_gen] = ((fa ^ fb ^ fk) == {fg[W-2:0], g18_cin[x_gen]});
         end else begin
           // Standard match
           assign vpn_match[i_gen][x_gen] = lu_vaddr_i[12+((CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*(x_gen+1))-1:12+((CVA6Cfg.VpnLen/CVA6Cfg.PtLevels)*x_gen)] == tags_q[i_gen].vpn[x_gen];

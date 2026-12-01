@@ -52,6 +52,8 @@
 // Pass PARA_TIMING_G11F and the fetch page-cache sizes to CVA6 as VlsitG11f, VlsitG11fIdEntries, VlsitG11fSubEntries.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass the timing option PARA_TIMING_G17 to CVA6 as VlsitG17.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G18 and PARA_TIMING_G19 to CVA6 as VlsitG18 and VlsitG19.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -144,6 +146,16 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G17 = 32'd0,
+  // Parameter Description: compile-time option G18, no LSU operand silencing and a sum-addressed DTLB lookup on the
+  // two addends of the load/store address (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G18 = 32'd0,
+  // Parameter Description: compile-time option G19, register-file write ports registered one clock with an exact
+  // read view (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_AXI_MAX_SIZE = 32'd3,
@@ -509,6 +521,8 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG11fIdEntries(32'(PARA_TIMING_G11F_ID_ENTRIES)),
     .VlsitG11fSubEntries(32'(PARA_TIMING_G11F_SUB_ENTRIES)),
     .VlsitG17(32'(PARA_TIMING_G17)),
+    .VlsitG18(32'(PARA_TIMING_G18)),
+    .VlsitG19(32'(PARA_TIMING_G19)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),
     .cvxif_resp_t(logic),

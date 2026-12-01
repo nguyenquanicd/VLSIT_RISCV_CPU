@@ -19,11 +19,16 @@
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pipeline-profile copy, timing option VlsitG12 (G12a): one-level forwarding of the write-back data into the
 // operand registers; cycle-exact, with a simulation-only check against the original expression.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG19: the register-file write ports are registered (wq) and applied one clock later; every read
+// port returns the view (latest wq write of the read address, else the register file), equal to today's value.
 module issue_read_operands
   import ariane_pkg::*;
 #(
     // G12: 0 = original forwarding, 1 = one-level write-back forwarding
     parameter int unsigned VlsitG12 = 0,
+    // G19: 1 = registered register-file write ports with an exact read view (ASIC register files)
+    parameter int unsigned VlsitG19 = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type branchpredict_sbe_t = logic,
     parameter type fu_data_t = logic,
@@ -1004,10 +1009,44 @@ module issue_read_operands
     end
   end
 
+  // G19: write ports registered one clock (wq); the register files are written from wq
+  logic [CVA6Cfg.NrCommitPorts-1:0] g19_we_gpr_q, g19_we_fpr_q;
+  logic [CVA6Cfg.NrCommitPorts-1:0][4:0] g19_waddr_q;
+  logic [CVA6Cfg.NrCommitPorts-1:0][CVA6Cfg.XLEN-1:0] g19_wdata_q;
+  logic [CVA6Cfg.NrCommitPorts-1:0] w_we_fpr;
+  logic [CVA6Cfg.NrCommitPorts-1:0][CVA6Cfg.XLEN-1:0] w_wdata;
+  if (VlsitG19 != 0) begin : gen_g19_wq
+    if (CVA6Cfg.FpgaEn) begin : gen_bad_g19_fpga
+      $error("VlsitG19 supports the ASIC register files only (FpgaEn = 0)");
+    end
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_g19_wq
+      if (!rst_ni) begin
+        g19_we_gpr_q <= '0;
+        g19_we_fpr_q <= '0;
+        g19_waddr_q  <= '0;
+        g19_wdata_q  <= '0;
+      end else begin
+        g19_we_gpr_q <= we_gpr_i;
+        g19_we_fpr_q <= we_fpr_i;
+        g19_waddr_q  <= waddr_i;
+        g19_wdata_q  <= wdata_i;
+      end
+    end
+    assign w_we_fpr = g19_we_fpr_q;
+    assign w_wdata  = g19_wdata_q;
+  end else begin : gen_g19_off
+    assign g19_we_gpr_q = '0;
+    assign g19_we_fpr_q = '0;
+    assign g19_waddr_q  = '0;
+    assign g19_wdata_q  = '0;
+    assign w_we_fpr     = we_fpr_i;
+    assign w_wdata      = wdata_i;
+  end
+
   for (genvar i = 0; i < CVA6Cfg.NrCommitPorts; i++) begin : gen_write_back_port
-    assign waddr_pack[i] = waddr_i[i];
-    assign wdata_pack[i] = wdata_i[i];
-    assign we_pack[i]    = we_gpr_i[i];
+    assign waddr_pack[i] = (VlsitG19 != 0) ? g19_waddr_q[i] : waddr_i[i];
+    assign wdata_pack[i] = w_wdata[i];
+    assign we_pack[i]    = (VlsitG19 != 0) ? g19_we_gpr_q[i] : we_gpr_i[i];
   end
   if (CVA6Cfg.FpgaEn) begin : gen_fpga_regfile
     ariane_regfile_fpga #(
@@ -1069,7 +1108,7 @@ module issue_read_operands
   generate
     if (CVA6Cfg.FpPresent) begin : float_regfile_gen
       for (genvar i = 0; i < CVA6Cfg.NrCommitPorts; i++) begin : gen_fp_wdata_pack
-        assign fp_wdata_pack[i] = {wdata_i[i][CVA6Cfg.FLen-1:0]};
+        assign fp_wdata_pack[i] = {w_wdata[i][CVA6Cfg.FLen-1:0]};
       end
       if (CVA6Cfg.FpgaEn) begin : gen_fpga_fp_regfile
         ariane_regfile_fpga #(
@@ -1101,7 +1140,7 @@ module issue_read_operands
             .rdata_o  (fprdata),
             .waddr_i  (waddr_pack),
             .wdata_i  (fp_wdata_pack),
-            .we_i     (we_fpr_i)
+            .we_i     (w_we_fpr)
         );
       end
     end else begin : no_fpr_gen
@@ -1109,23 +1148,85 @@ module issue_read_operands
     end
   endgenerate
 
+  // G19: read views. The latest wq port that writes the read address supplies the data (integer: not x0); otherwise
+  // the register file. Equal in every clock to the register-file value without G19.
+  logic [CVA6Cfg.NrRgprPorts-1:0][CVA6Cfg.XLEN-1:0] rdata_v;
+  logic [2:0][CVA6Cfg.FLen-1:0] fprdata_v;
+  always_comb begin : p_g19_view
+    rdata_v   = rdata;
+    fprdata_v = fprdata;
+    if (VlsitG19 != 0) begin
+      for (int unsigned r = 0; r < CVA6Cfg.NrRgprPorts; r++) begin
+        for (int unsigned p = 0; p < CVA6Cfg.NrCommitPorts; p++) begin
+          if (g19_we_gpr_q[p] && (g19_waddr_q[p] == raddr_pack[r]) && (raddr_pack[r] != 5'd0))
+            rdata_v[r] = g19_wdata_q[p];
+        end
+      end
+      if (CVA6Cfg.FpPresent) begin
+        for (int unsigned r = 0; r < 3; r++) begin
+          for (int unsigned p = 0; p < CVA6Cfg.NrCommitPorts; p++) begin
+            if (g19_we_fpr_q[p] && (g19_waddr_q[p] == fp_raddr_pack[r]))
+              fprdata_v[r] = g19_wdata_q[p][CVA6Cfg.FLen-1:0];
+          end
+        end
+      end
+    end
+  end
+
+  //pragma translate_off
+  // G19-EQ: shadow register files written with today's rule; every read view must equal them in every clock.
+  logic [31:0][CVA6Cfg.XLEN-1:0] g19_sh_gpr;
+  logic [31:0][CVA6Cfg.FLen-1:0] g19_sh_fpr;
+  int unsigned g19_eq_errors = 0;
+  always_ff @(posedge clk_i or negedge rst_ni) begin : p_g19_eq
+    if (!rst_ni) begin
+      g19_sh_gpr <= '0;
+      g19_sh_fpr <= '0;
+    end else begin
+      for (int unsigned p = 0; p < CVA6Cfg.NrCommitPorts; p++) begin
+        if (we_gpr_i[p] && (waddr_i[p] != 5'd0)) g19_sh_gpr[waddr_i[p]] <= wdata_i[p];
+        if (we_fpr_i[p]) g19_sh_fpr[waddr_i[p]] <= wdata_i[p][CVA6Cfg.FLen-1:0];
+      end
+      if (VlsitG19 != 0) begin
+        for (int unsigned r = 0; r < CVA6Cfg.NrRgprPorts; r++) begin
+          if (rdata_v[r] !== g19_sh_gpr[raddr_pack[r]]) begin
+            g19_eq_errors <= g19_eq_errors + 1;
+            if (g19_eq_errors < 5) $display("G19-EQ MISMATCH t=%0t gpr port %0d x%0d view=%h shadow=%h", $time, r,
+                                            raddr_pack[r], rdata_v[r], g19_sh_gpr[raddr_pack[r]]);
+          end
+        end
+        if (CVA6Cfg.FpPresent) begin
+          for (int unsigned r = 0; r < 3; r++) begin
+            if (fprdata_v[r] !== g19_sh_fpr[fp_raddr_pack[r]]) begin
+              g19_eq_errors <= g19_eq_errors + 1;
+              if (g19_eq_errors < 5) $display("G19-EQ MISMATCH t=%0t fpr port %0d f%0d view=%h shadow=%h", $time, r,
+                                              fp_raddr_pack[r], fprdata_v[r], g19_sh_fpr[fp_raddr_pack[r]]);
+            end
+          end
+        end
+      end
+    end
+  end
+  final if (VlsitG19 != 0) $display("G19-EQ mismatches %0d", g19_eq_errors);
+  //pragma translate_on
+
   if (OPERANDS_PER_INSTR == 3) begin : gen_operand_c
-    assign operand_c_fpr = {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata[2]};
+    assign operand_c_fpr = {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata_v[2]};
   end else begin
-    assign operand_c_fpr = fprdata[2];
+    assign operand_c_fpr = fprdata_v[2];
   end
 
   for (genvar i = 0; i < CVA6Cfg.NrIssuePorts; i++) begin
     if (OPERANDS_PER_INSTR == 3) begin : gen_operand_c
-      assign operand_c_gpr[i] = rdata[i*OPERANDS_PER_INSTR+2];
+      assign operand_c_gpr[i] = rdata_v[i*OPERANDS_PER_INSTR+2];
     end
 
     assign operand_a_regfile[i] = (CVA6Cfg.FpPresent && is_rs1_fpr(
         issue_instr_i[i].op
-    )) ? {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata[0]} : rdata[i*OPERANDS_PER_INSTR+0];
+    )) ? {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata_v[0]} : rdata_v[i*OPERANDS_PER_INSTR+0];
     assign operand_b_regfile[i] = (CVA6Cfg.FpPresent && is_rs2_fpr(
         issue_instr_i[i].op
-    )) ? {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata[1]} : rdata[i*OPERANDS_PER_INSTR+1];
+    )) ? {{CVA6Cfg.XLEN - CVA6Cfg.FLen{1'b0}}, fprdata_v[1]} : rdata_v[i*OPERANDS_PER_INSTR+1];
     assign operand_c_regfile[i] = (OPERANDS_PER_INSTR == 3) ? ((CVA6Cfg.FpPresent && is_imm_fpr(
         issue_instr_i[i].op
     )) ? operand_c_fpr : operand_c_gpr[i]) : operand_c_fpr;

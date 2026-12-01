@@ -17,6 +17,8 @@
 // Pipeline-profile copy: carry the timing option VlsitG12 to the scoreboard and to issue_read_operands.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Carry the timing option VlsitG17 to the scoreboard.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Carry the timing option VlsitG19 to issue_read_operands.
 
 
 module issue_stage
@@ -26,6 +28,8 @@ module issue_stage
     parameter int unsigned VlsitG12 = 0,
     // G17: 1 = registered write-back result in the scoreboard (cycle-exact view)
     parameter int unsigned VlsitG17 = 0,
+    // G19: 1 = registered register-file write ports with an exact read view
+    parameter int unsigned VlsitG19 = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -255,6 +259,7 @@ module issue_stage
   // ---------------------------------------------------------
   issue_read_operands #(
       .VlsitG12(VlsitG12),
+      .VlsitG19(VlsitG19),
       .CVA6Cfg(CVA6Cfg),
       .branchpredict_sbe_t(branchpredict_sbe_t),
       .fu_data_t(fu_data_t),

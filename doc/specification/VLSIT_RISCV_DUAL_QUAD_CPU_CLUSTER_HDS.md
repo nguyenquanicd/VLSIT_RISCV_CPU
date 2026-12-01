@@ -23,6 +23,8 @@ csr_spec: "VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.49, 2026-12-01.** Adds DEC-049 and Section 14.9 with Figure 14-9: the HPDcache fixed arbiter no longer keeps the grant of a withdrawn request (BUG-001b, fixed 2026-11-29 in `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv`), and records the verification-only qualification of the TLB multiple-hit assertion (BUG-001a); Section 14.8 gets Figure 14-8 (BUG-002 before and after).
 
+**Revision 0.50, 2026-12-01.** The pointer of Section 8.3 to RV32 HDS Section 8.4 now also covers `PARA_TIMING_G18` and `PARA_TIMING_G19`.
+
 **Revision 0.44, 2026-11-30.** The pointer of Section 8.3 to RV32 HDS Section 8.4 now also covers `PARA_TIMING_G12` (issue and execute stages).
 
 **Revision 0.43, 2026-11-29.** The pointer of Section 8.3 to RV32 HDS Section 8.4 now covers `PARA_TIMING_G2` to `PARA_TIMING_G7` (G6: coherence fabric, G7: LLC read port).
@@ -1080,7 +1082,7 @@ The PMU samples native events together with the selector configuration and hart 
 
 Each directory bank accepts one lookup or update per cycle subject to arbitration and reservation. At E a lookup reserves its set and reads all ways. At E+1 an available response register captures the result. A different unreserved set may be read at E+1. Backpressure holds both stages once full. Owner UPDATE and CANCEL remain eligible independently of lookup backpressure. Payload uses synchronous 1RW storage per way with independently reset valid bits. Physical SRAM macro mapping remains a synthesis dependency. Compare IPC and memory response latency against profile 0.
 
-**Internal timing options (pipeline build).** `rtl/pipe_profile` adds options orthogonal to `PARA_TIMING_PROFILE` that cut paths inside the CPU tile, the coherence fabric, the sharer directory and at the LLC read port: `PARA_TIMING_PIPE` (items S2 to S11) `PARA_TIMING_G2` to `PARA_TIMING_G7`, `PARA_TIMING_G10`, `PARA_TIMING_G12` and `PARA_TIMING_G11D` (with `PARA_TIMING_G11D_ID_ENTRIES` and `PARA_TIMING_G11D_SUB_ENTRIES`) `PARA_TIMING_G11F` (with `PARA_TIMING_G11F_ID_ENTRIES` and `PARA_TIMING_G11F_SUB_ENTRIES`), `PARA_TIMING_G14A` and `PARA_TIMING_G17`. They are specified, with block diagrams, in Section 8.4 of the RV32 HDS (`../specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md`); they are verified on the 32-bit build only.
+**Internal timing options (pipeline build).** `rtl/pipe_profile` adds options orthogonal to `PARA_TIMING_PROFILE` that cut paths inside the CPU tile, the coherence fabric, the sharer directory and at the LLC read port: `PARA_TIMING_PIPE` (items S2 to S11) `PARA_TIMING_G2` to `PARA_TIMING_G7`, `PARA_TIMING_G10`, `PARA_TIMING_G12` and `PARA_TIMING_G11D` (with `PARA_TIMING_G11D_ID_ENTRIES` and `PARA_TIMING_G11D_SUB_ENTRIES`) `PARA_TIMING_G11F` (with `PARA_TIMING_G11F_ID_ENTRIES` and `PARA_TIMING_G11F_SUB_ENTRIES`), `PARA_TIMING_G14A`, `PARA_TIMING_G17`, `PARA_TIMING_G18` and `PARA_TIMING_G19`. They are specified, with block diagrams, in Section 8.4 of the RV32 HDS (`../specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md`); they are verified on the 32-bit build only.
 
 #### 8.3.1 Pipeline placement and timing endpoints
 

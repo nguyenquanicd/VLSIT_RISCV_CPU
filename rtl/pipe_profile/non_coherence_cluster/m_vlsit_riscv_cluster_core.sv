@@ -46,6 +46,8 @@
 // Pass PARA_TIMING_G11F and the fetch page-cache sizes to the CPU tile array.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G14A and PARA_TIMING_G17 to the CPU tile array.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G18 and PARA_TIMING_G19 to the CPU tile array.
 module m_vlsit_riscv_cluster_core #(
   // Parameter Description: number of active CVA6 harts.
   // Parameter values: 2 or 4; default is 4.
@@ -131,6 +133,16 @@ module m_vlsit_riscv_cluster_core #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G17 = 32'd0,
+  // Parameter Description: compile-time option G18, no LSU operand silencing and a sum-addressed DTLB lookup on the
+  // two addends of the load/store address (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G18 = 32'd0,
+  // Parameter Description: compile-time option G19, register-file write ports registered one clock with an exact
+  // read view (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -644,6 +656,8 @@ module m_vlsit_riscv_cluster_core #(
     .PARA_TIMING_G11F_SUB_ENTRIES(PARA_TIMING_G11F_SUB_ENTRIES),
     .PARA_TIMING_G14A(PARA_TIMING_G14A),
     .PARA_TIMING_G17(PARA_TIMING_G17),
+    .PARA_TIMING_G18(PARA_TIMING_G18),
+    .PARA_TIMING_G19(PARA_TIMING_G19),
     .PARA_CMO_EN(32'd1),
     .PARA_CPU_NUM(PARA_CPU_NUM),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
