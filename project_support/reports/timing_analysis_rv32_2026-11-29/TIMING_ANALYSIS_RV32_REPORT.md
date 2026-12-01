@@ -412,19 +412,19 @@ Tổ hợp này đã lint sạch (`verification/pipe_profile/lint_g11f_summary.l
 
 ### 14.3 Số vi phạm được giải quyết
 
-Cách tính: `scripts/margin30_coverage_v2.py` (kết quả `data/margin30_coverage_v2_tp2.log`, `data/margin30_coverage_v2_tp2_nomargin.log`). Các option đến G7 dùng mô hình họ endpoint của Mục 13, với một hiệu chỉnh: trong hai họ write-back, endpoint có path đầy đủ chỉ được cộng lợi của S2/G2/G4 khi path **bắt đầu** ở FPU, AES hay bộ nhân (path xuất phát từ ALU không được các option này cắt; Mục 13 đã cộng cho cả họ, sai số đó không lộ vì họ vẫn 0 %). G12, G10, G11d, G11f được tính theo **path thực** của từng endpoint (2.363 trong 10.000 endpoint có path đầy đủ trong báo cáo DC): số cell PMP mà path đi qua, path qua `resolved_branch` vào payload scoreboard, số cell forwarding, `instret_q`. Endpoint không có path được ngoại suy theo nhóm (họ + tên thanh ghi endpoint); nhóm không có path nào thì không được cộng lợi mới (bảo thủ).
+Cách tính: `scripts/margin30_coverage_v2.py` (kết quả `data/margin30_coverage_v2_tp2.log`, `data/margin30_coverage_v2_tp2_nomargin.log`). Các option đến G7 dùng mô hình họ endpoint của Mục 13, với một hiệu chỉnh: trong hai họ write-back, endpoint có path đầy đủ được cộng từ S2/G2/G4 đúng số cell của path **sau đầu ra** của FPU, AES hay bộ nhân mà path đi qua (các option này đăng ký đầu ra khối đó); path không qua khối nào thì không được cộng (Mục 13 cộng 8 cell cho cả họ). G12, G10, G11d, G11f được tính theo **path thực** của từng endpoint (2.363 trong 10.000 endpoint có path đầy đủ trong báo cáo DC): số cell PMP mà path đi qua, path qua `resolved_branch` vào payload scoreboard, số cell forwarding, `instret_q`. Endpoint không có path được ngoại suy theo nhóm (họ + tên thanh ghi endpoint); nhóm không có path nào thì không được cộng lợi mới (bảo thủ).
 
 **Ở mục tiêu thật, 1,282 ns (tp2: 39.242 path vi phạm; danh sách chi tiết gồm 10.000 endpoint xấu nhất, slack −0,482 đến −0,304 ns):**
 
 | Bước (cộng dồn) | Endpoint đạt slack ≥ 0 (trên 10.000) | Tỷ lệ | Tăng thêm |
 |---|---:|---:|---:|
 | Các option đến G7 (PROFILE 2, PIPE 3, G2–G7) | 4.620 | 46,2 % | |
-| + G12 | 4.736 | 47,4 % | +116 |
-| + G10 | 4.813 | 48,1 % | +77 |
-| + G11d | 5.017 | 50,2 % | +204 |
-| + G11f | **5.076** | **50,8 %** | +59 |
+| + G12 | 4.859 | 48,6 % | +239 |
+| + G10 | 4.936 | 49,4 % | +77 |
+| + G11d | 5.140 | 51,4 % | +204 |
+| + G11f | **5.199** | **52,0 %** | +59 |
 
-**Ở 600 MHz không margin (1,667 ns; 6.955 endpoint có slack < −0,385 ns ở 1,282 ns):** đến G7 5.173 (74,4 %), + G12 5.505, + G10 5.544, + G11d 5.628, + G11f **5.675 (81,6 %)**.
+**Ở 600 MHz không margin (1,667 ns; 6.955 endpoint có slack < −0,385 ns ở 1,282 ns):** đến G7 5.399 (77,6 %), + G12 5.471, + G10 5.510, + G11d 5.594, + G11f **5.641 (81,1 %)**.
 
 Theo họ (1,282 ns, cấu hình tối ưu):
 
@@ -432,7 +432,7 @@ Theo họ (1,282 ns, cấu hình tối ưu):
 |---|---:|---:|---|---:|---|
 | PMP -> TLB entries | 3.185 | 3.185 | S4 | 0 | |
 | Sharer directory | 1.455 | 455 | S3, G3, S8 | 1.000 | khoảng 3 cell |
-| Vòng write-back (scoreboard result, toán hạng, flush addr) | 768 | 48 | G12 (toán hạng, flush addr) | 720 | path ALU -> kết quả scoreboard: khoảng 4–8 cell |
+| Vòng write-back (scoreboard result, toán hạng, flush addr) | 768 | 171 | G2, G12 | 597 | path ALU -> kết quả scoreboard: khoảng 4–8 cell |
 | Frontend / I-cache / commit / CSR | 754 | 237 | G10 (`instret`), G11f, S4 | 517 | khoảng 2–4 cell (decode, redirect) |
 | HPDcache | 702 | 43 | G11d | 659 | khoảng 5 cell (probe lock, replay table) |
 | Coherence fabric | 610 | 75 | S3/G3, G6 | 535 | khoảng 3 cell (probe-busy, G8 chưa làm) |
@@ -446,14 +446,14 @@ Theo họ (1,282 ns, cấu hình tối ưu):
 | FPU FMA | 154 | 154 | S2 | 0 | |
 | CSR block | 65 | 65 | S5 | 0 | |
 | PMU counters | 6 | 0 | | 6 | khoảng 12 cell |
-| **Tổng** | **10.000** | **5.076** | | **4.924** | |
+| **Tổng** | **10.000** | **5.199** | | **4.801** | |
 
-**Toàn bộ 39.242 path vi phạm.** 29.242 endpoint có slack từ −0,30 ns đến 0 không có trong dữ liệu chi tiết nên không đếm trực tiếp được. Chúng cần mức lợi nhỏ hơn (dưới khoảng 7 cell), nên tỷ lệ đóng của chúng ít nhất bằng tỷ lệ của 10.000 endpoint xấu nhất **nếu** phân bố theo họ tương tự. Với giả thiết đó, cấu hình tối ưu giải quyết **ít nhất khoảng 20.000 / 39.242 (khoảng 51 %)** path vi phạm, và còn **khoảng 19.000** [ước lượng, cần lần chạy DC xác nhận].
+**Toàn bộ 39.242 path vi phạm.** 29.242 endpoint có slack từ −0,30 ns đến 0 không có trong dữ liệu chi tiết nên không đếm trực tiếp được. Chúng cần mức lợi nhỏ hơn (dưới khoảng 7 cell), nên tỷ lệ đóng của chúng ít nhất bằng tỷ lệ của 10.000 endpoint xấu nhất **nếu** phân bố theo họ tương tự. Với giả thiết đó, cấu hình tối ưu giải quyết **ít nhất khoảng 20.400 / 39.242 (khoảng 52 %)** path vi phạm, và còn **khoảng 18.800** [ước lượng, cần lần chạy DC xác nhận].
 
 ### 14.4 Nhận định
 
-1. Với cấu hình tối ưu, khoảng một nửa số vi phạm ở 1,282 ns được giải quyết; ở 600 MHz không margin là khoảng 82 %. **Chưa đủ để đạt 600 MHz có margin.**
-2. G12, G10, G11d, G11f cộng thêm 4,6 điểm phần trăm ở 1,282 ns (456 endpoint xấu nhất), ít hơn mức kỳ vọng khi lập plan, vì phần lớn endpoint của các họ đó có path xấu nhất không đi qua logic mà option cắt (ví dụ path ALU -> kết quả scoreboard, FIFO bypass của LSU, probe lock của HPDcache).
-3. Phần còn lại tập trung ở: sharer directory (1.000), vòng write-back và scoreboard (790), HPDcache (659), fabric (535), frontend (517), LSU (458), FPU chia/căn (395), LLC (309). Ứng viên tiếp theo theo Mục 13.1: G8 (fabric), G13 (decode RVC sẵn), G14 (directory 2 tầng), G15 (HPDcache), G16 (chia/căn radix-4), cùng một option mới cho đường ALU -> kết quả scoreboard.
+1. Với cấu hình tối ưu, khoảng một nửa số vi phạm ở 1,282 ns được giải quyết; ở 600 MHz không margin là khoảng 81 %. **Chưa đủ để đạt 600 MHz có margin.**
+2. G12, G10, G11d, G11f cộng thêm 5,8 điểm phần trăm ở 1,282 ns (579 endpoint xấu nhất), ít hơn mức kỳ vọng khi lập plan, vì phần lớn endpoint của các họ đó có path xấu nhất không đi qua logic mà option cắt (ví dụ path ALU -> kết quả scoreboard, FIFO bypass của LSU, probe lock của HPDcache).
+3. Phần còn lại tập trung ở: sharer directory (1.000), vòng write-back và scoreboard (667), HPDcache (659), fabric (535), frontend (517), LSU (458), FPU chia/căn (395), LLC (309). Ứng viên tiếp theo theo Mục 13.1: G8 (fabric), G13 (decode RVC sẵn), G14 (directory 2 tầng), G15 (HPDcache), G16 (chia/căn radix-4), cùng một option mới cho đường ALU -> kết quả scoreboard.
 4. Bước kiểm chứng cần làm tiếp: một lần chạy DC tp2 với chuỗi tham số của Mục 14.1 để thay các ước lượng trên bằng số đo.
 

@@ -20,6 +20,10 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.11, 2026-12-01.** Section 8.4 adds the timing option `PARA_TIMING_G11F` with `PARA_TIMING_G11F_ID_ENTRIES` and `PARA_TIMING_G11F_SUB_ENTRIES` (PMP and execute-region result of instruction fetches cached per page; requires G11d; not cycle-neutral) in Section 8.4.14 with Figures 8.4-Q to 8.4-S; later subsections are renumbered.
 
+**Revision 0.12, 2026-12-01.** New Section 8.4.17: change history of the timing options, recommended configuration for 1.282 ns, and the estimated number of violating endpoints resolved by each option step (from the path analysis of DC run tp2; not a synthesis result). New Section 8.4.18: per-stage budgets for 600 MHz and 1 GHz, the one-cycle loops of the pipeline and the proposed (not implemented) closure options G13 to G23.
+
+**Revision 0.13, 2026-12-01.** Sections 8.4.19 and 8.4.20 add the timing options `PARA_TIMING_G14A` (directory array read with the lookup set only) and `PARA_TIMING_G17` (scoreboard write-back result register with an exact view), both cycle-exact, with Figures 8.4-T and 8.4-U; 8.4.17 and 8.4.18 updated.
+
 **Revision 0.8, 2026-11-30.** Section 8.4 adds the timing option `PARA_TIMING_G12` (one-level write-back forwarding, scoreboard payload written without the mispredict flush, no operand silencing of the one-cycle units; cycle-neutral), with before-and-after logic diagrams (Figures 8.4-J to 8.4-L); later subsections are renumbered.
 
 **Revision 0.7, 2026-11-29.** Section 8.4 adds the timing options `PARA_TIMING_G6` (registered victim-line match matrix in the coherence fabric) and `PARA_TIMING_G7` (fall-through register on the LLC read-data channel), neither of which costs a cycle, with Figures 8.4-H and 8.4-I; the overview figure and the selection guidance include them.
@@ -422,8 +426,10 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G11F` | 0 or 1; 1 requires `PARA_TIMING_G11D` = 1 | `VlsitG11f` in CVA6, `ex_stage`, `load_store_unit`, `cva6_mmu`, `cva6_tlb` (instruction TLB), `pmp_data_if` | PMP and execute-region result of instruction fetches cached per page (Section 8.4.14) |
 | `PARA_TIMING_G11F_ID_ENTRIES` | 1, 2 (default), 4 | `VlsitG11fIdEntries` in `cva6_mmu` | identity entries of the fetch page cache (fetches without translation) |
 | `PARA_TIMING_G11F_SUB_ENTRIES` | 1 (default), 2 | `VlsitG11fSubEntries` in `cva6_mmu` | sub-page entries of the fetch page cache (4 KiB pages inside an ITLB page that a PMP boundary splits) |
+| `PARA_TIMING_G14A` | 0 or 1 | `PARA_TIMING_G14A` in the CPU tile array, coherence tile array, fabric and sharer directory | synchronous directory array read with the lookup set only; read stage loads when its slot is free (Section 8.4.19) |
+| `PARA_TIMING_G17` | 0 or 1 | `VlsitG17` in CVA6, `issue_stage`, `scoreboard` | write-back result registered per port, entry written one clock later, exact result view (Section 8.4.20) |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`, `gen_bad_g14a`, `gen_bad_g17`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -447,6 +453,8 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G12 | `PARA_TIMING_G12` | issue and execute stages, `issue_read_operands.sv`, `scoreboard.sv`, `ex_stage.sv` | write-back data enters the operand registers through one AND-OR level; scoreboard payload enable without the branch flush; no operand silencing | ALU -> operand register loop (39 cells), branch -> scoreboard (48 cells), write-back -> forwarding (369 reported endpoints) | none (cycle-exact; every cycle count equal) | simulated (G12-EQ, FWD-ALL) |
 | G11d | `PARA_TIMING_G11D` | MMU and PMP data interface, `cva6_mmu.sv`, `cva6_tlb.sv`, `pmp_data_if.sv`; flush from `csr_regfile.sv` | PMP decision of a load or store taken in clock 1 from cached page summaries (DTLB bits, page cache, exact-access entry) and registered; clock 2 only selects the access fault | `lsu_vaddr_q` / `pmpaddr_q` -> PMP check -> access fault -> HPDcache tag/kill and load pipeline (119 + 52 endpoints, 14 to 28 cells of PMP logic) | DTLB refill +2 cycles; first access to a page without a cached result about +5; new word of a 4 KiB page split by a PMP boundary about +4; cached accesses 0 (Section 8.4.13) | simulated (G11D-EQ, G11D-COV, PMP-PAGE, PMP-MMODE, PMP-FLUSH) |
 | G11f | `PARA_TIMING_G11F` (with G11d) | MMU instruction interface and PMP data interface, `cva6_mmu.sv`, `cva6_tlb.sv`, `pmp_data_if.sv` | X decision of a fetch (PMP X and execute region) taken from cached summaries (ITLB bits, fetch page cache, line and exact entries) looked up with the I-cache `vaddr_q` in parallel with the ITLB; `fetch_valid` low until it is available | `i_itlb_tags_q` and `vaddr_q` -> PMP and PMA -> fetch exception -> I-cache valid and `npc_q` (31 + 25 endpoints, 14 to 16 cells) | ITLB refill +2 cycles; new code page (untranslated, or in a split superpage) about +4; new line or granule of code split by a PMP bound about +4 / +3; cached fetches 0 (Section 8.4.14) | simulated (G11F-EQ, G11F-COV, PMP-FETCH) |
+| G14a | `PARA_TIMING_G14A` | sharer directory, `m_vlsit_riscv_sharer_directory.sv` | read address of the synchronous array = lookup set (no write decision); read-stage registers load when the read slot is free | fabric FSM / update arbitration -> RAM address -> `reg_read_entry` (799 endpoints, 39 cells after G3) | none (cycle-exact) | simulated (G14A-EQ, identical traces) |
+| G17 | `PARA_TIMING_G17` | scoreboard, `scoreboard.sv` | write-back result registered per port (`wbq`) and written into the entry one clock later; forwarding and commit read `result_view` | execution unit -> `wbdata` -> entry select and enable of `sbe.result` (512 endpoints) | none (cycle-exact) | simulated (G17-EQ, identical traces) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
 Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `rtl_ip_report.md` sections 9, 12, 13, 15, 16, 17, 19 and 20.
@@ -704,6 +712,102 @@ Area: 2 bits x 16 ITLB entries; `ID + SUB` fetch page entries, one line and one 
 | Reproduce the baseline | all options 0 | identical to `rtl/rv32_profile` |
 
 Open items: the timing effect of every option is unmeasured until a synthesis run with the pipeline filelist; the remaining long paths after these options (LSU address translation, frontend decode, LLC-internal logic, divider and square root, HPDcache victim selection and probe-busy signal) have no option yet (timing report Sections 7 and 12). The 64-bit build accepts the parameters but is not verified with them.
+
+#### 8.4.17 Change history and estimated effect
+
+*Change history* (pipeline build `rtl/pipe_profile`; every option defaults to 0):
+
+| Commit | Date | Option | Change | Cycle behaviour |
+|---|---|---|---|---|
+| (several) | 2026-11-28 to 29 | `PARA_TIMING_PIPE` (S2 to S11), G2 to G5 | pipeline stages and registered results (Sections 8.4.4 to 8.4.8, 8.4.15) | S2, S3, S5, G2, G4 add cycles; S4, S7, S8, G3, G5 do not |
+| `557f5f0` | 2026-11-30 | G6, G7 | registered victim-line match; fall-through register on the LLC read channel (8.4.9, 8.4.10) | cycle-exact / no added cycle |
+| `51894b9` | 2026-11-30 | G12 | one-level write-back forwarding, scoreboard payload without the flush, no operand silencing (8.4.11) | cycle-exact |
+| `7dfb3e9` | 2026-11-30 | G10 | registered `instret` increment with an exact view (8.4.12) | cycle-exact |
+| `68a7b0c` | 2026-11-30 | G11d | PMP decision of loads and stores from cached page summaries (8.4.13) | +2 per DTLB refill, a few per page without a cached result |
+| `10cc62c` | 2026-12-01 | G11f | X decision of fetches from cached summaries (8.4.14) | +2 per ITLB refill, a few per code page without a cached result |
+| (this revision) | 2026-12-01 | G14a, G17 | directory read address from the lookup set; scoreboard result register with view (8.4.19, 8.4.20) | cycle-exact |
+
+*Recommended configuration for 1.282 ns (600 MHz with the 30 % margin):* `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=3`, `PARA_TIMING_G2` to `PARA_TIMING_G7` = 1, `PARA_TIMING_G10=1`, `PARA_TIMING_G12=1`, `PARA_TIMING_G11D=1` (sizes 4 and 2), `PARA_TIMING_G11F=1` (sizes 2 and 1). The configuration without cycle cost is the first row of 8.4.16. Measured cycle effect of the whole regression (TP2 PIPE3, first touch of every page included): reference 84,308 cycles, G11d 84,994 (+0.8 %), G11d + G11f 85,580 (+1.5 %); the latency chains of S2, G2 and G4 grow as listed in 8.4.2, all other chains are unchanged.
+
+*Estimated effect on timing* (`project_support/reports/timing_analysis_rv32_2026-11-29/scripts/margin30_coverage_v2.py`; DC run tp2 at 1.282 ns has 39,242 violating paths, the detailed list holds the 10,000 worst endpoints, slack −0.482 to −0.304 ns; gains are estimated from the reported paths, about 0.0404 ns per cell at SS; not a synthesis result):
+
+| Options (cumulative) | Endpoints at slack ≥ 0, 1.282 ns (of 10,000) | Endpoints at slack ≥ −0.385 ns, 600 MHz without margin (of 6,955) |
+|---|---:|---:|
+| up to G7 (PROFILE 2, PIPE 3, G2 to G7) | 4,620 (46.2 %) | 5,399 (77.6 %) |
+| + G12 | 4,859 (48.6 %) | 5,471 (78.7 %) |
+| + G10 | 4,936 (49.4 %) | 5,510 (79.2 %) |
+| + G11d | 5,140 (51.4 %) | 5,594 (80.4 %) |
+| + G11f | 5,199 (52.0 %) | 5,641 (81.1 %) |
+
+| Endpoint family (1.282 ns) | Endpoints | Closed with all options | Remaining |
+|---|---:|---:|---:|
+| PMP -> TLB entries | 3,185 | 3,185 | 0 |
+| Sharer directory | 1,455 | 455 | 1,000 |
+| Write-back loop (scoreboard result, operands, flush address) | 768 | 171 | 597 |
+| Frontend, I-cache, commit, CSR | 754 | 237 | 517 |
+| HPDcache | 702 | 43 | 659 |
+| Coherence fabric | 610 | 75 | 535 |
+| LSU bypass and load pipe | 574 | 116 | 458 |
+| LLC | 476 | 167 | 309 |
+| FPU divide and square root | 395 | 0 | 395 |
+| Directory clock-gate enable | 280 | 280 | 0 |
+| Multiplier and divider | 212 | 148 | 64 |
+| Other (register-file write, `ptw_pptr_q`, performance counters) | 204 | 13 | 191 |
+| Scoreboard (rd, cause) | 160 | 90 | 70 |
+| FPU FMA | 154 | 154 | 0 |
+| CSR block | 65 | 65 | 0 |
+| PMU counters | 6 | 0 | 6 |
+| **Total** | **10,000** | **5,199** | **4,801** |
+
+Assuming the 29,242 less critical endpoints (slack −0.30 ns to 0) close at least at the same rate, the recommended configuration resolves at least about 20,400 of the 39,242 violating paths; **1.282 ns is not reached**. Section 8.4.18 analyses what remains.
+
+#### 8.4.18 Remaining paths and closure plan (proposal; G14a and G17 implemented in 8.4.19 and 8.4.20)
+
+Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT figures assume a TT/SS speed ratio of 1.45, 50 ps uncertainty and +10 % wire delay, to be confirmed with a TT library): 600 MHz SS with 30 % margin 29.5; 1 GHz TT without margin 28.9; 1 GHz TT with 30 % margin 21.4; 1 GHz SS with 30 % margin 16.8. The pipeline has six stages (PC generation, fetch with a two-clock I-cache, decode, issue, execute, commit). The families still failing at 1.282 ns (8.4.17) lie outside the one-cycle loops (ALU -> ALU, load -> use, taken branch), so they can be closed without adding cycles to those loops; adding a stage inside a loop would cost CPI (first-order model: ALU -> ALU +9.3 %, taken branch +6.1 %, load -> use +5.2 %, branch mispredict +1.0 %, L1 miss path +0.3 %).
+
+| Proposed option | Family | Technique | Cycle cost |
+|---|---|---|---|
+| G14a (implemented, 8.4.19) | sharer directory | the array read uses the lookup set only (the write decision leaves the read path); read stage loads when its slot is free | none |
+| G17 (implemented, 8.4.20) | write-back loop, scoreboard rd/cause | scoreboard result written one clock after write-back; readers see an exact view | none |
+| G18 | LSU | sum-addressed DTLB lookup (no address adder before the tag compare); no automatic clock gating on the LSU bypass FIFO | none |
+| G15 | HPDcache | probe-lock and replay-table compares moved to the write side (registered match), or stage-1 decision one clock later on a miss | none / +1 per miss |
+| G8b | fabric | registered probe-busy, line treated as busy one clock longer | rare probe delay |
+| G16 | FPU divide and square root | carry-save remainder (two radix-4 SRT steps per clock), or radix-4 with twice the latency | none / FDIV and FSQRT only |
+| G19 | register-file write | write one clock after commit, read forwarded from the write register | none |
+| G20 | performance and PMU counters | registered increment with an exact view (as G10) | none |
+| G21 | page-table walker | next-level address registered | +1 per walk level |
+| G13 | frontend | RVC predecode at I-cache refill | none |
+| G23 | LLC internal | registered internal decisions, or LLC read started in parallel with the directory | none / +1 per L1 miss |
+
+1 GHz TT without margin needs the same plan. 1 GHz TT with 30 % margin needs a deeper pipeline (about nine to ten stages: three-stage fetch with a next-line predictor, two issue stages, three-clock load, split fast/slow ALU): first-order CPI 1.60 instead of 1.48, absolute performance 1.54 times the 600 MHz design, 1.99 times with dual issue. 1 GHz SS with 30 % margin is not considered practical on this process (the ALU alone exceeds 16.8 cells). Details: `project_support/reports/timing_closure_2026-12-01/TIMING_CLOSURE_PLAN.md`. Except G14a and G17, none of these options is implemented; each needs its own approved plan.
+
+#### 8.4.19 G14a: directory array read with the lookup set
+
+![G14a before and after](figures/timing_options/g14a_dir_read.svg)
+
+**Figure 8.4-T.** Read address and read-stage enable of the synchronous directory array before and after G14a.
+
+*Path.* With `PARA_DIR_SYNC_READ = 1` (profile 2) each way of each bank is a flip-flop array addressed by `w_ram_addr = w_write_way ? w_update_set : w_lookup_set`, written on `w_write_way` and read into `reg_read_entry` on `!w_write_way & w_lookup_hs` (`m_vlsit_riscv_sharer_directory.sv`). `w_write_way` and `w_lookup_hs` come from the eligibility checks and the per-bank operation arbitration, so the read path is update request -> eligibility -> arbitration -> write decision -> address multiplexer -> set multiplexer -> read register: 799 endpoints in synthesis run tp2, 39 cells inside the directory after G3.
+
+*Change.* The per-bank arbitration (`p_com_dir_ready`) selects one operation per bank per cycle, so `w_update_hs[bank]` and `w_lookup_hs[bank]` are never both 1, and whenever the array is read the address is `w_lookup_set`. G14a reads with `w_lookup_set` only and writes with `w_update_set`. The read register and the read-stage payload (`reg_read_set`, `reg_read_tag`, `reg_read_rsp_tag`, `reg_read_plru`, `reg_read_valid_ways`) load on `w_read_slot_ready` instead of `w_lookup_hs`; `reg_read_valid` keeps today's rule.
+
+*Why it is cycle-exact.* With `w_lookup_hs = 1` the registers load exactly today's values. With `w_read_slot_ready = 1` and no handshake they load a value that is never used, because `reg_read_valid` becomes 0 in the same clock and every consumer is qualified by it. With `w_read_slot_ready = 0` nothing loads, as today. A simulation-only copy of every read-stage register loaded with today's equations is compared whenever `reg_read_valid = 1` (`G14A-EQ`).
+
+*Effect and cost.* The read path becomes lookup-stage register -> set multiplexer -> `reg_read_entry` (about 8 to 10 cells), with the read-slot enable instead of the arbitration [estimate; to be confirmed by synthesis]. No cycle, no area; the read-stage registers may load on idle cycles. Not changed: the array write enable (168 endpoints) and `reg_dir_valid` / `reg_dir_plru` (488 endpoints). With `PARA_DIR_SYNC_READ = 0` (profiles 0 and 1) the option has no effect. Parameter `PARA_TIMING_G14A` (range check `gen_bad_g14a`). Verification: `rtl_ip_report.md` Section 21.10.
+
+#### 8.4.20 G17: scoreboard write-back result register
+
+![G17 before and after](figures/timing_options/g17_sb_result.svg)
+
+**Figure 8.4-U.** Write-back result path into the scoreboard before and after G17.
+
+*Path.* Every write-back port writes `mem_q[trans_id].sbe.result = wbdata` in the write-back clock (`scoreboard.sv`), so the result of an execution unit passes the FLU result multiplexer, the entry select by `trans_id` and the write enable (clock gate) of the result field in one clock: 512 endpoints in synthesis run tp2, up to 41 cells.
+
+*Change.* Each write-back port loads a register `wbq` = {valid, trans_id, data} in the write-back clock (valid under today's condition `wt_valid & mem_q[trans_id].issued`); in the next clock `wbq` writes the entry. Every reader of the result, the forwarding base operands (`fwd_o.sbe[i].result`) and the commit ports (`commit_instr_o[k].result`, used for the register-file write data, CSR write data and exception tval), sees `result_view[i] = (some wbq valid with trans_id i) ? wbq data : mem_q[i].sbe.result`. The status fields written at write-back (`valid`, `ex`, `bp.predict_address`, CVXIF `rd`) and the forwarding of the current write-back data (including G12) are unchanged.
+
+*Why it is cycle-exact.* Invariant: `result_view[i]` equals in every clock the value `mem_q[i].sbe.result` has without G17. A write-back in clock t is visible in clock t+1 through `wbq` and from clock t+2 in the entry; a second write-back to the same entry in clock t+1 reloads `wbq` and wins in clock t+2, as today; an issue to the entry in the clock in which `wbq` writes it overwrites the payload, as today (the `wbq` write is applied first). A simulation-only shadow array written with today's equations is compared with `result_view` for every entry in every clock (`G17-EQ`).
+
+*Effect and cost.* The write-back data ends at `wbq` (no entry select, no enable): about 3 to 5 cells leave the 512 result endpoints [estimate]. New logic: 3-bit compares of registered `trans_id`s and one 2:1 multiplexer in front of the forwarding base operands and the commit result, both from registers. Cost: (XLEN + 4) flip-flops per write-back port per tile (144 with four ports). Parameter `PARA_TIMING_G17` (range check `gen_bad_g17`, carried as `VlsitG17`). Verification: `rtl_ip_report.md` Section 21.10.
 
 ## 9. Data representation and arithmetic
 

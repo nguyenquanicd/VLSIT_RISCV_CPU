@@ -15,6 +15,8 @@
 //
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pipeline-profile copy: carry the timing option VlsitG12 to the scoreboard and to issue_read_operands.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Carry the timing option VlsitG17 to the scoreboard.
 
 
 module issue_stage
@@ -22,6 +24,8 @@ module issue_stage
 #(
     // G12: 0 = off, 1 = one-level write-back forwarding and scoreboard payload written without the mispredict flush
     parameter int unsigned VlsitG12 = 0,
+    // G17: 1 = registered write-back result in the scoreboard (cycle-exact view)
+    parameter int unsigned VlsitG17 = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -206,6 +210,7 @@ module issue_stage
   // ---------------------------------------------------------
   scoreboard #(
       .VlsitG12  (VlsitG12),
+      .VlsitG17  (VlsitG17),
       .CVA6Cfg   (CVA6Cfg),
       .rs3_len_t (rs3_len_t),
       .bp_resolve_t(bp_resolve_t),

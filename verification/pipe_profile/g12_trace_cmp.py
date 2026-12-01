@@ -26,8 +26,8 @@ for tc in tests:
     same = all(x.read_bytes() == y.read_bytes() for x, y in zip(ta, tb))
     lines = sum(len(x.read_text(errors='replace').splitlines()) for x in ta)
     log = (b / 'sim.log').read_text(errors='replace') if (b / 'sim.log').exists() else ''
-    eq = re.findall(r'G1[02]-EQ (?:port \d+ )?mismatches (\d+)', log)
-    eq_bad = sum(int(x) for x in eq) + log.count('G12-EQ MISMATCH') + log.count('G10-EQ MISMATCH')
+    eq = re.findall(r'G(?:1[027]|14A)-EQ (?:port \d+ )?mismatches (\d+)', log)
+    eq_bad = sum(int(x) for x in eq) + sum(log.count(f'{x}-EQ MISMATCH') for x in ('G12', 'G10', 'G14A', 'G17'))
     ok = same and eq_bad == 0
     bad += 0 if ok else 1
     print(f'{tc:12s} trace {"IDENTICAL" if same else "DIFFERENT"} ({lines} lines)  EQ '

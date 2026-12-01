@@ -41,6 +41,8 @@
  *              Timing option PARA_TIMING_G11D (with the page-cache sizes): range check and pass to the cluster core.
  * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing option PARA_TIMING_G11F (with the fetch page-cache sizes): range check and pass to the cluster core.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing options PARA_TIMING_G14A and PARA_TIMING_G17: range check and pass to the cluster core.
  */
 `timescale 1ns/1ps
 
@@ -119,6 +121,16 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 1 or 2; default is 1.
   // Parameter unit: entries.
   parameter logic [31:0] PARA_TIMING_G11F_SUB_ENTRIES = 32'd1,
+  // Parameter Description: compile-time option G14a, the synchronous directory array is read with the lookup set only
+  // and the read stage loads whenever its slot is free (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G14A = 32'd0,
+  // Parameter Description: compile-time option G17, the scoreboard registers the write-back result and writes it
+  // into the entry one clock later; readers see an exact view (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G17 = 32'd0,
   // Parameter Description: number of independent coherence transaction contexts.
   // Parameter values: 2 through 16; default is 8.
   // Parameter unit: contexts.
@@ -353,6 +365,12 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if (!(PARA_TIMING_G11F_SUB_ENTRIES inside {32'd1, 32'd2})) begin : gen_bad_g11f_sub
     $error("PARA_TIMING_G11F_SUB_ENTRIES must be 1 or 2");
+  end
+  if (PARA_TIMING_G14A > 32'd1) begin : gen_bad_g14a
+    $error("PARA_TIMING_G14A must be 0 or 1");
+  end
+  if (PARA_TIMING_G17 > 32'd1) begin : gen_bad_g17
+    $error("PARA_TIMING_G17 must be 0 or 1");
   end
   if ((PARA_COH_TXN_NUM < 32'd2) | (PARA_COH_TXN_NUM > 32'd16)) begin : gen_bad_contexts
     $error("PARA_COH_TXN_NUM must be in 2..16");
@@ -713,6 +731,8 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G11F(PARA_TIMING_G11F),
     .PARA_TIMING_G11F_ID_ENTRIES(PARA_TIMING_G11F_ID_ENTRIES),
     .PARA_TIMING_G11F_SUB_ENTRIES(PARA_TIMING_G11F_SUB_ENTRIES),
+    .PARA_TIMING_G14A(PARA_TIMING_G14A),
+    .PARA_TIMING_G17(PARA_TIMING_G17),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),

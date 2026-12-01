@@ -22,6 +22,9 @@
  *              the PLRU write of a lookup hit by one clock.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              PARA_TIMING_G3 adds an elastic request stage for the update and for the cancel request of each bank.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              PARA_TIMING_G14A: the synchronous array is read with the lookup set only (a bank runs one operation per
+ *              cycle, so a read never needs the write decision) and the read stage loads when its slot is free.
  */
 `timescale 1ns/1ps
 
@@ -46,6 +49,11 @@ module m_vlsit_riscv_sharer_directory #(
   // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
+  // Parameter Description: compile-time option G14a, the synchronous directory array is read with the lookup set only
+  // and the read stage loads whenever its slot is free (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G14A = 32'd0,
   localparam logic [31:0] LPARA_TIMING_PIPE_SAFE = 32'd1,
   localparam logic [31:0] LPARA_TIMING_PIPE_FULL = 32'd3,
   localparam logic [31:0] LPARA_DIR_BANK_NUM = 32'd4,
@@ -319,6 +327,10 @@ module m_vlsit_riscv_sharer_directory #(
   assign w_update_hs = w_in_update_valid & w_in_update_ready;
   assign w_cancel_hs = w_in_cancel_valid & w_in_cancel_ready;
 
+  // G14a: simulation-only comparison flags of every read register against today's equations
+  logic [LPARA_DIR_BANK_NUM-1:0][LPARA_DIR_WAY_NUM-1:0] w_g14a_bad_ram;
+  logic [LPARA_DIR_BANK_NUM-1:0] w_g14a_bad_rp;
+
   // A bank has an elastic read stage and an independent response register.
   for (genvar bank = 0; bank < LPARA_DIR_BANK_NUM; bank++) begin : gen_dir_bank
     if (PARA_DIR_SYNC_READ == 32'd1) begin : gen_read_pipe
@@ -348,7 +360,8 @@ module m_vlsit_riscv_sharer_directory #(
         end else begin
           if (w_read_slot_ready[bank])
             reg_read_valid <= w_lookup_hs[bank];
-          if (w_lookup_hs[bank]) begin
+          // G14a: the payload loads whenever the slot is free; it is used only with reg_read_valid
+          if ((PARA_TIMING_G14A != 32'd0) ? w_read_slot_ready[bank] : w_lookup_hs[bank]) begin
             reg_read_set <= w_lookup_set[bank];
             reg_read_tag <= w_lookup_tag[bank];
             reg_read_rsp_tag <= w_in_lookup_tag[bank];
@@ -358,7 +371,29 @@ module m_vlsit_riscv_sharer_directory #(
           end
         end
       end
+      //pragma translate_off
+      // G14A-EQ: read-stage payload as loaded today (on the lookup handshake)
+      logic [LPARA_DIR_SET_W-1:0] reg_g14a_set;
+      logic [LPARA_DIR_TAG_W-1:0] reg_g14a_tag;
+      logic [LPARA_COH_TAG_W-1:0] reg_g14a_rsp_tag;
+      logic [LPARA_DIR_WAY_NUM-1:0] reg_g14a_valid_ways;
+      logic [6:0] reg_g14a_plru;
+      always_ff @(posedge i_clk_cluster) begin : p_ff_g14a_rp
+        if (w_lookup_hs[bank]) begin
+          reg_g14a_set <= w_lookup_set[bank];
+          reg_g14a_tag <= w_lookup_tag[bank];
+          reg_g14a_rsp_tag <= w_in_lookup_tag[bank];
+          reg_g14a_plru <= reg_dir_plru[bank][w_lookup_set[bank]];
+          for (int way_idx = 0; way_idx < LPARA_DIR_WAY_NUM; way_idx++)
+            reg_g14a_valid_ways[way_idx] <= reg_dir_valid[bank][w_lookup_set[bank]][way_idx];
+        end
+      end
+      assign w_g14a_bad_rp[bank] = reg_read_valid & ((reg_read_set != reg_g14a_set) | (reg_read_tag != reg_g14a_tag)
+                                   | (reg_read_rsp_tag != reg_g14a_rsp_tag) | (reg_read_plru != reg_g14a_plru)
+                                   | (reg_read_valid_ways != reg_g14a_valid_ways));
+      //pragma translate_on
     end else begin : gen_read_direct
+      assign w_g14a_bad_rp[bank] = 1'b0;
       assign w_read_slot_ready[bank] = w_lookup_rsp_slot_ready[bank];
       assign w_lookup_eval[bank] = w_lookup_hs[bank];
       assign w_eval_set[bank] = w_lookup_set[bank];
@@ -387,14 +422,34 @@ module m_vlsit_riscv_sharer_directory #(
 
       if (PARA_DIR_SYNC_READ == 32'd1) begin : gen_sync_ram
         dir_entry_type_def reg_read_entry;
-        always_ff @(posedge i_clk_cluster) begin : p_ff_dir_ram
-          if (w_write_way)
-            reg_entry[w_ram_addr] <= w_write_entry;
-          else if (w_lookup_hs[bank])
-            reg_read_entry <= reg_entry[w_ram_addr];
+        if (PARA_TIMING_G14A != 32'd0) begin : gen_g14a
+          // G14a: write with the update set, read with the lookup set; a bank never reads and writes in one cycle
+          always_ff @(posedge i_clk_cluster) begin : p_ff_dir_ram
+            if (w_write_way)
+              reg_entry[w_update_set[bank]] <= w_write_entry;
+            if (w_read_slot_ready[bank])
+              reg_read_entry <= reg_entry[w_lookup_set[bank]];
+          end
+        end else begin : gen_g14a_off
+          always_ff @(posedge i_clk_cluster) begin : p_ff_dir_ram
+            if (w_write_way)
+              reg_entry[w_ram_addr] <= w_write_entry;
+            else if (w_lookup_hs[bank])
+              reg_read_entry <= reg_entry[w_ram_addr];
+          end
         end
         assign w_lookup_entry[bank][way] = reg_read_entry;
+        //pragma translate_off
+        // G14A-EQ: read entry as loaded today
+        dir_entry_type_def reg_g14a_entry;
+        always_ff @(posedge i_clk_cluster) begin : p_ff_g14a_entry
+          if (!w_write_way && w_lookup_hs[bank])
+            reg_g14a_entry <= reg_entry[w_ram_addr];
+        end
+        assign w_g14a_bad_ram[bank][way] = gen_read_pipe.reg_read_valid & (reg_read_entry != reg_g14a_entry);
+        //pragma translate_on
       end else begin : gen_async_read
+        assign w_g14a_bad_ram[bank][way] = 1'b0;
         always_ff @(posedge i_clk_cluster) begin : p_ff_dir_write
           if (w_write_way)
             reg_entry[w_update_set[bank]] <= w_write_entry;
@@ -707,5 +762,17 @@ module m_vlsit_riscv_sharer_directory #(
       end
     end
   end
+
+  //pragma translate_off
+  // G14A-EQ: every read-stage register equals today's value whenever it is used
+  int unsigned g14a_eq_errors = 0;
+  always @(posedge i_clk_cluster) begin : p_g14a_eq
+    if ((PARA_TIMING_G14A != 32'd0) && i_rst_n_cluster && ((|w_g14a_bad_ram) || (|w_g14a_bad_rp))) begin
+      g14a_eq_errors <= g14a_eq_errors + 1;
+      if (g14a_eq_errors < 5) $display("G14A-EQ MISMATCH t=%0t ram=%h rp=%h", $time, w_g14a_bad_ram, w_g14a_bad_rp);
+    end
+  end
+  final if (PARA_TIMING_G14A != 32'd0) $display("G14A-EQ mismatches %0d", g14a_eq_errors);
+  //pragma translate_on
 
 endmodule

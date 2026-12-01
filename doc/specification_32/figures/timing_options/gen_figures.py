@@ -4,7 +4,8 @@ Usage:   python gen_figures.py            (writes the SVG files next to this scr
 Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
          g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
-         g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg
+         g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg,
+         g14a_dir_read.svg, g17_sb_result.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -826,7 +827,85 @@ def g11f_timing():
     s.save('g11f_timing.svg')
 
 
+def g14a():
+    s = Svg(1560, 820, 'G14a (PARA_TIMING_G14A = 1): directory array read with the lookup set only',
+            'A bank runs one operation per cycle (lookup, update or cancel), so a read never needs the write decision')
+    s.text(40, 112, 'Before: update request -> eligibility and per-bank arbitration -> write decision -> RAM address mux -> set mux -> read register (39 cells after G3)', 16, True, 'start')
+    s.reg(30, 150, 160, 50, 'update request', 'G3 reg')
+    s.box(230, 135, 220, 80, ['eligibility, set busy,', 'owner match, arbitration', '(p_com_dir_ready)'], size=12, fill='#f4d6d6')
+    s.box(490, 145, 150, 60, ['w_update_hs', 'w_write_way'], size=12, fill='#f4d6d6')
+    ox, oy, ys = mux(s, 690, 130, 90, 2, 'addr')
+    s.text(670, ys[0] - 6, 'w_update_set', 11, anchor='end')
+    s.text(670, ys[1] + 14, 'w_lookup_set', 11, anchor='end')
+    s.box(780, 135, 200, 80, ['set multiplexer', 'of the flip-flop array', '(128 sets x 8 ways)'], size=12)
+    s.reg(1020, 150, 170, 50, 'reg_read_entry', None)
+    s.box(1230, 140, 260, 70, ['enable: !w_write_way', '& w_lookup_hs (arbitration)'], size=12, fill='#f4d6d6')
+    s.arrow(190, 175, 228, 175)
+    s.arrow(450, 175, 488, 175)
+    s.poly([(640, 175), (707, 175), (707, 212)])
+    s.arrow(ox, oy, 778, 175)
+    s.arrow(980, 175, 1018, 175)
+    s.poly([(1230, 175), (1210, 175), (1210, 140), (1105, 140), (1105, 148)])
+    s.s.append('  <line x1="30" y1="290" x2="1530" y2="290" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 330, 'After: read address = lookup set (registered by the lookup stage); write address = update set; read stage loads when its slot is free', 16, True, 'start')
+    s.reg(30, 370, 160, 50, 'lookup stage', 'S3 reg')
+    s.box(230, 355, 200, 80, ['set multiplexer', 'of the flip-flop array'], size=12)
+    s.reg(470, 370, 170, 50, 'reg_read_entry', 'G14a')
+    s.box(680, 360, 300, 70, ['enable: w_read_slot_ready', '= !reg_read_valid | response slot free'], size=12, fill='#dff0d8')
+    s.arrow(190, 395, 228, 395)
+    s.arrow(430, 395, 468, 395)
+    s.poly([(680, 395), (660, 395), (660, 360), (555, 360), (555, 368)])
+    s.reg(30, 500, 160, 50, 'update request', 'G3 reg')
+    s.box(230, 485, 220, 80, ['eligibility and', 'arbitration (unchanged)'], size=12)
+    s.box(490, 495, 220, 60, ['write: reg_entry[w_update_set]', 'when w_write_way'], size=12)
+    s.arrow(190, 525, 228, 525)
+    s.arrow(450, 525, 488, 525)
+    s.note(40, 640, ['Cycle-exact: with w_lookup_hs = 1 the registers load today\'s values (w_read_slot_ready is part of w_lookup_hs and the address equals',
+                     'w_lookup_set); with w_read_slot_ready = 1 and no handshake they load a value that is never used (reg_read_valid becomes 0 in the same clock);',
+                     'with w_read_slot_ready = 0 nothing loads. The read-stage payload (set, tag, response tag, PLRU, valid ways) follows the same rule.',
+                     'Synchronous-read configuration only (PARA_TIMING_PROFILE = 2). Simulation-only check: G14A-EQ.'], 14)
+    s.save('g14a_dir_read.svg')
+
+
+def g17():
+    s = Svg(1560, 840, 'G17 (PARA_TIMING_G17 = 1): scoreboard write-back result registered, exact view for every reader',
+            'result_view[i] = (wbq hit for entry i) ? wbq data : mem_q[i].result equals today\'s mem_q[i].result in every clock')
+    s.text(40, 112, 'Before: execution unit -> FLU multiplexer -> wbdata -> entry select by trans_id and the enable of mem_q[trans_id].result (up to 41 cells)', 16, True, 'start')
+    s.box(30, 140, 220, 70, ['ALU / units', '(alu_valid_q, fu_data_q)'], size=12)
+    s.box(290, 140, 160, 70, ['FLU result mux', 'wbdata'], size=12)
+    s.box(490, 130, 230, 90, ['entry select by trans_id', '8 x write enable /', 'clock gate of result'], size=12, fill='#f4d6d6')
+    s.reg(760, 150, 200, 50, 'mem_q[i].result', None)
+    s.box(1000, 130, 250, 90, ['readers: forwarding base', '(fwd_o.sbe), commit', '(regfile, CSR, tval)'], size=12)
+    s.arrow(250, 175, 288, 175)
+    s.arrow(450, 175, 488, 175)
+    s.arrow(720, 175, 758, 175)
+    s.arrow(960, 175, 998, 175)
+    s.s.append('  <line x1="30" y1="270" x2="1530" y2="270" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 310, 'After: wbdata ends at one register per write-back port; the entry is written one clock later; readers use the view', 16, True, 'start')
+    s.box(30, 340, 220, 70, ['ALU / units'], size=12)
+    s.box(290, 340, 160, 70, ['FLU result mux', 'wbdata'], size=12)
+    s.reg(490, 350, 200, 50, 'wbq {valid, tid, data}', 'G17')
+    s.box(730, 340, 220, 70, ['entry select by wbq.tid', '(from registers)'], size=12, fill='#dff0d8')
+    s.reg(990, 350, 200, 50, 'mem_q[i].result', None)
+    s.arrow(250, 375, 288, 375)
+    s.arrow(450, 375, 488, 375)
+    s.arrow(690, 375, 728, 375)
+    s.arrow(950, 375, 988, 375)
+    ox, oy, ys = mux(s, 1250, 440, 90, 2, 'view')
+    s.poly([(590, 400), (590, ys[0]), (1248, ys[0])])
+    s.poly([(1090, 400), (1090, ys[1]), (1248, ys[1])])
+    s.box(1330, 445, 200, 80, ['readers:', 'forwarding base,', 'commit'], size=12)
+    s.arrow(ox, oy, 1328, 485)
+    s.box(900, 560, 330, 60, ['hit[i] = OR_p (wbq.valid[p] & wbq.tid[p] == i)', '(3-bit compares of registers)'], size=12)
+    s.arrow(1265, 560, 1265, 532)
+    s.note(40, 680, ['Invariant: today the result of a write-back in clock t appears in mem_q at clock t+1; with G17 it is in wbq at t+1 (view) and in mem_q from t+2.',
+                     'An issue to the same entry in the clock in which wbq writes it wins (as today); a write-back to an entry that is not issued is ignored (as today).',
+                     'The forwarding of the current write-back data (G12) is unchanged. Cost: (32 + 3 + 1) flip-flops per write-back port. Check: G17-EQ.'], 14)
+    s.save('g17_sb_result.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
+    g14a(); g17()

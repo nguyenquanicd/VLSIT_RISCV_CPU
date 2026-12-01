@@ -22,9 +22,15 @@
 // Pipeline-profile copy, timing option VlsitG12: the payload of a new entry is written on the issue handshake alone;
 // only the status bits and the issue pointer still depend on flush_unissued_instr_i (the slot is free, so its payload
 // is not read before the slot is issued again).
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG17: the write-back result is registered per write-back port (wbq) and written into the entry one
+// clock later; every reader sees result_view = (wbq hit ? wbq data : entry result), which equals today's entry result in
+// every clock (cycle-exact).
 module scoreboard #(
     // G12: 0 = original write condition, 1 = payload written without the mispredict flush
     parameter int unsigned VlsitG12 = 0,
+    // G17: 0 = result written in the write-back clock, 1 = registered write-back result with an exact view
+    parameter int unsigned VlsitG17 = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type bp_resolve_t = logic,
     parameter type exception_t = logic,
@@ -144,10 +150,28 @@ module scoreboard #(
 
   assign sb_full_o = issue_full[0];
 
+  // G17: registered write-back result per port and the result view of every entry
+  logic [CVA6Cfg.NrWbPorts-1:0] wbq_valid_q;
+  logic [CVA6Cfg.NrWbPorts-1:0][CVA6Cfg.TRANS_ID_BITS-1:0] wbq_tid_q;
+  logic [CVA6Cfg.NrWbPorts-1:0][CVA6Cfg.XLEN-1:0] wbq_data_q;
+  logic [CVA6Cfg.NR_SB_ENTRIES-1:0][CVA6Cfg.XLEN-1:0] result_view;
+  always_comb begin : p_result_view
+    for (int unsigned i = 0; i < CVA6Cfg.NR_SB_ENTRIES; i++) begin
+      result_view[i] = mem_q[i].sbe.result;
+      if (VlsitG17 != 0) begin
+        // two ports never write back the same entry in one clock (assertion below); the later port wins as in mem_n
+        for (int unsigned p = 0; p < CVA6Cfg.NrWbPorts; p++) begin
+          if (wbq_valid_q[p] && (wbq_tid_q[p] == CVA6Cfg.TRANS_ID_BITS'(i))) result_view[i] = wbq_data_q[p];
+        end
+      end
+    end
+  end
+
   // output commit instruction directly
   always_comb begin : commit_ports
     for (int unsigned i = 0; i < CVA6Cfg.NrCommitPorts; i++) begin
       commit_instr_o[i] = mem_q[commit_pointer_q[i]].sbe;
+      commit_instr_o[i].result = result_view[commit_pointer_q[i]];
       commit_instr_o[i].trans_id = commit_pointer_q[i];
       commit_drop_o[i] = mem_q[commit_pointer_q[i]].cancelled;
     end
@@ -177,6 +201,13 @@ module scoreboard #(
     // default assignment
     mem_n     = mem_q;
     num_issue = '0;
+
+    // G17: the result registered in the previous clock enters its entry now (an issue below overwrites it, as today)
+    if (VlsitG17 != 0) begin
+      for (int unsigned p = 0; p < CVA6Cfg.NrWbPorts; p++) begin
+        if (wbq_valid_q[p]) mem_n[wbq_tid_q[p]].sbe.result = wbq_data_q[p];
+      end
+    end
 
     // if we got an acknowledge from the issue stage, put this scoreboard entry in the queue
     for (int unsigned i = 0; i < CVA6Cfg.NrIssuePorts; i++) begin
@@ -231,7 +262,7 @@ module scoreboard #(
         end else begin
           mem_n[trans_id_i[i]].sbe.valid = 1'b1;
         end
-        mem_n[trans_id_i[i]].sbe.result = wbdata_i[i];
+        if (VlsitG17 == 0) mem_n[trans_id_i[i]].sbe.result = wbdata_i[i];  // G17: through wbq one clock later
         // save the target address of a branch (needed for debug in commit stage)
         if (CVA6Cfg.DebugEn) begin
           mem_n[trans_id_i[i]].sbe.bp.predict_address = resolved_branch_i.target_address;
@@ -322,8 +353,60 @@ module scoreboard #(
   assign fwd_o.issue_pointer = issue_pointer[0];
   assign fwd_o.wb = wb;
   for (genvar i = 0; i < CVA6Cfg.NR_SB_ENTRIES; i++) begin
-    assign fwd_o.sbe[i] = mem_q[i].sbe;
+    always_comb begin : p_fwd_sbe
+      fwd_o.sbe[i] = mem_q[i].sbe;
+      fwd_o.sbe[i].result = result_view[i];  // G17: the view (equal to the entry result without G17)
+    end
   end
+
+  // G17: write-back result register (valid under the same condition as today's result write)
+  if (VlsitG17 != 0) begin : gen_g17_wbq
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_wbq
+      if (!rst_ni) begin
+        wbq_valid_q <= '0;
+        wbq_tid_q   <= '0;
+        wbq_data_q  <= '0;
+      end else begin
+        for (int unsigned p = 0; p < CVA6Cfg.NrWbPorts; p++) begin
+          wbq_valid_q[p] <= wt_valid_i[p] && mem_q[trans_id_i[p]].issued;
+          wbq_tid_q[p]   <= trans_id_i[p];
+          wbq_data_q[p]  <= wbdata_i[p];
+        end
+      end
+    end
+  end else begin : gen_g17_off
+    assign wbq_valid_q = '0;
+    assign wbq_tid_q   = '0;
+    assign wbq_data_q  = '0;
+  end
+
+  //pragma translate_off
+  // G17-EQ: a shadow result array written with today's rule must equal the view of every entry in every clock.
+  logic [CVA6Cfg.NR_SB_ENTRIES-1:0][CVA6Cfg.XLEN-1:0] g17_shadow_q, g17_shadow_n;
+  int unsigned g17_eq_errors = 0;
+  always_comb begin : p_g17_shadow
+    g17_shadow_n = g17_shadow_q;
+    for (int unsigned i = 0; i < CVA6Cfg.NrIssuePorts; i++) begin
+      if (decoded_instr_valid_i[i] && decoded_instr_ack_o[i] && ((VlsitG12 != 0) || !flush_unissued_instr_i))
+        g17_shadow_n[issue_pointer[i]] = decoded_instr_i[i].result;
+    end
+    for (int unsigned p = 0; p < CVA6Cfg.NrWbPorts; p++) begin
+      if (wt_valid_i[p] && mem_q[trans_id_i[p]].issued) g17_shadow_n[trans_id_i[p]] = wbdata_i[p];
+    end
+  end
+  always_ff @(posedge clk_i or negedge rst_ni) begin : p_g17_eq
+    if (!rst_ni) begin
+      g17_shadow_q <= '0;
+    end else begin
+      g17_shadow_q <= g17_shadow_n;
+      if ((VlsitG17 != 0) && (result_view != g17_shadow_q)) begin
+        g17_eq_errors <= g17_eq_errors + 1;
+        if (g17_eq_errors < 5) $display("G17-EQ MISMATCH t=%0t view=%h shadow=%h", $time, result_view, g17_shadow_q);
+      end
+    end
+  end
+  final if (VlsitG17 != 0) $display("G17-EQ mismatches %0d", g17_eq_errors);
+  //pragma translate_on
 
   // sequential process
   always_ff @(posedge clk_i or negedge rst_ni) begin : regs

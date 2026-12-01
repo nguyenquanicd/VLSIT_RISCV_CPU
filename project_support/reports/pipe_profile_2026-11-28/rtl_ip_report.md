@@ -6496,3 +6496,127 @@ Equivalence over all G11d + G11f runs: `G11F-EQ` 144 summary lines, 166,330 comp
 **Specification.** RV32 HDS rev 0.11: parameters (8.4.1), summary row (8.4.2), new Section 8.4.14 with Figures 8.4-Q (fetch path before and after), 8.4-R (lookup levels and shared summary unit), 8.4-S (clock-by-clock), cost table; later subsections renumbered (8.4.15, 8.4.16, selection guidance with a G11f row). Main HDS rev 0.47: pointer of Section 8.3.
 
 **Open items.** Timing effect to be measured by a synthesis run with `PARA_TIMING_G11D=1` and `PARA_TIMING_G11F=1`. Nothing committed.
+
+## 21. Timing options G14a (directory read address) and G17 (scoreboard result register) (separate plan, version 1)
+
+### 21.1 Requirement
+
+User, 2026-12-01: "Start G14a, G17" from `project_support/reports/timing_closure_2026-12-01/TIMING_CLOSURE_PLAN.md` Section 4: close the sharer-directory and scoreboard-result families at 1.282 ns **without any cycle cost**, each with a selection parameter (default 0), detailed specification and before/after figures. No RTL change before approval.
+
+### 21.2 G14a: evidence and design
+
+**Evidence (DC run tp2, `paths_by_end.py tp2 u_vlsit_riscv_sharer_directory`).** The directory family has 1,455 endpoints in the 10,000-worst list; 1,000 still fail after S3, G3 and S8 [estimate]. 799 of them are the read-entry registers of the synchronous directory array (`gen_dir_bank_*/gen_way_*/gen_sync_ram/reg_read_entry`, worst −0.480 ns, 46 cells). The worst path: fabric FSM state (cells 1 to 7) -> `i_update_pa_line` -> update eligibility and the per-bank operation arbitration (`p_com_dir_lookup`, `p_com_dir_ready`) -> `w_update_hs` -> `w_write_way` -> **the RAM address multiplexer** `w_ram_addr = w_write_way ? w_update_set : w_lookup_set` -> the set-select multiplexer of the flip-flop array -> `reg_read_entry`. G3 registers the update request (cells 1 to 7), but the 39 cells inside the directory remain (about 10 too many).
+
+**Why the read does not need the write decision.** `m_vlsit_riscv_sharer_directory.sv:378-395`: the array is written only on `w_update_hs` and read only on `w_lookup_hs`; `p_com_dir_ready` selects **one operation per bank per cycle** (lookup, update or cancel; `w_dir_op_selected`), so `w_update_hs[bank]` and `w_lookup_hs[bank]` are never both 1. Whenever a read happens, `w_ram_addr = w_lookup_set`. The read address therefore never needs the write decision; the array is made of flip-flops, so a separate read address costs nothing.
+
+**Design (`PARA_TIMING_G14A = 1`, synchronous-read configuration only):**
+
+| Item | Today | G14a |
+|---|---|---|
+| read data | `reg_read_entry <= reg_entry[w_ram_addr]` when `!w_write_way && w_lookup_hs` | `reg_read_entry <= reg_entry[w_lookup_set]` when `w_read_slot_ready` |
+| write | `reg_entry[w_ram_addr] <= w_write_entry` when `w_write_way` | `reg_entry[w_update_set] <= w_write_entry` when `w_write_way` (same set as today on a write) |
+| read-stage payload (`reg_read_set`, `reg_read_tag`, `reg_read_rsp_tag`, `reg_read_plru`, `reg_read_valid_ways`) | loaded on `w_lookup_hs` | loaded on `w_read_slot_ready` |
+| read-stage valid `reg_read_valid` | `<= w_lookup_hs` when `w_read_slot_ready` | unchanged |
+
+**Why it is cycle-exact.** In a clock with `w_lookup_hs = 1` the new registers load exactly today's values (`w_read_slot_ready` is part of `w_lookup_hs`, and the address equals `w_lookup_set`). In a clock with `w_read_slot_ready = 1` and `w_lookup_hs = 0`, they load a value that is never used, because `reg_read_valid` becomes 0 in the same clock and every consumer (`w_lookup_eval` and the result logic) is qualified by it. When `w_read_slot_ready = 0` (a result is waiting), nothing is loaded, as today. A simulation-only shadow copy computed with today's equations is compared with the read-stage registers in every clock where `reg_read_valid = 1` (`G14A-EQ`).
+
+**Effect.** The read path becomes `w_lookup_set` (registered by the lookup stage of S3) -> set-select multiplexer (about 8 to 10 cells) -> `reg_read_entry`; the enable is `w_read_slot_ready` (`~reg_read_valid | w_lookup_rsp_slot_ready`) instead of the full arbitration [estimate: the 799 read-entry endpoints close; to be confirmed by DC]. Not changed: the array write enable (168 endpoints `R_*`, update arbitration -> clock-gate enable) and `reg_dir_valid` / `reg_dir_plru` (488 endpoints, deficit up to about 3 cells after S3/G3/S8); they need DC data after G3 to decide.
+
+### 21.3 G17: evidence and design
+
+**Evidence.** The write-back family has 768 endpoints in the 10,000-worst list, 614 still failing after G2 and G12 [estimate]; 512 are scoreboard `result` fields (`i_scoreboard/mem_q_reg_*__sbe__result_*`). Worst path (−0.478 ns, 48 cells): `alu_valid_q` -> operand gating -> execution unit -> FLU result multiplexer -> `wbdata` -> **entry select by `trans_id` and the write enable / clock gate of `mem_q[trans_id].sbe.result`** (`scoreboard.sv:223-234`). Missing: median 2.5, p90 3.3 cells.
+
+**Readers of `sbe.result`.** (1) forwarding: `fwd_o.sbe[i].result` -> `issue_read_operands` (`fwd_res`, and the G12 base operands `rs*_res_sb`); (2) commit: `commit_instr_o[i] = mem_q[commit_pointer].sbe` -> register-file write data, CSR write data, exception tval (`commit_stage.sv:290, 318, 486, 640`). Both read the scoreboard through the scoreboard outputs.
+
+**Design (`PARA_TIMING_G17 = 1`, inside `scoreboard.sv` only).**
+
+| Item | Today | G17 |
+|---|---|---|
+| write-back of the result | `mem_n[trans_id].sbe.result = wbdata_i` in the write-back clock | per write-back port a register `wbq` = {valid, trans_id, data} loads `wbdata_i` in the write-back clock (valid = `wt_valid_i & mem_q[trans_id].issued`); `mem_q[wbq.trans_id].sbe.result` is written from `wbq` in the next clock |
+| status written at write-back (`sbe.valid`, `sbe.ex`, `bp.predict_address`, CVXIF `rd`) | write-back clock | unchanged |
+| value seen by every reader | `mem_q[i].sbe.result` | **view** `result_view[i] = wbq hit for entry i ? wbq.data : mem_q[i].sbe.result` (`fwd_o.sbe[i].result`, `commit_instr_o[k].result`) |
+| `wbq` cleared | | on `flush_i`, and the hit for entry i is suppressed when entry i is issued in that clock (its payload is new) |
+
+**Why it is cycle-exact.** Invariant: in every clock `result_view[i]` equals the value `mem_q[i].sbe.result` has today. After a write-back in clock t, today the value appears in clock t+1; with G17 it is in `wbq` in clock t+1 (view selects it) and in `mem_q` from clock t+2. A second write-back to the same entry in clock t+1 reloads `wbq` and wins in clock t+2, as today. An issue to entry i overwrites its payload as today, and the stale `wbq` hit is suppressed. A simulation-only shadow array written with today's equation is compared with `result_view` for every entry in every clock (`G17-EQ`); committed traces must be identical with G17 off and on.
+
+**Effect.** The write-back data ends at `wbq` (one register per port, no entry select): the entry-select and enable cells leave the path (about 3 to 5 cells) [estimate: most of the 512 result endpoints close]. New logic: the view multiplexer (a 3-bit compare of registered `trans_id`s and one 2:1 multiplexer) in front of the forwarding base operands and the commit result; both start at registers. The G12 forwarding of the current write-back data is unchanged. Cost: (32 + 3 + 1) flip-flops per write-back port per tile.
+
+### 21.4 Parameters
+
+| Parameter | Values | Carried as |
+|---|---|---|
+| `PARA_TIMING_G14A` | 0 (default), 1 | `PARA_TIMING_G14A` through the cluster core, CPU tile array, coherence tile array and fabric to the sharer directory (the G3 chain) |
+| `PARA_TIMING_G17` | 0 (default), 1 | `VlsitG17` through the CPU tiles, `cva6.sv` and `issue_stage.sv` to `scoreboard.sv` |
+
+Both get range checks in the TOP.
+
+### 21.5 Impact
+
+| Item | G14a | G17 |
+|---|---|---|
+| Cycle behaviour | identical (cycle-exact) | identical (cycle-exact) |
+| Performance | none | none |
+| Area | none (the read address multiplexer becomes simpler) | about 144 flip-flops per tile (4 write-back ports) |
+| Power | the read-stage registers may load on idle cycles (one bank's tag and entry width); small | small |
+| Change size | about 25 lines in 6 files (most is parameter wiring) | about 70 lines in 5 files |
+
+### 21.6 Affected files (pipeline build, existing copies)
+
+G14a: `m_vlsit_riscv_sharer_directory.sv`, `m_vlsit_riscv_coh_fabric.sv`, `m_vlsit_riscv_coh_tile_array.sv`, `m_vlsit_riscv_cpu_tile_array.sv`, `m_vlsit_riscv_cluster_core.sv`, `m_vlsit_riscv_cluster_axi_top.sv`. G17: `scoreboard.sv`, `issue_stage.sv`, `cva6.sv`, both CPU tiles (and the tile array, cluster core and TOP for the parameter). Verification: `run.py`, `run_lint.sh`, `tb_rv32_cluster.sv`, `suite_g.py`, `g12_trace_cmp.py` (EQ lines).
+
+### 21.7 Test plan
+
+| Test | Kind | Expected |
+|---|---|---|
+| `G14A-EQ`, `G17-EQ` (simulation only) | feature | 0 mismatches in every run |
+| committed traces with the option off and on (`g12_trace_cmp.py`, every test of the suite) | feature | identical, including cycle stamps |
+| `suite_g.py` TP0 PIPE0 and TP2 PIPE3 (G14a requires the directory: DIR-SET, DIR-PING, VIC-BUSY and the basic tests; G17: FWD-ALL, CNT-RW, every test) | basic | all functional tests pass, every latency count equal to the reference |
+| lint with each option, both together, and with every other option | basic | 0 warnings, 0 errors |
+
+### 21.8 Specification update
+
+RV32 HDS Section 8.4: parameter and summary tables, new subsections for G14a and G17 with before/after logic figures (read address and enables of the directory array; scoreboard write-back register and view), change history in 8.4.17 and the plan status in 8.4.18.
+
+Do you approve plan version 1 of these items (G14a and G17 as described, with their parameters), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+
+### 21.9 Approval
+
+The user approved plan version 1 on 2026-12-01 ("APPROVE").
+
+### 21.10 Implementation and results (plan version 1)
+
+**RTL (pipeline copies, no new file).**
+
+| File | Change |
+|---|---|
+| `m_vlsit_riscv_sharer_directory.sv` | parameter `PARA_TIMING_G14A`; synchronous array: write with `w_update_set`, read into `reg_read_entry` with `w_lookup_set` on `w_read_slot_ready`; read-stage payload loads on `w_read_slot_ready`; simulation-only `G14A-EQ` (copies of every read-stage register loaded with today's equations, compared when `reg_read_valid`) |
+| `m_vlsit_riscv_coh_fabric.sv`, `m_vlsit_riscv_coh_tile_array.sv`, `m_vlsit_riscv_cpu_tile_array.sv`, `m_vlsit_riscv_cluster_core.sv`, `m_vlsit_riscv_cluster_axi_top.sv` | `PARA_TIMING_G14A` and `PARA_TIMING_G17` wiring; range checks `gen_bad_g14a`, `gen_bad_g17` |
+| `scoreboard.sv` | parameter `VlsitG17`; per write-back port `wbq` {valid, trans_id, data}; entry result written from `wbq` one clock later (before the issue write, so an issue wins as today); `result_view` drives `fwd_o.sbe[i].result` and `commit_instr_o[k].result`; simulation-only `G17-EQ` (shadow result array with today's rule, compared with the view of every entry every clock) |
+| `issue_stage.sv`, `cva6.sv`, both CPU tiles | `VlsitG17` wiring |
+| `rv32_upstream_waivers_pipe.vlt` | line number of one existing waiver moved |
+
+Deviation from 21.3: `wbq` is **not** cleared on `flush_i`. Today the result field is written in the write-back clock even if a flush follows, so writing it from `wbq` one clock later regardless of the flush reproduces today's content exactly (G17-EQ confirms); the hit suppression on an issue is not needed either, because `wbq` holds only the write-backs of the previous clock and the `wbq` write is applied before the issue write.
+
+**Verification files.** `run.py` (option characters 11 and 12: G14a, G17), `run_lint.sh`, `tb_rv32_cluster.sv`, `suite_g.py` (12-character option string; G14A-EQ, one line per cluster, and G17-EQ, one line per hart, required in every functional run of a build with the option), `g12_trace_cmp.py` (G14A-EQ, G17-EQ lines).
+
+**Lint** (`verification/pipe_profile/lint_g14a17_summary.log`): 10 builds, 0 warnings and 0 errors each: both off (TP2 PIPE3); G14a with TP0/TP2 x PIPE0/PIPE3; G17 with TP0/TP2 x PIPE0/PIPE3; all options (G2 to G7, G10, G12, G11d, G11f) with G14a and G17.
+
+**Regression** (`suite_g.py`, 2 harts, 32 tests; `suite_g14a17_judge_tp2.log`, `suite_g14a17_judge_tp0.log`):
+
+| Profile | Builds | Functional tests | Latency |
+|---|---|---|---|
+| TP2 PIPE3 | reference; G14a; G17; G14a + G17; all options; all options + G14a + G17 | 26 of 26 pass on all six builds | G14a, G17, G14a + G17: every count equal to the reference; all options with and without G14a + G17: equal to each other (MUL-LAT +16, AES-LAT +16, MUL-STREAM +16 from G4 and G2, as expected) |
+| TP0 PIPE0 | reference; G14a + G17 | 26 of 26 | every count equal |
+
+**All expectations met** on both profiles.
+
+**Cycle-exactness** (`g12_trace_cmp.py`, committed traces with cycle stamps of every test): reference vs G14a, reference vs G17, reference vs G14a + G17 (TP2 PIPE3), all options vs all options + G14a + G17 (TP2 PIPE3), reference vs G14a + G17 (TP0 PIPE0): **all identical** (5 comparisons x 32 tests). Every `G14A-EQ` and `G17-EQ` line reports 0 mismatches; no MISMATCH line. On TP0 (asynchronous directory read) G14a has no effect, as specified.
+
+Incident: in the first run the reference traces of CVT-LAT and MUL-LAT were written as zero bytes (file system), which made two comparisons fail; the reference build was run again and both traces then matched. Not an RTL difference.
+
+**Change size.** RTL code lines (comments and blank lines excluded): about 30 in the directory, about 60 in the scoreboard (half simulation-only), about 70 of parameter wiring: about 0.05 % of the baseline, within the budget.
+
+**Specification.** RV32 HDS rev 0.13: Sections 8.4.19 (G14a, Figure 8.4-T) and 8.4.20 (G17, Figure 8.4-U), parameter and summary tables, change history (8.4.17), plan status (8.4.18). Main HDS rev 0.48.
+
+**Open items.** Timing effect to be measured by DC (G14a: the 799 read-entry endpoints; G17: the 512 result endpoints). Nothing committed.

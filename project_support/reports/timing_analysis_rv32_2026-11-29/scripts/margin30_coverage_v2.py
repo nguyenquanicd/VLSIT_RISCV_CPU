@@ -6,8 +6,9 @@ Usage: python margin30_coverage_v2.py [run] [threshold_ns]      (default tp2, 0.
   without margin; only the endpoints below the threshold are counted).
 Method:
   * Options implemented up to G7 (S2..S11, G2..G7): the family model of margin30_coverage.py (share of a family x
-    estimated gain), except that in the write-back families an endpoint with a reported path gets the S2/G2/G4 gain
-    only when its path starts in the FPU, the AES unit or the multiplier (paths from the ALU are not cut by them).
+    estimated gain), except that in the write-back families an endpoint with a reported path gets, from S2/G2/G4, the
+    cells of its path after the output of the FPU, the AES unit or the multiplier that it crosses (none if it crosses
+    none of them; these options register the unit output).
   * G12, G10, G11d, G11f: gain per endpoint from its worst reported path (synth_timing_reg2reg/violate/in2reg):
       G11d  path crosses the PMP data interface (not the fetch side): gain = (PMP cells - 2) x 0.0404 ns;
             path starts at pmpaddr_q and runs through PMP logic merged in the LSU: gain = 14 cells [estimate]
@@ -77,8 +78,12 @@ def old_gain_list(fam, p):
     """Family model, except for the write-back families when the path is known: S2/G2/G4 cut only paths that
     cross the FPU, the AES unit or the multiplier; a path from the ALU gets no gain from them."""
     if p is not None and fam in WB_FAMS:
-        g = 8 * CELL if re.search(r'fpu_gen|fpnew|aes|mult', p['start']) else 0.0   # the cut is at the unit output
-        return [(1.0, g, 'S2/G2/G4 if crossed')]
+        # S2, G2 and G4 register the output of the FPU, the AES unit and the multiplier: a path that crosses one of
+        # them loses every cell after the unit output (the cells up to the unit end at the new register)
+        cells = [c[0] for c in p['cells'] if re.search(r'/(O|Q|QB|CO|S|ZN)$', c[0])]
+        last = max((i for i, c in enumerate(cells) if re.search(r'aes_gen_aes_i|fpu_gen|i_mult|mult_i', c)), default=-1)
+        g = (len(cells) - 1 - last) * CELL if last >= 0 else 0.0
+        return [(1.0, g, 'S2/G2/G4: cells after the unit output')]
     return GAIN.get(fam, [(1.0, 0.0, '')])
 
 

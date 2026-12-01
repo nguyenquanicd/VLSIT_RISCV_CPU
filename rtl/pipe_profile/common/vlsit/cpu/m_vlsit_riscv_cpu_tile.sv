@@ -45,6 +45,8 @@
 // Pass the timing option PARA_TIMING_G11D and the page-cache sizes to CVA6 as VlsitG11d, VlsitG11dIdEntries, VlsitG11dSubEntries.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G11F and the fetch page-cache sizes to CVA6 as VlsitG11f, VlsitG11fIdEntries, VlsitG11fSubEntries.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass the timing option PARA_TIMING_G17 to CVA6 as VlsitG17.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -132,6 +134,11 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 1 or 2; default is 1.
   // Parameter unit: entries.
   parameter logic [31:0] PARA_TIMING_G11F_SUB_ENTRIES = 32'd1,
+  // Parameter Description: compile-time option G17, the scoreboard registers the write-back result and writes it
+  // into the entry one clock later; readers see an exact view (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G17 = 32'd0,
   localparam logic [31:0] LPARA_COH_TAG_W = (PARA_COH_TXN_NUM > 32'd1)
                                            ? 32'($clog2(PARA_COH_TXN_NUM)) : 32'd1,
   localparam logic [31:0] LPARA_AXI_MAX_SIZE = 32'd3,
@@ -455,6 +462,7 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG11f(32'(PARA_TIMING_G11F)),
     .VlsitG11fIdEntries(32'(PARA_TIMING_G11F_ID_ENTRIES)),
     .VlsitG11fSubEntries(32'(PARA_TIMING_G11F_SUB_ENTRIES)),
+    .VlsitG17(32'(PARA_TIMING_G17)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),
     .cvxif_resp_t(logic),

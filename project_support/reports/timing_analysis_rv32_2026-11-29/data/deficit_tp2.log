@@ -1,0 +1,81 @@
+budgets (SS-equivalent cells per stage): 600 MHz SS, 30 % margin (1.282 ns): 29.5, 1 GHz TT, 30 % margin (0.769 ns TT): 21.4, 1 GHz TT, no margin (1.0 ns TT): 28.9, 1 GHz SS, 30 % margin (0.769 ns SS): 16.8
+
+== 600 MHz SS, 30 % margin (1.282 ns): budget 29.5 cells
+family                                                         ep    fail    p50    p90    max   cuts
+PMP->TLB entries                                             3185       0   -4.0   -3.2   -2.5      0
+Directory (PLRU/lookup/read regs)                            1455    1000    2.4    2.8    2.9      1
+AES result loop (scoreboard result, operands, flush addr)     768     614    2.5    3.3   11.8      1
+Frontend / I-cache / commit / CSR regfile                     754     324   -0.9    1.5    1.9      1
+HPDcache (rtab/probe lock ICG)                                702     665    2.3    4.4    4.9      1
+CCU fabric (txn table, arb)                                   610     255   -0.3    1.9    2.9      1
+LSU bypass / load pipe                                        574     518    3.2    3.9    4.7      1
+LLC                                                           476       0   -3.5   -2.5   -2.3      0
+FPU div/sqrt                                                  395     395   10.7   11.3   11.8      1
+Directory ICG enable                                          280       0   -1.1   -1.0   -0.6      0
+Multiplier / divider                                          212       0   -9.0   -8.1   -7.9      0
+other                                                         204     191    8.0    9.8   11.9      1
+Scoreboard other (rd, cause)                                  160      92    0.9    9.7   11.8      1
+FPU FMA                                                       154       0   -4.2   -4.1   -4.1      0
+CSR block (AXI4-Lite rsp fifo)                                 65       0   -5.3   -5.0   -5.0      0
+PMU counters                                                    6       6   10.2   11.6   11.6      1
+total failing (of 10000): 4060
+
+== 1 GHz TT, 30 % margin (0.769 ns TT): budget 21.4 cells
+family                                                         ep    fail    p50    p90    max   cuts
+PMP->TLB entries                                             3185    3185    4.1    4.9    5.6      1
+Directory (PLRU/lookup/read regs)                            1455    1455   10.5   10.8   10.9      1
+AES result loop (scoreboard result, operands, flush addr)     768     767   10.6   11.4   19.8      1
+Frontend / I-cache / commit / CSR regfile                     754     611    7.2    9.6    9.9      1
+HPDcache (rtab/probe lock ICG)                                702     665   10.3   12.5   13.0      1
+CCU fabric (txn table, arb)                                   610     610    7.8    9.9   10.9      1
+LSU bypass / load pipe                                        574     518   11.2   12.0   12.8      1
+LLC                                                           476     476    4.5    5.6    5.8      1
+FPU div/sqrt                                                  395     395   18.7   19.4   19.8      1
+Directory ICG enable                                          280     280    7.0    7.1    7.5      1
+Multiplier / divider                                          212      18   -0.9   -0.0    0.2      1
+other                                                         204     204   16.1   17.9   19.9      1
+Scoreboard other (rd, cause)                                  160     110    8.9   17.8   19.9      1
+FPU FMA                                                       154     154    3.9    3.9    4.0      1
+CSR block (AXI4-Lite rsp fifo)                                 65      65    2.8    3.0    3.0      1
+PMU counters                                                    6       6   18.2   19.7   19.7      1
+total failing (of 10000): 9519
+
+== 1 GHz TT, no margin (1.0 ns TT): budget 28.9 cells
+family                                                         ep    fail    p50    p90    max   cuts
+PMP->TLB entries                                             3185       0   -3.5   -2.7   -1.9      0
+Directory (PLRU/lookup/read regs)                            1455    1124    2.9    3.3    3.4      1
+AES result loop (scoreboard result, operands, flush addr)     768     676    3.0    3.9   12.3      1
+Frontend / I-cache / commit / CSR regfile                     754     349   -0.3    2.0    2.4      1
+HPDcache (rtab/probe lock ICG)                                702     665    2.8    5.0    5.4      1
+CCU fabric (txn table, arb)                                   610     423    0.2    2.4    3.4      1
+LSU bypass / load pipe                                        574     518    3.7    4.5    5.2      1
+LLC                                                           476       0   -3.0   -2.0   -1.8      0
+FPU div/sqrt                                                  395     395   11.2   11.8   12.3      1
+Directory ICG enable                                          280       0   -0.5   -0.5   -0.0      0
+Multiplier / divider                                          212       0   -8.4   -7.6   -7.3      0
+other                                                         204     203    8.5   10.3   12.4      1
+Scoreboard other (rd, cause)                                  160      92    1.4   10.3   12.3      1
+FPU FMA                                                       154       0   -3.7   -3.6   -3.5      0
+CSR block (AXI4-Lite rsp fifo)                                 65       0   -4.7   -4.5   -4.5      0
+PMU counters                                                    6       6   10.7   12.2   12.2      1
+total failing (of 10000): 4451
+
+== 1 GHz SS, 30 % margin (0.769 ns SS): budget 16.8 cells
+family                                                         ep    fail    p50    p90    max   cuts
+PMP->TLB entries                                             3185    3185    8.7    9.5   10.2      1
+Directory (PLRU/lookup/read regs)                            1455    1455   15.1   15.5   15.6      1
+AES result loop (scoreboard result, operands, flush addr)     768     768   15.2   16.0   24.5      2
+Frontend / I-cache / commit / CSR regfile                     754     655   11.8   14.2   14.6      1
+HPDcache (rtab/probe lock ICG)                                702     669   14.9   17.1   17.6      2
+CCU fabric (txn table, arb)                                   610     610   12.4   14.6   15.6      1
+LSU bypass / load pipe                                        574     547   15.9   16.6   17.4      2
+LLC                                                           476     476    9.2   10.2   10.4      1
+FPU div/sqrt                                                  395     395   23.3   24.0   24.5      2
+Directory ICG enable                                          280     280   11.6   11.7   12.1      1
+Multiplier / divider                                          212     212    3.7    4.6    4.8      1
+other                                                         204     204   20.7   22.5   24.6      2
+Scoreboard other (rd, cause)                                  160     110   13.6   22.4   24.5      2
+FPU FMA                                                       154     154    8.5    8.6    8.6      1
+CSR block (AXI4-Lite rsp fifo)                                 65      65    7.4    7.7    7.7      1
+PMU counters                                                    6       6   22.9   24.3   24.3      2
+total failing (of 10000): 9791

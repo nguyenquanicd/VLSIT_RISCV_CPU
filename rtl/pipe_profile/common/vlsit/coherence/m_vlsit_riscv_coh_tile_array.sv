@@ -12,6 +12,8 @@
  *              Pipeline-profile copy: carry PARA_TIMING_PIPE to the coherence fabric.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Carry PARA_TIMING_G3 to the coherence fabric.
+ * 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Carry PARA_TIMING_G14A to the coherence fabric.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Carry PARA_TIMING_G6 to the coherence fabric.
  */
@@ -46,6 +48,11 @@ module m_vlsit_riscv_coh_tile_array #(
   // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G3 = 32'd0,
+  // Parameter Description: compile-time option G14a, the synchronous directory array is read with the lookup set only
+  // and the read stage loads whenever its slot is free (cycle-exact).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G14A = 32'd0,
   // Parameter Description: compile-time option G6, registered victim-line match matrix in the coherence fabric.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter allocation path).
   // Parameter unit: mode.
@@ -243,6 +250,7 @@ module m_vlsit_riscv_coh_tile_array #(
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
     .PARA_TIMING_G3(PARA_TIMING_G3),
+    .PARA_TIMING_G14A(PARA_TIMING_G14A),
     .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_CMO_EN(PARA_CMO_EN),
     .PARA_CPU_NUM(PARA_CPU_NUM),
