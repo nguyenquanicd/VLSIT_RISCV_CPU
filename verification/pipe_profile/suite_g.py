@@ -1,4 +1,4 @@
-"""Run and judge the test plan of the timing options G2 and G3 (plan version 1, section 12 of rtl_ip_report.md).
+"""Run and judge the test plan of the timing options G2 and G3 (plan version 1, section 12 of `project_support/reports/RV32_TIMING_REPORT.md` (Part C)).
 
 Usage (from any folder):
   python suite_g.py run   --profile 2 --pipe 3 --options 00 10 01 11 [--keep]   # build, run, delete each build

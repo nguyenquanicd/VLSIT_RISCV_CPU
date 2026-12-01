@@ -222,7 +222,7 @@ EXTENDED_CHOICES = {
 EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32),
                    "target_freq_mhz": (100, 4001), "dc_margin_pct": (0, 101)}
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "project_support/tensor_coprocessor"))
-HOST_FMAX_MHZ_SS = 550  # worst cluster path 1.77 ns at SS (ARCH_1GHZ_STUDY.md); a shared clock cannot exceed it
+HOST_FMAX_MHZ_SS = 550  # worst cluster path 1.77 ns at SS (`project_support/reports/RV32_TIMING_REPORT.md` (Part E)); a shared clock cannot exceed it
 CUT_BOUNDARIES = ("pipe_depth_input", "pipe_depth_mul", "pipe_depth_epilogue", "pipe_depth_post", "pipe_depth_mem")
 
 

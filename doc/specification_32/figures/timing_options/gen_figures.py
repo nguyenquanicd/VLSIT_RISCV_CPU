@@ -5,7 +5,8 @@ Inputs:  none (the diagrams are described below)
 Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sbox.svg, s_misc.svg, g6_vbmatch.svg,
          g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
          g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg,
-         g14a_dir_read.svg, g17_sb_result.svg
+         g14a_dir_read.svg, g17_sb_result.svg, bug001b_fxarb.svg,
+         bug002_hpd_flush_refill.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -904,8 +905,80 @@ def g17():
     s.save('g17_sb_result.svg')
 
 
+def bug001b():
+    s = Svg(1560, 700, 'BUG-001b: HPDcache fixed arbiter kept the grant of a withdrawn request',
+            'hpdcache_fxarb: gnt_o = wait_q ? gnt_q : gnt (before); gnt_o = wait_q ? (gnt_q and req_i) : gnt (after, DEC-049)')
+    x0, cw = 260, 150
+    cyc = ['10,590', '10,600', '10,610', '10,620', '10,630', '10,640', '10,650', '10,660']
+    for i, c in enumerate(cyc):
+        s.text(x0 + i * cw + cw / 2, 110, c + ' ns', 12)
+        s.s.append(f'  <line x1="{x0 + i * cw}" y1="120" x2="{x0 + i * cw}" y2="600" stroke="#dddddd"/>')
+
+    def wave(y, name, vals, color='#202020'):
+        s.text(250, y + 18, name, 13, anchor='end')
+        pts = []
+        for i, v in enumerate(vals):
+            yy = y + (4 if v else 30)
+            pts += [(x0 + i * cw, yy), (x0 + (i + 1) * cw, yy)]
+        p = ' '.join(f'{a},{b}' for a, b in pts)
+        s.s.append(f'  <polyline points="{p}" fill="none" stroke="{color}" stroke-width="2"/>')
+
+    s.text(40, 150, 'Before', 16, True, 'start')
+    wave(160, 'load unit req (valid)', [1, 1, 0, 0, 0, 0, 0, 0])
+    wave(205, 'cache ready_i', [0, 0, 0, 0, 0, 0, 1, 0])
+    wave(250, 'fxarb wait_q / gnt_q', [0, 1, 1, 1, 1, 1, 1, 0])
+    wave(295, 'gnt_o (requester 1)', [0, 1, 1, 1, 1, 1, 1, 0], '#b03030')
+    s.box(x0 + 6 * cw - 40, 330, 230, 50, ['accepted with no request:', 'LOAD size 3, be 0'], size=12, fill='#f4d6d6')
+    s.text(x0 + 1 * cw + 75, 345, 'flush: request withdrawn', 12, color='#b03030')
+    s.s.append('  <line x1="30" y1="400" x2="1530" y2="400" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 430, 'After', 16, True, 'start')
+    wave(440, 'load unit req (valid)', [1, 1, 0, 0, 0, 0, 0, 0])
+    wave(485, 'cache ready_i', [0, 0, 0, 0, 0, 0, 1, 0])
+    wave(530, 'gnt_o = gnt_q & req_i', [0, 1, 0, 0, 0, 0, 0, 0], '#2a7a2a')
+    s.note(40, 630, ['The arbiter latched the grant while ready_i was low and held it until ready_i, without checking that the request was still there.',
+                     'A load withdrawn by a flush before acceptance was later accepted as a phantom request (assertion prop_core_req_size_max in hpdcache_ctrl).',
+                     'Qualifying the held grant with req_i drops it on a withdrawal; while a requester keeps its request (the protocol rule) nothing changes.'], 13)
+    s.save('bug001b_fxarb.svg')
+
+
+def bug002():
+    s = Svg(1560, 720, 'BUG-002: HPDcache flush allocation and refill grant in the same clock (DEC-048)',
+            'Before: both use the single-port data array in the next clock. After: refill_req_ready_mh = refill_req_ready and not (flush_alloc and flush_alloc_ready)')
+    x0, cw = 300, 170
+    cyc = ['12,390', '12,400', '12,410', '12,420', '12,430', '12,440']
+    for i, c in enumerate(cyc):
+        s.text(x0 + i * cw + cw / 2, 110, c + ' ns', 12)
+        s.s.append(f'  <line x1="{x0 + i * cw}" y1="120" x2="{x0 + i * cw}" y2="620" stroke="#dddddd"/>')
+
+    def wave(y, name, vals, color='#202020'):
+        s.text(290, y + 18, name, 13, anchor='end')
+        pts = []
+        for i, v in enumerate(vals):
+            yy = y + (4 if v else 30)
+            pts += [(x0 + i * cw, yy), (x0 + (i + 1) * cw, yy)]
+        s.s.append('  <polyline points="' + ' '.join(f'{a},{b}' for a, b in pts) +
+                   f'" fill="none" stroke="{color}" stroke-width="2"/>')
+
+    s.text(40, 150, 'Before', 16, True, 'start')
+    wave(160, 'flush_alloc (probe flush)', [0, 1, 0, 0, 0, 0])
+    wave(200, 'flush data read', [0, 1, 1, 0, 0, 0])
+    wave(240, 'refill grant (stage logic)', [0, 1, 0, 0, 0, 0])
+    wave(280, 'refill data write', [0, 0, 1, 1, 0, 0], '#b03030')
+    s.box(x0 + 2 * cw + 5, 318, 160, 46, ['two users of the', 'data array: assert'], size=11, fill='#f4d6d6')
+    s.s.append('  <line x1="30" y1="385" x2="1530" y2="385" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 415, 'After', 16, True, 'start')
+    wave(425, 'flush_alloc (probe flush)', [0, 1, 0, 0, 0, 0])
+    wave(465, 'flush data read', [0, 1, 1, 0, 0, 0])
+    wave(505, 'refill_req_ready_mh', [0, 0, 0, 1, 0, 0], '#2a7a2a')
+    wave(545, 'refill data write', [0, 0, 0, 0, 1, 1], '#2a7a2a')
+    s.note(40, 640, ['The flush engine reads the first word in its allocation clock, before flush_busy rises; the refill grant did not see that clock.',
+                     'Masking the miss handler\'s grant with a same-clock flush allocation closes the window for every flush origin (probe, victim, CMO);',
+                     'from the next clock flush_busy holds refills off; a refill waits at most the two-clock flush read and only on a coincidence.'], 13)
+    s.save('bug002_hpd_flush_refill.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
-    g14a(); g17()
+    g14a(); g17(); bug001b(); bug002()

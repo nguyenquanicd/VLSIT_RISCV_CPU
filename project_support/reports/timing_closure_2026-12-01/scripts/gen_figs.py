@@ -1,4 +1,4 @@
-"""Figures of TIMING_CLOSURE_PLAN.md: the CVA6 pipeline of the RV32 cluster with its one-cycle loops.
+"""Figures of `project_support/reports/RV32_TIMING_REPORT.md` (Part D): the CVA6 pipeline of the RV32 cluster with its one-cycle loops.
 
 Usage: python gen_figs.py   (writes ../figures/pipeline_loops.svg). Exit code 0.
 """

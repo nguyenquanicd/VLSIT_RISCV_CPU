@@ -1,7 +1,7 @@
 """First-order CPI cost of adding one cycle to each loop of the RV32 core, and the performance of the clock targets.
 
 Usage: python cpi_model.py
-Assumptions (the same as project_support/reports/arch_1ghz_2026-11-30/ARCH_1GHZ_STUDY.md Section 5, integer-leaning
+Assumptions (the same as `project_support/reports/RV32_TIMING_REPORT.md` Section E.5, integer-leaning
 application code): base CPI 1.48; per instruction 15 % branches (10 % mispredicted, 60 % taken), 22 % loads (35 % used
 by the next instruction, 2 % D-cache miss), 10 % stores, 2 % MUL, 3 % FP (1 % of FP is FDIV/FSQRT), 0.5 % integer DIV,
 0.5 % I-cache miss per instruction; about 25 % of ALU instructions are consumed by the next instruction.

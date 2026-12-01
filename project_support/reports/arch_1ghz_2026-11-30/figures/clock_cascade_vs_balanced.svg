@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="760" viewBox="0 0 1500 760">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><marker id="r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c00000"/></marker></defs>
+<rect width="1500" height="760" fill="white"/>
+<text x="20" y="32" font-family="Arial, sans-serif" font-size="20" text-anchor="start" fill="#202020" font-weight="bold">Clock distribution: cascaded stage clocks (proposal) vs. balanced tree to per-stage ICGs (recommended)</text>
+<text x="20" y="56" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020">Same single clock in both; the difference is where each stage clock is taken from and how its insertion delay accumulates</text>
+<line x1="20" y1="66" x2="1480" y2="66" stroke="#999"/>
+<text x="20" y="100" font-family="Arial, sans-serif" font-size="15" text-anchor="start" fill="#202020" font-weight="bold">A. Cascaded: the clock enters Fetch and passes stage to stage through each stage ICG</text>
+<rect x="20" y="125" width="70" height="40" rx="4" fill="#f2f2f2" stroke="#202020" stroke-width="1.4"/>
+<text x="55.0" y="149.33333333333334" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020" font-weight="bold">CLK</text>
+<path d="M130,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="142" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 0</text>
+<rect x="170" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="235.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Fetch</text>
+<text x="235.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 1 x d</text>
+<polyline points="90,145 128,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="154,145 164,145 164,190 330,190 330,145 348,145" fill="none" stroke="#202020" stroke-width="1.5"/>
+<path d="M350,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="362" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 1</text>
+<rect x="390" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="455.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Decode</text>
+<text x="455.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 2 x d</text>
+<polyline points="310,145 348,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="374,145 384,145 384,190 550,190 550,145 568,145" fill="none" stroke="#202020" stroke-width="1.5"/>
+<path d="M570,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="582" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 2</text>
+<rect x="610" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="675.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Issue</text>
+<text x="675.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 3 x d</text>
+<polyline points="530,145 568,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="594,145 604,145 604,190 770,190 770,145 788,145" fill="none" stroke="#202020" stroke-width="1.5"/>
+<path d="M790,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="802" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 3</text>
+<rect x="830" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="895.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Execute</text>
+<text x="895.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 4 x d</text>
+<polyline points="750,145 788,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="814,145 824,145 824,190 990,190 990,145 1008,145" fill="none" stroke="#202020" stroke-width="1.5"/>
+<path d="M1010,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="1022" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 4</text>
+<rect x="1050" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="1115.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Mem/WB</text>
+<text x="1115.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 5 x d</text>
+<polyline points="970,145 1008,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1034,145 1044,145 1044,190 1210,190 1210,145 1228,145" fill="none" stroke="#202020" stroke-width="1.5"/>
+<path d="M1230,133 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="1242" y="129" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">ICG 5</text>
+<rect x="1270" y="120" width="130" height="50" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="1335.0" y="141.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Commit</text>
+<text x="1335.0" y="156.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">clock delay 6 x d</text>
+<polyline points="1190,145 1228,145" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="750" y="215" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">Forward data path (stage i -&gt; i+1): capture clock is d later  -&gt;  +d setup slack, -d hold slack (hold buffers)</text>
+<polyline points="1270,235 240,235" fill="none" stroke="#c00000" stroke-width="1.5" marker-end="url(#r)"/>
+<text x="750" y="255" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#c00000" font-weight="bold">Backward paths (stall/ready, flush/redirect, forwarding, scoreboard write, cache response): capture clock is k x d EARLIER</text>
+<text x="750" y="273" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#c00000">Example: redirect Commit -&gt; Fetch spans 5 stages: lose 5 x d of setup (d = 80 to 150 ps -&gt; 0.4 to 0.75 ns: most of a 1 ns cycle)</text>
+<text x="750" y="291" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#c00000">Long uncommon clock path between stages also raises OCV derate; a gated-off stage stops the clock of all later stages</text>
+<text x="20" y="345" font-family="Arial, sans-serif" font-size="15" text-anchor="start" fill="#202020" font-weight="bold">B. Recommended: balanced tree (equal insertion delay) to one root ICG per stage region, fine-grain ICGs below</text>
+<rect x="20" y="520" width="70" height="40" rx="4" fill="#f2f2f2" stroke="#202020" stroke-width="1.4"/>
+<text x="55.0" y="544.3333333333334" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020" font-weight="bold">CLK</text>
+<polyline points="90,540 150,540" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="150" y="505" width="120" height="70" rx="4" fill="#f2f2f2" stroke="#202020" stroke-width="1.4"/>
+<text x="210.0" y="529.0" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">balanced</text>
+<text x="210.0" y="544.0" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">H-tree /</text>
+<text x="210.0" y="559.0" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">mesh trunk</text>
+<polyline points="270,540 320,540 320,397 378,397" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,385 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="379" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 0</text>
+<rect x="430" y="375" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="393.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Fetch region</text>
+<text x="505.0" y="408.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,385 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,385 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,385 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,397 618,397" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="401" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<polyline points="270,540 320,540 320,455 378,455" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,443 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="437" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 1</text>
+<rect x="430" y="433" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="451.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Decode region</text>
+<text x="505.0" y="466.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,443 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,443 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,443 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,455 618,455" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="459" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<polyline points="270,540 320,540 320,513 378,513" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,501 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="495" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 2</text>
+<rect x="430" y="491" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="509.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Issue region</text>
+<text x="505.0" y="524.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,501 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,501 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,501 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,513 618,513" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="517" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<polyline points="270,540 320,540 320,571 378,571" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,559 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="553" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 3</text>
+<rect x="430" y="549" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="567.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Execute region</text>
+<text x="505.0" y="582.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,559 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,559 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,559 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,571 618,571" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="575" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<polyline points="270,540 320,540 320,629 378,629" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,617 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="611" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 4</text>
+<rect x="430" y="607" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="625.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Mem/WB region</text>
+<text x="505.0" y="640.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,617 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,617 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,617 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,629 618,629" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="633" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<polyline points="270,540 320,540 320,687 378,687" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M380,675 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<text x="392" y="669" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#202020">stage ICG 5</text>
+<rect x="430" y="665" width="150" height="44" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="505.0" y="683.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">Commit region</text>
+<text x="505.0" y="698.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">same insertion delay</text>
+<path d="M620,675 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M690,675 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<path d="M760,675 l24,12 l-24,12 z" fill="#ffe599" stroke="#202020" stroke-width="1.3"/>
+<polyline points="580,687 618,687" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="800" y="691" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">fine-grain ICGs (synthesis) -&gt; pipeline registers / arrays</text>
+<text x="1130" y="400" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">Enable of stage ICG i =</text>
+<text x="1130" y="420" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">  valid_next(i) | busy(i)  (registered,</text>
+<text x="1130" y="438" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">  known one clock ahead: DCG)</text>
+<text x="1130" y="470" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">Skew between stages: only the</text>
+<text x="1130" y="488" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">balanced-tree tolerance (target</text>
+<text x="1130" y="506" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">&lt; 3 % of the period)</text>
+<text x="1130" y="538" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">Useful skew: left to CTS (bounded,</text>
+<text x="1130" y="556" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">per path), not built into the tree</text>
+<text x="20" y="735" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">Placement: each stage region is a floorplan region (fetch + I$, decode/issue + regfile, execute, LSU + D$, commit/CSR) so the stage clock stays local.</text>
+</svg>

@@ -3,7 +3,7 @@
 Usage: python timing_model.py     (prints the tables used in TENSOR_1GHZ_TIMING_STUDY.md, writes ../data/timing_model.json)
 
 Unit delays are SS 0.99 V 125 C values measured in the DC runs of the RV32 cluster (HHGrace 40LP, M31 HSSC1200 LVT,
-timing_analysis_rv32_2026-11-29/TIMING_DETAIL_RV32_REPORT.md, sections 6 and 7). Block delays are first-order
+`project_support/reports/RV32_TIMING_REPORT.md` sections B.6 and 7). Block delays are first-order
 estimates built from these units; there is no tensor RTL, so none of them is a synthesis result.
 Wire delay is zero in the source runs (wire-load model MW0K); the physical wire estimates are separate assumptions.
 """
@@ -44,7 +44,7 @@ def lzc(bits):
     return math.ceil(math.log2(bits)) * 0.08
 
 # ---- calibration against the measured 33x33 multiplier: 19 cells, 1.53 ns from the multiplier input register to
-# ---- mult_result_q, so it includes the final adder (TIMING_DETAIL_RV32_REPORT.md, section 8.9)
+# ---- mult_result_q, so it includes the final adder (`project_support/reports/RV32_TIMING_REPORT.md` section B.8.9)
 def mult(bits_a, bits_b, cpa_bits=None):
     rows = bits_a // 2 + 2
     return booth_pp() + csa_tree(rows), booth_pp() + csa_tree(rows) + cpa(cpa_bits or bits_a + bits_b)

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="768" viewBox="0 0 1500 768">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker></defs>
+<rect width="1500" height="768" fill="white"/>
+<text x="20" y="32" font-family="Arial, sans-serif" font-size="20" text-anchor="start" fill="#202020" font-weight="bold">LLC: worst path (tp2)</text>
+<text x="20" y="56" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020">slack -0.473 ns at 1.282 ns, arrival 1.687 ns, 58 cells after the launch flip-flop; 395 endpoints of this family fail at 600 MHz without margin</text>
+<line x1="20" y1="66" x2="1480" y2="66" stroke="#999"/>
+<rect x="20" y="90" width="330" height="64" rx="4" fill="#e8f0fe" stroke="#202020" stroke-width="1.4"/>
+<text x="185.0" y="111.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020" font-weight="bold">START: i_r_switch_fifo_read_pointer_q</text>
+<text x="185.0" y="127.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC: way switch (cluster)</text>
+<text x="185.0" y="143.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">clock-to-Q 0.093 ns</text>
+<rect x="1150" y="90" width="330" height="64" rx="4" fill="#fde8e8" stroke="#202020" stroke-width="1.4"/>
+<text x="1315.0" y="111.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020" font-weight="bold">END: ...rs_2__i_in_flight_cnt_counter_q</text>
+<text x="1315.0" y="127.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC: bypass demux (cluster)</text>
+<text x="1315.0" y="143.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">setup -0.054 ns</text>
+<rect x="40" y="200" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="145.0" y="228.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC: way switch</text>
+<text x="145.0" y="244.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">7 cells, 0.231 ns</text>
+<rect x="290" y="200" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="395.0" y="228.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC</text>
+<text x="395.0" y="244.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">6 cells, 0.144 ns</text>
+<rect x="540" y="200" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="645.0" y="228.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC: bypass demux</text>
+<text x="645.0" y="244.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.036 ns</text>
+<rect x="790" y="200" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="895.0" y="228.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC</text>
+<text x="895.0" y="244.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.038 ns</text>
+<rect x="1040" y="200" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="1145.0" y="228.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">cluster core (glue)</text>
+<text x="1145.0" y="244.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">3 cells, 0.047 ns</text>
+<rect x="1040" y="322" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="1145.0" y="350.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">AXI route</text>
+<text x="1145.0" y="366.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">9 cells, 0.244 ns</text>
+<rect x="790" y="322" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="895.0" y="350.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">cache subsystem</text>
+<text x="895.0" y="366.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.088 ns</text>
+<rect x="540" y="322" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="645.0" y="350.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">HPDcache</text>
+<text x="645.0" y="366.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.062 ns</text>
+<rect x="290" y="322" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="395.0" y="350.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">HPDcache: miss handler</text>
+<text x="395.0" y="366.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.039 ns</text>
+<rect x="40" y="322" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="145.0" y="350.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">HPDcache</text>
+<text x="145.0" y="366.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.037 ns</text>
+<rect x="40" y="444" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="145.0" y="472.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">cache subsystem</text>
+<text x="145.0" y="488.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.034 ns</text>
+<rect x="290" y="444" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="395.0" y="472.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">cluster core (glue)</text>
+<text x="395.0" y="488.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">1 cells, 0.035 ns</text>
+<rect x="540" y="444" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="645.0" y="472.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">AXI route</text>
+<text x="645.0" y="488.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">1 cells, 0.038 ns</text>
+<rect x="790" y="444" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="895.0" y="472.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">cluster core (glue)</text>
+<text x="895.0" y="488.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.052 ns</text>
+<rect x="1040" y="444" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="1145.0" y="472.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC</text>
+<text x="1145.0" y="488.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">2 cells, 0.032 ns</text>
+<rect x="1040" y="566" width="210" height="62" rx="4" fill="#ffffff" stroke="#202020" stroke-width="1.4"/>
+<text x="1145.0" y="594.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">LLC: bypass demux</text>
+<text x="1145.0" y="610.0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">13 cells, 0.439 ns</text>
+<polyline points="185,154 185,196" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="250,231.0 288,231.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="500,231.0 538,231.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="750,231.0 788,231.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1000,231.0 1038,231.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1145.0,262 1145.0,320" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1040,353.0 1002,353.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="790,353.0 752,353.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="540,353.0 502,353.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="290,353.0 252,353.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="145.0,384 145.0,442" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="250,475.0 288,475.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="500,475.0 538,475.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="750,475.0 788,475.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1000,475.0 1038,475.0" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1145.0,506 1145.0,564" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<polyline points="1145.0,628 1145.0,652 1315,652 1315,156" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="20" y="698" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">Cells that fit in one clock at the measured 40.4 ps per cell: 1.282 ns -&gt; 30, 600 MHz (1.667 ns) -&gt; 39, 1 GHz -&gt; 23.</text>
+<text x="20" y="720" font-family="Arial, sans-serif" font-size="11" text-anchor="start" fill="#555">Start: u_vlsit_riscv_cluster_core/u_vlsit_axi_llc/u_dont_touch_axi_llc_reg_wrap/i_axi_llc_top_raw/i_llc_ways/i_r_switch_fifo_read_pointer_q_reg_1_</text>
+<text x="20" y="738" font-family="Arial, sans-serif" font-size="11" text-anchor="start" fill="#555">End:   eg_wrap/i_axi_llc_top_raw/i_axi_bypass_demux/i_demux_simple/genblk1_gen_ar_id_counter_i_ar_id_counter_gen_counters_2__i_in_flight_cnt_counter_q_reg_3_</text>
+</svg>
