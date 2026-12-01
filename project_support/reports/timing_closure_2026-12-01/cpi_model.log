@@ -1,0 +1,19 @@
+CPI increase for one more cycle in each loop (base CPI 1.48):
+  ALU -> ALU bypass (dependent ALU instruction)                  +0.1375 CPI  (+9.29 %)
+  load -> use                                                    +0.0770 CPI  (+5.20 %)
+  taken branch / jump fetch redirect (no next-line predictor)    +0.0900 CPI  (+6.08 %)
+  branch mispredict penalty                                      +0.0150 CPI  (+1.01 %)
+  MUL -> dependent                                               +0.0100 CPI  (+0.68 %)
+  FP -> dependent                                                +0.0150 CPI  (+1.01 %)
+  D-cache miss (L1 -> directory -> LLC)                          +0.0044 CPI  (+0.30 %)
+  I-cache miss                                                   +0.0050 CPI  (+0.34 %)
+  integer DIV latency                                            +0.0050 CPI  (+0.34 %)
+  FDIV / FSQRT latency doubled (about +10 cycles)                +0.0030 CPI  (+0.20 %)
+  DTLB / ITLB refill or page-table walk level                    +0.0020 CPI  (+0.14 %)
+
+design point                                                          MHz    CPI   perf vs B
+  A today, best measured frequency at SS (1.68 ns critical path)       595   1.48   0.99
+  B 600 MHz SS with margin closed, no CPI cost (plan of Section 4)     600   1.48   1.00
+  C 1 GHz TT with margin, deeper pipeline, single issue               1000   1.60   1.54
+  D C + next-line predictor and larger predictor (mispredict 10 % -> 6.5 %)  1000   1.57   1.57
+  E D + dual issue (base CPI 1.48 -> 1.15, first order)               1000   1.24   1.99

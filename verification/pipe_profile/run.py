@@ -46,7 +46,9 @@ MIN_FREE_BYTES = int(float(os.environ.get('VLSIT_PIPE_MIN_FREE_GB', '1.0')) * 10
 
 def cfg_name(harts, profile, pipe, xlen):
     tag = os.environ.get('VLSIT_PIPE_TAG', '')          # separate build folder for a diagnostic build
-    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F'))  # ..., G11d, G11f
+    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17))  # ..., G14a, G17
+    g = g[:11] if g[11:] == '0' else g                   # names of the builds without G17 unchanged
+    g = g[:10] if g[10:] == '0' else g                   # names of the builds without G14a unchanged
     g11 = (os.environ.get('VLSIT_G11D_ID', '4'), os.environ.get('VLSIT_G11D_SUB', '2'))
     g11f = (os.environ.get('VLSIT_G11F_ID', '2'), os.environ.get('VLSIT_G11F_SUB', '1'))
     g = g[:9] if g[9:] == '0' else g                     # names of the builds without G11f unchanged
@@ -57,7 +59,7 @@ def cfg_name(harts, profile, pipe, xlen):
     return (f'rv{xlen}_{harts}h_tp{profile}_pipe' + {-1: 'base', -2: 'before'}.get(pipe, str(pipe))
             + (f'_g{g[:2] if g[2:] == "00" else g}' if g != '0000' else '')
             + (f'_id{g11[0]}s{g11[1]}' if len(g) >= 9 and g11 != ('4', '2') else '')
-            + (f'_fid{g11f[0]}s{g11f[1]}' if len(g) == 10 and g11f != ('2', '1') else '') + (f'_{tag}' if tag else ''))
+            + (f'_fid{g11f[0]}s{g11f[1]}' if len(g) >= 10 and g11f != ('2', '1') else '') + (f'_{tag}' if tag else ''))
 
 
 def build(harts, profile, pipe, jobs, xlen):
@@ -79,7 +81,7 @@ def build(harts, profile, pipe, jobs, xlen):
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir)]
     base = pipe < 0                      # baseline: original filelist and the testbench without the PIPE parameter
     if not base:
-        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F')]
+        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17)]
         cmd += [f"-GG11D_ID={os.environ.get('VLSIT_G11D_ID', '4')}", f"-GG11D_SUB={os.environ.get('VLSIT_G11D_SUB', '2')}"]
         cmd += [f"-GG11F_ID={os.environ.get('VLSIT_G11F_ID', '2')}", f"-GG11F_SUB={os.environ.get('VLSIT_G11F_SUB', '1')}"]
     cmd += [str(BASE_WAIVERS if base else WAIVERS)] if xlen == 32 else ['-DTB_RV64']

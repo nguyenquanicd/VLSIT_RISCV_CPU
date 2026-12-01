@@ -21,5 +21,7 @@
 | `g11f_path.svg` | 8.4-Q | G11f: fetch path before and after (X decision from cached summaries) |
 | `g11f_levels.svg` | 8.4-R | G11f: fetch lookup levels and the shared summary unit |
 | `g11f_timing.svg` | 8.4-S | G11f: clock-by-clock behaviour of a fetch (hit, misses, ITLB refill) |
+| `g14a_dir_read.svg` | 8.4-T | G14a: directory array read address and read-stage enable, before and after |
+| `g17_sb_result.svg` | 8.4-U | G17: scoreboard write-back result register and result view, before and after |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

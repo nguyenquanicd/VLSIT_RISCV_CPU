@@ -2,7 +2,7 @@ tp2: 10000 endpoints (slack -0.482 .. -0.304 ns at 1.282 ns), with a reported pa
 family                                                         ep   path   up to G7       +G12       +G10      +G11d      +G11f
 PMP->TLB entries                                             3185     19       3185       3185       3185       3185       3185
 Directory (PLRU/lookup/read regs)                            1455    766        455        455        455        455        455
-AES result loop (scoreboard result, operands, flush addr)     768    361          0         48         48         48         48
+AES result loop (scoreboard result, operands, flush addr)     768    361          0        171        171        171        171
 Frontend / I-cache / commit / CSR regfile                     754    240         92         94        172        190        237
 HPDcache (rtab/probe lock ICG)                                702    172          0          0          0         43         43
 CCU fabric (txn table, arb)                                   610     64         75         75         75         75         75
@@ -16,5 +16,5 @@ Scoreboard other (rd, cause)                                  160    119        
 FPU FMA                                                       154    149        154        154        154        154        154
 CSR block (AXI4-Lite rsp fifo)                                 65     65         65         65         65         65         65
 PMU counters                                                    6      2          0          0          0          0          0
-TOTAL                                                       10000              4620       4736       4813       5017       5076
-share                                                                         46.2%      47.4%      48.1%      50.2%      50.8%
+TOTAL                                                       10000              4620       4859       4936       5140       5199
+share                                                                         46.2%      48.6%      49.4%      51.4%      52.0%

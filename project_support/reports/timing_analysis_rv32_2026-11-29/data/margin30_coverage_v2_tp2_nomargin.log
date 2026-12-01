@@ -2,7 +2,7 @@ tp2: 6955 endpoints (slack -0.482 .. -0.385 ns at 1.282 ns), with a reported pat
 family                                                         ep   path   up to G7       +G12       +G10      +G11d      +G11f
 PMP->TLB entries                                             2537     19       2537       2537       2537       2537       2537
 Directory (PLRU/lookup/read regs)                             966    766        966        966        966        966        966
-AES result loop (scoreboard result, operands, flush addr)     765    361        497        761        761        761        761
+AES result loop (scoreboard result, operands, flush addr)     765    361        747        751        751        751        751
 LSU bypass / load pipe                                        484     80        411        411        411        427        427
 Frontend / I-cache / commit / CSR regfile                     449    234        117        123        163        176        211
 LLC                                                           395    134        138        138        138        138        138
@@ -11,9 +11,9 @@ HPDcache (rtab/probe lock ICG)                                322    149        
 Multiplier / divider                                          177     91        124        124        124        124        124
 CCU fabric (txn table, arb)                                   160     62         58         58         58         58         58
 FPU FMA                                                       154    149        154        154        154        154        154
-Scoreboard other (rd, cause)                                  144    119         58        117        117        139        139
+Scoreboard other (rd, cause)                                  144    119         34         93         93        115        115
 other                                                          37     30          0          2          2          3         15
 CSR block (AXI4-Lite rsp fifo)                                 33     33         33         33         33         33         33
 PMU counters                                                    4      2          0          0          0          0          0
-TOTAL                                                        6955              5173       5505       5544       5628       5675
-share                                                                         74.4%      79.1%      79.7%      80.9%      81.6%
+TOTAL                                                        6955              5399       5471       5510       5594       5641
+share                                                                         77.6%      78.7%      79.2%      80.4%      81.1%

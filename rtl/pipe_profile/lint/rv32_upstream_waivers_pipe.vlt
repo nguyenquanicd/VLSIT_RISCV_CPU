@@ -61,7 +61,7 @@ lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 449
 lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1770
 lint_off -rule WIDTHCONCAT -file "*frontend.sv" -lines 377
-lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1445
+lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1449
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 670
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 264
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 280

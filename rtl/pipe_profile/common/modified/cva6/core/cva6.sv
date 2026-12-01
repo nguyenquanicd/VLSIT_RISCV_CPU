@@ -64,6 +64,8 @@
 // Add VlsitG11d (with the page-cache sizes) and route it to the CSR file and the execution stage, with pmp_written.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG11f (with the fetch page-cache sizes) and route it to the execution stage.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG17 and route it to the issue stage (scoreboard).
 module cva6
   import ariane_pkg::*;
 #(
@@ -81,6 +83,7 @@ module cva6
     parameter int unsigned VlsitG11fIdEntries = 2,
     parameter int unsigned VlsitG11fSubEntries = 1,
     parameter int unsigned VlsitG12 = 0,
+    parameter int unsigned VlsitG17 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
     parameter config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(
@@ -1055,6 +1058,7 @@ module cva6
   // Issue
   // ---------
   issue_stage #(
+      .VlsitG17(VlsitG17),
       .VlsitG12(VlsitG12),
       .CVA6Cfg(CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),

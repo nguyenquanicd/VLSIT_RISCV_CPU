@@ -34,8 +34,8 @@ CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles
 
 
 def setopt(opt):
-    opt = (opt + '00000000')[:10]
-    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F'), opt):
+    opt = (opt + '0000000000')[:12]
+    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -65,8 +65,8 @@ def do_run(a):
 def eq_g11d(tc, a, opt):
     """G11d builds: the G11D-EQ line of every hart reports 0 mismatches; None when the run has no G11d."""
     import re
-    o = (opt + '00000000')[:10]
-    if o[8] != '1':
+    o = (opt + '0000000000')[:12]
+    if '1' not in (o[8], o[10], o[11]):
         return None
     setopt(opt)
     f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'sim.log'
@@ -75,8 +75,15 @@ def eq_g11d(tc, a, opt):
     text = f.read_text(errors='replace')
     if 'G11D-EQ MISMATCH' in text:                      # printed at once for every early mismatch
         return False
-    if 'G11F-EQ MISMATCH' in text:
+    if any(f'{x}-EQ MISMATCH' in text for x in ('G11F', 'G14A', 'G17')):
         return False
+    if tc not in LAT:                                   # latency tests stop with $stop by design: no final summary
+        for flag, tag, n in ((o[10], 'G14A', 1), (o[11], 'G17', a.harts)):
+            m = re.findall(tag + r'-EQ mismatches (\d+)', text)
+            if flag == '1' and not (len(m) == n and all(x == '0' for x in m)):
+                return False
+    if o[8] != '1':
+        return True
     eq = re.findall(r'G11D-EQ mismatches (\d+)', text)
     eqf = re.findall(r'G11F-EQ mismatches (\d+)', text)
     if not eq and tc in LAT:                            # latency tests stop with $stop by design: no final summary
@@ -87,7 +94,7 @@ def eq_g11d(tc, a, opt):
 
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f, G14a, G17) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:
@@ -110,8 +117,8 @@ def judge(a):
             cyc = r['cycles'].get(CYC[tc])
             func = r['failed'] == 1 and r['passed'] >= 1
             d = None if cyc is None else cyc - ref[tc]
-            o4 = (opt + '00000000')[:10]
-            if o4 == '0000000000':
+            o4 = (opt + '0000000000')[:12]
+            if o4 == '000000000000':
                 good, exp = bool(func), 'reference'
             else:
                 g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'
