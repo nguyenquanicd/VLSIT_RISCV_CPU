@@ -9,6 +9,7 @@ Ngày gộp: 2026-12-01. File này gộp năm báo cáo timing của đợt làm
 | C | `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` | báo cáo RTL IP của build pipeline: phân cấp, giao diện, plan và kết quả của PIPE, BUG-001/002, G2 đến G17 (tiếng Anh) | `project_support/reports/pipe_profile_2026-11-28/` |
 | D | `project_support/reports/timing_closure_2026-12-01/TIMING_CLOSURE_PLAN.md` | phân tích để đóng 100 % timing ở 600 MHz có margin và 1 GHz, vòng lặp pipeline, kế hoạch G13 đến G23 | `project_support/reports/timing_closure_2026-12-01/` |
 | E | `project_support/reports/arch_1ghz_2026-11-30/ARCH_1GHZ_STUDY.md` | nghiên cứu kiến trúc 1 GHz typical, clock theo tầng, sửa flow DC | `project_support/reports/arch_1ghz_2026-11-30/` |
+| F | (mới, 2026-12-02) | phân tích lần chạy DC `rv32_2h_allpipe_800_hhg40lp_tt` (800 MHz, corner TT, profile 2, PIPE 3, G2 đến G7) | `project_support/reports/dc800_tt_2026-12-01/` |
 
 ## Phần A. Báo cáo phân tích timing: cluster 32-bit, 2 hart, ASIC (Design Compiler, M31 40 nm) và kế hoạch fix
 
@@ -8320,6 +8321,131 @@ A.1, A.2 và A.3 nên chạy trong cùng lần DC dùng để đo các option S/
 - Li, Bhunia, Chen, Vijaykumar, Roy, "Deterministic Clock Gating for Microprocessor Power Reduction", HPCA 2003: [scholars.duke.edu](https://scholars.duke.edu/publication/1287142), [bản journal TVLSI 2004](https://cei.pratt.duke.edu/publications/dcg-deterministic-clock-gating-low-power-microprocessor-design).
 - Zaruba, Benini, "The Cost of Application-Class Processing" (Ariane/CVA6, 6 tầng, single issue, 22FDX): [arXiv 1904.05442](https://www.arxiv.org/abs/1904.05442).
 - Useful skew và lập lịch skew có ràng buộc setup/hold: [NOLO, UCSD](https://vlsicad.ucsd.edu/Publications/Conferences/307/c307.pdf), [clustering of skew domains, ICCAD 2009](https://www.cs.upc.edu/%7Ejordicf/gavina/BIB/files/clustering_iccad09.pdf), [SNUG: Implementing Useful Skew](https://www.slideshare.net/slideshow/snug-presentation-final4/34267548).
+
+## Phần F. Lần chạy DC 800 MHz corner TT: `rv32_2h_allpipe_800_hhg40lp_tt` (2026-12-02)
+
+Dữ liệu: `rv32_2h_allpipe_800_hhg40lp_tt.zip` (thư mục gốc repo, không commit), run `2026-12-01_00_52_50`. Script tái tạo: `project_support/reports/dc800_tt_2026-12-01/scripts/` (`categories.py`, `families.py`, `path_stats.py`; tham số là thư mục đã giải nén zip, riêng `path_stats.py` nhận file report timing). Nhãn: [đo] là số đọc hoặc đếm từ report của lần chạy; [ước lượng] là suy ra.
+
+### F.0 Tóm tắt
+
+| Câu hỏi | Trả lời |
+|---|---|
+| Cấu hình | cluster RV32 2 hart, `PARA_TIMING_PROFILE=2`, `PIPE=3`, **chỉ G2 đến G7** = 1; thư viện M31 HSSC1200 LVT **TT 1,1 V 25 °C**; 800 MHz với `CLK_MARGIN 0,3`, tức chu kỳ **0,9615 ns** [đo] |
+| Kết quả | WNS **−0,054 ns**, TNS −240,1 ns, **9.254** path vi phạm setup (8.996 tới thanh ghi, 258 tới enable của ICG), không vi phạm hold [đo] |
+| Tần số tương ứng | path cần 1,014 ns: khoảng **986 MHz TT không margin**, **759 MHz TT có margin 30 %** (clock lý tưởng, WLM `MW0K`, uncertainty 9,6 ps) [suy ra] |
+| Hệ số TT/SS (k) | lần đầu **đo được**: trễ trung bình mỗi cell trên 400 path xấu nhất 26,5 ps (SS: 40,4 ps) → **k = 1,52**; clock-to-Q 63,2 ps (SS: 92 ps) → 1,46. Giả định k = 1,45 của Phần D và E là đúng, hơi thận trọng [đo] |
+| Phân bố slack | toàn bộ 9.254 endpoint nằm trong 0 đến −54 ps (thiếu tối đa khoảng 2 cell). DC dồn các path về sát một "bức tường" chung, nên mọi họ path đều thiếu gần như cùng một lượng [đo] |
+| Các option chưa bật | script DC (`user_setup.tcl`, vòng `foreach g {2 3 4 5 6 7}`) **chỉ truyền G2 đến G7**; G10, G11D, G11F, G12, G14A, G17, G18, G19 đều ở mặc định 0 trong lần chạy này [đo] |
+| Lỗi flow | 15 % cell của netlist là cell `CLK*` dùng làm logic (16 % cell trên path tới hạn), 19 cell `FILLERCCLKINV` nằm trong logic, 3.956 cell trễ `DEL0N0`, 4.224 net vi phạm max fanout [đo] |
+| Việc nên làm tiếp | chạy lại DC với **toàn bộ** option (sửa vòng lặp trong script) và các sửa flow của Phần E Phụ lục A, đặt uncertainty thực tế; sau đó mới quyết định RTL mới (F.6) |
+
+### F.1 Thiết lập của lần chạy [đo]
+
+| Hạng mục | Giá trị |
+|---|---|
+| Tool | Design Compiler X-2025.06-SP5, `compile_ultra -gate_clock`, retiming, boundary optimization, auto-ungroup, một lần incremental |
+| Block, tham số | `CLUSTER_RV32_PIPE_PATH`; `PARA_CPU_NUM=2, PARA_TIMING_PROFILE=2, PARA_TIMING_PIPE=3, PARA_TIMING_G2..G7=1` |
+| Thư viện | `M31HSSC1200NL040PL_40N_25CTT1P1_typical_ccs` (max và min cùng một thư viện TT) |
+| Clock | `clk_cluster` 0,9615 ns; uncertainty setup 9,6 ps, hold 1,9 ps; transition 19,2 ps; clock lý tưởng |
+| IO | input và output delay 0,385 ns (40 % chu kỳ) |
+| Black box | đúng 3 loại SRAM như kỳ vọng (`tc_sram`, `hpdcache_sram_1rw`, `hpdcache_sram_wbyteenable_1rw`); không có tham chiếu chưa giải quyết ngoài dự kiến |
+| Thời gian chạy | 1,6 giờ, 1 core, 8 GB |
+
+### F.2 QoR [đo]
+
+| Chỉ số | 800 MHz TT, G2–G7 (lần chạy này) | 600 MHz SS, tp2 (Phần B, RTL trước các option) |
+|---|---:|---:|
+| Chu kỳ tổng hợp (ns) | 0,9615 | 1,282 |
+| WNS / TNS (ns) | −0,054 / −240,1 | −0,48 / −8.370,9 |
+| Path vi phạm setup | 9.254 | 39.242 |
+| Levels of logic của path xấu nhất | 40 | 49 |
+| Leaf cell | 557.655 | 572.228 |
+| Cell tổ hợp / tuần tự | 386.689 / 170.966 | 403.873 / 168.355 |
+| Diện tích cell (µm²) | 1.464.959 | 1.483.628 |
+| Vi phạm hold | 0 | 87 |
+| Net vi phạm max fanout | 4.224 | 479 |
+
+Hai lần chạy khác cả corner, tần số và RTL nên không tách được phần lợi của từng yếu tố. Quy đổi thô bằng k = 1,52: path tp2 cần 1,76 ns ở SS, tương đương khoảng 1,16 ns ở TT; lần chạy này cần 1,014 ns, tức PIPE 3 và G2–G7 rút ngắn path xấu nhất khoảng 13 % [ước lượng].
+
+### F.3 Trễ cell và ngân sách một tầng ở corner TT
+
+400 path xấu nhất (`synth_timing_violate.rpt`) [đo]:
+
+| Đại lượng | TT (lần chạy này) | SS (Phần B) | k |
+|---|---:|---:|---:|
+| Trễ trung bình mỗi cell | 26,5 ps (trung vị 21,8) | 40,4 ps | 1,52 |
+| Clock-to-Q | 63,2 ps | 92 ps | 1,46 |
+| Setup (thanh ghi và ICG, trung bình) | 44 ps | | |
+| Số cell mỗi path | trung vị 35, 16 đến 52 | trung bình 42, tối đa 60 | |
+
+Ngân sách số cell một tầng ở TT, theo trễ đo được [suy ra]:
+
+| Mục tiêu | Chu kỳ | Uncertainty, dây | Cell/tầng |
+|---|---:|---|---:|
+| 800 MHz TT có margin 30 % (như lần chạy này) | 0,9615 ns | 9,6 ps, dây 0 | 31,9 |
+| 800 MHz TT có margin 30 % | 0,9615 ns | 50 ps, dây +10 % | 27,6 |
+| 1 GHz TT có margin 30 % | 0,769 ns | 9,6 ps, dây 0 | 24,6 |
+| 1 GHz TT có margin 30 % | 0,769 ns | 50 ps, dây +10 % | 21,0 (Phần D ước 21,4) |
+
+Kết luận: số đo TT xác nhận ngân sách đã dùng ở Phần D và E. WNS của lần chạy này **lạc quan**: uncertainty 9,6 ps (1 % chu kỳ) và WLM `MW0K` (trễ dây gần 0). Với uncertainty 50 ps sau CTS, các path đang ở −54 ps sẽ thiếu khoảng 95 ps (khoảng 3,5 cell).
+
+### F.4 Vi phạm theo nguyên nhân gốc [đo]
+
+Phân loại 9.254 endpoint theo tên thanh ghi đích; riêng nhóm "nạp TLB qua PMP" còn theo điểm bắt đầu `pmpaddr_q` (`categories.py`):
+
+| Nhóm | Endpoint | WNS (ps) | TNS (ns) | Path tiêu biểu | Option liên quan (chưa bật trong lần chạy này) |
+|---|---:|---:|---:|---|---|
+| Nạp TLB qua kiểm tra PMP của PTW | 1.859 | −48 | −49,8 | `pmpaddr_q` → `i_ptw/i_pmp_ptw` (27 cell, 0,75 ns) → MMU (6 cell) → `i_dtlb_content_q` / `i_itlb_tags_q`, 34 cell | không có; S4 chỉ tính trước NAPOT |
+| LSU: địa chỉ → DTLB/ITLB, bypass, load pipe | 1.598 | −52 | −37,5 | `lsu_valid_q` → cộng địa chỉ → so tag DTLB → `dtlb_is_page_q`, 30 cell | **G18**, **G11D**, **G11F** |
+| Sharer directory, fabric | 1.557 | −54 | −40,9 | `can_stage_pa_line` → so khớp → `read_entry.tag` (31 cell); FSM fabric → `gnt_slot` | **G14A** |
+| Tính trước NAPOT của PMP (`gen_pmp_napot_cache`) | 669 | −54 | −19,3 | `commit_pointer_q` → ghi CSR → `pmpaddr_next` → `lzc` → dịch → `reg_base`, 40 cell | không (path do S4 tạo ra) |
+| LLC và định tuyến AXI | 666 | −47 | −12,4 | FIFO `w_stream`, lock box bloom, `desc_q` | không |
+| FPU FMA, cast | 465 | −54 | −19,0 | tầng FMA nội bộ (45 đến 50 cell) | không |
+| HPDcache | 421 | −52 | −11,6 | LFSR chọn victim → enable của replay table (35 cell) | không |
+| Frontend, I-cache, BTB, `npc_q` | 408 | −54 | −10,2 | `itlb_tags_q` hoặc `icache vaddr_q` → `npc_q` (41 cell) | **G11F** (một phần) |
+| Issue, ID | 328 | −53 | −8,9 | `aes_valid_q` → `fu_data_q.imm` | **G12** |
+| FPU chia/căn | 308 | −53 | −7,8 | một bước SRT radix-16 | không |
+| Scoreboard | 285 | −53 | −5,4 | write-back → `sbe.result` | **G17** |
+| Multiplier, divider | 236 | −53 | −7,3 | toán hạng → `reg_pp` (20 cell, full adder chậm) | không |
+| Cluster CSR, khác | 127 | −52 | −2,5 | | |
+| `instret`, perf counter | 124 | −52 | −3,6 | cộng 64 bit vào `instret_q` | **G10** |
+| CSR khác | 116 | −31 | −1,5 | | |
+| AES result | 53 | −51 | −1,2 | | (G2 đã bật) |
+| Tile coherence adapter, line lock | 34 | −53 | −1,3 | `lsu_valid_q` → enable ICG của `reg_lock_pa_line` | |
+
+Phân bố slack theo khoảng 10 ps: 0 đến −10: 2.071; −10 đến −20: 1.626; −20 đến −30: 1.250; −30 đến −40: 1.871; −40 đến −50: 1.987; dưới −50: 449.
+
+Nhận định:
+1. **Khoảng 40 % endpoint (khoảng 3.700) thuộc các nhóm mà option đã cài nhưng chưa bật nhắm tới**: LSU/DTLB, directory, scoreboard, issue, `instret`, một phần frontend. Đây là phần rẻ nhất: chỉ cần chạy lại DC với đủ tham số.
+2. **Hai nhóm PMP (2.528 endpoint, 27 %) không có option nào xử lý**:
+   - kiểm tra PMP của PTW vẫn tổ hợp trọn trong chu kỳ nạp TLB. Đây là đường miss, nên thêm một tầng chỉ tốn khoảng một clock mỗi lần duyệt bảng trang;
+   - bộ đệm NAPOT của S4 tính `mask`/`base` từ `pmpaddr_next`, tức nối ngay sau đường commit → ghi CSR. Có thể tính từ `pmpaddr_q` ở clock sau nếu PMP không được dùng trong clock đó, ví dụ chặn bằng flush sau lệnh ghi `pmpaddr`/`pmpcfg`. Cần xem lại lý do S4 chọn tính cùng cạnh clock (Phần C, C.8.3).
+3. Các nhóm còn lại (FPU, LLC, HPDcache, multiplier) chỉ thiếu 1 đến 2 cell ở TT và đã nằm trong danh sách fix của Phần D.
+
+### F.5 Flow DC [đo]
+
+| Vấn đề | Số liệu | Đề xuất (Phần E Phụ lục A) |
+|---|---|---|
+| Cell clock dùng làm logic | `CLKNAND2` 37.891, `CLKINV` 27.787, `CLKBUF` 11.635, `CLKAND2` 3.945, các `CLK*` khác khoảng 1.900: khoảng 83.000 cell (15 % netlist); 2.165 trong 13.291 cell trên 400 path xấu nhất | `set_dont_use */CLK*` ở bước tổng hợp (A.1); nhánh `hhg40lp` của `dont_use.tcl` hiện chỉ cấm `ANTENNA*` |
+| Cell filler trong logic | 19 cell `FILLERCCLKINV`, có một cell trên path PMP → DTLB | thêm `*/FILLER*` vào `dont_use` |
+| Cell trễ | 3.956 `DEL0N0`; 48 cell trên 400 path setup xấu nhất | A.2 |
+| Max fanout | 4.224 net (giới hạn 20), 3 net fanout rất lớn | A.3 |
+| Ràng buộc quá lạc quan | uncertainty setup 9,6 ps, WLM `MW0K`, clock lý tưởng | đặt uncertainty khoảng 50 ps để kết quả gần với sau CTS |
+| Tham số option | script chỉ truyền `TIMING_G2` đến `TIMING_G7` | đổi vòng lặp thành `foreach g {2 3 4 5 6 7 10 11D 11F 12 14A 17 18 19}`; G11F cần G11D = 1 |
+
+### F.6 Đề xuất bước tiếp (chưa sửa RTL)
+
+| Bước | Nội dung | Ai làm | Kỳ vọng |
+|---|---|---|---|
+| F-G0 | sửa script: truyền đủ option, `dont_use` cho `CLK*` và `FILLER*`, uncertainty 50 ps; chạy lại 800 MHz TT, thêm một lần 600 MHz SS có margin để so với Phần D | bạn chạy DC | đo thay vì ước lượng phần lợi của G10 đến G19 [cần DC xác nhận] |
+| F-G1 | nếu nhóm PMP vẫn còn: plan RTL cho (a) thanh ghi kết quả PMP của PTW và (b) tính NAPOT từ `pmpaddr_q`, có tham số chọn | tôi viết plan vào Phần C, chờ APPROVE | khoảng 2.500 endpoint |
+| F-G2 | các nhóm còn lại theo kế hoạch của Phần D | theo Phần D | |
+
+### F.7 Giới hạn
+
+- Chỉ có path chi tiết của 400 path xấu nhất (`synth_timing_violate.rpt`) và 2.000 path đầu của `synth_timing_reg2reg.rpt`; các endpoint còn lại được phân loại theo tên điểm đầu và điểm cuối trong `all_violations.tsv`.
+- k đo từ trễ trung bình trên path tới hạn của hai lần chạy khác RTL và khác mức tối ưu hoá; trên cùng RTL, giá trị có thể lệch vài phần trăm.
+- Report power của lần chạy là vectorless, không dùng để đánh giá.
 
 ## Phụ lục. Đối chiếu các thay đổi thiết kế với spec (2026-12-01)
 
