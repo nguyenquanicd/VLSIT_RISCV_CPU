@@ -36,6 +36,8 @@
 // Timing option VlsitG11d: pass the parameters and pmp_written to the LSU.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11f: pass the parameters to the LSU.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG18: no LSU operand silencing (G18a); VlsitG18 passed to the LSU (G18b).
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -54,6 +56,8 @@ module ex_stage
     parameter int unsigned VlsitG11f = 0,
     parameter int unsigned VlsitG11fIdEntries = 2,
     parameter int unsigned VlsitG11fSubEntries = 1,
+    // G18: 1 = no LSU operand silencing and sum-addressed DTLB lookup
+    parameter int unsigned VlsitG18 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -627,7 +631,8 @@ module ex_stage
   logic [31:0] lsu_tinst;
   logic speculative_load;
   always_comb begin
-    lsu_data = lsu_valid_i[0] ? fu_data_i[0] : '0;
+    // G18a: every LSU consumer of lsu_data is qualified by lsu_valid, so the operands need no silencing
+    lsu_data = ((VlsitG18 != 0) || lsu_valid_i[0]) ? fu_data_i[0] : '0;
     lsu_tinst = tinst_i[0];
     speculative_load = 1'b0;
 
@@ -650,6 +655,7 @@ module ex_stage
       .VlsitG11f(VlsitG11f),
       .VlsitG11fIdEntries(VlsitG11fIdEntries),
       .VlsitG11fSubEntries(VlsitG11fSubEntries),
+      .VlsitG18(VlsitG18),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .dcache_req_i_t(dcache_req_i_t),

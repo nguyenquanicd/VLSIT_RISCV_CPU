@@ -23,6 +23,8 @@
 | `g11f_timing.svg` | 8.4-S | G11f: clock-by-clock behaviour of a fetch (hit, misses, ITLB refill) |
 | `g14a_dir_read.svg` | 8.4-T | G14a: directory array read address and read-stage enable, before and after |
 | `g17_sb_result.svg` | 8.4-U | G17: scoreboard write-back result register and result view, before and after |
+| `g18_lsu_dtlb.svg` | 8.4-V | G18: LSU address and sum-addressed DTLB lookup, before and after |
+| `g19_regfile.svg` | 8.4-W | G19: register-file write register and read view, before and after |
 | `bug001b_fxarb.svg` | REF-001 Figure 14-9 | BUG-001b: HPDcache fixed arbiter grant of a withdrawn request, before and after (DEC-049) |
 | `bug002_hpd_flush_refill.svg` | REF-001 Figure 14-8 | BUG-002: HPDcache flush allocation and refill grant in the same clock, before and after (DEC-048) |
 

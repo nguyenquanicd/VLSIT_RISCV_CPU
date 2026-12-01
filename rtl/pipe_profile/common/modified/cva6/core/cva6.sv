@@ -66,6 +66,8 @@
 // Add VlsitG11f (with the fetch page-cache sizes) and route it to the execution stage.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG17 and route it to the issue stage (scoreboard).
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG18 (to the execution stage) and VlsitG19 (to the issue stage).
 module cva6
   import ariane_pkg::*;
 #(
@@ -84,6 +86,8 @@ module cva6
     parameter int unsigned VlsitG11fSubEntries = 1,
     parameter int unsigned VlsitG12 = 0,
     parameter int unsigned VlsitG17 = 0,
+    parameter int unsigned VlsitG18 = 0,
+    parameter int unsigned VlsitG19 = 0,
     parameter bit ExternalCmo = 1'b0,
     // CVA6 config
     parameter config_pkg::cva6_cfg_t CVA6Cfg = build_config_pkg::build_config(
@@ -1059,6 +1063,7 @@ module cva6
   // ---------
   issue_stage #(
       .VlsitG17(VlsitG17),
+      .VlsitG19(VlsitG19),
       .VlsitG12(VlsitG12),
       .CVA6Cfg(CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),
@@ -1166,6 +1171,7 @@ module cva6
   // EX
   // ---------
   ex_stage #(
+      .VlsitG18(VlsitG18),
       .VlsitPipe(VlsitPipe),
       .VlsitG2(VlsitG2),
       .VlsitG4(VlsitG4),

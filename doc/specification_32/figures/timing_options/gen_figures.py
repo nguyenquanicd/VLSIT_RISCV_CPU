@@ -6,7 +6,7 @@ Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sb
          g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
          g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg,
          g14a_dir_read.svg, g17_sb_result.svg, bug001b_fxarb.svg,
-         bug002_hpd_flush_refill.svg
+         bug002_hpd_flush_refill.svg, g18_lsu_dtlb.svg, g19_regfile.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -977,8 +977,75 @@ def bug002():
     s.save('bug002_hpd_flush_refill.svg')
 
 
+def g18():
+    s = Svg(1560, 860, 'G18 (PARA_TIMING_G18 = 1): LSU address and DTLB lookup without the address adder in front',
+            'Sum-addressed compare: a + b + c == k exactly when (a xor b xor k) == {g[n-2:0], c}, g = (a and b) or ((a or b) and not k)')
+    s.text(40, 112, 'Before: fu_data_q -> silencing -> adder imm + operand_a (about 7 cells) -> bypass mux -> tag compare -> hit -> FSM -> enable (34 cells)', 16, True, 'start')
+    s.reg(30, 150, 140, 50, 'fu_data_q', None)
+    s.box(200, 140, 140, 70, ['LSU silencing', 'lsu_valid ? data : 0'], size=12, fill='#f4d6d6')
+    s.box(370, 140, 150, 70, ['adder', 'imm + operand_a'], size=13, fill='#f4d6d6')
+    s.box(550, 140, 140, 70, ['bypass FIFO', 'fall-through mux'], size=12)
+    s.box(720, 140, 200, 70, ['DTLB: vaddr[31:22], [21:12]', '== tag (16 entries)'], size=12)
+    s.box(950, 140, 150, 70, ['hit OR', 'lsu_dtlb_hit_o'], size=12)
+    s.box(1130, 140, 170, 70, ['load/store FSM', '-> FIFO enable'], size=12)
+    for x1, x2 in ((170, 198), (340, 368), (520, 548), (690, 718), (920, 948), (1100, 1128)):
+        s.arrow(x1, 175, x2, 175)
+    s.s.append('  <line x1="30" y1="270" x2="1530" y2="270" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 305, 'After: the DTLB compares the tag with the two addends; the carries into bits 12 and 22 are computed in parallel', 16, True, 'start')
+    s.reg(30, 345, 140, 50, 'fu_data_q', None)
+    s.box(200, 330, 170, 80, ['A = empty ? operand_a', '      : lsu_ctrl.vaddr', 'B = empty ? imm : 0'], size=12, fill='#dff0d8')
+    s.box(410, 320, 250, 100, ['per entry and level:', 'g = (A and B) or ((A or B) and not K)', 'match = (A xor B xor K)', '        == {g[8:0], c_in}'], size=12, fill='#dff0d8')
+    s.box(410, 440, 250, 60, ['c12 = carry(A[11:0] + B[11:0])', 'c22 = carry(A[21:0] + B[21:0])'], size=11)
+    s.box(700, 345, 150, 60, ['hit OR', 'lsu_dtlb_hit_o'], size=12)
+    s.box(880, 345, 170, 60, ['load/store FSM', '-> FIFO enable'], size=12)
+    s.arrow(170, 370, 198, 370)
+    s.arrow(370, 370, 408, 370)
+    s.arrow(660, 375, 698, 375)
+    s.arrow(850, 375, 878, 375)
+    s.arrow(535, 440, 535, 422)
+    s.box(200, 530, 300, 70, ['adder imm + operand_a (unchanged)', '-> cache index, misaligned check,', 'lsu_vaddr_q, physical address'], size=12)
+    s.note(40, 650, ['G18a: lsu_data = fu_data (no silencing): every LSU consumer is qualified by lsu_valid, as for G12c. About 1 cell.',
+                     'G18b: A + B equals lsu_vaddr_i in every case (bypass empty: the adder output; FIFO entry: registered vaddr + 0), and the compare is an',
+                     'identity, so every match bit equals today\'s. About 5 to 6 cells leave the path. With G11d the page-cache (20 bits, c12) and',
+                     'exact-entry (30 bits, c2) compares use the same form. Checks: G18-EQ (sum on every request; every DTLB match bit on every lookup).'], 14)
+    s.save('g18_lsu_dtlb.svg')
+
+
+def g19():
+    s = Svg(1560, 800, 'G19 (PARA_TIMING_G19 = 1): register-file write ports registered, exact read view',
+            'view = data of the latest registered write of the read address (integer: not x0), otherwise the register file')
+    s.text(40, 112, 'Before: commit decision -> we / waddr / wdata -> 32-way decode -> write enable (clock gate) of every word, in one clock', 16, True, 'start')
+    s.box(30, 140, 230, 70, ['commit stage:', 'exception, CSR, store buffer,', 'commit head -> we_gpr, we_fpr'], size=12)
+    s.box(300, 140, 200, 70, ['decode waddr', '32 words x 2 ports'], size=12, fill='#f4d6d6')
+    s.box(540, 140, 200, 70, ['write enable /', 'clock gate of mem[i]'], size=12, fill='#f4d6d6')
+    s.reg(780, 150, 170, 50, 'register file', None)
+    s.box(990, 140, 220, 70, ['read ports (2 integer,', '3 floating point) -> operands'], size=12)
+    for x1, x2 in ((260, 298), (500, 538), (740, 778), (950, 988)):
+        s.arrow(x1, 175, x2, 175)
+    s.s.append('  <line x1="30" y1="270" x2="1530" y2="270" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 305, 'After: the commit decision ends at wq; the register files are written from wq one clock later', 16, True, 'start')
+    s.box(30, 330, 230, 70, ['commit stage', '(unchanged)'], size=12)
+    s.reg(300, 345, 200, 50, 'wq: we, waddr, wdata', 'G19')
+    s.box(540, 330, 200, 70, ['decode, write enable', '(from wq)'], size=12, fill='#dff0d8')
+    s.reg(780, 345, 170, 50, 'register file', None)
+    s.arrow(260, 370, 298, 370)
+    s.arrow(500, 370, 538, 370)
+    s.arrow(740, 370, 778, 370)
+    ox, oy, ys = mux(s, 1010, 420, 90, 2, 'view')
+    s.poly([(865, 395), (865, ys[1]), (1008, ys[1])])
+    s.poly([(400, 395), (400, ys[0]), (1008, ys[0])])
+    s.box(1100, 430, 200, 70, ['operand multiplexer', '-> fu_data_q'], size=12)
+    s.arrow(ox, oy, 1098, 465)
+    s.box(760, 540, 360, 60, ['hit = we_q[p] and waddr_q[p] == raddr (integer: raddr not 0);', 'the later commit port wins, as in the register file'], size=11)
+    s.arrow(1027, 540, 1027, 512)
+    s.note(40, 660, ['Invariant: a commit in clock t is in the register file from clock t+1 today; with G19 it is in wq at t+1 (the view returns it) and in the',
+                     'register file from t+2. A commit in t+1 to the same register reloads wq and wins, as today. Cost: 2 x (1 + 1 + 5 + 32) flip-flops per tile.',
+                     'ASIC register files only (elaboration error with FpgaEn). Check: G19-EQ (shadow register files compared with every read port every clock).'], 14)
+    s.save('g19_regfile.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
-    g14a(); g17(); bug001b(); bug002()
+    g14a(); g17(); bug001b(); bug002(); g18(); g19()

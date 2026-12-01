@@ -33,6 +33,9 @@
 // Timing option VlsitG11f (requires VlsitG11d): the PMP and execute-region decision of an instruction fetch is taken
 // from cached summaries (ITLB bits, fetch page cache, line and exact entries); fetch_valid stays low while one is
 // filled. See the RV32 HDS, Section 8.4.14.
+// 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG18: the DTLB and the G11d page-cache and exact-entry compares use a sum-addressed compare of
+// the two addends of the address (lsu_va_a_i + lsu_va_b_i == lsu_vaddr_i) instead of the sum.
 module cva6_mmu
   import ariane_pkg::*;
 #(
@@ -45,6 +48,8 @@ module cva6_mmu
     parameter int unsigned           VlsitG11f      = 0,
     parameter int unsigned           VlsitG11fIdEntries = 2,
     parameter int unsigned           VlsitG11fSubEntries = 1,
+    // G18: 1 = sum-addressed compares on lsu_va_a_i + lsu_va_b_i
+    parameter int unsigned           VlsitG18       = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg        = config_pkg::cva6_cfg_empty,
     parameter type                   icache_areq_t  = logic,
     parameter type                   icache_arsp_t  = logic,
@@ -72,6 +77,8 @@ module cva6_mmu
     input exception_t misaligned_ex_i,
     input logic lsu_req_i,  // request address translation
     input logic [CVA6Cfg.VLEN-1:0] lsu_vaddr_i,  // virtual address in
+    input logic [CVA6Cfg.VLEN-1:0] lsu_va_a_i,  // G18: addends of lsu_vaddr_i
+    input logic [CVA6Cfg.VLEN-1:0] lsu_va_b_i,
     input logic [31:0] lsu_tinst_i,  // transformed instruction in
     input logic lsu_is_store_i,  // the translation is requested by a store
     output logic csr_hs_ld_st_inst_o,  // hyp load store instruction
@@ -279,7 +286,8 @@ module cva6_mmu
       .TLB_ENTRIES      (CVA6Cfg.DataTlbEntries),
       .HYP_EXT          (HYP_EXT),
       .VlsitPipe        (VlsitPipe),
-      .VlsitG11d        (VlsitG11d)
+      .VlsitG11d        (VlsitG11d),
+      .VlsitG18         (VlsitG18)
   ) i_dtlb (
       .clk_i         (clk_i),
       .rst_ni        (rst_ni),
@@ -297,6 +305,8 @@ module cva6_mmu
       .lu_asid_next_i(dtlb_lu_asid_next),
       .lu_vmid_i     (vmid_i),
       .lu_vaddr_i    (lsu_vaddr_i),
+      .lu_va_a_i     (lsu_va_a_i),
+      .lu_va_b_i     (lsu_va_b_i),
       .lu_gpaddr_o   (dtlb_gpaddr),
       .lu_content_o  (dtlb_content),
       .lu_g_content_o(dtlb_g_content),
@@ -905,11 +915,42 @@ module cva6_mmu
     logic pc_hit;
     logic [2:0] pc_sum;
 
+    // G18: page and word compares on the address, or sum-addressed on its two addends
+    logic [NPc-1:0] g18_pc_match;
+    logic g18_w_match;
+    if (VlsitG18 != 0) begin : gen_g18_cmp
+      logic c12, c2;  // carries into bit 12 and bit 2 of the address
+      logic [12:0] s12;
+      logic [2:0] s2;
+      assign s12 = {1'b0, lsu_va_a_i[11:0]} + {1'b0, lsu_va_b_i[11:0]};
+      assign s2  = {1'b0, lsu_va_a_i[1:0]} + {1'b0, lsu_va_b_i[1:0]};
+      assign c12 = s12[12];
+      assign c2  = s2[2];
+      for (genvar i = 0; i < NPc; i++) begin : gen_pc
+        logic [VPW-1:0] k, g;
+        assign k = pc_vpn_q[i];
+        assign g = (lsu_va_a_i[CVA6Cfg.VLEN-1:12] & lsu_va_b_i[CVA6Cfg.VLEN-1:12]) |
+                   ((lsu_va_a_i[CVA6Cfg.VLEN-1:12] | lsu_va_b_i[CVA6Cfg.VLEN-1:12]) & ~k);
+        assign g18_pc_match[i] = ((lsu_va_a_i[CVA6Cfg.VLEN-1:12] ^ lsu_va_b_i[CVA6Cfg.VLEN-1:12] ^ k) ==
+                                  {g[VPW-2:0], c12});
+      end
+      logic [CVA6Cfg.VLEN-3:0] wg;
+      assign wg = (lsu_va_a_i[CVA6Cfg.VLEN-1:2] & lsu_va_b_i[CVA6Cfg.VLEN-1:2]) |
+                  ((lsu_va_a_i[CVA6Cfg.VLEN-1:2] | lsu_va_b_i[CVA6Cfg.VLEN-1:2]) & ~w_va_q);
+      assign g18_w_match = ((lsu_va_a_i[CVA6Cfg.VLEN-1:2] ^ lsu_va_b_i[CVA6Cfg.VLEN-1:2] ^ w_va_q) ==
+                            {wg[CVA6Cfg.VLEN-4:0], c2});
+    end else begin : gen_g18_cmp_off
+      for (genvar i = 0; i < NPc; i++) begin : gen_pc
+        assign g18_pc_match[i] = (pc_vpn_q[i] == lsu_vaddr_i[CVA6Cfg.VLEN-1:12]);
+      end
+      assign g18_w_match = (w_va_q == lsu_vaddr_i[CVA6Cfg.VLEN-1:2]);
+    end
+
     always_comb begin : p_pc_lookup
       pc_hit = 1'b0;
       pc_sum = '0;
       for (int unsigned i = 0; i < NPc; i++) begin
-        if (pc_v_q[i] && (pc_vpn_q[i] == lsu_vaddr_i[CVA6Cfg.VLEN-1:12]) &&
+        if (pc_v_q[i] && g18_pc_match[i] &&
             ((i < NId) ? (!tr && (pc_cls_q[i] == cls_m)) : (tr && (pc_asid_q[i] == dtlb_lu_asid)))) begin
           pc_hit = 1'b1;
           pc_sum = pc_sum | pc_sum_q[i];  // at most one entry matches
@@ -922,7 +963,7 @@ module cva6_mmu
     logic [CVA6Cfg.VLEN-3:0] w_va_q;
     logic [AW-1:0] w_asid_q;
     logic w_hit;
-    assign w_hit = w_v_q && (w_va_q == lsu_vaddr_i[CVA6Cfg.VLEN-1:2]) && (w_st_q == lsu_is_store_i) &&
+    assign w_hit = w_v_q && g18_w_match && (w_st_q == lsu_is_store_i) &&
                    (w_tr_q == tr) && (w_cls_q == cls_m) && (!tr || (w_asid_q == dtlb_lu_asid));
 
     // ---- clock 1: decision
@@ -1561,6 +1602,18 @@ module cva6_mmu
     assign fetch_pmp_x_o      = 1'b1;
     assign fetch_pmp_cached_o = 1'b0;
   end
+
+  //pragma translate_off
+  // G18-EQ (MMU part): on every load/store translation request the two addends sum to the address
+  int unsigned g18_eq_errors = 0;
+  always @(posedge clk_i) begin : p_g18_eq_sum
+    if ((VlsitG18 != 0) && rst_ni && lsu_req_i && ((lsu_va_a_i + lsu_va_b_i) !== lsu_vaddr_i)) begin
+      g18_eq_errors <= g18_eq_errors + 1;
+      if (g18_eq_errors < 5) $display("G18-EQ MISMATCH t=%0t a=%h b=%h vaddr=%h", $time, lsu_va_a_i, lsu_va_b_i, lsu_vaddr_i);
+    end
+  end
+  final if (VlsitG18 != 0) $display("G18-EQ mismatches %0d (address sum)", g18_eq_errors);
+  //pragma translate_on
 
   // ----------
   // Registers

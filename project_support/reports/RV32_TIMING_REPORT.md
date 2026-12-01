@@ -7561,6 +7561,124 @@ Incident: in the first run the reference traces of CVT-LAT and MUL-LAT were writ
 
 **Open items.** Timing effect to be measured by DC (G14a: the 799 read-entry endpoints; G17: the 512 result endpoints). Nothing committed.
 
+### C.22 Timing options G18 (LSU address and DTLB lookup) and G19 (register-file write register) (separate plan, version 1)
+
+#### C.22.1 Requirement
+
+User, 2026-12-01: "Làm tiếp G18, G19" (closure plan, Part D Section 4): close the LSU bypass / load-pipe family and the register-file write endpoints at 1.282 ns without any cycle cost, each with a selection parameter (default 0), detailed specification and before/after figures. G13 is set aside by the user. No RTL change before approval.
+
+#### C.22.2 G18: evidence
+
+DC run tp2: the LSU family still has 518 failing endpoints after every implemented option [estimate, Section A.14]: `lsu_bypass` storage and clock gates 336, load buffer 48, store-buffer commit queue 16, load pipe `i_pipe` 88; missing up to 4.7 cells. Worst path (−0.458 ns, 34 cells) `fu_data_q.imm` -> `clk_gate_lsu_bypass_i_mem_q`:
+
+| Segment | Cells | RTL |
+|---|---:|---|
+| `fu_data_q` -> issue / execute multiplexers, including the LSU operand silencing `lsu_data = lsu_valid ? fu_data : '0` | 4 | `ex_stage.sv:630` |
+| address adder `vaddr = imm + operand_a` and the `lsu_bypass` fall-through multiplexer (`empty ? lsu_req_i : mem_q`) | 10 | `load_store_unit.sv:243`, `lsu_bypass.sv:122-127` |
+| DTLB tag compare of 16 entries, hit OR, `lsu_dtlb_hit_o` | 12 | `cva6_tlb.sv` (`vpn_match`), `cva6_mmu.sv` |
+| load / store unit state machine -> bypass pop -> clock-gate enable | 8 | `load_unit.sv`, `store_unit.sv`, `lsu_bypass.sv` |
+
+The adder is in front of the tag compare only because the compare needs the sum. The 88 `i_pipe` endpoints run PMP -> abort -> HPDcache -> `rsp_valid` -> load pipe and are **not** addressed by G18.
+
+#### C.22.3 G18: design (`PARA_TIMING_G18 = 1`)
+
+**G18a, no LSU operand silencing.** `lsu_data = fu_data_i` (as G12c does for the one-cycle units). Every LSU consumer of `lsu_data` is qualified by `lsu_valid` (the bypass FIFO is written only on `lsu_req_valid`, the misaligned check and the translation request use `lsu_ctrl.valid`; `Sdtrig` = 0), so the behavior is identical. Gain about 1 cell.
+
+**G18b, sum-addressed DTLB lookup.** The DTLB compares the tag `K` with `A + B` without computing the sum: for an n-bit field with carry-in `c0`, `A + B + c0 == K` exactly when `(A ^ B ^ K) == {cg[n-2:0], c0}` with `cg_i = (A_i & B_i) | ((A_i | B_i) & ~K_i)` (the carry that bit i must produce if the sum equals K) [standard sum-addressed comparison, Lynch and Cortadella]. For Sv32 the two VPN fields need the carries into bit 12 (`c12`, from `A[11:0] + B[11:0]`) and bit 22 (`c22`), which are computed in parallel with the per-entry compares.
+
+| Item | Today | G18b |
+|---|---|---|
+| operands of the lookup | `lsu_vaddr_i` (the sum) | `lsu_va_a_i`, `lsu_va_b_i`: when the bypass FIFO is empty (`lsu_bypass.ready_o`, a register compare) `operand_a` and `imm` of the issued instruction, otherwise the registered `lsu_ctrl.vaddr` and 0 |
+| `vpn_match[i][1]` (bits 31:22), `vpn_match[i][0]` (bits 21:12) | `lu_vaddr_i[...] == tags_q[i].vpn[x]` | sum-addressed compare of `A`, `B`, tag, with `c22` and `c12` |
+| everything else in the DTLB and MMU (content multiplexer, `lsu_vaddr_q`, physical address, flush compares, ITLB) | `lsu_vaddr_i` | unchanged |
+| G11d page cache (`pc_vpn == va[31:12]`) and exact entry (`w_va == va[31:2]`) when G11d is on | `lsu_vaddr_i` | sum-addressed with `c12` and `c2` |
+
+Why it is exact: `A + B` equals `lsu_vaddr_i` in every case (fall-through: the adder output; FIFO: `vaddr + 0`), and the sum-addressed compare is an identity, so every `vpn_match` bit equals today's. Simulation-only checks: `G18-EQ` compares, in every clock, every sum-addressed match bit with today's compare of `lsu_vaddr_i`, and `A + B` with `lsu_vaddr_i` while a request is present.
+
+Effect [estimate]: the adder (about 7 cells) and the compare XOR leave the path; the sum-addressed compare adds about 2 cells of carry-generate: about 5 to 6 cells less, against a deficit of at most 4.7 for the bypass, load-buffer and commit-queue endpoints. Cost: 16 x 20 carry-generate cells, the `c12`/`c22` carry logic, and the `A`/`B` multiplexer; the LSU adder stays (address for the cache index, misaligned check, `lsu_vaddr_q`).
+
+#### C.22.4 G19: evidence and design
+
+**Evidence.** 87 register-file write endpoints fail after every option (integer 35, floating point 52; family "other", Section A.14), missing 8 to 12 cells; DC reports no full path for them. The write enable of every register word is decoded from the commit decision in the same clock (`commit_stage` -> `we_gpr` / `we_fpr`, `waddr`, `wdata` -> `ariane_regfile_ff.sv:51-71` decoder -> write enable / clock gate of `mem[i]`), so the whole commit decision (exception check, CSR, store buffer, head) and the 32-way decode share one clock, the same structure as `instret` before G10.
+
+**Design (`PARA_TIMING_G19 = 1`, in `issue_read_operands.sv`, ASIC register files only).**
+
+| Item | Today | G19 |
+|---|---|---|
+| register-file write ports | `we_gpr_i`, `we_fpr_i`, `waddr_i`, `wdata_i` from the commit stage | registered per commit port (`wq`: we_gpr, we_fpr, waddr, wdata) and applied to the register files one clock later |
+| read data of every read port (2 integer, 3 floating point) | `rdata` of the register file | **view**: the data of the latest `wq` port that writes the read address (integer: address not 0) in this clock, otherwise `rdata` |
+| priority of two commit ports writing one register | the later port wins (`ariane_regfile_ff`) | the same in `wq` and in the view |
+
+Why it is exact: after a commit in clock t the register file holds the value from clock t+1 today; with G19 the value is in `wq` at t+1 (the view returns it) and in the register file from t+2. A commit in t+1 to the same register reloads `wq` and wins at t+2, as today. The register `x0` is never forwarded. A simulation-only shadow register file written with today's rule is compared with every read port in every clock (`G19-EQ`).
+
+Effect [estimate]: the commit decision ends at `wq` (about 2 cells after the commit logic, as `inc_q` of G10); the decoder and enables start at `wq`. New logic: a 5-bit compare per read port and commit port and one 2:1 multiplexer on the register-file read data in front of the operand multiplexer (registered sources). Cost: 2 x (1 + 1 + 5 + 32) flip-flops per tile. The FPGA register files are not changed.
+
+#### C.22.5 Parameters
+
+| Parameter | Values | Carried as |
+|---|---|---|
+| `PARA_TIMING_G18` | 0 (default), 1 | `VlsitG18` through the CPU tiles, `cva6.sv`, `ex_stage.sv`, `load_store_unit.sv`, `cva6_mmu.sv` and the DTLB copy of `cva6_tlb.sv` |
+| `PARA_TIMING_G19` | 0 (default), 1 | `VlsitG19` through the CPU tiles, `cva6.sv`, `issue_stage.sv` to `issue_read_operands.sv` |
+
+Both get range checks in the TOP.
+
+#### C.22.6 Impact
+
+| Item | G18 | G19 |
+|---|---|---|
+| Cycle behaviour | identical (cycle-exact) | identical (cycle-exact) |
+| Performance | none | none |
+| Area | carry-generate logic of the DTLB compare (about 16 x 20 cells) and of the G11d compares | 78 flip-flops and the read view per tile |
+| Power | the LSU address and DTLB compare toggle with non-LSU instructions (G18a) | small |
+| Risk | the DTLB is third-party logic: the sum-addressed compare replaces only the VPN equality; `G18-EQ` checks every match bit in every clock | the view must cover every read port and both register files |
+| Change size | about 120 lines in 5 files | about 70 lines in 1 file plus wiring |
+
+#### C.22.7 Affected files (pipeline build, existing copies)
+
+G18: `ex_stage.sv`, `load_store_unit.sv`, `cva6_mmu.sv`, `cva6_tlb.sv`. G19: `issue_read_operands.sv`, `issue_stage.sv`. Both: `cva6.sv`, both CPU tiles, the CPU tile array, the cluster core, the TOP, the lint waivers (line numbers only). Verification: `run.py`, `run_lint.sh`, `tb_rv32_cluster.sv`, `suite_g.py`, `g12_trace_cmp.py`.
+
+#### C.22.8 Test plan
+
+| Test | Kind | Expected |
+|---|---|---|
+| `G18-EQ`, `G19-EQ` (simulation only) | feature | 0 mismatches in every run |
+| committed traces with the option off and on, every test (`g12_trace_cmp.py`), also on top of all other options | feature | identical, including cycle stamps |
+| `suite_g.py` TP0 PIPE0 and TP2 PIPE3 | basic | all functional tests pass, every latency count equal to the reference; G18 with translation on (PMP-PAGE, ASID-SW, PMP-FLUSH: loads and stores through 4 KiB pages and superpages, offsets that carry into bit 12 and bit 22) |
+| lint with each option, both, and all options | basic | 0 warnings, 0 errors |
+
+A directed addition to an existing test is planned for G18 only if the regression has no load or store whose offset carries into bit 12 and into bit 22 under translation (checked with the trace before testing).
+
+#### C.22.9 Specification update
+
+RV32 HDS Section 8.4: parameter and summary tables, new subsections for G18 and G19 with before/after figures (LSU address and DTLB compare with the sum-addressed match; register-file write register and read view), change history (8.4.17), plan status (8.4.18).
+
+Do you approve plan version 1 of these items (G18 and G19 as described, with their parameters), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+#### C.22.10 Approval
+
+The user approved plan version 1 on 2026-12-01 ("APPROVE").
+
+#### C.22.11 Results (2026-12-01)
+
+Implemented as planned, with no deviation. Measured in simulation (Verilator, 2 harts); timing gains remain DC-run estimates until the next synthesis.
+
+| Check | Configurations | Result |
+|---|---|---|
+| lint (`run_lint.sh`) | off; G18 on TP0/TP2 x PIPE0/PIPE3; G19 likewise; all 14 options on TP2 PIPE3 | 10 configurations, 0 warnings, 0 errors |
+| `suite_g.py` TP2 PIPE3 | `00000000`, G18, G19, G18 + G19, previous full set `111111111111`, full set `11111111111111` | every functional test PASS, every latency count equal to the reference (judge `suite_g18g19_judge_tp2.log`: 0 FAIL) |
+| `suite_g.py` TP0 PIPE0 | `00000000`, G18 + G19 | same (`suite_g18g19_judge_tp0.log`: 0 FAIL) |
+| committed traces (`g12_trace_cmp.py`) | G18, G19, G18 + G19 against the reference (TP2 PIPE3); full set against the previous full set; G18 + G19 on TP0 PIPE0 | 5 of 5 comparisons ALL IDENTICAL, including cycle stamps |
+| `G18-EQ` (address sum; DTLB match bits) | every functional run with G18 (104 runs x 2 harts) | 0 mismatches |
+| `G19-EQ` (shadow register files) | every functional run with G19 (104 runs x 2 harts) | 0 mismatches |
+
+Latency tests end without the final report lines, as for G14a and G17; they are covered by the trace comparison.
+
+**Directed addition (C.22.8).** The regression had no load or store whose offset carries into bit 12 or bit 22 under translation (PMP-PAGE used offset 0 only), so PMP-PAGE (`tests_g.py`) gets six accesses through the 4 KiB pages: `lw 0x7FC(0x4000_0808)` (carry into bit 12), `lw -0x7FC(0x4000_1800)` (negative offset, carry into bit 12 and through the VPN), `lw -0x800(0x4000_1000)` (borrow across bit 12, carry into bit 22), `lw 0x7F0(0x3FFF_F810)` (carry into bit 22 from an unmapped superpage to page 0: expected load access fault, cause 5), `sw 0x7FC(0x4000_0808)` (read-only page: store access fault, cause 7), `sw 0x0FC(0x4000_1F04)` with read-back (carry into bit 12). The expected values are the pre-stored words and the PMP regions of the test; no existing expectation changed. PMP-PAGE passes with every option (31 checks).
+
+**Files.** RTL: `ex_stage.sv`, `load_store_unit.sv`, `cva6_mmu.sv`, `cva6_tlb.sv`, `issue_read_operands.sv`, `issue_stage.sv`, `cva6.sv`, both CPU tiles, the tile array, the cluster core, the TOP, `rv32_upstream_waivers_pipe.vlt`. Verification: `run.py`, `run_lint.sh`, `tb_rv32_cluster.sv`, `suite_g.py`, `g12_trace_cmp.py`, `tests_g.py`. Specification: RV32 HDS rev 0.15 Sections 8.4.21 and 8.4.22 (Figures 8.4-V, 8.4-W), main HDS rev 0.50.
+
+**Open.** The timing effect (G18 about 5 to 6 cells on 400 LSU endpoints, G19 on 87 register-file endpoints) needs a new DC run; the 88 load-pipe `i_pipe` endpoints are not addressed.
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.

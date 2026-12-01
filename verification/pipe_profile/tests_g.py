@@ -1070,8 +1070,8 @@ def pmp_page(p, harts):
     Regions: [B+0x80000, B+0x82000) TOR R; [B+0x82000, B+0x82800) TOR none (splits page B+0x82000);
     B+0x83040 NAPOT 64 B R (inside page B+0x83000); B+0x84000 NAPOT 8 KiB RW; everything else NAPOT RWX (entry 7).
     Accesses: through 4 KiB pages (VA 0x4000_0000 -> B+0x82000, 0x4000_1000 -> B+0x80000, 0x4000_2000 ->
-    B+0x83000) and through the code superpage (VA = PA). Expected values: pre-stored words and the faults the regions
-    give (cause 5 / 7, epc of the access)."""
+    B+0x83000) and through the code superpage (VA = PA); for G18 also base + offset with a carry or borrow into bit 12
+    and bit 22. Expected values: pre-stored words and the faults the regions give (cause 5 / 7, epc of the access)."""
     _pmp_csrs()
     prologue(p, harts)
     p.label('main_h0')
@@ -1120,6 +1120,16 @@ def pmp_page(p, harts):
     _store(p, B + 0x85FFC, 0x5A5A_0004)
     _ld_check(p, 'sp.rw8k.store', B + 0x85FFC, 0x5A5A_0004)
     _ld_check(p, 'sp.rw8k.split_page', 0x4000_0800, 0x5A5A_0001)          # back to the split 4 KiB page
+    # G18: base + offset with a carry or borrow into bit 12 and bit 22 (the DTLB compares the two addends)
+    p.li('a1', 0x4000_0808); p.lw('a2', 'a1', 0x7FC); p.check(0, 'g18.c12.load', 'a2', 0x1000_0004)      # -> 0x4000_1004
+    p.li('a1', 0x4000_1800); p.lw('a2', 'a1', -0x7FC); p.check(0, 'g18.c12neg.load', 'a2', 0x1000_0004)  # -> 0x4000_1004
+    p.li('a1', 0x4000_1000); p.lw('a2', 'a1', -0x800); p.check(0, 'g18.c22neg.load', 'a2', 0x5A5A_0001)  # -> 0x4000_0800
+    p.li('a1', 0x3FFF_F810); p.label('g18_c22_fault'); p.lw('a2', 'a1', 0x7F0)                           # -> 0x4000_0000
+    exp_trap(p, 0, 5, 'g18_c22_fault')
+    p.li('a1', 0x4000_0808); p.li('a2', 0xDEAD_0001); p.label('g18_c12_sfault'); p.sw('a2', 'a1', 0x7FC)  # -> 0x4000_1004
+    exp_trap(p, 0, 7, 'g18_c12_sfault')
+    p.li('a1', 0x4000_1F04); p.li('a2', 0x5A5A_0005); p.sw('a2', 'a1', 0x0FC)                             # -> 0x4000_2000
+    _ld_check(p, 'g18.c12.store', 0x4000_2000, 0x5A5A_0005)
     lab = 'pg_ecall'
     p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
     p.label('pg_back')
