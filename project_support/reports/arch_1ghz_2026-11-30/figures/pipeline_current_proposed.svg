@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="640" viewBox="0 0 1500 640">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><marker id="r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c00000"/></marker></defs>
+<rect width="1500" height="640" fill="white"/>
+<text x="20" y="32" font-family="Arial, sans-serif" font-size="20" text-anchor="start" fill="#202020" font-weight="bold">CVA6 pipeline: current (6 stages) and proposed for 1 GHz typical (about 10 stages, dual issue)</text>
+<text x="20" y="56" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020">Each box is one clock stage; red text = the measured long path that forces the split (cells at SS, tp2)</text>
+<line x1="20" y1="66" x2="1480" y2="66" stroke="#999"/>
+<text x="20" y="100" font-family="Arial, sans-serif" font-size="16" text-anchor="start" fill="#202020" font-weight="bold">Current</text>
+<rect x="20" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="90.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">PC gen</text>
+<text x="90.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">BHT 128, BTB 32</text>
+<rect x="180" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="250.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">IF</text>
+<text x="250.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">I$ SRAM + ITLB</text>
+<polyline points="160,143 178,143" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="340" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="410.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">ID</text>
+<text x="410.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">realign, RVC, decode</text>
+<polyline points="320,143 338,143" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="500" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="570.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">IS</text>
+<text x="570.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">scoreboard, operands</text>
+<polyline points="480,143 498,143" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="660" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="730.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">EX</text>
+<text x="730.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">ALU, LSU, MUL, FPU</text>
+<polyline points="640,143 658,143" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="820" y="115" width="140" height="56" rx="4" fill="#eef3fb" stroke="#202020" stroke-width="1.4"/>
+<text x="890.0" y="139.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">COM</text>
+<text x="890.0" y="154.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">commit, CSR</text>
+<polyline points="800,143 818,143" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="1000" y="135" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#c00000">ITLB + PMP + I$ enable: 40 cells</text>
+<text x="1000" y="152" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#c00000">LSU PMP + translate + cache handshake: 47 cells</text>
+<text x="1000" y="169" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#c00000">ALU -&gt; scoreboard: 37; FMA: 49; write-back loop: 46</text>
+<text x="20" y="230" font-family="Arial, sans-serif" font-size="16" text-anchor="start" fill="#202020" font-weight="bold">Proposed (front end decoupled by a fetch queue; dual issue in order)</text>
+<rect x="20" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="86.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">F0 PC gen</text>
+<text x="86.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">L0 next-line pred.</text>
+<rect x="166" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="232.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">F1 I$ access</text>
+<text x="232.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">tag + data SRAM, ITLB</text>
+<polyline points="152,273 164,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="312" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="378.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">F2 select</text>
+<text x="378.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">way, hit, PMP bits</text>
+<polyline points="298,273 310,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="458" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="524.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">F3 align</text>
+<text x="524.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">predecoded RVC, FQ</text>
+<polyline points="444,273 456,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="604" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="670.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">D decode</text>
+<text x="670.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">2 instr / clock</text>
+<polyline points="590,273 602,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="750" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="816.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">IS1 check</text>
+<text x="816.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">scoreboard, hazards</text>
+<polyline points="736,273 748,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="896" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="962.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">IS2 read</text>
+<text x="962.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">regfile, bypass</text>
+<polyline points="882,273 894,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="1042" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="1108.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">EX</text>
+<text x="1108.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">ALU x2 (1 clock)</text>
+<polyline points="1028,273 1040,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="1188" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="1254.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">M1/M2</text>
+<text x="1254.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">LSU, MUL, FPU stages</text>
+<polyline points="1174,273 1186,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="1334" y="245" width="132" height="56" rx="4" fill="#eaf6ea" stroke="#202020" stroke-width="1.4"/>
+<text x="1400.0" y="269.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020" font-weight="bold">WB/COM</text>
+<text x="1400.0" y="284.5" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#202020">scoreboard, commit</text>
+<polyline points="1320,273 1332,273" fill="none" stroke="#202020" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="20" y="345" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020" font-weight="bold">Execution units (stages counted from EX):</text>
+<text x="40" y="372" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">ALU, branch</text>
+<text x="220" y="372" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">1 clock, back-to-back bypass kept (the key IPC loop)</text>
+<text x="40" y="396" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">Load</text>
+<text x="220" y="396" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">AGU+DTLB(PMP bits cached)  -&gt;  D$ tag/data  -&gt;  way select, align: load-use 3 clocks (now 2)</text>
+<text x="40" y="420" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">Multiplier</text>
+<text x="220" y="420" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">3 stages, fully pipelined (G4 split + one more)</text>
+<text x="40" y="444" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">FPU FMA / convert</text>
+<text x="220" y="444" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">4 stages (S2 + one more), divide/sqrt radix-4 iterations</text>
+<text x="40" y="468" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">Branch resolve</text>
+<text x="220" y="468" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">in EX: mispredict penalty about 7 clocks (now about 5), offset by gshare 1 K + BTB 128 + RAS 8</text>
+<text x="20" y="520" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020" font-weight="bold">Memory system (cycles added only on misses):</text>
+<text x="40" y="547" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">HPDcache</text>
+<text x="220" y="547" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">stage-1 decision split: victim select / replay-table update one clock later</text>
+<text x="40" y="571" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">Coherence</text>
+<text x="220" y="571" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">sharer directory moved to SRAM with a 2-clock pipelined lookup; elastic registers on all fabric channels</text>
+<text x="40" y="595" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020" font-weight="bold">LLC</text>
+<text x="220" y="595" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">registered handshakes at every boundary (G7 style skid / fall-through registers)</text>
+</svg>

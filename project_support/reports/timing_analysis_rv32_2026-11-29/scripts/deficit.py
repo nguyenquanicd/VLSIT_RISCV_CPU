@@ -7,7 +7,7 @@ path-based gains of G12, G10, G11d, G11f). The deficit for a target period T is 
 with required(T) = T - 0.0404 x (setup and clock-to-Q already inside the reported required/arrival of the 1.282 ns run).
 Targets: 1.282 ns at SS (600 MHz, 30 % margin); 1 GHz at TT with 30 % margin (0.769 ns at TT) and 1 GHz at TT without
 margin (1.0 ns at TT), both converted to SS-equivalent cells with k = TT/SS speed ratio 1.45 (assumption, no TT library)
-plus 50 ps uncertainty and +10 % wire delay (assumptions of ARCH_1GHZ_STUDY.md Section 1).
+plus 50 ps uncertainty and +10 % wire delay (assumptions of `project_support/reports/RV32_TIMING_REPORT.md` Section E.1).
 Prints per family: endpoints, endpoints still failing, median / p90 / max deficit in cells, and the number of extra
 pipeline cuts needed by the worst path (ceil(path cells / budget) - 1). Exit code 0.
 """

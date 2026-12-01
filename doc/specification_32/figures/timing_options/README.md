@@ -23,5 +23,7 @@
 | `g11f_timing.svg` | 8.4-S | G11f: clock-by-clock behaviour of a fetch (hit, misses, ITLB refill) |
 | `g14a_dir_read.svg` | 8.4-T | G14a: directory array read address and read-stage enable, before and after |
 | `g17_sb_result.svg` | 8.4-U | G17: scoreboard write-back result register and result view, before and after |
+| `bug001b_fxarb.svg` | REF-001 Figure 14-9 | BUG-001b: HPDcache fixed arbiter grant of a withdrawn request, before and after (DEC-049) |
+| `bug002_hpd_flush_refill.svg` | REF-001 Figure 14-8 | BUG-002: HPDcache flush allocation and refill grant in the same clock, before and after (DEC-048) |
 
 The SVG files are generated: edit `gen_figures.py` and run `python gen_figures.py` in this folder. Hatched blocks marked REG are the registers an option adds.

@@ -18,7 +18,7 @@ Ngày: 2026-11-30. Phạm vi: datapath, bộ nhớ và giao diện của tensor 
 | Hạng mục | Giá trị | Ghi chú |
 |---|---|---|
 | Mục tiêu | "hơn 1 GHz", chưa nói corner và margin | bảng dưới trình bày 1,0 / 1,25 / 1,5 / 2,0 GHz với margin DC 0, 0,1 và 0,3 |
-| Dữ liệu đo | SS 0,99 V 125 °C cworst, HHGrace 40LP, M31 HSSC1200 LVT: cell trung bình 40,4 ps, clock-to-Q 92 ps, setup −16 ps, full adder 145 ps, XOR 84 ps, MUX2 53 ps, buffer 81 ps | `timing_analysis_rv32_2026-11-29/TIMING_DETAIL_RV32_REPORT.md`, Mục 6 |
+| Dữ liệu đo | SS 0,99 V 125 °C cworst, HHGrace 40LP, M31 HSSC1200 LVT: cell trung bình 40,4 ps, clock-to-Q 92 ps, setup −16 ps, full adder 145 ps, XOR 84 ps, MUX2 53 ps, buffer 81 ps | `project_support/reports/RV32_TIMING_REPORT.md` Mục B.6 |
 | Uncertainty | 1 % chu kỳ, như các lần chạy DC | |
 | Dây | **không có**: wire-load model `MW0K` cho trễ dây bằng 0 | Mục 5.6 dùng ước lượng riêng cho dây toàn cục |
 | Margin | 0,3 là quy ước của mục tiêu 600 MHz (chu kỳ DC = 1 / (f x 1,3)); 0,1 là sign-off thường dùng | áp dụng cùng quy ước cho 1 GHz: chu kỳ DC 0,769 ns |
@@ -76,7 +76,7 @@ Vòng accumulator FP32 1 chu kỳ chỉ đóng được ở 0,45 GHz (margin 0),
 
 ### 4.1 Host dùng chung CLK-CORE chặn mọi mục tiêu trên 1 GHz
 
-HDS (đoạn Host/tensor timing boundary) đặt CVA6 và IF-001 chung CLK-CORE với datapath tensor, và TD-01 lập kế hoạch 3,5 ns vì host đo được 3,40 ns. Với cluster RV32 hiện tại, path xấu nhất là 1,77 ns ở SS (khoảng 0,55 GHz), và nghiên cứu 1 GHz của cluster cần khoảng 10 tầng pipeline mới tới được 1 GHz ở corner typical (`arch_1ghz_2026-11-30/ARCH_1GHZ_STUDY.md`). Tensor chạy trên 1 GHz mà host chưa đạt thì không có ý nghĩa nếu hai bên chung clock.
+HDS (đoạn Host/tensor timing boundary) đặt CVA6 và IF-001 chung CLK-CORE với datapath tensor, và TD-01 lập kế hoạch 3,5 ns vì host đo được 3,40 ns. Với cluster RV32 hiện tại, path xấu nhất là 1,77 ns ở SS (khoảng 0,55 GHz), và nghiên cứu 1 GHz của cluster cần khoảng 10 tầng pipeline mới tới được 1 GHz ở corner typical (`project_support/reports/RV32_TIMING_REPORT.md` (Part E)). Tensor chạy trên 1 GHz mà host chưa đạt thì không có ý nghĩa nếu hai bên chung clock.
 
 Đề xuất: **CLK-TENSOR không đồng bộ với CLK-CORE của host**. Điểm cắt tự nhiên đã có trong HDS: lệnh chỉ khởi chạy DMA sau commit, và hàng đợi lệnh (`PARA_CMD_QUEUE_DEPTH`) đã tách việc nhận lệnh khỏi việc thực thi. Giao diện CV-X-IF coupled (issue, register, commit, kill, result) ở lại clock host; sau commit, descriptor pointer và metadata đi qua FIFO bất đồng bộ sang miền tensor; kết quả và trạng thái quay lại bằng handshake bundled như CSR đã dùng. Credit đếm ở miền host để `issue_ready` không phụ thuộc trực tiếp vào trạng thái miền kia. Chi phí [ước lượng]: 2 đến 3 chu kỳ của clock chậm hơn mỗi chiều, cỡ 5 đến 10 ns cho mỗi lệnh có kết quả vô hướng (OP-003, OP-004); không đáng kể với lệnh GEMM hàng trăm µs.
 
@@ -245,7 +245,7 @@ Mật độ hiệu năng = (1 GHz / 0,286 GHz) chia cho tỷ lệ diện tích P
 
 ## Nguồn
 
-- `project_support/reports/timing_analysis_rv32_2026-11-29/TIMING_DETAIL_RV32_REPORT.md` (trễ cell đo, Mục 6, 7, 8.9).
-- `project_support/reports/arch_1ghz_2026-11-30/ARCH_1GHZ_STUDY.md` (phương pháp ngân sách, path xấu nhất của host).
+- `project_support/reports/RV32_TIMING_REPORT.md` (Part B) (trễ cell đo, Mục 6, 7, 8.9).
+- `project_support/reports/RV32_TIMING_REPORT.md` (Part E) (phương pháp ngân sách, path xấu nhất của host).
 - `doc/tensor_coprocessor/VLSIT_TENSOR_COPROCESSOR_HDS.md`: REQ-PARAM-005, Mục 4 (cut), DEC-068, TD-01, PPA-001, Mục 13.
 - `doc/tensor_coprocessor/TENSOR_COPROCESSOR_SCALABLE_CONFIG.md`: tier và tham số.

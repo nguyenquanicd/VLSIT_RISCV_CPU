@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="676" viewBox="0 0 1500 676">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker></defs>
+<rect width="1500" height="676" fill="white"/>
+<text x="20" y="32" font-family="Arial, sans-serif" font-size="20" text-anchor="start" fill="#202020" font-weight="bold">Logic depth of the worst and the deepest path per function (tp2)</text>
+<text x="20" y="56" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020">Cells after the launch flip-flop; dashed lines: cells that fit in one clock at 1.282 ns, 1.667 ns (600 MHz) and 1.0 ns (1 GHz)</text>
+<line x1="20" y1="66" x2="1480" y2="66" stroke="#999"/>
+<text x="390" y="117" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">PMP -&gt; TLB entries</text>
+<rect x="400" y="104" width="481.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="109" width="468.0" height="12" fill="#3c6fb6"/>
+<text x="889.0" y="120" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">36 / 37 cells, 2537 ep</text>
+<text x="390" y="151" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Sharer directory</text>
+<rect x="400" y="138" width="650.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="143" width="585.0" height="12" fill="#3c6fb6"/>
+<text x="1058.0" y="154" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">45 / 50 cells, 966 ep</text>
+<text x="390" y="185" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Write-back loop (AES/MUL -&gt; scoreboard, operands)</text>
+<rect x="400" y="172" width="715.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="177" width="598.0" height="12" fill="#3c6fb6"/>
+<text x="1123.0" y="188" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">46 / 55 cells, 765 ep</text>
+<text x="390" y="219" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">LSU bypass / load pipe</text>
+<rect x="400" y="206" width="663.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="211" width="611.0" height="12" fill="#3c6fb6"/>
+<text x="1071.0" y="222" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">47 / 51 cells, 484 ep</text>
+<text x="390" y="253" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Frontend / I-cache / commit / CSR</text>
+<rect x="400" y="240" width="598.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="245" width="520.0" height="12" fill="#3c6fb6"/>
+<text x="1006.0" y="256" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">40 / 46 cells, 449 ep</text>
+<text x="390" y="287" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">LLC</text>
+<rect x="400" y="274" width="780.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="279" width="754.0" height="12" fill="#3c6fb6"/>
+<text x="1188.0" y="290" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">58 / 60 cells, 395 ep</text>
+<text x="390" y="321" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">FPU divide / square root</text>
+<rect x="400" y="308" width="442.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="313" width="429.0" height="12" fill="#3c6fb6"/>
+<text x="850.0" y="324" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">33 / 34 cells, 328 ep</text>
+<text x="390" y="355" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">HPDcache (L1 data cache)</text>
+<rect x="400" y="342" width="624.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="347" width="507.0" height="12" fill="#3c6fb6"/>
+<text x="1032.0" y="358" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">39 / 48 cells, 322 ep</text>
+<text x="390" y="389" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Integer multiplier / divider</text>
+<rect x="400" y="376" width="546.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="381" width="286.0" height="12" fill="#3c6fb6"/>
+<text x="954.0" y="392" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">22 / 42 cells, 177 ep</text>
+<text x="390" y="423" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Coherence fabric</text>
+<rect x="400" y="410" width="715.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="415" width="689.0" height="12" fill="#3c6fb6"/>
+<text x="1123.0" y="426" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">53 / 55 cells, 160 ep</text>
+<text x="390" y="457" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">FPU fused multiply-add</text>
+<rect x="400" y="444" width="728.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="449" width="637.0" height="12" fill="#3c6fb6"/>
+<text x="1136.0" y="460" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">49 / 56 cells, 154 ep</text>
+<text x="390" y="491" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Scoreboard (rd, cause)</text>
+<rect x="400" y="478" width="663.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="483" width="481.0" height="12" fill="#3c6fb6"/>
+<text x="1071.0" y="494" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">37 / 51 cells, 144 ep</text>
+<text x="390" y="525" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Cluster CSR block (AXI4-Lite)</text>
+<rect x="400" y="512" width="325.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="517" width="299.0" height="12" fill="#3c6fb6"/>
+<text x="733.0" y="528" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">23 / 25 cells, 33 ep</text>
+<text x="390" y="559" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020">Cluster PMU counters</text>
+<rect x="400" y="546" width="624.0" height="22" fill="#d9d9d9" stroke="#888"/>
+<rect x="400" y="551" width="624.0" height="12" fill="#3c6fb6"/>
+<text x="1032.0" y="562" font-family="Arial, sans-serif" font-size="12" text-anchor="start" fill="#202020">48 / 48 cells, 4 ep</text>
+<line x1="783.8861386138615" y1="86" x2="783.8861386138615" y2="576" stroke="#c00" stroke-dasharray="6,4"/>
+<text x="783.8861386138615" y="82" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#c00" font-weight="bold">1.282 ns: 30</text>
+<line x1="907.7722772277227" y1="86" x2="907.7722772277227" y2="576" stroke="#c00" stroke-dasharray="6,4"/>
+<text x="907.7722772277227" y="82" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#c00" font-weight="bold">600 MHz: 39</text>
+<line x1="693.1435643564357" y1="86" x2="693.1435643564357" y2="576" stroke="#c00" stroke-dasharray="6,4"/>
+<text x="693.1435643564357" y="82" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#c00" font-weight="bold">1 GHz: 23</text>
+<text x="20" y="646" font-family="Arial, sans-serif" font-size="13" text-anchor="start" fill="#202020">Blue bar: path with the worst slack of the family; grey bar: deepest reported path; ep = endpoints of the family that fail at 600 MHz without margin.</text>
+</svg>

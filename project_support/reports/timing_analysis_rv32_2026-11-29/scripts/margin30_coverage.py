@@ -4,7 +4,7 @@ Usage: python margin30_coverage.py [run]      (default tp2)
 For every endpoint of the endpoint list (the 10,000 worst, slack -0.48 .. -0.30 ns at 1.282 ns) the script adds the
 estimated gain of the fixes that act on its family (cells removed x 0.0404 ns, or a share of the family when only part
 of its paths is affected) and counts the endpoints whose slack becomes >= 0. Gains are estimates from the path analysis
-(TIMING_ANALYSIS_RV32_REPORT.md Sections 5, 11, 12 and rtl_ip_report.md Sections 12 to 15), not synthesis results.
+(`project_support/reports/RV32_TIMING_REPORT.md` Sections A.5, 11, 12 and `project_support/reports/RV32_TIMING_REPORT.md` Sections C.12 to 15), not synthesis results.
 The endpoints with slack between -0.30 ns and 0 are not in the list; QoR reports 39,242 violating paths in total.
 Exit code 0.
 """

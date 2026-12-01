@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="700" viewBox="0 0 1560 700" role="img">
+  <title>BUG-001b: HPDcache fixed arbiter kept the grant of a withdrawn request</title>
+  <desc>hpdcache_fxarb: gnt_o = wait_q ? gnt_q : gnt (before); gnt_o = wait_q ? (gnt_q and req_i) : gnt (after, DEC-049)</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e6e6e6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern></defs>
+  <rect width="1560" height="700" fill="white"/>
+  <text x="24" y="40" font-family="Arial, sans-serif" font-size="26" font-weight="bold">BUG-001b: HPDcache fixed arbiter kept the grant of a withdrawn request</text>
+  <text x="24" y="68" font-family="Arial, sans-serif" font-size="17">hpdcache_fxarb: gnt_o = wait_q ? gnt_q : gnt (before); gnt_o = wait_q ? (gnt_q and req_i) : gnt (after, DEC-049)</text>
+  <line x1="24" y1="82" x2="1536" y2="82" stroke="#999999"/>
+  <text x="335.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,590 ns</text>
+  <line x1="260" y1="120" x2="260" y2="600" stroke="#dddddd"/>
+  <text x="485.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,600 ns</text>
+  <line x1="410" y1="120" x2="410" y2="600" stroke="#dddddd"/>
+  <text x="635.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,610 ns</text>
+  <line x1="560" y1="120" x2="560" y2="600" stroke="#dddddd"/>
+  <text x="785.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,620 ns</text>
+  <line x1="710" y1="120" x2="710" y2="600" stroke="#dddddd"/>
+  <text x="935.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,630 ns</text>
+  <line x1="860" y1="120" x2="860" y2="600" stroke="#dddddd"/>
+  <text x="1085.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,640 ns</text>
+  <line x1="1010" y1="120" x2="1010" y2="600" stroke="#dddddd"/>
+  <text x="1235.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,650 ns</text>
+  <line x1="1160" y1="120" x2="1160" y2="600" stroke="#dddddd"/>
+  <text x="1385.0" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">10,660 ns</text>
+  <line x1="1310" y1="120" x2="1310" y2="600" stroke="#dddddd"/>
+  <text x="40" y="150" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">Before</text>
+  <text x="250" y="178" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">load unit req (valid)</text>
+  <polyline points="260,164 410,164 410,164 560,164 560,190 710,190 710,190 860,190 860,190 1010,190 1010,190 1160,190 1160,190 1310,190 1310,190 1460,190" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="250" y="223" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">cache ready_i</text>
+  <polyline points="260,235 410,235 410,235 560,235 560,235 710,235 710,235 860,235 860,235 1010,235 1010,235 1160,235 1160,209 1310,209 1310,235 1460,235" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="250" y="268" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">fxarb wait_q / gnt_q</text>
+  <polyline points="260,280 410,280 410,254 560,254 560,254 710,254 710,254 860,254 860,254 1010,254 1010,254 1160,254 1160,254 1310,254 1310,280 1460,280" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="250" y="313" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">gnt_o (requester 1)</text>
+  <polyline points="260,325 410,325 410,299 560,299 560,299 710,299 710,299 860,299 860,299 1010,299 1010,299 1160,299 1160,299 1310,299 1310,325 1460,325" fill="none" stroke="#b03030" stroke-width="2"/>
+  <rect x="1120" y="330" width="230" height="50" fill="#f4d6d6" stroke="#202020" stroke-width="1.5"/>
+  <text x="1235.0" y="351.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">accepted with no request:</text>
+  <text x="1235.0" y="367.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#202020">LOAD size 3, be 0</text>
+  <text x="485" y="345" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#b03030">flush: request withdrawn</text>
+  <line x1="30" y1="400" x2="1530" y2="400" stroke="#999999" stroke-dasharray="6,4"/>
+  <text x="40" y="430" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#202020">After</text>
+  <text x="250" y="458" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">load unit req (valid)</text>
+  <polyline points="260,444 410,444 410,444 560,444 560,470 710,470 710,470 860,470 860,470 1010,470 1010,470 1160,470 1160,470 1310,470 1310,470 1460,470" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="250" y="503" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">cache ready_i</text>
+  <polyline points="260,515 410,515 410,515 560,515 560,515 710,515 710,515 860,515 860,515 1010,515 1010,515 1160,515 1160,489 1310,489 1310,515 1460,515" fill="none" stroke="#202020" stroke-width="2"/>
+  <text x="250" y="548" text-anchor="end" font-family="Arial, sans-serif" font-size="13" fill="#202020">gnt_o = gnt_q &amp; req_i</text>
+  <polyline points="260,560 410,560 410,534 560,534 560,560 710,560 710,560 860,560 860,560 1010,560 1010,560 1160,560 1160,560 1310,560 1310,560 1460,560" fill="none" stroke="#2a7a2a" stroke-width="2"/>
+  <text x="40" y="630" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">The arbiter latched the grant while ready_i was low and held it until ready_i, without checking that the request was still there.</text>
+  <text x="40" y="648" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">A load withdrawn by a flush before acceptance was later accepted as a phantom request (assertion prop_core_req_size_max in hpdcache_ctrl).</text>
+  <text x="40" y="666" text-anchor="start" font-family="Arial, sans-serif" font-size="13" fill="#202020">Qualifying the held grant with req_i drops it on a withdrawal; while a requester keeps its request (the protocol rule) nothing changes.</text>
+</svg>

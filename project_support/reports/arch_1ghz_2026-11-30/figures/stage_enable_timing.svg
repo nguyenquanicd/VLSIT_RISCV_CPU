@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="450" viewBox="0 0 1500 450">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#202020"/></marker><marker id="r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c00000"/></marker></defs>
+<rect width="1500" height="450" fill="white"/>
+<text x="20" y="32" font-family="Arial, sans-serif" font-size="20" text-anchor="start" fill="#202020" font-weight="bold">Stage clock enable generated one clock ahead (deterministic clock gating)</text>
+<text x="20" y="56" font-family="Arial, sans-serif" font-size="14" text-anchor="start" fill="#202020">The enable of stage i comes from flip-flops of stage i-1, so the ICG enable path is short and starts at a register</text>
+<line x1="20" y1="66" x2="1480" y2="66" stroke="#999"/>
+<text x="330" y="118" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020" font-weight="bold">CLK</text>
+<text x="330" y="173" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020" font-weight="bold">valid_q(i-1)</text>
+<text x="330" y="228" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020" font-weight="bold">hold(i) = stall_q(i)</text>
+<text x="330" y="283" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020" font-weight="bold">en(i) = valid_q(i-1) | hold(i)</text>
+<text x="330" y="338" font-family="Arial, sans-serif" font-size="13" text-anchor="end" fill="#202020" font-weight="bold">gated CLK(i)</text>
+<polyline points="360,128 360,108 415,108 415,128 470,128 470,108 525,108 525,128 580,128 580,108 635,108 635,128 690,128 690,108 745,108 745,128 800,128 800,108 855,108 855,128 910,128 910,108 965,108 965,128 1020,128 1020,108 1075,108 1075,128 1130,128 1130,108 1185,108 1185,128 1240,128 1240,108 1295,108 1295,128" fill="none" stroke="#202020" stroke-width="1.5"/>
+<polyline points="360,183 470,183 470,163 580,163 580,163 690,163 690,183 800,183 800,183 910,183 910,163 1020,163 1020,183 1130,183 1130,183 1240,183 1240,183 1350,183" fill="none" stroke="#202020" stroke-width="1.5"/>
+<polyline points="360,238 470,238 470,238 580,238 580,238 690,238 690,218 800,218 800,238 910,238 910,238 1020,238 1020,238 1130,238 1130,238 1240,238 1240,238 1350,238" fill="none" stroke="#202020" stroke-width="1.5"/>
+<polyline points="360,293 470,293 470,273 580,273 580,273 690,273 690,273 800,273 800,293 910,293 910,273 1020,273 1020,293 1130,293 1130,293 1240,293 1240,293 1350,293" fill="none" stroke="#202020" stroke-width="1.5"/>
+<polyline points="360,348 415,348 470,348 470,348 525,348 580,348 580,348 580,328 635,328 635,348 690,348 690,348 690,328 745,328 745,348 800,348 800,348 800,328 855,328 855,348 910,348 910,348 965,348 1020,348 1020,348 1020,328 1075,328 1075,348 1130,348 1130,348 1185,348 1240,348 1240,348 1295,348 1350,348" fill="none" stroke="#202020" stroke-width="1.5"/>
+<text x="860" y="410" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">The stage clocks only in the cycle after its input became valid (or while it must hold); a stalled stage keeps its data without a clock edge.</text>
+<text x="860" y="432" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#202020">Enable logic: one OR of two flip-flop outputs (about 2 to 4 cells) -&gt; meets the ICG setup easily, unlike today's reg2icg paths of 37 to 40 cells.</text>
+</svg>

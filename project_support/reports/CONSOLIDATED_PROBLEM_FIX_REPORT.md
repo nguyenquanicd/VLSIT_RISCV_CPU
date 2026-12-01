@@ -52,7 +52,7 @@ Báo cáo này **hợp nhất có chọn lọc ba báo cáo** của đợt làm 
 | Mã | Báo cáo nguồn | Nội dung lấy vào đây |
 |---|---|---|
 | [A] | `project_support/reports/timing_analysis_2026-11-28/TIMING_ANALYSIS_REPORT.md` | nguyên nhân timing A-1..A-9, F-1..F-5, đề xuất fix, suy luận cho bản 32-bit |
-| [B] | `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` | profile `PARA_TIMING_PIPE`, BUG-001a/b, kết quả lint và mô phỏng |
+| [B] | `project_support/reports/RV32_TIMING_REPORT.md` (Part C) | profile `PARA_TIMING_PIPE`, BUG-001a/b, kết quả lint và mô phỏng |
 | [C] | `verification/rv32_dual/docs/00_plan/` và `01_qualification/` | phạm vi campaign, khoảng trống đặc tả, kết quả qualification, hồ sơ gate |
 
 Không lấy vào: các bảng sinh tự động của [B] (hierarchy 120 module, bảng cổng của mọi module, sơ đồ Mermaid; khoảng 4.000 dòng) và các báo cáo cũ hơn trong `project_support/reports/` (khoảng 20 thư mục, ngày 2026-11-16, về các lần sửa coherence, CMO, AXI trước đó). Nếu cần hợp nhất cả các báo cáo cũ, bạn nói để tôi bổ sung.
@@ -170,7 +170,7 @@ Báo cáo [B] là tài liệu duy nhất theo quy tắc skill, nên ghi bằng t
 | Nội dung | Đường dẫn |
 |---|---|
 | Báo cáo timing [A] | `project_support/reports/timing_analysis_2026-11-28/TIMING_ANALYSIS_REPORT.md` |
-| Báo cáo RTL pipeline và BUG-001 [B] | `project_support/reports/pipe_profile_2026-11-28/rtl_ip_report.md` |
+| Báo cáo RTL pipeline và BUG-001 [B] | `project_support/reports/RV32_TIMING_REPORT.md` (Part C) |
 | Kế hoạch và hồ sơ campaign [C] | `verification/rv32_dual/docs/00_plan/`, `01_qualification/` |
 | RTL pipeline (19 file) | `rtl/pipe_profile/` |
 | Testbench, test, bằng chứng BUG-001 | `verification/pipe_profile/` (`tests_pipe.py`, `suite.py`, `run.py`, `evidence/`, `diag_bug001b/probe.sv`) |
