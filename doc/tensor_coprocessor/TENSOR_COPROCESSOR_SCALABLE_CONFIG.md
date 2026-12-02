@@ -70,6 +70,7 @@ The file [tcop_tier_m.json](profiles/tcop_tier_m.json) is the reference example.
 | `pipeline_cuts` | 0 to 31 | `TCOP_BUILD_PIPELINE_CUTS` |
 | `pipe_depth_input`, `_mul`, `_drain`, `_epilogue`, `_post`, `_mem`, `_xbar`, `_ctrl` | 0 to 2, 0 to 4, 0 to 2, 0 to 12, 0 to 3, 0 to 4, 0 to 3, 0 to 8 | `TCOP_BUILD_PIPE_DEPTH_INPUT` and so on; `pipeline_cuts` shall equal the bits of depths input, mul, epilogue, post and mem that are above 0 |
 | `acc_cs`, `clk_tensor_async` | 0, 1 | `TCOP_BUILD_ACC_CS`, `TCOP_BUILD_CLK_TENSOR_ASYNC` |
+| `stage_clk_gate`, `cg_group` | 0 or 1 (needs `clk_gate`); 1, 2, 4 or 8, not above the rows or columns | `TCOP_BUILD_STAGE_CLK_GATE`, `TCOP_BUILD_CG_GROUP` (microarchitecture companion section 5) |
 | `fp_acc_contexts`, `fp_acc_loop_stages` | 1 to 8, both 1 without floating point | `TCOP_BUILD_FP_ACC_CONTEXTS`, `TCOP_BUILD_FP_ACC_LOOP_STAGES`, `TCOP_BUILD_FP_RATE_16` |
 | `fp_numeric_mode` | 0 only (1 reserved) | `TCOP_BUILD_FP_NUMERIC_MODE` |
 | `target_freq_mhz`, `dc_margin_pct`, `timing_closure` | 100 to 4000, 0 to 100, 0 or 1 | informative; `timing_closure=1` is a claim the checker verifies; a target above the host limit needs `clk_tensor_async` |
@@ -339,6 +340,8 @@ Rows for these tests, the requirements and the decisions are in HDS sections 3, 
 | DEC-089 | Selectable FP32 loop ranks and accumulator contexts (interleave, lower rate); wide accumulator reserved | Accepted 2026-11-30 as parameters |
 | DEC-090 | `PARA_FP_NUMERIC_MODE=1` reserved until a numeric contract exists | Accepted 2026-11-30 |
 | DEC-091 | Parametric scaling and sizing by one module; SRAM minimum enforced; tables generated | Accepted 2026-11-30 |
+| DEC-092 | Pipeline clock gating, rank (L2) and PE group (L3) | Accepted 2026-12-02 |
+| DEC-093 | Low-latency command path: prefetch after commit, header-first validation | Accepted 2026-12-02 |
 
 Not decided here: process technology and corner, absolute power and area, the tier SRAM sizes, the Q-Channel revision, and the lossy table quantiser.
 

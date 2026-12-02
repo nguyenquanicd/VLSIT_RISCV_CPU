@@ -89,6 +89,7 @@ class Profile:
             "depth_post": data["pipe_depth_post"], "depth_xbar": data["pipe_depth_xbar"],
             "depth_ctrl": data["pipe_depth_ctrl"], "depth_mem": data["pipe_depth_mem"],
             "acc_cs": data["acc_cs"], "clk_async": data["clk_tensor_async"],
+            "stage_clk_gate": data["stage_clk_gate"], "cg_group_log2": data["cg_group"].bit_length() - 1,
             "fp_contexts": data["fp_acc_contexts"], "fp_loop_stages": data["fp_acc_loop_stages"],
             "sram_kib": data["sram_bytes"] // 1024,
             "axi_data_w": data["axi_data_w"], "pipeline_cuts": data["pipeline_cuts"],

@@ -1,0 +1,92 @@
+{
+ "head": {
+  "text": "WP-2 FP32 ordered accumulate, loop L = 4: C = 4 interleaved contexts against C = 1"
+ },
+ "signal": [
+  {
+   "name": "clk (1 GHz)",
+   "wave": "p......................."
+  },
+  [
+   "C = 4",
+   {
+    "name": "FMA issue",
+    "wave": "x================x......",
+    "data": [
+     "c0 k0",
+     "c1 k0",
+     "c2 k0",
+     "c3 k0",
+     "c0 k1",
+     "c1 k1",
+     "c2 k1",
+     "c3 k1",
+     "c0 k2",
+     "c1 k2",
+     "c2 k2",
+     "c3 k2",
+     "c0 k3",
+     "c1 k3",
+     "c2 k3",
+     "c3 k3"
+    ]
+   },
+   {
+    "name": "loop result",
+    "wave": "x....================x..",
+    "data": [
+     "c0 k0",
+     "c1 k0",
+     "c2 k0",
+     "c3 k0",
+     "c0 k1",
+     "c1 k1",
+     "c2 k1",
+     "c3 k1",
+     "c0 k2",
+     "c1 k2",
+     "c2 k2",
+     "c3 k2",
+     "c0 k3",
+     "c1 k3",
+     "c2 k3",
+     "c3 k3"
+    ]
+   },
+   {
+    "name": "gclk loop rank 1",
+    "wave": "00pppppppppppppppp000000"
+   }
+  ],
+  [
+   "C = 1",
+   {
+    "name": "FMA issue",
+    "wave": "x=x..=x..=x..=x.........",
+    "data": [
+     "k0",
+     "k1",
+     "k2",
+     "k3"
+    ]
+   },
+   {
+    "name": "loop result",
+    "wave": "x....=x..=x..=x..=x.....",
+    "data": [
+     "k0",
+     "k1",
+     "k2",
+     "k3"
+    ]
+   },
+   {
+    "name": "gclk loop rank 1",
+    "wave": "00p000p000p000p000000000"
+   }
+  ]
+ ],
+ "foot": {
+  "text": "C = 4: 16 FMAs in 16 issue cycles (1.0 per cycle); each context issues its next k only when its previous sum returns.\nC = 1: 4 FMAs in 16 cycles (0.25 per cycle). The order and rounding inside each context are those of DEC-068 in both cases."
+ }
+}

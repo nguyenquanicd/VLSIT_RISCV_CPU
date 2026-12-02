@@ -1,0 +1,56 @@
+{
+ "head": {
+  "text": "WP-5 Clock gating at work: L1 unit wake and idle, L3 row groups during decode (M = 1, cg_group = 4, tier M)"
+ },
+ "signal": [
+  {
+   "name": "clk (root)",
+   "wave": "p........................."
+  },
+  {
+   "name": "command accepted",
+   "wave": "0..10....................."
+  },
+  {
+   "name": "L1 EN array",
+   "wave": "0..1..................0..."
+  },
+  {
+   "name": "gclk array",
+   "wave": "000ppppppppppppppppppp0000"
+  },
+  {
+   "name": "array busy",
+   "wave": "0...1.............0......."
+  },
+  {
+   "name": "row_en grp 0 (M = 1)",
+   "wave": "0....1...........0........"
+  },
+  {
+   "name": "row_en grp 1..3",
+   "wave": "0........................."
+  },
+  {
+   "name": "gclk row grp 0",
+   "wave": "00000pppppppppppp000000000"
+  },
+  {
+   "name": "gclk row grp 1..3",
+   "wave": "00000000000000000000000000"
+  },
+  {
+   "name": "idle counter",
+   "wave": "x.................====x...",
+   "data": [
+    "idle 1",
+    "idle 2",
+    "idle 3",
+    "idle 4"
+   ]
+  }
+ ],
+ "foot": {
+  "text": "L1 EN rises one cycle before the first valid data and falls after the idle delay (4 cycles here, gate_delay x 16 in the CSR).\nWith M = 1 only row group 0 holds valid data: groups 1-3 (12 of 16 rows) receive no clock edge for the whole command."
+ }
+}

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" width="1500" height="640" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="1500" height="640" fill="#ffffff"/>
+<text x="20" y="28" font-size="16" font-weight="bold">Figure U-3. Array, drain and shared epilogue lanes with row and column gating groups</text>
+<rect x="240" y="45" width="290" height="26" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="385.0" y="62.0" text-anchor="middle" font-weight="bold">B skew (C columns)</text>
+<rect x="40" y="110" width="110" height="220" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="95.0" y="216.5" text-anchor="middle" font-weight="bold">A skew</text>
+<text x="95.0" y="231.5" text-anchor="middle" font-size="11">(R rows)</text>
+<rect x="240" y="80" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="275.0" y="95.0" text-anchor="middle" font-weight="bold">ICG col 0</text>
+<rect x="160" y="120" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="195.0" y="135.0" text-anchor="middle" font-weight="bold">ICG row 0</text>
+<rect x="240" y="112" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="275.0" y="136.0" text-anchor="middle" font-weight="bold">PE grp 0,0</text>
+<rect x="315" y="112" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="350.0" y="136.0" text-anchor="middle" font-weight="bold">PE grp 0,1</text>
+<rect x="390" y="112" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="425.0" y="136.0" text-anchor="middle" font-weight="bold">PE grp 0,2</text>
+<rect x="465" y="112" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="136.0" text-anchor="middle" font-weight="bold">PE grp 0,3</text>
+<rect x="315" y="80" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="350.0" y="95.0" text-anchor="middle" font-weight="bold">ICG col 1</text>
+<rect x="160" y="175" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="195.0" y="190.0" text-anchor="middle" font-weight="bold">ICG row 1</text>
+<rect x="240" y="167" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="275.0" y="191.0" text-anchor="middle" font-weight="bold">PE grp 1,0</text>
+<rect x="315" y="167" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="350.0" y="191.0" text-anchor="middle" font-weight="bold">PE grp 1,1</text>
+<rect x="390" y="167" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="425.0" y="191.0" text-anchor="middle" font-weight="bold">PE grp 1,2</text>
+<rect x="465" y="167" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="191.0" text-anchor="middle" font-weight="bold">PE grp 1,3</text>
+<rect x="390" y="80" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="425.0" y="95.0" text-anchor="middle" font-weight="bold">ICG col 2</text>
+<rect x="160" y="230" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="195.0" y="245.0" text-anchor="middle" font-weight="bold">ICG row 2</text>
+<rect x="240" y="222" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="275.0" y="246.0" text-anchor="middle" font-weight="bold">PE grp 2,0</text>
+<rect x="315" y="222" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="350.0" y="246.0" text-anchor="middle" font-weight="bold">PE grp 2,1</text>
+<rect x="390" y="222" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="425.0" y="246.0" text-anchor="middle" font-weight="bold">PE grp 2,2</text>
+<rect x="465" y="222" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="246.0" text-anchor="middle" font-weight="bold">PE grp 2,3</text>
+<rect x="465" y="80" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="500.0" y="95.0" text-anchor="middle" font-weight="bold">ICG col 3</text>
+<rect x="160" y="285" width="70" height="22" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="195.0" y="300.0" text-anchor="middle" font-weight="bold">ICG row 3</text>
+<rect x="240" y="277" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="275.0" y="301.0" text-anchor="middle" font-weight="bold">PE grp 3,0</text>
+<rect x="315" y="277" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="350.0" y="301.0" text-anchor="middle" font-weight="bold">PE grp 3,1</text>
+<rect x="390" y="277" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="425.0" y="301.0" text-anchor="middle" font-weight="bold">PE grp 3,2</text>
+<rect x="465" y="277" width="70" height="40" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="301.0" text-anchor="middle" font-weight="bold">PE grp 3,3</text>
+<rect x="240" y="360" width="290" height="50" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="385.0" y="381.5" text-anchor="middle" font-weight="bold">Tile scheduler masks</text>
+<text x="385.0" y="396.5" text-anchor="middle" font-size="11">row_en[R / cg_group], col_en[C / cg_group]</text>
+<rect x="580" y="112" width="170" height="205" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="665.0" y="196.0" text-anchor="middle" font-weight="bold">Column drain</text>
+<text x="665.0" y="211.0" text-anchor="middle" font-size="11">final adder (acc_cs)</text>
+<text x="665.0" y="226.0" text-anchor="middle" font-size="11">column mux</text>
+<text x="665.0" y="241.0" text-anchor="middle" font-size="11">(drain ranks)</text>
+<rect x="790" y="112" width="160" height="205" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="870.0" y="196.0" text-anchor="middle" font-weight="bold">Lane dispatcher</text>
+<text x="870.0" y="211.0" text-anchor="middle" font-size="11">E = ceil(R x C x A / 256)</text>
+<text x="870.0" y="226.0" text-anchor="middle" font-size="11">lanes shared by</text>
+<text x="870.0" y="241.0" text-anchor="middle" font-size="11">all columns</text>
+<rect x="990" y="112" width="260" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1120.0" y="131.0" text-anchor="middle" font-weight="bold">Epilogue lane 0</text>
+<text x="1120.0" y="146.0" text-anchor="middle" font-size="11">ranks 1..7: +bias, x M (32 x 32),</text>
+<text x="1120.0" y="161.0" text-anchor="middle" font-size="11">&gt;&gt; e RNE, saturate, LUT8 / FP convert</text>
+<rect x="990" y="182" width="260" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1120.0" y="201.0" text-anchor="middle" font-weight="bold">Epilogue lane 1</text>
+<text x="1120.0" y="216.0" text-anchor="middle" font-size="11">ranks 1..7: +bias, x M (32 x 32),</text>
+<text x="1120.0" y="231.0" text-anchor="middle" font-size="11">&gt;&gt; e RNE, saturate, LUT8 / FP convert</text>
+<rect x="990" y="252" width="260" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1120.0" y="271.0" text-anchor="middle" font-weight="bold">Epilogue lane E-1</text>
+<text x="1120.0" y="286.0" text-anchor="middle" font-size="11">ranks 1..7: +bias, x M (32 x 32),</text>
+<text x="1120.0" y="301.0" text-anchor="middle" font-size="11">&gt;&gt; e RNE, saturate, LUT8 / FP convert</text>
+<rect x="1290" y="150" width="170" height="80" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="1375.0" y="186.5" text-anchor="middle" font-weight="bold">Write staging</text>
+<text x="1375.0" y="201.5" text-anchor="middle" font-size="11">(post ranks)</text>
+<rect x="1290" y="280" width="170" height="50" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="1375.0" y="309.0" text-anchor="middle" font-weight="bold">AXI W to SoC memory</text>
+<rect x="40" y="450" width="1420" height="100" rx="0" fill="#ffffff" stroke="#999999" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="48" y="468" font-weight="bold">Latency of the first result of a tile: 1 + (R + C - 2) + input + mul + drain + epilogue + post + xbar cycles.</text>
+<text x="48" y="483">Tier M 1 GHz: 1 + 30 + 11 = 42 cycles (42 ns). Tier X 1 GHz: 1 + 62 + 13 = 76 cycles.</text>
+<text x="48" y="498">Row and column groups that hold no valid data in a tile are not clocked: decode (M = 1) clocks one row group.</text>
+<text x="48" y="513">Epilogue lanes are shared because a tile produces R x C results every K cycles; idle lanes are gated (L1/L2).</text>
+<polyline points="150,123 155,123 155,131 160,131" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="275,71 275,76 275,76 275,80" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="240,385 195,385 195,307" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="200" y="346" font-size="10.5" text-anchor="start" fill="#2e7d32" stroke="#ffffff" stroke-width="3" paint-order="stroke">row_en</text>
+<polyline points="530,385 631,385 631,317" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="580" y="380" font-size="10.5" text-anchor="middle" fill="#2e7d32" stroke="#ffffff" stroke-width="3" paint-order="stroke">col_en</text>
+<polyline points="535,132 558,132 558,132 580,132" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="535,297 558,297 558,296 580,296" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="750,214 770,214 770,214 790,214" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="950,143 970,143 970,142 990,142" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="950,214 970,214 970,212 990,212" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="950,286 970,286 970,282 990,282" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1250,142 1270,142 1270,174 1290,174" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1250,282 1270,282 1270,214 1290,214" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1375,230 1375,255 1375,255 1375,280" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+</svg>

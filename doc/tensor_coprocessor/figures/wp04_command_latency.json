@@ -1,0 +1,42 @@
+{
+ "head": {
+  "text": "WP-4 Issue-to-result latency of GEMM 16 x 16 x 256 INT8 (AXI latency 100 ns), from tcop_sizing.latency_budget"
+ },
+ "signal": [
+  {
+   "name": "time (50 ns per column)",
+   "wave": "p..............................."
+  },
+  {
+   "name": "M 1 GHz, no prefetch: 690 ns",
+   "wave": "=..=.=.....=..x.................",
+   "data": [
+    "CDC+desc",
+    "val+operands",
+    "compute",
+    "write+B"
+   ]
+  },
+  {
+   "name": "M 1 GHz, LL-1 + LL-3: 434 ns",
+   "wave": "=.....=..x......................",
+   "data": [
+    "CDC+val+compute",
+    "write+B"
+   ]
+  },
+  {
+   "name": "M 286 MHz, bring-up: 1562 ns",
+   "wave": "=.....=.=...................=..x",
+   "data": [
+    "desc",
+    "val+operands",
+    "compute",
+    "write+B"
+   ]
+  }
+ ],
+ "foot": {
+  "text": "Memory round trips dominate a small command. The 1 GHz pipeline is deeper in cycles but shorter in time than the 286 MHz build.\nPrefetching the descriptor and the first tile of a queued command (LL-1, LL-3) removes both AXI round trips from its latency."
+ }
+}

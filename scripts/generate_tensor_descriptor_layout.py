@@ -217,6 +217,8 @@ EXTENDED_CHOICES = {
     "pipe_depth_mem": tuple(range(0, 5)),
     "pipe_depth_xbar": (0, 1, 2, 3),
     "pipe_depth_ctrl": tuple(range(0, 9)),
+    "stage_clk_gate": (0, 1),  # 1 = valid-driven clock gating of every pipeline rank and of PE row and column groups
+    "cg_group": (1, 2, 4, 8),  # rows or columns of PEs behind one gating cell
     "timing_closure": (0, 1),  # 1 = the profile claims to close target_freq_mhz; check_tensor_spec.py verifies the claim
 }
 EXTENDED_RANGES = {"sram_bytes": (1024, 1 << 32), "pipeline_cuts": (0, 32),
@@ -258,6 +260,10 @@ def extended_constants(profile):
         raise ValueError("a build without floating point has one accumulator context and one loop stage")
     if profile["target_freq_mhz"] > HOST_FMAX_MHZ_SS and not profile["clk_tensor_async"]:
         raise ValueError("a target above the host clock needs clk_tensor_async")
+    if profile["stage_clk_gate"] and not profile["clk_gate"]:
+        raise ValueError("stage clock gating needs the clock-gating cells of clk_gate")
+    if profile["cg_group"] > min(profile["mac_row"], profile["mac_col"]):
+        raise ValueError("cg_group cannot exceed the array rows or columns")
     if profile["array_count"] % profile["array_grid_m"]:
         raise ValueError("array_grid_m shall divide array_count")
     import tcop_sizing  # the capacity worksheet of HDS section 10.5, implemented once for the whole toolchain

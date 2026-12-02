@@ -321,8 +321,22 @@
           "description": "PARA_ACC_CHAIN_EN: 1 when OP-001 supports the acc_out and acc_in flags (raw 32-bit accumulator export and import for a K split).\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: flag"
         },
         {
+          "name": "stage_clk_gate",
+          "bits": "[19]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "PARA_STAGE_CLK_GATE_EN: 1 when every pipeline rank and every PE row and column group has a valid-driven clock-gating cell.\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: flag"
+        },
+        {
+          "name": "cg_group_log2",
+          "bits": "[21:20]",
+          "type": "ro",
+          "reset": "0x0",
+          "description": "log2 of PARA_CG_GROUP, the PE rows or columns behind one gating cell (0 = 1, 3 = 8).\n\nUsage: read after reset; software never writes this field. The value is a build constant of the profile that configured this IP.\n\nUnit: log2 of PEs"
+        },
+        {
           "name": "reserved",
-          "bits": "[31:19]",
+          "bits": "[31:22]",
           "type": "ro",
           "reset": "0x0",
           "description": "Reserved, reads zero."

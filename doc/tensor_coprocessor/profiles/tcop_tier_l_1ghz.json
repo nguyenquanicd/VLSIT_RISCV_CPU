@@ -52,5 +52,7 @@
   "tile_k": 128,
   "max_row_len": 65536,
   "ln_row_plan": 2,
-  "attn_contexts": 1
+  "attn_contexts": 1,
+  "stage_clk_gate": 1,
+  "cg_group": 4
 }

@@ -1,0 +1,26 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="ua1g_cmd" name="Figure U-5. Command path and latency budget, tier M at 1 GHz, GEMM 16 x 16 x 256 INT8, AXI latency 100 ns">
+    <mxGraphModel dx="1500" dy="520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="520" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="iss" value="CVA6 issue&#xa;and commit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="30" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="cdc" value="Command FIFO&#xa;CDC 6.3 ns" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="212" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="dsc" value="Descriptor fetch&#xa;152 ns&#xa;(0 if prefetched)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="394" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="val" value="Validate&#xa;7 ns" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="576" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="opf" value="First operands&#xa;104 ns&#xa;(0 if prefetched)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="758" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="cmp" value="Compute&#xa;298 ns&#xa;K + first result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="940" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="wr" value="Write + B&#xa;116 ns" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1122" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="ret" value="Result return&#xa;CDC 7.0 ns" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="1304" y="110" width="160" height="80" as="geometry"/></mxCell>
+        <mxCell id="note" value="Total 690 ns; with descriptor and first-operand prefetch 434 ns. The same command at the 286 MHz bring-up profile takes 1562 ns.&#xa;Memory round trips dominate a small command; the deeper 1 GHz pipeline adds about 40 ns and still lowers the total.&#xa;Low-latency options: LL-1 descriptor prefetch after commit, LL-2 header-first validation, LL-3 first-tile prefetch,&#xa;LL-4 synchronous clock when the host reaches the tensor clock (removes both CDC terms), LL-5 scalar result&#xa;returned from the epilogue without an output write (OP-003, OP-004)." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;dashed=1;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1"><mxGeometry x="30" y="240" width="1440" height="120" as="geometry"/></mxCell>
+        <mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="iss" target="cdc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cdc" target="dsc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="dsc" target="val"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="val" target="opf"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="opf" target="cmp"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cmp" target="wr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#333333;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="wr" target="ret"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

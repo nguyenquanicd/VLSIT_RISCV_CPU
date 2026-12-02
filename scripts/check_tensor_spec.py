@@ -928,6 +928,57 @@ def check_sizing():
     return len(generate_sizing_tables.EXAMPLES)
 
 
+def check_microarch():
+    """1 GHz microarchitecture companion: latency and activity tables, generated figures, gating legality."""
+    figures = ROOT / "project_support/tensor_coprocessor/figures"
+    sys.path.insert(0, str(figures))
+    sys.path.insert(0, str(ROOT / "project_support/tensor_coprocessor"))
+    import generate_microarch_diagrams as diagrams
+    import generate_perf_waveforms as waves
+    import generate_sizing_tables
+    import tcop_sizing as sizing
+
+    text = read(DOCS / "TENSOR_COPROCESSOR_MICROARCH_1GHZ.md").replace("\r\n", "\n")
+    begin = text.index(generate_sizing_tables.LAT_BEGIN)
+    end = text.index(generate_sizing_tables.LAT_END) + len(generate_sizing_tables.LAT_END)
+    if text[begin:end] != generate_sizing_tables.render_latency():
+        raise ValueError("microarchitecture latency tables differ from generate_sizing_tables.py; rerun it")
+    out = DOCS / "figures"
+    for make in diagrams.DIAGRAMS:
+        d = make()
+        for suffix, body in (("svg", d.svg()), ("drawio", d.drawio())):
+            if read(out / f"{d.ident}.{suffix}").replace("\r\n", "\n") != body:
+                raise ValueError(f"figures/{d.ident}.{suffix} is stale; rerun generate_microarch_diagrams.py")
+    for stem, make in waves.WAVES:
+        source = make()
+        if json.loads(read(out / f"{stem}.json")) != source:
+            raise ValueError(f"figures/{stem}.json is stale; rerun generate_perf_waveforms.py")
+        if read(out / f"{stem}.svg").replace("\r\n", "\n") != waves.render(source):
+            raise ValueError(f"figures/{stem}.svg is stale; rerun generate_perf_waveforms.py")
+
+    def profile(name):
+        return json.loads(read(DOCS / f"profiles/{name}.json"))
+
+    m1, m0, l1 = profile("tcop_tier_m_1ghz"), profile("tcop_tier_m"), profile("tcop_tier_l_1ghz")
+    if sizing.clocked_fraction(m1, 1) != 0.25 or sizing.clocked_fraction(l1, 1) != 0.125 or sizing.clocked_fraction(m0, 1) != 1.0:
+        raise ValueError("decode clock activity differs from the companion (25 %, 12.5 %, ungated 100 %)")
+    small = sizing.latency_budget(m1, 16, 16, 256)
+    if not (sizing.latency_budget(m1, 16, 16, 256, prefetched=True)["total"] < small["total"]
+            < sizing.latency_budget(m0, 16, 16, 256)["total"]):
+        raise ValueError("latency ordering prefetch < 1 GHz < 286 MHz does not hold")
+    for override, label in (({"clk_gate": 0}, "stage gating without clock-gating cells"),
+                            ({"cg_group": 16}, "group size 16"),
+                            ({"mac_row": 4, "mac_col": 4, "cg_group": 8}, "group larger than the array")):
+        try:
+            capability_constants(dict(m1, **override))
+        except ValueError:
+            continue
+        raise ValueError(f"illegal gating parameter accepted: {label}")
+    if not all(profile(f"tcop_tier_{x}_1ghz")["stage_clk_gate"] for x in "smlx"):
+        raise ValueError("every 1 GHz profile shall enable stage clock gating (DEC-092)")
+    return len(diagrams.DIAGRAMS), len(waves.WAVES)
+
+
 def check_numerical_references():
     sys.path.insert(0, str(ROOT / "project_support/tensor_coprocessor"))
     from tcop_argmax_reference import argmax_result, exact_top_two, fp_top_two, project_fp32
@@ -1111,6 +1162,7 @@ def main():
     print(f"PASS ABI: {schemas} descriptor schemas, {fields} body offsets and {values} constants")
     check_build_capability()
     print("PASS build capability validation: mode, family dependencies and precision subsets")
+    print("PASS microarchitecture: latency and activity tables, %d diagrams and %d waveforms up to date, gating legality" % check_microarch())
     print(f"PASS sizing: worksheet numbers, scaling, legality and {check_sizing()} generated scaling examples")
     print(f"PASS scalable configuration: {check_scalable_config()} tier profiles, chunk planner, K chain, weight streams and timing options")
     print(f"PASS numerical references: {check_numerical_references()} directed vectors")
