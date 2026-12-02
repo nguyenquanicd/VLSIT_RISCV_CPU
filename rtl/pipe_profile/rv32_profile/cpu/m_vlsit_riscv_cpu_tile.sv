@@ -56,6 +56,11 @@
 // Pass PARA_TIMING_G18 and PARA_TIMING_G19 to CVA6 as VlsitG18 and VlsitG19.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_LRSC_HOLD_CYCLES to CVA6 as VlsitLrscHold.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G24 and PARA_TIMING_G25 to CVA6 as VlsitG24 and VlsitG25.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.26 A1: the address decoders get PARA_PA_WIDTH = 34 (RV32) / 56; execute regions of the configuration
+// package are checked against 2^34 at elaboration.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -158,6 +163,16 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
+  // Parameter Description: compile-time option G24, PMP check of the page-table walker with the precomputed NAPOT
+  // mask/base, registered one clock before use, with replay after a PMP CSR write (requires PARA_TIMING_PIPE >= 2).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G24 = 32'd0,
+  // Parameter Description: compile-time option G25, NAPOT mask/base cache computed from the stored pmpaddr (one
+  // clock after the write); requires PARA_TIMING_PIPE >= 2, PARA_TIMING_G11D = 1 and PARA_TIMING_G11F = 1.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G25 = 32'd0,
   // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
   // (LR/SC forward progress, report Section C.23).
   // Parameter values: 0 = no hold, 16 to 255; default 64.
@@ -477,13 +492,28 @@ module m_vlsit_riscv_cpu_tile #(
   assign o_axi_ar_region_err = w_ar_region_err | ~w_ar_region_config_valid;
   assign o_addr_region_config_valid = w_aw_region_config_valid & w_ar_region_config_valid;
 
+  // Report C.26 A1 (REQ-XL-011): every execute region of the configuration package ends at or below 2^34 for RV32.
+  function automatic logic f_exec_regions_ok();
+    logic [64:0] v_end;
+    f_exec_regions_ok = 1'b1;
+    for (int unsigned v_r = 0; v_r < cva6_config_pkg::cva6_cfg.NrExecuteRegionRules; v_r++) begin
+      v_end = {1'b0, cva6_config_pkg::cva6_cfg.ExecuteRegionAddrBase[v_r]} +
+              {1'b0, cva6_config_pkg::cva6_cfg.ExecuteRegionLength[v_r]};
+      if ((LPARA_CORE_XLEN == 32'd32) && (v_end > (65'd1 << 34))) f_exec_regions_ok = 1'b0;
+    end
+  endfunction
+  if (!f_exec_regions_ok()) begin : gen_bad_exec_region
+    $error("RV32: an execute region of cva6_config_pkg ends above 2^34 (REQ-XL-011)");
+  end
+
   m_vlsit_riscv_addr_decode #(
     .PARA_ADDR_REGION_NUM(PARA_ADDR_REGION_NUM),
     .PARA_ADDR_REGION_BASE_LO(PARA_ADDR_REGION_BASE_LO),
     .PARA_ADDR_REGION_BASE_HI(PARA_ADDR_REGION_BASE_HI),
     .PARA_ADDR_REGION_SIZE_LO(PARA_ADDR_REGION_SIZE_LO),
     .PARA_ADDR_REGION_SIZE_HI(PARA_ADDR_REGION_SIZE_HI),
-    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE)
+    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE),
+    .PARA_PA_WIDTH((LPARA_CORE_XLEN == 32'd32) ? 32'd34 : 32'd56)
   ) u_vlsit_riscv_addr_decode_aw (
     .i_phys_addr(w_axi_aw_access_window[75:12]),
     .i_access_bytes(w_axi_aw_access_window[11:0]),
@@ -501,7 +531,8 @@ module m_vlsit_riscv_cpu_tile #(
     .PARA_ADDR_REGION_BASE_HI(PARA_ADDR_REGION_BASE_HI),
     .PARA_ADDR_REGION_SIZE_LO(PARA_ADDR_REGION_SIZE_LO),
     .PARA_ADDR_REGION_SIZE_HI(PARA_ADDR_REGION_SIZE_HI),
-    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE)
+    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE),
+    .PARA_PA_WIDTH((LPARA_CORE_XLEN == 32'd32) ? 32'd34 : 32'd56)
   ) u_vlsit_riscv_addr_decode_ar (
     .i_phys_addr(w_axi_ar_access_window[75:12]),
     .i_access_bytes(w_axi_ar_access_window[11:0]),
@@ -530,6 +561,8 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG17(32'(PARA_TIMING_G17)),
     .VlsitG18(32'(PARA_TIMING_G18)),
     .VlsitG19(32'(PARA_TIMING_G19)),
+    .VlsitG24(32'(PARA_TIMING_G24)),
+    .VlsitG25(32'(PARA_TIMING_G25)),
     .VlsitLrscHold(32'(PARA_LRSC_HOLD_CYCLES)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),

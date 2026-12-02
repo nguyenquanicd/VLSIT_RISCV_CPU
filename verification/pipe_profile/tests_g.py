@@ -1344,12 +1344,409 @@ def pmp_fetch(p, harts):
     _idle_harts(p, harts)
 
 
+
+# ============================================================================ PTW-PMP, PTW-PMP-WR (G24, G25)
+def _ptw_root(p, root, tables):
+    """Root table: code superpage at BASE and MMIO superpage (global, VA = PA); each 4 MiB VA in tables {va: l0}."""
+    from asm_rv32 import MMIO_BASE
+    ents = [(BASE, _pte(BASE, PV | PR | PW | PX | PG | PA | PD)), (MMIO_BASE, _pte(MMIO_BASE, PV | PR | PW | PG | PA | PD))]
+    ents += [(va, _pte(l0, PV)) for va, l0 in tables.items()]
+    for va, pte in ents:
+        p.li('a1', root + 4 * (va >> 22)); p.li('a0', pte); p.sw('a0', 'a1', 0)
+
+
+def _ptw_map(p, l0, pages):
+    """Leaf table l0: 4 KiB pages {index: physical page}, R W X."""
+    p.li('a1', l0)
+    for k, pa in pages.items():
+        p.li('a0', _pte(pa, PV | PR | PW | PX | PA | PD)); p.sw('a0', 'a1', 4 * k)
+
+
+def _ptw_handler(p, name):
+    """Trap handler: ECALL goes to the common handler; any other trap reports mcause, mepc, mtval and resumes at ra
+    (fetch fault: instruction access fault 1 or instruction page fault 12) or at mepc + 4."""
+    p.align(4)
+    p.label(name)
+    p.csrr('t5', 'mcause')
+    for cause in (8, 9, 11):
+        p.li('t6', cause); p.beq('t5', 't6', 'trap')
+    p.sw('t5', 's10', 0); p.csrr('t6', 'mepc'); p.sw('t6', 's10', 0); p.csrr('t6', 'mtval'); p.sw('t6', 's10', 0)
+    p.li('t6', 1); p.beq('t5', 't6', f'{name}_ra')
+    p.li('t6', 12); p.bne('t5', 't6', f'{name}_skip')
+    p.label(f'{name}_ra')
+    p.csrw('mepc', 'ra'); p.mret()
+    p.label(f'{name}_skip')
+    p.csrr('t6', 'mepc'); p.addi('t6', 't6', 4); p.csrw('mepc', 't6'); p.mret()
+
+
+def _exp3(p, cause, tag, mepc, tval):
+    p.expect.setdefault(0, []).append(('trap.mcause', cause))
+    p.expect.setdefault(0, []).append((f'trap.mepc@{tag}', mepc))
+    p.expect.setdefault(0, []).append((f'trap.mtval@{tag}', tval))
+
+
+def ptw_pmp(p, harts):
+    """PTW-PMP. Objective: the page-table walker checks the PMP rule of every page-table read (privileged ISA: implicit
+    S-mode read) and reports an access fault of the original access when the leaf table entry is not readable: load
+    access fault (cause 5) and instruction access fault (cause 1), with mtval = the virtual address (option G24
+    registers this PMP result one clock before use). Regions on the leaf table l0b of VA 0x4040_0000: none; NAPOT
+    4 KiB; NAPOT 64 B (PTEs 0..15); NAPOT 8 B (PTEs 2, 3); TOR [PTE 8, PTE 16); entry 7 RWX. Table l0a of VA 0x4000_0000
+    stays readable. A store whose walk is refused is not checked: CVA6 reports cause 5 for it with Sv32 (cva6_mmu.sv,
+    PtLevels = 2 branch), an upstream deviation recorded in the report. PTE 30 is invalid: load page fault (cause 13),
+    or access fault (cause 5) when the PMP refuses the read of that PTE. Expected values: pre-stored words, causes,
+    labels and virtual addresses of the program. SFENCE.VMA follows every PMP change (privileged ISA, PMP section)."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0a, l0b = B + 0x60000, B + 0x61000, B + 0x62000
+    VA, VB = 0x4000_0000, 0x4040_0000
+    pages = {k: B + 0xD0000 + 0x1000 * k for k in range(8)}
+    pages.update({9: B + 0xD1000, 20: B + 0xD4000})              # PTE 9: inside TOR; PTE 20: outside the 64 B region
+    word = {k: 0x7000_0000 + k for k in range(8)}
+    word.update({9: 0x7000_0001, 20: 0x7000_0004})
+    _ptw_root(p, root, {VA: l0a, VB: l0b})
+    _ptw_map(p, l0a, pages)
+    _ptw_map(p, l0b, pages)
+    for k in range(8):
+        _store(p, B + 0xD0000 + 0x1000 * k, 0x7000_0000 + k)
+    _store(p, B + 0xD7008, STUB_ADD); _store(p, B + 0xD700C, STUB_RET)
+    p.fence(); p.fence_i()
+    p.la('t2', 'ptrap'); p.csrw('mtvec', 't2')
+    p.j('ptw_start')
+    _ptw_handler(p, 'ptrap')
+    p.label('ptw_start')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', (NAPOT | PX_CFG | MR | MW) << 24); p.csrw('pmpcfg1', 'a0')
+    cases = [('none', 0, 0, 0, [], [0, 3, 4, 7, 9, 20]),
+             ('n4k', _napot(l0b, 4096), 0, NAPOT, [0, 3, 7, 9, 20], []),
+             ('n64', _napot(l0b, 64), 0, NAPOT, [0, 2, 4, 7, 9], [20]),
+             ('n8', _napot(l0b + 8, 8), 0, NAPOT, [2, 3], [0, 4, 7, 9, 20]),
+             ('tor', (l0b + 0x20) >> 2, (l0b + 0x40) >> 2, TOR << 8, [9], [0, 3, 4, 7, 20])]
+    for i, (tag, a0v, a1v, cfg, bad, good) in enumerate(cases):
+        p.li('a0', a0v); p.csrw('pmpaddr0', 'a0')
+        p.li('a0', a1v); p.csrw('pmpaddr1', 'a0')
+        p.li('a0', cfg); p.csrw('pmpcfg0', 'a0')
+        _enter_s(p, f'pp_s{i}', f'pp_m{i}', root, asid=1 + i)
+        p.label(f'pp_s{i}')
+        p.li('a5', 0)
+        for k in good:
+            _ld_check(p, f'ptw.{tag}.b{k}', VB + 0x1000 * k, word[k])
+        for k in bad:
+            if k == 7:
+                p.li('t0', VB + 0x7008); p.jalr('ra', 't0', 0)           # fetch through the refused table entry
+                _exp3(p, 1, f'{tag}_fetch', VB + 0x7008, VB + 0x7008)
+            lab = f'pp_{tag}_l{k}'
+            va = VB + 0x1000 * k + 4 * (k & 3)
+            p.li('a1', va); p.label(lab); p.lw('a2', 'a1', 0)
+            _exp3(p, 5, lab, ('label', lab), va)
+        if 7 in good:
+            p.li('t0', VB + 0x7008); p.jalr('ra', 't0', 0)
+        # PTE 30 (offset 0x78) is invalid: load page fault (13), unless the PMP refuses the read first (5)
+        lab = f'pp_{tag}_inv'
+        va = VB + 0x1E000 + 8
+        p.li('a1', va); p.label(lab); p.lw('a2', 'a1', 0)
+        _exp3(p, 5 if tag == 'n4k' else 13, lab, ('label', lab), va)
+        _ld_check(p, f'ptw.{tag}.a3', VA + 0x3000, 0x7000_0003)          # l0a stays readable
+        p.li('t0', VA + 0x7008); p.jalr('ra', 't0', 0)
+        p.check(0, f'ptw.{tag}.fetches', 'a5', 2 if 7 in good else 1)
+        lab = f'pp_ecall{i}'
+        p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+        p.label(f'pp_m{i}')
+    p.csrw('satp', 'zero')
+    p.la('t2', 'trap'); p.csrw('mtvec', 't2')
+    p.done()
+    _idle_harts(p, harts)
+
+
+def ptw_pmp_wr(p, harts):
+    """PTW-PMP-WR. Objective: a page-table walk in flight while a PMP CSR write commits gets a decision with either the
+    old or the new rule (the privileged ISA requires SFENCE.VMA for a defined result), never anything else, and every
+    access after SFENCE.VMA uses the new rule; option G24 replays a PTE response that arrives within two clocks after
+    the write. Method: M-mode with MPRV = 1, MPP = S and Sv32 (loads translated, fetches not); the leaf table l0b is
+    refused (entry 0, NAPOT 4 KiB, no permission), then "div; csrw pmpcfg0 (allow) or csrw pmpaddr0 (region moved
+    away); k NOPs; lw" on a new page each time: the divide delays the commit of the PMP write while the load's walk
+    runs, and the dividend 2^(2k) (divider latency) sweeps the commit time across the walk's response time. A load either faults (cause 5, mtval = its
+    address: handled without a report) or returns the stored word. Expected values: the count of loads with one of the
+    two results (all of them) and the stored words read again after SFENCE.VMA."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0b = B + 0x60000, B + 0x62000
+    VB = 0x4040_0000
+    npg = 16                                                         # dividend 2^k: divider latency grows with k
+    pages = {k: B + 0xE0000 + 0x1000 * k for k in range(npg)}
+    _ptw_root(p, root, {VB: l0b})
+    _ptw_map(p, l0b, pages)
+    for k in range(npg):
+        _store(p, B + 0xE0000 + 0x1000 * k, 0x7100_0000 + k)
+    p.fence()
+    p.la('t2', 'wtrap'); p.csrw('mtvec', 't2')
+    p.j('wr_start')
+    # handler: a load access fault at the address in a1 resumes at mepc + 4 (a2 keeps its marker); anything else is
+    # reported by the common handler and breaks the expected sequence
+    p.align(4)
+    p.label('wtrap')
+    p.csrr('t5', 'mcause'); p.li('t6', 5); p.bne('t5', 't6', 'trap')
+    p.csrr('t6', 'mtval'); p.bne('t6', 'a1', 'trap')
+    p.csrr('t6', 'mepc'); p.addi('t6', 't6', 4); p.csrw('mepc', 't6'); p.mret()
+    p.label('wr_start')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', (NAPOT | PX_CFG | MR | MW) << 24); p.csrw('pmpcfg1', 'a0')
+    p.li('a0', (1 << 31) | (1 << 22) | (root >> 12)); p.csrw('satp', 'a0')
+    p.li('a0', MSTATUS_MPP); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP_S | MSTATUS_MPRV); p.csrs('mstatus', 'a0')
+    p.li('a3', 0)                                                    # loads with the old or the new result
+    p.li('a6', 0xBAD0_0000)                                          # marker: the load did not write a2
+    for k in range(npg):
+        p.li('a0', _napot(l0b, 4096)); p.csrw('pmpaddr0', 'a0')
+        p.li('a0', NAPOT); p.csrw('pmpcfg0', 'a0')                   # l0b refused
+        p.sfence_vma()
+        p.li('a1', VB + 0x1000 * k); p.li('a7', 0x7100_0000 + k)
+        p.addi('a2', 'a6', 0)
+        if k % 2:
+            p.li('a0', _napot(B + 0x1F0000, 4096))
+        p.li('t0', 1 << (2 * k)); p.li('t1', 3)
+        p.div('t3', 't0', 't1')                                      # the PMP write commits after the divide
+        if k % 2:
+            p.csrw('pmpaddr0', 'a0')                                 # refused region moved away
+        else:
+            p.li('a0', NAPOT | MR); p.csrw('pmpcfg0', 'a0')          # l0b readable
+        for _ in range(k % 2):
+            p.nop()
+        p.lw('a2', 'a1', 0)
+        p.beq('a2', 'a7', f'wr_ok{k}')
+        p.bne('a2', 'a6', f'wr_bad{k}')
+        p.label(f'wr_ok{k}')
+        p.addi('a3', 'a3', 1)
+        p.label(f'wr_bad{k}')
+    p.check(0, 'wr.old_or_new', 'a3', npg)
+    p.sfence_vma()
+    for k in range(npg):
+        _ld_check(p, f'wr.after.{k}', VB + 0x1000 * k, 0x7100_0000 + k)
+    p.li('a0', MSTATUS_MPRV); p.csrc('mstatus', 'a0')
+    p.li('a0', MSTATUS_MPP); p.csrs('mstatus', 'a0')
+    p.csrw('satp', 'zero')
+    p.la('t2', 'trap'); p.csrw('mtvec', 't2')
+    p.done()
+    _idle_harts(p, harts)
+
+def pf_prio(p, harts):
+    """PF-PRIO. Objective: the exception of a load, store or fetch with Sv32 follows the privileged ISA priority:
+    a translation fault (page fault: cause 13 load, 15 store/AMO, 12 fetch) excludes any PMP check of the final access
+    (there is no physical access); a PMP refusal of a page-table read is an access fault of the original access type
+    (5 load, 7 store/AMO, 1 fetch); mtval is the virtual address. Each faulting access is set up so that a wrong
+    priority would give a different cause: the VA used as a physical address, or the physical page of a mapped page,
+    lies in a PMP region without permission.
+    Regions: entry 0 NAPOT 16 MiB at 0x4000_0000 (no permission: covers every VA of the test used as a physical address);
+    entry 1 NAPOT 4 KiB at B+0xD2000 (none); entry 2 NAPOT 4 KiB at B+0xD3000 (R, no X); entry 3 NAPOT 4 KiB on the leaf
+    table l0b (none); entry 7 RWX. Pages of VA 0x4040_0000 (table l0a): 1 invalid PTE; 2 U page -> B+0xD2000 (S without
+    SUM: page fault); 3 U page RWX -> B+0xD3000 (S fetch of a U page: page fault); 4 invalid (fetch); 5 RW -> B+0xD5000
+    (normal). VA 0x4080_0000 (table l0b, refused by entry 3): page-table read refused. Expected values: causes, labels,
+    virtual addresses and the stored words of the program."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0a, l0b = B + 0x60000, B + 0x61000, B + 0x62000
+    VA, VB = 0x4040_0000, 0x4080_0000
+    _ptw_root(p, root, {VA: l0a, VB: l0b})
+    p.li('a1', l0a)
+    for k, pa, fl in ((2, B + 0xD2000, PR | PW | 16), (3, B + 0xD3000, PR | PW | PX | 16), (5, B + 0xD5000, PR | PW)):
+        p.li('a0', _pte(pa, PV | fl | PA | PD)); p.sw('a0', 'a1', 4 * k)
+    _ptw_map(p, l0b, {0: B + 0xD5000})
+    _store(p, B + 0xD5000, 0x7200_0005)
+    _store(p, B + 0xD3000, STUB_ADD); _store(p, B + 0xD3004, STUB_RET)
+    p.fence(); p.fence_i()
+    p.la('t2', 'qtrap'); p.csrw('mtvec', 't2')
+    p.j('pf_start')
+    _ptw_handler(p, 'qtrap')
+    p.label('pf_start')
+    p.li('a0', _napot(0x4000_0000, 0x100_0000)); p.csrw('pmpaddr0', 'a0')
+    p.li('a0', _napot(B + 0xD2000, 4096)); p.csrw('pmpaddr1', 'a0')
+    p.li('a0', _napot(B + 0xD3000, 4096)); p.csrw('pmpaddr2', 'a0')
+    p.li('a0', _napot(l0b, 4096)); p.csrw('pmpaddr3', 'a0')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', (NAPOT | PX_CFG | MR | MW) << 24); p.csrw('pmpcfg1', 'a0')
+    p.li('a0', (NAPOT << 24) | ((NAPOT | MR) << 16) | (NAPOT << 8) | NAPOT); p.csrw('pmpcfg0', 'a0')
+    _enter_s(p, 'pf_s', 'pf_m', root)
+    p.label('pf_s')
+    p.li('a5', 0)
+
+    def ld(tag, va, cause):
+        lab = f'pf_{tag}'
+        p.li('a1', va); p.label(lab); p.lw('a2', 'a1', 0)
+        _exp3(p, cause, lab, ('label', lab), va)
+
+    def st(tag, va, cause):
+        lab = f'pf_{tag}'
+        p.li('a1', va); p.li('a2', 0xDEAD_0000); p.label(lab); p.sw('a2', 'a1', 0)
+        _exp3(p, cause, lab, ('label', lab), va)
+
+    def fe(tag, va, cause):
+        p.li('t0', va); p.jalr('ra', 't0', 0)
+        _exp3(p, cause, tag, va, va)
+
+    for rep in range(2):                                         # second pass: TLB, page caches and decisions warm
+        ld(f'inv_l{rep}', VA + 0x1010, 13)
+        st(f'inv_s{rep}', VA + 0x1014, 15)
+        ld(f'u_l{rep}', VA + 0x2020, 13)
+        st(f'u_s{rep}', VA + 0x2024, 15)
+        fe(f'u_f{rep}', VA + 0x3000, 12)
+        fe(f'inv_f{rep}', VA + 0x4000, 12)
+        ld(f'ptw_l{rep}', VB + 0x30, 5)
+        st(f'ptw_s{rep}', VB + 0x34, 7)
+        _ld_check(p, f'pf.ok{rep}', VA + 0x5000, 0x7200_0005)
+    p.check(0, 'pf.fetches', 'a5', 0)
+    lab = 'pf_ecall'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('pf_m')
+    p.csrw('satp', 'zero')
+    p.la('t2', 'trap'); p.csrw('mtvec', 't2')
+    p.done()
+    _idle_harts(p, harts)
+
+def pf_amo(p, harts):
+    """PF-AMO. Objective: exception classes of LR, SC and AMOs with Sv32 (RISC-V formal model, Sail: LR is a load-reserved
+    read, AMOs are store/AMO accesses; SC without a reservation may fail without an access, so it is not checked): LR.W on a read-only page returns the word; LR.W on an invalid PTE raises a
+    load page fault (13); AMOADD.W on a read-only page and on
+    an invalid PTE raises 15; AMOADD.W on a writable page updates the word; a misaligned LR.W raises a load address
+    misaligned exception (4) and a misaligned AMOADD.W a store/AMO address misaligned exception (6) (Sail: "LR faults
+    like a normal load, even though it's in the AMO major opcode space"). mtval is the virtual address.
+    Pages of VA 0x4040_0000: 1 read-only -> B+0xD6000; 2 invalid; 3 RW -> B+0xD7000. Expected values: causes, labels,
+    virtual addresses and the stored words of the program."""
+    _pmp_csrs()
+    prologue(p, harts)
+    p.label('main_h0')
+    B = BASE
+    root, l0a = B + 0x60000, B + 0x61000
+    VA = 0x4040_0000
+    _ptw_root(p, root, {VA: l0a})
+    p.li('a1', l0a)
+    for k, pa, fl in ((1, B + 0xD6000, PR), (3, B + 0xD7000, PR | PW)):
+        p.li('a0', _pte(pa, PV | fl | PA | PD)); p.sw('a0', 'a1', 4 * k)
+    _store(p, B + 0xD6000, 0x7300_0001)
+    _store(p, B + 0xD7000, 0x7300_0003)
+    p.fence()
+    p.la('t2', 'atrap'); p.csrw('mtvec', 't2')
+    p.j('pa_start')
+    _ptw_handler(p, 'atrap')
+    p.label('pa_start')
+    p.li('a0', 0xFFFF_FFFF); p.csrw('pmpaddr7', 'a0')
+    p.li('a0', (NAPOT | PX_CFG | MR | MW) << 24); p.csrw('pmpcfg1', 'a0')
+    _enter_s(p, 'pa_s', 'pa_m', root)
+    p.label('pa_s')
+    p.li('a1', VA + 0x1000); p.lr_w('a2', 'a1'); p.check(0, 'amo.lr.ro', 'a2', 0x7300_0001)
+    for tag, va, op, cause in (('lr_inv', VA + 0x2000, 'lr', 13), ('add_ro', VA + 0x1000, 'add', 15),
+                               ('add_inv', VA + 0x2004, 'add', 15), ('lr_mis', VA + 0x3002, 'lr', 4),
+                               ('add_mis', VA + 0x3006, 'add', 6)):
+        lab = f'pa_{tag}'
+        p.li('a1', va); p.li('a3', 1); p.label(lab)
+        if op == 'lr':
+            p.lr_w('a2', 'a1')
+        elif op == 'sc':
+            p.sc_w('a2', 'a3', 'a1')
+        else:
+            p.amoadd_w('a2', 'a3', 'a1')
+        _exp3(p, cause, lab, ('label', lab), va)
+    p.li('a1', VA + 0x3000); p.li('a3', 1); p.amoadd_w('a2', 'a3', 'a1'); p.check(0, 'amo.add.old', 'a2', 0x7300_0003)
+    _ld_check(p, 'amo.add.new', VA + 0x3000, 0x7300_0004)
+    lab = 'pa_ecall'
+    p.label(lab); p.ecall(); exp_trap(p, 0, 9, lab)
+    p.label('pa_m')
+    p.csrw('satp', 'zero')
+    p.la('t2', 'trap'); p.csrw('mtvec', 't2')
+    p.done()
+    _idle_harts(p, harts)
+
+# ============================================================================ TC-11 (TEST-113, report C.26 A5)
+DB = 0x1000_08C0                     # testbench AXI4-Lite doorbell: +0 addr, +4 data, +8 cmd, +0xC status, +0x10 rdata
+PMU_CTRL, PMU_EVT, PMU_CNT_LO, PMU_CNT_HI = 0x0000, 0x1000, 0x2000, 0x3000
+EVT_STORE = 0x0006                   # CVA6 event 6: committed store (one per hart per clock at most, REQ-PMU-008)
+N_ST = 20
+
+
+def _axil(p, op, addr, data=0, tag=''):
+    """One AXI4-Lite access through the doorbell; a read leaves the data in a2. Uses a0, a1, t1."""
+    p.li('a0', DB)
+    p.li('a1', addr); p.sw('a1', 'a0', 0)
+    if op == 'w':
+        p.li('a1', data); p.sw('a1', 'a0', 4)
+    p.li('a1', 1 if op == 'w' else 2); p.sw('a1', 'a0', 8)
+    p.fence()                                                    # the command reaches the device before the poll
+    poll = f'axil_poll_{tag}'
+    p.label(poll)
+    p.lw('t1', 'a0', 12); p.beqz('t1', poll)
+    if op == 'r':
+        p.lw('a2', 'a0', 16)
+
+
+def tc11(p, harts):
+    """TC-11 (TEST-113, REQ-XL-013). Objective: the cluster PMU counts per-hart events selected through AXI4-Lite and
+    the snapshot returns stable values. Hart 0 programs, through the testbench AXI4-Lite doorbell, counter 0 = committed
+    stores of hart 1 (scope 1, event 0x0006) and counter 1 = committed stores of all harts (scope 4); it reads counter
+    0's selector back, releases hart 1, waits for it, takes a snapshot (PMU_CTRL.snapshot_req, poll snapshot_done) and
+    reads both counters. Hart 1 waits for the start flag (loads only), executes N_ST = 20 stores and one store of its
+    done flag, then waits for the release flag before its own completion store. Expected values from the program:
+    counter 0 = 21 exactly; counter 1 = 21 plus the stores of hart 0 between its enable and the snapshot request, which
+    the program bounds to 0..8; selector readback = (1 << 19) | (1 << 16) | 0x0006; snapshot_done = 1; AXI responses OKAY."""
+    from tests import DATA
+    START, DONE1, REL, BUF = DATA + 0x400, DATA + 0x440, DATA + 0x480, DATA + 0x500
+    prologue(p, harts)
+    p.label('main_h0')
+    for a in (START, DONE1, REL):
+        p.li('a1', a); p.sw('zero', 'a1', 0)
+    p.fence()
+    sel0 = (1 << 19) | (1 << 16) | EVT_STORE
+    sel1 = (1 << 19) | (4 << 16) | EVT_STORE
+    _axil(p, 'w', PMU_EVT + 0, sel0, 'e0')
+    p.lw('a3', 'a0', 20); p.check(0, 'tc11.bresp.e0', 'a3', 0)
+    _axil(p, 'w', PMU_EVT + 4, sel1, 'e1')
+    _axil(p, 'r', PMU_EVT + 0, 0, 'rb0')
+    p.check(0, 'tc11.sel0.readback', 'a2', sel0)
+    p.li('a1', START); p.li('a2', 1); p.sw('a2', 'a1', 0); p.fence()
+    p.li('a1', DONE1)
+    p.label('tc11_wait_h1')
+    p.lw('a2', 'a1', 0); p.beqz('a2', 'tc11_wait_h1')
+    _axil(p, 'w', PMU_CTRL, 1, 'snap')                           # snapshot_req
+    p.label('tc11_snap_wait')
+    _axil(p, 'r', PMU_CTRL, 0, 'ctrl')
+    p.andi('a2', 'a2', 2); p.beqz('a2', 'tc11_snap_wait')
+    p.check(0, 'tc11.snapshot_done', 'a2', 2)
+    _axil(p, 'r', PMU_CNT_LO + 0, 0, 'c0')
+    p.check(0, 'tc11.cnt0.hart1_stores', 'a2', N_ST + 1)
+    _axil(p, 'r', PMU_CNT_HI + 0, 0, 'c0h')
+    p.check(0, 'tc11.cnt0.hi', 'a2', 0)
+    _axil(p, 'r', PMU_CNT_LO + 4, 0, 'c1')
+    p.li('a3', N_ST + 1); p.sub('a4', 'a2', 'a3')                 # stores of hart 0 inside the window
+    p.sltiu('a4', 'a4', 9)                                       # 0..8 (unsigned: a negative difference fails)
+    p.check(0, 'tc11.cnt1.all_harts_in_range', 'a4', 1)
+    p.li('a1', REL); p.li('a2', 1); p.sw('a2', 'a1', 0); p.fence()
+    p.done()
+    if harts > 1:
+        p.label('main_h1')
+        p.li('a1', START)
+        p.label('tc11_h1_wait')
+        p.lw('a2', 'a1', 0); p.beqz('a2', 'tc11_h1_wait')
+        p.li('a1', BUF)
+        for k in range(N_ST):
+            p.sw('a1', 'a1', 4 * k)
+        p.li('a1', DONE1); p.li('a2', 1); p.sw('a2', 'a1', 0)
+        p.li('a1', REL)
+        p.label('tc11_h1_rel')
+        p.lw('a2', 'a1', 0); p.beqz('a2', 'tc11_h1_rel')
+        p.done()
+        for h in range(2, harts):
+            p.label(f'main_h{h}')
+            p.done()
+
 LATENCY = LATENCY | {'MUL-STREAM'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
          'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush,
-         'PMP-FETCH': pmp_fetch}
+         'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11}
 
 
 if __name__ == '__main__':

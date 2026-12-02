@@ -13,6 +13,9 @@
 // check of the data access is kept only for the simulation-only G11D-EQ comparison.
 // Timing option VlsitG11f: the fetch access fault uses the MMU's cached X decision (fetch_pmp_x_i); the full PMP and
 // execute-region checks of the fetch are kept only for the simulation-only G11F-EQ comparison.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// BUG-003 F1 (report C.25): the data access fault applies only to an access without an MMU exception (a page fault
+// or a walker access fault keeps its cause; a translation fault has no physical access to check).
 module pmp_data_if
   import ariane_pkg::*;
 #(
@@ -161,9 +164,7 @@ module pmp_data_if
     // If translation is not enabled, check the paddr immediately against PMPs
     // A misaligned exception has higher priority than an access fault, so don't
     // overwrite it (RISC-V privilege spec, simultaneous trap cause priority).
-    if (lsu_valid_i && !data_allow &&
-        !(lsu_exception_i.valid &&
-          (lsu_exception_i.cause inside {riscv::LD_ADDR_MISALIGNED, riscv::ST_ADDR_MISALIGNED}))) begin
+    if (lsu_valid_i && !data_allow && !lsu_exception_i.valid) begin
       lsu_exception_o.valid = 1'b1;
 
       if (CVA6Cfg.TvalEn) begin
@@ -208,8 +209,7 @@ module pmp_data_if
   always_ff @(posedge clk_i) begin : p_g11d_eq
     if ((VlsitG11d != 0) && rst_ni && lsu_valid_i && lsu_pmp_eq_skip_i) begin
       g11d_eq_skips <= g11d_eq_skips + 1;
-    end else if ((VlsitG11d != 0) && rst_ni && lsu_valid_i &&
-        !(lsu_exception_i.valid && (lsu_exception_i.cause inside {riscv::LD_ADDR_MISALIGNED, riscv::ST_ADDR_MISALIGNED}))) begin
+    end else if ((VlsitG11d != 0) && rst_ni && lsu_valid_i && !lsu_exception_i.valid) begin
       g11d_eq_checks <= g11d_eq_checks + 1;
       if (lsu_pmp_allow_i !== data_allow_o) begin
         g11d_eq_errors <= g11d_eq_errors + 1;

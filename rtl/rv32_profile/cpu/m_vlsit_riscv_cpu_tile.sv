@@ -31,6 +31,9 @@
  * Rule note    : This functional adapter contains one CVA6 instance and required flat-port mapping.
  * Waiver       : TYP-07 on the PARA_ADDR_REGION_* arrays ([0:15]) is pre-existing and waived by the
  *              designer (RV32 change plan v1, Q4); the same declaration spans 7 files and the TOP.
+ * 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Report C.26 A1: the address decoders get PARA_PA_WIDTH = 34 (RV32) / 56; execute regions of the
+ *              configuration package are checked against 2^34 at elaboration.
  */
 `timescale 1ns/1ps
 
@@ -383,13 +386,28 @@ module m_vlsit_riscv_cpu_tile #(
   assign o_axi_ar_region_err = w_ar_region_err | ~w_ar_region_config_valid;
   assign o_addr_region_config_valid = w_aw_region_config_valid & w_ar_region_config_valid;
 
+  // Report C.26 A1 (REQ-XL-011): every execute region of the configuration package ends at or below 2^34 for RV32.
+  function automatic logic f_exec_regions_ok();
+    logic [64:0] v_end;
+    f_exec_regions_ok = 1'b1;
+    for (int unsigned v_r = 0; v_r < cva6_config_pkg::cva6_cfg.NrExecuteRegionRules; v_r++) begin
+      v_end = {1'b0, cva6_config_pkg::cva6_cfg.ExecuteRegionAddrBase[v_r]} +
+              {1'b0, cva6_config_pkg::cva6_cfg.ExecuteRegionLength[v_r]};
+      if ((LPARA_CORE_XLEN == 32'd32) && (v_end > (65'd1 << 34))) f_exec_regions_ok = 1'b0;
+    end
+  endfunction
+  if (!f_exec_regions_ok()) begin : gen_bad_exec_region
+    $error("RV32: an execute region of cva6_config_pkg ends above 2^34 (REQ-XL-011)");
+  end
+
   m_vlsit_riscv_addr_decode #(
     .PARA_ADDR_REGION_NUM(PARA_ADDR_REGION_NUM),
     .PARA_ADDR_REGION_BASE_LO(PARA_ADDR_REGION_BASE_LO),
     .PARA_ADDR_REGION_BASE_HI(PARA_ADDR_REGION_BASE_HI),
     .PARA_ADDR_REGION_SIZE_LO(PARA_ADDR_REGION_SIZE_LO),
     .PARA_ADDR_REGION_SIZE_HI(PARA_ADDR_REGION_SIZE_HI),
-    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE)
+    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE),
+    .PARA_PA_WIDTH((LPARA_CORE_XLEN == 32'd32) ? 32'd34 : 32'd56)
   ) u_vlsit_riscv_addr_decode_aw (
     .i_phys_addr(w_axi_aw_access_window[75:12]),
     .i_access_bytes(w_axi_aw_access_window[11:0]),
@@ -407,7 +425,8 @@ module m_vlsit_riscv_cpu_tile #(
     .PARA_ADDR_REGION_BASE_HI(PARA_ADDR_REGION_BASE_HI),
     .PARA_ADDR_REGION_SIZE_LO(PARA_ADDR_REGION_SIZE_LO),
     .PARA_ADDR_REGION_SIZE_HI(PARA_ADDR_REGION_SIZE_HI),
-    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE)
+    .PARA_ADDR_REGION_TYPE(PARA_ADDR_REGION_TYPE),
+    .PARA_PA_WIDTH((LPARA_CORE_XLEN == 32'd32) ? 32'd34 : 32'd56)
   ) u_vlsit_riscv_addr_decode_ar (
     .i_phys_addr(w_axi_ar_access_window[75:12]),
     .i_access_bytes(w_axi_ar_access_window[11:0]),

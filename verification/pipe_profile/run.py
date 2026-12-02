@@ -10,6 +10,9 @@ Usage (from any folder):
 Each run prints one JSON line per testcase. For the latency testcases (FP-LAT, MUL-LAT, LD-LAT) the measured cycle
 counts are in the field "cycles" (name -> value) and are compared across builds by suite.py.
 Exit code: 0 when every requested testcase passes, 1 otherwise.
+The repository filelists are flattened per build by scripts/flat_filelist.py into <build>/flat.f (absolute paths of this
+checkout, read with -f) with <build>/sources_manifest.json (sha256 of every source), so the build does not depend on
+the checkout location (report C.26 A9).
 """
 from pathlib import Path
 import argparse
@@ -46,7 +49,9 @@ MIN_FREE_BYTES = int(float(os.environ.get('VLSIT_PIPE_MIN_FREE_GB', '1.0')) * 10
 
 def cfg_name(harts, profile, pipe, xlen):
     tag = os.environ.get('VLSIT_PIPE_TAG', '')          # separate build folder for a diagnostic build
-    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19))  # ..., G17, G18, G19
+    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25))  # ..., G17, G18, G19
+    g = g[:15] if g[15:] == '0' else g                   # names of the builds without G25 unchanged
+    g = g[:14] if g[14:] == '0' else g                   # names of the builds without G24 unchanged
     g = g[:13] if g[13:] == '0' else g                   # names of the builds without G19 unchanged
     g = g[:12] if g[12:] == '0' else g                   # names of the builds without G18 unchanged
     g = g[:11] if g[11:] == '0' else g                   # names of the builds without G17 unchanged
@@ -83,14 +88,18 @@ def build(harts, profile, pipe, jobs, xlen):
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir)]
     base = pipe < 0                      # baseline: original filelist and the testbench without the PIPE parameter
     if not base:
-        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19)]
+        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25)]
         cmd += [f"-GG11D_ID={os.environ.get('VLSIT_G11D_ID', '4')}", f"-GG11D_SUB={os.environ.get('VLSIT_G11D_SUB', '2')}"]
         cmd += [f"-GG11F_ID={os.environ.get('VLSIT_G11F_ID', '2')}", f"-GG11F_SUB={os.environ.get('VLSIT_G11F_SUB', '1')}"]
     cmd += [str(BASE_WAIVERS if base else WAIVERS)] if xlen == 32 else ['-DTB_RV64']
     tbdir = LEGACY / 'tb' if base else HERE / 'tb'
     cmd += [f'+incdir+{p.as_posix()}' for p in INCLUDE_DIRS] + [f'+incdir+{tbdir.as_posix()}']
     fl32 = BASE_FILELIST32 if base else FILELIST32
-    cmd += ['-f', str(fl32), str(SVA), str(BASE_TB if base else TB)] if xlen == 32 else ['-f', str(FILELIST64), str(TB)]
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import flat_filelist
+    flat = out / 'flat.f'
+    flat_filelist.write_flat(fl32 if xlen == 32 else FILELIST64, flat, out / 'sources_manifest.json')
+    cmd += ['-f', str(flat), str(SVA), str(BASE_TB if base else TB)] if xlen == 32 else ['-f', str(flat), str(TB)]
     cmd += os.environ.get('VLSIT_PIPE_EXTRA_SV', '').split()      # diagnostic probes bound into the design (no RTL edit)
     log = out / 'verilate.log'
     t0 = time.monotonic()

@@ -51,6 +51,8 @@
 // Pass PARA_TIMING_G18 and PARA_TIMING_G19 to CVA6 as VlsitG18 and VlsitG19.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_LRSC_HOLD_CYCLES to CVA6 as VlsitLrscHold.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G24 and PARA_TIMING_G25 to CVA6 as VlsitG24 and VlsitG25.
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -153,6 +155,16 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G19 = 32'd0,
+  // Parameter Description: compile-time option G24, PMP check of the page-table walker with the precomputed NAPOT
+  // mask/base, registered one clock before use, with replay after a PMP CSR write (requires PARA_TIMING_PIPE >= 2).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G24 = 32'd0,
+  // Parameter Description: compile-time option G25, NAPOT mask/base cache computed from the stored pmpaddr (one
+  // clock after the write); requires PARA_TIMING_PIPE >= 2, PARA_TIMING_G11D = 1 and PARA_TIMING_G11F = 1.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G25 = 32'd0,
   // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
   // (LR/SC forward progress, report Section C.23).
   // Parameter values: 0 = no hold, 16 to 255; default 64.
@@ -484,6 +496,8 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG17(32'(PARA_TIMING_G17)),
     .VlsitG18(32'(PARA_TIMING_G18)),
     .VlsitG19(32'(PARA_TIMING_G19)),
+    .VlsitG24(32'(PARA_TIMING_G24)),
+    .VlsitG25(32'(PARA_TIMING_G25)),
     .VlsitLrscHold(32'(PARA_LRSC_HOLD_CYCLES)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),

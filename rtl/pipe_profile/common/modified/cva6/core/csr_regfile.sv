@@ -35,6 +35,11 @@
 // reads and RVFI; a write of MINSTRET/MINSTRETH applies the increment of its own clock directly.
 // 2026-11-30 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG11d: pmp_written_o, high in the clock in which a changed pmpcfg/pmpaddr value becomes visible.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG24: pmp_wr_o, registered "a CSR write to pmpcfg*/pmpaddr* committed" (decode only), and its copy
+// one clock later, for the page-table walker's registered PMP result.
+// Timing option VlsitG25: the NAPOT mask/base cache is computed from pmpaddr_q (one clock after the write) instead of
+// pmpaddr_next; it is stale only in the clock in which pmp_written_o is high (requires VlsitG11d).
 
 module csr_regfile
   import ariane_pkg::*;
@@ -44,6 +49,10 @@ module csr_regfile
     parameter int unsigned           VlsitG10           = 0,
     // G11d: 1 = export pmp_written_o (flush of the cached PMP results)
     parameter int unsigned           VlsitG11d          = 0,
+    // G24: 1 = export pmp_wr_o
+    parameter int unsigned           VlsitG24           = 0,
+    // G25: 1 = NAPOT cache from pmpaddr_q
+    parameter int unsigned           VlsitG25           = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg            = config_pkg::cva6_cfg_empty,
     parameter type                   exception_t        = logic,
     parameter type                   jvt_t              = logic,
@@ -159,6 +168,8 @@ module csr_regfile
     output logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_o,
     // G11d: a pmpcfg or pmpaddr value changed at the last clock edge (new values visible now) - EX_STAGE
     output logic pmp_written_o,
+    // G24: [0] a CSR write to pmpcfg*/pmpaddr* committed at the last clock edge, [1] the same one clock earlier - EX_STAGE
+    output logic [1:0] pmp_wr_o,
     // TO_BE_COMPLETED - EX_STAGE
     output logic [CVA6Cfg.PPNW-1:0] vsatp_ppn_o,
     // TO_BE_COMPLETED - EX_STAGE
@@ -3218,6 +3229,8 @@ module csr_regfile
 
   // PIPE_PMP and above: NAPOT mask and base of every PMP entry, computed from the value that pmpaddr takes
   // at this clock edge, so they always equal what pmp_entry would compute from pmpaddr_q.
+  // G25: computed from pmpaddr_q instead, so they equal it from the clock after a change (the stale clock is the
+  // clock with pmp_written_o; G11d/G11f take no PMP decision in it, G24 replays).
   if (VlsitPipe >= 2) begin : gen_pmp_napot_cache
     for (genvar i = 0; i < CVA6Cfg.NrPMPEntries; i++) begin : gen_entry
       logic [CVA6Cfg.PLEN-1:0] conf_addr_n;
@@ -3225,7 +3238,9 @@ module csr_regfile
       logic [31:0] size;
       logic [CVA6Cfg.PLEN-1:0] mask_d, base_d;
       logic [CVA6Cfg.PLEN-1:0] reg_mask, reg_base;
-      assign conf_addr_n = {2'b11, ~pmpaddr_next[i]};
+      logic [CVA6Cfg.PLEN-3:0] napot_src;
+      assign napot_src = (VlsitG25 != 0) ? pmpaddr_q[i] : pmpaddr_next[i];
+      assign conf_addr_n = {2'b11, ~napot_src};
       lzc #(
           .WIDTH(CVA6Cfg.PLEN),
           .MODE (1'b0)
@@ -3236,7 +3251,7 @@ module csr_regfile
       );
       assign size = {{(32 - $clog2(CVA6Cfg.PLEN)) {1'b0}}, trail_ones} + 32'd3;
       assign mask_d = '1 << size;
-      assign base_d = ({2'b0, pmpaddr_next[i]} << 2) & mask_d;
+      assign base_d = ({2'b0, napot_src} << 2) & mask_d;
       always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_napot
         if (~rst_ni) begin
           // Reset value of pmp_entry for conf_addr_i = 0: size = 3, base = 0.
@@ -3268,6 +3283,71 @@ module csr_regfile
   end else begin : gen_g11d_pmp_written_off
     assign pmp_written_o = 1'b0;
   end
+
+  // G24: registered "a CSR write to pmpcfg* (0x3A0-0x3AF) or pmpaddr* (0x3B0-0x3EF) is committing", decoded from the
+  // operation and the (registered) CSR address only; also high for a write that does not change the value.
+  if (VlsitG24 != 0) begin : gen_g24_pmp_wr
+    logic pmp_wr_d;
+    logic [1:0] pmp_wr_q;
+    assign pmp_wr_d = (csr_op_i inside {CSR_WRITE, CSR_SET, CSR_CLEAR}) &&
+                      (csr_addr_i[11:4] inside {8'h3A, 8'h3B, 8'h3C, 8'h3D, 8'h3E});
+    always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_pmp_wr
+      if (~rst_ni) pmp_wr_q <= '0;
+      else pmp_wr_q <= {pmp_wr_q[0], pmp_wr_d};
+    end
+    assign pmp_wr_o = pmp_wr_q;
+  end else begin : gen_g24_pmp_wr_off
+    assign pmp_wr_o = '0;
+  end
+
+  if ((VlsitG25 > 1) || (VlsitG24 > 1)) begin : gen_bad_g24_g25
+    $error("VlsitG24 and VlsitG25 must be 0 or 1");
+  end
+  if ((VlsitG25 != 0) && ((VlsitPipe < 2) || (VlsitG11d == 0))) begin : gen_bad_g25_dep
+    $error("VlsitG25 requires VlsitPipe >= 2 and VlsitG11d = 1");
+  end
+
+  //pragma translate_off
+  // G25-EQ: in every clock without a PMP value change at the last edge, the cached NAPOT mask/base of every entry
+  // equal the NAPOT computed from pmpaddr_q; G24-WR: every value change is covered by pmp_wr_o[0].
+  int unsigned g25_eq_errors = 0, g25_eq_stale = 0, g24_wr_errors = 0;
+  logic g25_chg_q = 1'b0;
+  always_ff @(posedge clk_i) begin : p_g25_eq
+    if (!rst_ni) begin
+      g25_chg_q <= 1'b0;
+    end else begin
+      g25_chg_q <= (pmpaddr_next[CVA6Cfg.NrPMPEntries-1:0] != pmpaddr_q[CVA6Cfg.NrPMPEntries-1:0]) ||
+                   (pmpcfg_next[CVA6Cfg.NrPMPEntries-1:0] != pmpcfg_q[CVA6Cfg.NrPMPEntries-1:0]);
+      if ((VlsitG24 != 0) && g25_chg_q && !pmp_wr_o[0]) begin
+        g24_wr_errors <= g24_wr_errors + 1;
+        if (g24_wr_errors < 5) $display("G24-WR MISMATCH t=%0t PMP value changed without pmp_wr", $time);
+      end
+      if ((VlsitPipe >= 2) && (VlsitG25 != 0)) begin
+        if (g25_chg_q) g25_eq_stale <= g25_eq_stale + 1;
+        else begin
+          for (int unsigned i = 0; i < CVA6Cfg.NrPMPEntries; i++) begin
+            automatic logic [CVA6Cfg.PLEN-1:0] m;
+            automatic int unsigned s;
+            s = 3;
+            for (int unsigned b = 0; b < CVA6Cfg.PLEN - 2; b++) begin
+              if (pmpaddr_q[i][b] && (s == b + 3)) s = b + 4;
+            end
+            m = '1 << s;
+            if ((pmp_napot_mask_o[i] !== m) || (pmp_napot_base_o[i] !== (({2'b0, pmpaddr_q[i]} << 2) & m))) begin
+              g25_eq_errors <= g25_eq_errors + 1;
+              if (g25_eq_errors < 5) $display("G25-EQ MISMATCH t=%0t entry %0d", $time, i);
+            end
+          end
+        end
+      end
+    end
+  end
+  final begin
+    if (VlsitG24 != 0) $display("G24-WR mismatches %0d", g24_wr_errors);
+    if ((VlsitPipe >= 2) && (VlsitG25 != 0))
+      $display("G25-EQ mismatches %0d (stale clocks %0d)", g25_eq_errors, g25_eq_stale);
+  end
+  //pragma translate_on
 
   //-------------
   // Trigger Module

@@ -26,6 +26,17 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.14, 2026-12-01.** Section 8.4.15 describes S2, S5, S7 and S11 in full (path, change, reason, cost); Section 14.2 lists the corrective changes BUG-001a (TLB multiple-hit assertion, verification only) and BUG-001b (HPDcache fixed-arbiter grant, REF-001 DEC-049 and Section 14.9); the timing reports are consolidated in `project_support/reports/RV32_TIMING_REPORT.md`.
 
+**Revision 0.19, 2026-12-02.** Report C.26 (implementation review `vlsit_impl_2026-12-02`):
+- REQ-XL-011 is enforced in RTL: `m_vlsit_riscv_addr_decode` takes `PARA_PA_WIDTH` (34 in the RV32 tiles) and stops elaboration on an invalid region table; the RV32 tiles check the execute regions of the configuration package (TEST-111 script).
+- Section 4 gives the implementation state of each configuration.
+- Section 7 records the clock and reset ports of the TOP.
+- Section 15.6 records the scripted TEST-110, TEST-111 and TEST-114 evidence.
+- Section 20.1 updates the open items.
+
+**Revision 0.18, 2026-12-02.** DEC-110 and Section 14.6 (Figure 14-1): BUG-003, exception class and priority of data accesses in the pipeline build. A data PMP fault no longer replaces an MMU exception; the walker's PMP fault of a store is a store/AMO access fault with Sv32; LR is a load for translation permissions, PMP and exception causes; a misaligned LR raises a load address-misaligned exception. Sections 8.4.13 and 8.4.23 updated.
+
+**Revision 0.17, 2026-12-02.** Sections 8.4.23 and 8.4.24 add the timing options `PARA_TIMING_G24` (PMP check of the page-table walker with the precomputed NAPOT mask, registered one clock before use, with replay after a PMP CSR write) and `PARA_TIMING_G25` (NAPOT cache computed from the stored `pmpaddr`; requires G11d and G11f), with Figures 8.4-X and 8.4-Y. Correction: S4 never applied to the walker's own PMP check (the third-party walker was compiled unchanged); 8.4.2, 8.4.13, 8.4.17 and 8.4.18 updated.
+
 **Revision 0.16, 2026-12-02.** Adds the TOP parameter `PARA_LRSC_HOLD_CYCLES` (LR/SC probe hold, default 64) of the multi-hart synchronization fixes; the fixes themselves are specified in main HDS Section 14.10 (DEC-050).
 
 **Revision 0.15, 2026-12-01.** Sections 8.4.21 and 8.4.22 add the timing options `PARA_TIMING_G18` (LSU address and sum-addressed DTLB lookup) and `PARA_TIMING_G19` (register-file write register with an exact read view), both cycle-exact, with Figures 8.4-V and 8.4-W; 8.4.17 and 8.4.18 updated.
@@ -156,8 +167,8 @@ Any change to the RV32 configuration package, the AXI widths, the line width or 
 
 | Configuration | Contents | Selection mechanism | Status |
 |---|---|---|---|
-| CFG-RV32-2 | Two RV32 harts, AXI TOP | RV32 filelist + PARA_CPU_NUM=2 | Specified, no RTL yet |
-| CFG-RV32-4 | Four RV32 harts, AXI TOP | RV32 filelist + PARA_CPU_NUM=4 | Specified, no RTL yet |
+| CFG-RV32-2 | Two RV32 harts, AXI TOP | RV32 filelist + PARA_CPU_NUM=2 | Implemented (task-start `rtl/rv32_profile/filelist_rv32.f`, pipeline `rtl/pipe_profile/filelist_pipe_rv32.f`); linted (TEST-114, 2026-12-02); directed simulation TC-01 to TC-10 and the pipeline suites pass (Section 15.5, report Part C); synthesized only as DC trial runs (report Parts B and F); not signed off |
+| CFG-RV32-4 | Four RV32 harts, AXI TOP | RV32 filelist + PARA_CPU_NUM=4 | Implemented; linted (TEST-114); TC-01 to TC-10 and the sync tests pass with 4 harts; not synthesized; not signed off |
 | CFG-AXI-2/4 (base) | 64-bit harts | Base filelist | Implemented (REF-001) |
 
 The XLEN choice is a compile-time filelist choice, not a TOP parameter: CVA6 takes its configuration from the package `cva6_config_pkg`, and SystemVerilog cannot select a package by parameter. The RV32 filelist replaces only the configuration package file and adds the adapted tile source; every other file is shared with the 64-bit filelist.
@@ -240,7 +251,7 @@ Unchanged from REF-001 Section 6.4. The irq_i mapping (bit 0 MEIP, bit 1 SEIP) i
 
 ### 7.1 Clock domains
 
-One synchronous cluster clock, as in REF-001 Section 7.1.
+One synchronous cluster clock, as in REF-001 Section 7.1. The TOP has exactly one clock input, `i_clk_cluster`, and one reset input, `i_rst_n_cluster` (active low); every other TOP port is synchronous to `i_clk_cluster` (checked on `m_vlsit_riscv_cluster_axi_top.sv` of both RV32 filelists, 2026-12-02). CDC and RDC sign-off of the SoC crossings at these ports belongs to the SoC integration plan.
 
 ### 7.2 CDC and RDC
 
@@ -436,9 +447,11 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G17` | 0 or 1 | `VlsitG17` in CVA6, `issue_stage`, `scoreboard` | write-back result registered per port, entry written one clock later, exact result view (Section 8.4.20) |
 | `PARA_TIMING_G18` | 0 or 1 | `VlsitG18` in CVA6, `ex_stage`, `load_store_unit`, `cva6_mmu`, `cva6_tlb` (data TLB) | no LSU operand silencing; sum-addressed DTLB (and G11d) compare on the two addends of the address (Section 8.4.21) |
 | `PARA_TIMING_G19` | 0 or 1 | `VlsitG19` in CVA6, `issue_stage`, `issue_read_operands` | register-file write ports registered one clock, exact read view (Section 8.4.22) |
+| `PARA_TIMING_G24` | 0 or 1; 1 requires `PARA_TIMING_PIPE` >= 2 | `VlsitG24` in CVA6, `csr_regfile` (`pmp_wr`), `ex_stage`, `load_store_unit`, `cva6_mmu`, pipeline copy of `cva6_ptw` | PMP check of the page-table walker with the precomputed NAPOT mask, registered one clock before use, replay after a PMP CSR write (Section 8.4.23) |
+| `PARA_TIMING_G25` | 0 or 1; 1 requires `PARA_TIMING_PIPE` >= 2, `PARA_TIMING_G11D` = 1 and `PARA_TIMING_G11F` = 1 | `VlsitG25` in CVA6, `csr_regfile`, `cva6_mmu`, `cva6_ptw` | NAPOT mask/base cache computed from `pmpaddr_q` (one clock after the write) (Section 8.4.24) |
 | `PARA_LRSC_HOLD_CYCLES` | 0, or 16 to 255; default 64 | `VlsitLrscHold` in CVA6, `LrscHoldCycles` in the HPDcache subsystem, wrapper, `hpdcache` and `hpdcache_ctrl` | not a timing option: cycles a line stays held from coherence probes after an LR (LR/SC forward progress; main HDS Section 14.10, DEC-050) |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`, `gen_bad_g14a`, `gen_bad_g17`, `gen_bad_g18`, `gen_bad_g19`, `gen_bad_lrsc_hold`; `cva6_tlb` adds `gen_bad_g18` and `issue_read_operands` `gen_bad_g19_fpga`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`, `gen_bad_g14a`, `gen_bad_g17`, `gen_bad_g18`, `gen_bad_g19`, `gen_bad_g24`, `gen_bad_g25`, `gen_bad_lrsc_hold`; `cva6_ptw` adds `gen_bad_g24`, `csr_regfile` adds `gen_bad_g24_g25` and `gen_bad_g25_dep`; `cva6_tlb` adds `gen_bad_g18` and `issue_read_operands` `gen_bad_g19_fpga`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -449,7 +462,7 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | S2 | PIPE >= 1 | FPU, `fpu_wrap.sv` | one more FPnew output stage: FP32 compute 2 -> 3, conversion 2 -> 3 | FMA `inp_pipe_op_q -> mid_pipe_sum_q` (2.2 %) | +1 cycle per FP operation (FP-LAT +16 over 16, CVT-LAT +16 over 8 pairs) | simulated |
 | S3 | PIPE >= 1 | sharer directory, `m_vlsit_riscv_sharer_directory.sv` | elastic lookup request register per bank | fabric -> directory (with G3: 16.2 %) | LD-LAT 0 to +3 cycles over eight misses (accepted range 0 to +16) | simulated |
 | S5 | PIPE >= 1 | cluster TOP, `m_vlsit_riscv_cluster_axi_top.sv` | two-entry spill register on AXI4-Lite B and R | `i_axil_bready` -> CSR FIFO (0.5 %) | +1 cycle per AXI4-Lite response | not simulated (no AXI4-Lite master in the testbench) |
-| S4 | PIPE >= 2 | CSR file and PMP, `csr_regfile.sv`, `pmp*.sv` | NAPOT mask and base computed on the `pmpaddr` write and registered | `pmpaddr_q` -> PMP -> TLB entry fill (36.5 %), part of the frontend paths | none | simulated (PMP-NAPOT) |
+| S4 | PIPE >= 2 | CSR file and PMP, `csr_regfile.sv`, `pmp*.sv` | NAPOT mask and base computed on the `pmpaddr` write and registered; used by the data and fetch checks (`pmp_data_if`) and by G11d/G11f, **not** by the page-table walker (its PMP check uses the cache only with G24) | `pmpaddr_q` -> data and fetch PMP checks, part of the frontend paths | none | simulated (PMP-NAPOT) |
 | S7 | PIPE 3 | TLB, `cva6_tlb.sv` | per-entry ASID-match flag from the next ASID and the entry fill | no path in the 32-bit data | none | simulated (ASID-SW, ASID-BACK) |
 | S8 | PIPE 3, asynchronous directory read only | sharer directory | PLRU update of a lookup hit applied one clock later | directory PLRU (profiles 0 and 1) | none | simulated |
 | S11 | PIPE 3 | performance counters, `perf_counters.sv` | event inputs registered before counting | no path in the 32-bit data | events counted one clock later | not simulated |
@@ -466,6 +479,8 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G17 | `PARA_TIMING_G17` | scoreboard, `scoreboard.sv` | write-back result registered per port (`wbq`) and written into the entry one clock later; forwarding and commit read `result_view` | execution unit -> `wbdata` -> entry select and enable of `sbe.result` (512 endpoints) | none (cycle-exact) | simulated (G17-EQ, identical traces) |
 | G18 | `PARA_TIMING_G18` | execute stage, LSU, MMU, data TLB | no LSU operand silencing; the DTLB compares its tags with the two addends of the address (sum-addressed), so the address adder leaves the lookup path | `fu_data_q` -> adder -> DTLB -> hit -> load/store FSM -> bypass FIFO enable (336 + 48 + 16 endpoints, up to 34 cells) | none (cycle-exact) | simulated (G18-EQ, identical traces) |
 | G19 | `PARA_TIMING_G19` | issue stage, `issue_read_operands.sv` | register-file write ports registered (`wq`), written one clock later; read ports return the exact view | commit decision -> write decode -> write enable of every register word (87 endpoints) | none (cycle-exact) | simulated (G19-EQ, identical traces) |
+| G24 | `PARA_TIMING_G24` | page-table walker (pipeline copy `cva6_ptw.sv`), CSR file | walker PMP check with the cached NAPOT mask; result registered (`allow_q`) one clock before `PTE_LOOKUP` uses it; replay of a response while the result is not exact | `pmpaddr_q` -> walker PMP -> TLB entry fill (1,899 endpoints at 800 MHz TT) | none, except at most two clocks for a PTE response within two clocks after a PMP CSR write | simulated (G24-EQ, PTW-PMP, PTW-PMP-WR) |
+| G25 | `PARA_TIMING_G25` | CSR file, `csr_regfile.sv` | NAPOT cache computed from `pmpaddr_q` instead of `pmpaddr_next` | commit -> CSR write -> `lzc` -> NAPOT cache (669 endpoints at 800 MHz TT) | none (with G11d and G11f) | simulated (G25-EQ, G25-USE) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
 Verification of every simulated item: lint 0 warnings and 0 errors, and the regression of `verification/pipe_profile` (TC-01 to TC-10, PMP-NAPOT, ASID-SW, Zkn, multiplier, S-box and directory tests, latency tests) on profiles 0 and 2 with PIPE 0 and 3 and the option combinations listed in `project_support/reports/RV32_TIMING_REPORT.md` sections C.9, C.12, C.13, C.15, C.16, C.17, C.19, C.20 and C.21.
@@ -609,7 +624,7 @@ Verification: `G12-EQ` (operands equal to the original expression in every clock
 
 **Figure 8.4-N.** The data access path before and after G11d.
 
-*Path.* A load or store is translated in clock 1 (DTLB lookup; `lsu_dtlb_hit_o` returns in the same clock, always 1 when translation is off). In clock 2, `cva6_mmu` forms the physical address from the registered DTLB result, and `pmp_data_if` runs the full PMP check of the 8 entries on it (`i_pmp_data`); a refusal becomes a load or store access fault, which the load unit uses to kill the HPDcache request or send the tag. In synthesis run tp2 at 1.282 ns, 119 endpoints have their worst path through this check (14 to 28 cells of PMP logic, worst −0.474 ns) and 52 more start at `pmpaddr_q` and run through PMP logic merged into the LSU (`project_support/reports/RV32_TIMING_REPORT.md` Section C.18.2). The PMP check of the page-table walker (S4) and of the instruction fetch are not changed by G11d.
+*Path.* A load or store is translated in clock 1 (DTLB lookup; `lsu_dtlb_hit_o` returns in the same clock, always 1 when translation is off). In clock 2, `cva6_mmu` forms the physical address from the registered DTLB result, and `pmp_data_if` runs the full PMP check of the 8 entries on it (`i_pmp_data`); a refusal becomes a load or store access fault, which the load unit uses to kill the HPDcache request or send the tag. In synthesis run tp2 at 1.282 ns, 119 endpoints have their worst path through this check (14 to 28 cells of PMP logic, worst −0.474 ns) and 52 more start at `pmpaddr_q` and run through PMP logic merged into the LSU (`project_support/reports/RV32_TIMING_REPORT.md` Section C.18.2). The PMP check of the page-table walker (G24, Section 8.4.23) and of the instruction fetch (G11f) are not changed by G11d. Since BUG-003 F1 (Section 14.6) the cached decision applies only to an access without an MMU exception, so a page fault keeps its cause with and without G11d.
 
 *Change.* The decision is taken in clock 1 from cached information and registered (`allow_q`, `ready_q`); in clock 2 `pmp_data_if` raises the access fault from `allow_q` (one AND-OR level). The cached information has three levels:
 
@@ -746,7 +761,8 @@ Open items: the timing effect of every option is unmeasured until a synthesis ru
 | `68a7b0c` | 2026-11-30 | G11d | PMP decision of loads and stores from cached page summaries (8.4.13) | +2 per DTLB refill, a few per page without a cached result |
 | `10cc62c` | 2026-12-01 | G11f | X decision of fetches from cached summaries (8.4.14) | +2 per ITLB refill, a few per code page without a cached result |
 | `8df847c` | 2026-12-01 | G14a, G17 | directory read address from the lookup set; scoreboard result register with view (8.4.19, 8.4.20) | cycle-exact |
-| (this revision) | 2026-12-01 | G18, G19 | sum-addressed DTLB lookup, no LSU silencing; register-file write register with view (8.4.21, 8.4.22) | cycle-exact |
+| `b057eed` | 2026-12-01 | G18, G19 | sum-addressed DTLB lookup, no LSU silencing; register-file write register with view (8.4.21, 8.4.22) | cycle-exact |
+| (this revision) | 2026-12-02 | G24, G25 | walker PMP result registered with replay; NAPOT cache from `pmpaddr_q` (8.4.23, 8.4.24) | cycle-exact except a PTE response within two clocks after a PMP CSR write |
 
 *Recommended configuration for 1.282 ns (600 MHz with the 30 % margin):* `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=3`, `PARA_TIMING_G2` to `PARA_TIMING_G7` = 1, `PARA_TIMING_G10=1`, `PARA_TIMING_G12=1`, `PARA_TIMING_G11D=1` (sizes 4 and 2), `PARA_TIMING_G11F=1` (sizes 2 and 1). The configuration without cycle cost is the first row of 8.4.16. Measured cycle effect of the whole regression (TP2 PIPE3, first touch of every page included): reference 84,308 cycles, G11d 84,994 (+0.8 %), G11d + G11f 85,580 (+1.5 %); the latency chains of S2, G2 and G4 grow as listed in 8.4.2, all other chains are unchanged.
 
@@ -762,7 +778,7 @@ Open items: the timing effect of every option is unmeasured until a synthesis ru
 
 | Endpoint family (1.282 ns) | Endpoints | Closed with all options | Remaining |
 |---|---:|---:|---:|
-| PMP -> TLB entries | 3,185 | 3,185 | 0 |
+| PMP -> TLB entries (see note) | 3,185 | 3,185 | 0 |
 | Sharer directory | 1,455 | 455 | 1,000 |
 | Write-back loop (scoreboard result, operands, flush address) | 768 | 171 | 597 |
 | Frontend, I-cache, commit, CSR | 754 | 237 | 517 |
@@ -780,9 +796,11 @@ Open items: the timing effect of every option is unmeasured until a synthesis ru
 | PMU counters | 6 | 0 | 6 |
 | **Total** | **10,000** | **5,199** | **4,801** |
 
+Note (2026-12-02): the "PMP -> TLB entries" row assumed that S4 shortens the walker's PMP check; it does not (the walker compiled the third-party file unchanged), and the DC run at 800 MHz TT still shows 1,899 such endpoints; G24 and G25 (8.4.23, 8.4.24) address them.
+
 Assuming the 29,242 less critical endpoints (slack −0.30 ns to 0) close at least at the same rate, the recommended configuration resolves at least about 20,400 of the 39,242 violating paths; **1.282 ns is not reached**. Section 8.4.18 analyses what remains.
 
-#### 8.4.18 Remaining paths and closure plan (proposal; G14a, G17, G18 and G19 implemented in 8.4.19 to 8.4.22)
+#### 8.4.18 Remaining paths and closure plan (proposal; G14a, G17, G18, G19, G24 and G25 implemented in 8.4.19 to 8.4.24)
 
 Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT figures assume a TT/SS speed ratio of 1.45, 50 ps uncertainty and +10 % wire delay, to be confirmed with a TT library): 600 MHz SS with 30 % margin 29.5; 1 GHz TT without margin 28.9; 1 GHz TT with 30 % margin 21.4; 1 GHz SS with 30 % margin 16.8. The pipeline has six stages (PC generation, fetch with a two-clock I-cache, decode, issue, execute, commit). The families still failing at 1.282 ns (8.4.17) lie outside the one-cycle loops (ALU -> ALU, load -> use, taken branch), so they can be closed without adding cycles to those loops; adding a stage inside a loop would cost CPI (first-order model: ALU -> ALU +9.3 %, taken branch +6.1 %, load -> use +5.2 %, branch mispredict +1.0 %, L1 miss path +0.3 %).
 
@@ -799,8 +817,10 @@ Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT 
 | G21 | page-table walker | next-level address registered | +1 per walk level |
 | G13 | frontend | RVC predecode at I-cache refill | none |
 | G23 | LLC internal | registered internal decisions, or LLC read started in parallel with the directory | none / +1 per L1 miss |
+| G24 (implemented, 8.4.23) | walker PMP -> TLB fill | cached NAPOT mask in the walker, PMP result registered one clock before use, replay after a PMP CSR write | none (replay only after a PMP CSR write) |
+| G25 (implemented, 8.4.24) | NAPOT cache | cache computed from `pmpaddr_q`; the stale clock is covered by the G11d/G11f hold | none |
 
-1 GHz TT without margin needs the same plan. 1 GHz TT with 30 % margin needs a deeper pipeline (about nine to ten stages: three-stage fetch with a next-line predictor, two issue stages, three-clock load, split fast/slow ALU): first-order CPI 1.60 instead of 1.48, absolute performance 1.54 times the 600 MHz design, 1.99 times with dual issue. 1 GHz SS with 30 % margin is not considered practical on this process (the ALU alone exceeds 16.8 cells). Details: `project_support/reports/RV32_TIMING_REPORT.md` (Part D). Except G14a, G17, G18 and G19, none of these options is implemented; each needs its own approved plan.
+1 GHz TT without margin needs the same plan. 1 GHz TT with 30 % margin needs a deeper pipeline (about nine to ten stages: three-stage fetch with a next-line predictor, two issue stages, three-clock load, split fast/slow ALU): first-order CPI 1.60 instead of 1.48, absolute performance 1.54 times the 600 MHz design, 1.99 times with dual issue. 1 GHz SS with 30 % margin is not considered practical on this process (the ALU alone exceeds 16.8 cells). Details: `project_support/reports/RV32_TIMING_REPORT.md` (Part D). Except G14a, G17, G18, G19, G24 and G25, none of these options is implemented; each needs its own approved plan.
 
 #### 8.4.19 G14a: directory array read with the lookup set
 
@@ -857,6 +877,36 @@ Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT 
 *Why it is cycle-exact.* Today a commit in clock t is visible in the register file from clock t+1; with G19 it is in `wq` at t+1, where the view returns it, and in the register file from t+2. A commit to the same register in t+1 reloads `wq` and wins at t+2, as today; `x0` is never forwarded. Simulation-only shadow register files written with today's rule are compared with every read port in every clock (`G19-EQ`).
 
 *Effect and cost.* The commit decision ends at the two `wq` write-enable bits (as `inc_q` of G10); the decode and the word enables start at `wq` [estimate: the 87 endpoints close]. New logic: a 5-bit compare per read port and commit port and one 2:1 multiplexer on the register-file read data in front of the operand multiplexer, from registered sources. Cost: 2 x (1 + 1 + 5 + 32) flip-flops per tile. ASIC register files only (`gen_bad_g19_fpga` with `FpgaEn`). Parameter `PARA_TIMING_G19` (range check `gen_bad_g19`). Verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.22.
+
+#### 8.4.23 G24: PMP check of the page-table walker
+
+![G24 before and after](figures/timing_options/g24_ptw_pmp.svg)
+
+**Figure 8.4-X.** The walker's PMP path before and after G24, and the replay after a PMP CSR write.
+
+*Path.* The walker checks every page-table read against the PMP as an S-mode read (`i_pmp_ptw` on `ptw_pptr_q`). Before G24 the pipeline build compiled the third-party walker unchanged, so this instance computed the NAPOT mask of every entry itself (`lzc` and shifter): S4 did not reach it. In `PTE_LOOKUP` the result decides whether the TLB is updated, so the path ran `pmpaddr_q` -> PMP (27 cells) -> walker decision -> shared TLB update -> DTLB / ITLB entry (7 cells): 1,899 failing endpoints in the DC run at 800 MHz TT (`project_support/reports/RV32_TIMING_REPORT.md` Part F).
+
+*Change.* A pipeline copy of the walker (`rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_ptw.sv`, identical at `VlsitG24` = 0) uses the precomputed NAPOT mask and base of S4 and registers the result every clock (`allow_q`), with `allow_vld_q` = "the address has not changed since the last clock" (state `WAIT_GRANT`, or `PTE_LOOKUP` without a response, or a replay). `PTE_LOOKUP` decides with `allow_q`. A response is replayed (the PTE data register holds, the registered valid is set again, the PTE is evaluated one clock later) when the result is not exact: `allow_vld_q` low, or `pmp_wr[0]` (a CSR write to `pmpcfg*`/`pmpaddr*` committed at the last clock edge), or with G25 `pmp_wr[1]` (the same one edge earlier). `pmp_wr` is decoded in the CSR file from the committing operation and the CSR address only (0x3A0 to 0x3EF), without a value compare.
+
+*Why the decisions are exact.* The response is registered and comes at the earliest two clocks after `ptw_pptr_q` is set (tag one clock after the grant), so `allow_q` of the consuming clock belongs to the same address; the PMP configuration of the previous clock equals the current one unless a PMP CSR write committed in between, and then the response is replayed. Every decision therefore equals the full PMP check of the consuming clock; a simulation-only reference check with the NAPOT computed from `pmpaddr` compares them (`G24-EQ`) and counts replays.
+
+*Effect and cost.* Paths about 15 to 18 cells to `allow_q` and 8 to 10 cells from `allow_q` to the TLB entries [estimate, to be confirmed by DC]. Cycles: none, except that a PTE response within two clocks after a committed PMP CSR write is evaluated one or two clocks later (software executes SFENCE.VMA after a PMP change, privileged ISA PMP section). Area: three flip-flops and the hold of the 32-bit PTE register per walker; the walker's own NAPOT logic is removed. Parameter `PARA_TIMING_G24` (range checks `gen_bad_g24` in the TOP and the walker). Verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.24 (PTW-PMP, PTW-PMP-WR, `G24-EQ`).
+
+The store whose page-table read is refused by the PMP is reported as a store/AMO access fault (cause 7) since BUG-003 F2 (Section 14.6); before it, Sv32 reported cause 5.
+
+#### 8.4.24 G25: NAPOT cache from the stored address
+
+![G25 before and after](figures/timing_options/g25_napot.svg)
+
+**Figure 8.4-Y.** The input of the NAPOT cache before and after G25, and its stale clock.
+
+*Path.* S4 computes the NAPOT mask and base of every entry from `pmpaddr_next`, the value written in the committing clock, so that the cache changes at the same edge as `pmpaddr_q`. The path therefore contains the commit decision and the CSR write (`commit_pointer_q` -> commit -> CSR decode and lock rules -> `pmpaddr_next`, about 28 cells) followed by `lzc`, `size + 3` and the shift (about 12 cells): 669 failing endpoints at 800 MHz TT.
+
+*Change.* The cache takes `pmpaddr_q` as its input (`csr_regfile.sv`, `gen_pmp_napot_cache`); it equals the NAPOT of `pmpaddr_q` in every clock except the first clock after a value change, the clock in which G11d's `pmp_written` is high. In that clock G11d takes no load or store decision and completes no fill, G11f takes no fetch decision and completes no fill (their flush), and G24 replays a walker response. G25 therefore requires `PARA_TIMING_PIPE` >= 2, G11d and G11f (range checks `gen_bad_g25` in the TOP, `gen_bad_g25_dep` in the CSR file); without G11d and G11f the data and fetch checks of `pmp_data_if` would read the stale cache.
+
+*Why it is exact.* Outside the stale clock the cache content is a function of `pmpaddr_q` only, and in the stale clock no consumer uses it. Simulation-only checks: `G25-EQ` compares the cache with the NAPOT of `pmpaddr_q` in every clock without a value change; `G25-USE` reports any G11d/G11f decision or fill in a stale clock.
+
+*Effect and cost.* The cache endpoints start at `pmpaddr_q` (about 12 to 14 cells) [estimate]; no cycle is added to the G11d/G11f build; no area is added. G11d's `pmp_written` value compare stays on the commit path (about 34 cells at TT; to be confirmed by DC). Parameter `PARA_TIMING_G25`. Verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.24.
 
 ## 9. Data representation and arithmetic
 
@@ -968,6 +1018,7 @@ As REF-001 Section 14.1 (VLSIT_RTL_Design_Rule.md v2).
 | rtl/rv32_profile/hpdcache/hpdcache.sv (RV32 copy of the HPDcache top) | MODIFY: REF-001 DEC-048, refill start withheld in a flush allocation clock (DEC-109, 2026-11-29) | The common `rtl/common/modified/hpdcache/rtl/src/hpdcache.sv` carries the same change for the 64-bit builds; the copies differ only in the `PARA_NLINE_W` connection |
 | rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv (NEW, modified copy of the third-party file) | MODIFY: a held grant is qualified with the request, `gnt_o = wait_q ? (gnt_q & req_i) : gnt` (BUG-001b, REF-001 DEC-049, 2026-11-29) | Removes the phantom LOAD accepted after a load withdrawn by a flush; identical while a requester holds its request; REF-001 Section 14.9 and Figure 14-9 |
 | rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv and rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv | MODIFY (verification only): the multiple-hit assertion is checked only on a translating lookup (BUG-001a, 2026-11-28) | With translation off every entry of the same page "hits" by construction (`match_asid` forced to 1) and the result is unused; no synthesized signal changes |
+| rtl/pipe_profile/common/third_party/cva6/core/pmp/src/pmp_data_if.sv, rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_mmu.sv, rtl/pipe_profile/common/modified/cva6/core/load_store_unit.sv (pipeline copies) | MODIFY: BUG-003 F1 to F4 (DEC-110, Section 14.6, 2026-12-02) | Applies to every pipeline build; the task-start RTL `rtl/rv32_profile` is not changed |
 | Every other source | No change | Compiled with the RV32 package |
 
 ### 14.3 Tile adapter rules
@@ -1013,6 +1064,21 @@ The C910 unit follows the RISC-V NaN-boxing rule (ISA Volume I, "NaN Boxing of N
 | Leave as is and document | None | FDIV.S and FSQRT.S return NaN, which violates REQ-XL-004 |
 
 **Verification.** TEST-104 (TC-03) checks every divide and square-root result together with its own fflags value, so a correct flag cannot pass with a wrong result. The cases cover exact and inexact results, division by zero (DZ, signed infinity), 0/0 and the square root of a negative number (NV, canonical NaN), and the static rounding modes RNE, RTZ, RDN and RUP. Expected values come from an exact rational rounding model in `verification/rv32_profile/tests.py` (`f32_round`), cross-checked against the host IEEE 754 single-precision arithmetic for the RNE cases. Results are in Section 15.5.
+
+### 14.6 Exception class and priority of data accesses (BUG-003, DEC-110)
+
+![BUG-003 before and after](figures/timing_options/bug003_exc_priority.svg)
+
+**Figure 14-1.** Exception selection of loads, stores, LR and AMOs before and after BUG-003, with the measured causes.
+
+| Fix | Defect | Change | Reason |
+|---|---|---|---|
+| F1 | `pmp_data_if` replaced every MMU exception except a misalignment with a data access fault when the PMP decision was 0; with G11d the cached decision is 0 for an access without a translated page, so every walker page fault became an access fault; without G11d a page fault on a PMP-refused page did | the data access fault applies only to an access without an MMU exception | a translation fault has no physical access, so no PMP check applies (privileged ISA) |
+| F2 | the walker's PMP fault of a store was a store access fault only for `PtLevels == 3` | a store/AMO access fault for every `PtLevels` | the cause follows the original access type |
+| F3 | LR is executed by the store unit and was translated and PMP-checked as a store (W and D required, store causes) | `lsu_is_store` of the MMU excludes LR (`load_store_unit.sv`) | LR is a load-reserved read (RISC-V formal model: "LR faults like a normal load") |
+| F4 | a misaligned LR raised a store/AMO address-misaligned exception | load address-misaligned (and the load page fault for an address overflow) | as F3 |
+
+Evidence and verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.25 (tests PTW-PMP, PF-PRIO, PF-AMO; measured before the fix in three configurations, all pass after; every other test unchanged).
 
 ## 15. Verification specification
 
@@ -1070,9 +1136,18 @@ Testbench `verification/rv32_profile/` (Verilator 5.053, `--timing --assert`, ti
 
 During the DEC-106 rerun, one test defect was found and fixed: the original TC-03 read fflags after FCVT.W.S 3.75 (RTZ) and expected 0, but the conversion is inexact and must set NX. The check now reads fflags before the conversion (0 expected) and after it (NX expected).
 
+### 15.6 Scripted acceptance evidence (2026-12-02)
+
+| Test | Script | Result |
+|---|---|---|
+| TEST-110 | `verification/rv32_profile/test110/test110.py` | PASS: the TOP of both RV32 filelists has the 111 ports of the base TOP with equal names, directions and ranges; both use the same CSR block source `rtl/common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv` with equal instance parameters |
+| TEST-111 | `verification/rv32_profile/test111/test111.py` | PASS 6 of 6: region ending exactly at 2^34 accepted; ending at 2^34 + 16, base at 2^34, and a 64-bit sum overflow rejected at elaboration; the 64-bit build accepts a region ending at 2^40 |
+| TEST-114 | `verification/rv32_profile/test114/test114.py` | PASS 18 of 18 with 0 warnings and 0 errors: task-start filelist, pipeline PIPE 0 and pipeline PIPE 3 with all options, each at timing profiles 0, 1, 2 with 2 and 4 harts (`test114/evidence/2026-12-02/manifest.json`) |
+| TEST-113 (TC-11) | `verification/pipe_profile/tests_g.py` TC-11 (AXI4-Lite doorbell of the pipeline testbench) | PASS with 2 harts at TP0 PIPE0: counter 0 counts exactly the 21 committed stores of hart 1, snapshot done, selector readback and AXI responses correct; 4 harts not yet run |
+
 ## 16. DFT and testability
 
-Unchanged from REF-001 Section 16, including the DFT hand-off and PD-05.
+Unchanged from REF-001 Section 16, including the DFT hand-off and PD-05. Scan insertion, memory BIST and test modes are owned by the SoC DFT plan; this package contains no DFT-specific RTL, and no DFT sign-off has been run for the RV32 profile.
 
 ## 17. Physical design and timing integration
 
@@ -1119,6 +1194,7 @@ Unchanged from REF-001 Section 18. PMP covers a 34-bit physical space; regions a
 | DEC-106 | Decision | Keep the C910 divide/square-root unit (`DivSqrtSel = THMULTI`) and NaN-box its FP32 operands with ones to 64 bits (Section 14.5) | Correct FDIV.S/FSQRT.S with FLEN=32; same divider, latency and area as the 64-bit profile; no change to the 64-bit build | Confirmed by the designer, 2026-11-26 (RV32 change plan v3) |
 | DEC-107 | Decision | Adopt REF-001 DEC-046 (HPDcache coherent-atomic deadlock fix F1 and F2) in the RV32 profile: `rtl/rv32_profile/hpdcache/hpdcache.sv` passes the grant uniqueness, and `rtl/rv32_profile/filelists/hpdcache_rv32.Flist` uses the fixed `hpdcache_ctrl.sv` and `hpdcache_rtab.sv` (merged into `rtl/common/` on 2026-11-27) | Removes the two TC-07 deadlocks of Section 15.5; behavior with 2 harts unchanged (bit-identical waveforms) | Confirmed by the designer, 2026-11-26 (change plan `doc/specification/HPDCACHE_ATOMIC_DEADLOCK_CHANGE_PLAN.md` v1) |
 | DEC-108 | Decision | Adopt REF-001 DEC-047 (fabric DIR_UPDATE/DIR_CANCEL tag check): `rtl/rv32_profile/filelists/filelist_vlsit_cluster_rv32.f` uses the fixed `m_vlsit_riscv_coh_fabric.sv` (merged into `rtl/common/` on 2026-11-27) | Removes the lost directory update and set-reservation leak; TC-07 passes with 4 harts | Confirmed by the designer, 2026-11-26 (change plan v2) |
+| DEC-110 | Decision | BUG-003 F1 to F4 (Section 14.6) in the pipeline copies of `pmp_data_if.sv`, `cva6_mmu.sv` and `load_store_unit.sv`, for every pipeline build without a parameter | ISA-conformant exception class and priority of data accesses; builds without the corrected cases are cycle-identical | Approved by the designer on 2026-12-02 (report C.25 version 2) |
 | DEC-109 | Decision | Adopt REF-001 DEC-048 (HPDcache: no refill start in a flush allocation clock) in `rtl/rv32_profile/hpdcache/hpdcache.sv`. All RV32 builds, including the pipeline build `rtl/pipe_profile`, compile this copy through `rtl/rv32_profile/filelists/hpdcache_rv32.Flist`, not the common file | Removes the data-array conflict found as BUG-002 (TEST-065 of REF-001 fails at profile 2 with pipeline PIPE 1 to 3 before the fix, passes after; RV32 regression 28/28 PASS at profiles 0 and 2; REF-001 Section 14.8) | Approved by the designer on 2026-11-29 |
 | ASM-101 | Assumption | Target software is RV32 Linux (Sv32) or an RV32 RTOS; RAM sized for Sv32 | Defines feature set | Proposed |
 | DEP-101 | Dependency | Same PDK, SRAM, SDC, corner and workload inputs as REF-001 | PPA and timing | Open |
@@ -1129,8 +1205,11 @@ Unchanged from REF-001 Section 18. PMP covers a 34-bit physical space; regions a
 |---|---|---|
 | OPEN-X32-HPD | RV32 lint (2026-11-26, Verilator 5.053) is clean for 2 and 4 harts and timing profiles 0, 1 and 2, with 68 per-line waivers of upstream XLEN/Sv39 constant-selection patterns (`rtl/rv32_profile/lint/rv32_upstream_waivers.md`), the probe engine parameterized and the divider copy of Section 14.5. Directed simulation passes on 2 harts (Section 15.5) | Close after TC-07 on 4 harts (OPEN-X32-CBO4) and TC-11/TC-12 |
 | OPEN-X32-USER | AxiUserWidth=64 with XLEN=32 is a configuration no upstream package uses; CVA6 may assume user width equals XLEN somewhere | Confirm in lint and TEST-106; fall back to recomputing the AXI slice offsets |
-| OPEN-X32-OS | No RV32 Linux image or RTOS port is selected | Product owner selects the software stack |
-| OPEN-X32-PPA | No area, power or timing number for the RV32 profile | Run the REF-001 sweep on CFG-RV32-2 |
+| OPEN-X32-OS | No RV32 Linux image or RTOS port is selected; TEST-105 (boot to user space) has no evidence | Product owner selects the software stack (report C.26 A6) |
+| OPEN-X32-PPA | DC trial runs exist (600 MHz SS tp0/1/2, 800 MHz TT with G2 to G7; report Parts B and F); none closes timing, none uses all options, no power and no physical sign-off | Rerun with all options and realistic constraints (report C.26 A7) |
+| OPEN-X32-PMU | TC-11 (cluster PMU through AXI4-Lite, TEST-113) passes with 2 harts (Section 15.6); 4 harts and the option matrix not yet run | Run TC-11 with 4 harts and all options (report C.26.5) |
+| OPEN-X32-SDC | The synthesis constraint file exists only on the synthesis server (`asic/blocks/cluster_rv32_pipe/sdc/constraint.sdc`) | Copy it into the repository (report C.26 A7) |
+| OPEN-X32-PATH | The repository filelists keep the absolute paths of one workstation (shared by many flows); the verification scripts build from a per-checkout flat filelist with a source manifest (`scripts/flat_filelist.py`, report C.26.5 A9) | The synthesis server flow may adopt the same tool |
 | OPEN-X32-DIR | Directory tag bits 51:30 are constant zero | Check synthesis; decide on Section 14.4 |
 
 ## 21. Glossary

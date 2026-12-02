@@ -15,9 +15,13 @@
 //               * 46 counted AXI4 protocol / relation assertions (23 per port). The run fails
 //                 when a check fails, an assertion fails, or a required assertion has no hit.
 //               * +FAULT=<n> applies one controlled fault for fault qualification (rule R-096).
+//               * AXI4-Lite doorbell (report C.26 A5, TC-11): a hart writes the AXI4-Lite address to MMIO 0x8C0, the
+//                 data to 0x8C4 and the command to 0x8C8 (1 = write, 2 = read); the testbench clears the status at
+//                 0x8CC, performs the access on the cluster AXI4-Lite port, then sets status 1 with the read data at
+//                 0x8D0 and the response at 0x8D4.
 // =============================================================================
 `timescale 1ns/1ps
-module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, parameter int PIPE = 0, parameter int G2 = 0, parameter int G3 = 0, parameter int G4 = 0, parameter int G5 = 0, parameter int G6 = 0, parameter int G7 = 0, parameter int G12 = 0, parameter int G10 = 0, parameter int G11D = 0, parameter int G11D_ID = 4, parameter int G11D_SUB = 2, parameter int G11F = 0, parameter int G11F_ID = 2, parameter int G11F_SUB = 1, parameter int G14A = 0, parameter int G17 = 0, parameter int G18 = 0, parameter int G19 = 0);
+module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, parameter int PIPE = 0, parameter int G2 = 0, parameter int G3 = 0, parameter int G4 = 0, parameter int G5 = 0, parameter int G6 = 0, parameter int G7 = 0, parameter int G12 = 0, parameter int G10 = 0, parameter int G11D = 0, parameter int G11D_ID = 4, parameter int G11D_SUB = 2, parameter int G11F = 0, parameter int G11F_ID = 2, parameter int G11F_SUB = 1, parameter int G14A = 0, parameter int G17 = 0, parameter int G18 = 0, parameter int G19 = 0, parameter int G24 = 0, parameter int G25 = 0);
 `include "dut_ports_decl.svh"
 
   localparam logic [63:0] MEM_BASE  = 64'h8000_0000;
@@ -28,7 +32,7 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
 
   // Region table: 0 = cacheable DRAM window, 1 = MMIO device window (REQ-XL-011: below 2^34).
   m_vlsit_riscv_cluster_axi_top #(
-    .PARA_CPU_NUM(32'(HARTS)), .PARA_TIMING_PROFILE(32'(PROFILE)), .PARA_TIMING_PIPE(32'(PIPE)), .PARA_TIMING_G2(32'(G2)), .PARA_TIMING_G3(32'(G3)), .PARA_TIMING_G4(32'(G4)), .PARA_TIMING_G5(32'(G5)), .PARA_TIMING_G6(32'(G6)), .PARA_TIMING_G7(32'(G7)), .PARA_TIMING_G12(32'(G12)), .PARA_TIMING_G10(32'(G10)), .PARA_TIMING_G11D(32'(G11D)), .PARA_TIMING_G11D_ID_ENTRIES(32'(G11D_ID)), .PARA_TIMING_G11D_SUB_ENTRIES(32'(G11D_SUB)), .PARA_TIMING_G11F(32'(G11F)), .PARA_TIMING_G11F_ID_ENTRIES(32'(G11F_ID)), .PARA_TIMING_G11F_SUB_ENTRIES(32'(G11F_SUB)), .PARA_TIMING_G14A(32'(G14A)), .PARA_TIMING_G17(32'(G17)), .PARA_TIMING_G18(32'(G18)), .PARA_TIMING_G19(32'(G19)),
+    .PARA_CPU_NUM(32'(HARTS)), .PARA_TIMING_PROFILE(32'(PROFILE)), .PARA_TIMING_PIPE(32'(PIPE)), .PARA_TIMING_G2(32'(G2)), .PARA_TIMING_G3(32'(G3)), .PARA_TIMING_G4(32'(G4)), .PARA_TIMING_G5(32'(G5)), .PARA_TIMING_G6(32'(G6)), .PARA_TIMING_G7(32'(G7)), .PARA_TIMING_G12(32'(G12)), .PARA_TIMING_G10(32'(G10)), .PARA_TIMING_G11D(32'(G11D)), .PARA_TIMING_G11D_ID_ENTRIES(32'(G11D_ID)), .PARA_TIMING_G11D_SUB_ENTRIES(32'(G11D_SUB)), .PARA_TIMING_G11F(32'(G11F)), .PARA_TIMING_G11F_ID_ENTRIES(32'(G11F_ID)), .PARA_TIMING_G11F_SUB_ENTRIES(32'(G11F_SUB)), .PARA_TIMING_G14A(32'(G14A)), .PARA_TIMING_G17(32'(G17)), .PARA_TIMING_G18(32'(G18)), .PARA_TIMING_G19(32'(G19)), .PARA_TIMING_G24(32'(G24)), .PARA_TIMING_G25(32'(G25)),
     .PARA_LLC_WAY_NUM(32'd4), .PARA_LLC_NO_LINES(32'd64),
     .PARA_ADDR_REGION_NUM(32'd2),
     .PARA_ADDR_REGION_BASE_LO('{default:32'd0, 0:32'h8000_0000, 1:32'h1000_0000}),
@@ -53,6 +57,8 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
   int done_cycle = -1;
   logic [31:0] mmio_regs [0:63];
   int mmio_wlog = 0;
+  int db_req_cnt = 0, db_ack_cnt = 0;           // AXI4-Lite doorbell: commands written / commands completed
+  logic [31:0] db_stat = '0, db_rdata = '0, db_resp = '0;
 
   always #5 i_clk_cluster = ~i_clk_cluster;
 
@@ -238,7 +244,10 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
       end
     end else if (a >= MMIO_BASE + 64'h800 && a < MMIO_BASE + 64'h900) begin
       mmio_regs[int'((a - MMIO_BASE - 64'h800) >> 2)] = v;
-      if (mmio_wlog < int'(meta[6])) begin
+      if (a[11:0] == 12'h8C8) db_req_cnt++;      // doorbell command
+      if (a[11:0] >= 12'h8C0 && a[11:0] < 12'h8E0) begin
+        // AXI4-Lite doorbell registers: testbench control, not part of the logged device writes
+      end else if (mmio_wlog < int'(meta[6])) begin
         if (a[31:0] == mmioexp[2*mmio_wlog] && v == mmioexp[2*mmio_wlog+1]) begin
           $display("CHECK mmio-order #%0d PASS %h=%h", mmio_wlog, a[31:0], v); pass_cnt++;
         end else begin
@@ -246,7 +255,7 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
                    mmioexp[2*mmio_wlog], mmioexp[2*mmio_wlog+1]); fail_cnt++;
         end
       end
-      mmio_wlog++;
+      if (!(a[11:0] >= 12'h8C0 && a[11:0] < 12'h8E0)) mmio_wlog++;
     end else $display("TB ERROR: MMIO write outside the device %h", a);
   endtask
 
@@ -272,6 +281,9 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
         logic [31:0] rv;
         rv = (xr_addr >= MMIO_BASE + 64'h800 && xr_addr < MMIO_BASE + 64'h900)
              ? mmio_regs[int'((xr_addr - MMIO_BASE - 64'h800) >> 2)] : 32'hDEAD_BEEF;
+        if (xr_addr[11:0] == 12'h8CC) rv = (db_req_cnt != db_ack_cnt) ? 32'd0 : db_stat;
+        if (xr_addr[11:0] == 12'h8D0) rv = db_rdata;
+        if (xr_addr[11:0] == 12'h8D4) rv = db_resp;
         i_axi_mmio_rvalid <= 1; i_axi_mmio_rid <= xr_id; i_axi_mmio_rdata <= {rv, rv};
         i_axi_mmio_rresp <= 2'b00; i_axi_mmio_rlast <= (xr_left == 0);
       end
@@ -412,8 +424,6 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
     $display("RUN %s harts=%0d profile=%0d fault=%0d boot_hi=%0d", run_dir, HARTS, PROFILE, fault, boot_hi);
     i_boot_addr = {32'(boot_hi), 32'h8000_0000};
     {i_int_msip, i_int_mtip, i_int_meip, i_int_ssip, i_int_stip, i_int_seip, i_hart_debug_req} = '0;
-    {i_axil_awaddr, i_axil_awprot, i_axil_awvalid, i_axil_wdata, i_axil_wstrb, i_axil_wvalid, i_axil_bready} = '0;
-    {i_axil_araddr, i_axil_arprot, i_axil_arvalid, i_axil_rready} = '0;
     i_clk_cluster = 0; i_rst_n_cluster = 0;
     repeat (10) @(negedge i_clk_cluster);
     i_rst_n_cluster = 1;
@@ -426,6 +436,35 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
       $display("CHECK watchdog FAIL: harts done=%b after %0d cycles", done, cycles);
       fail_cnt++;
       finish_test();
+    end
+  end
+
+  // AXI4-Lite doorbell master (report C.26 A5): one access per command, AW and W presented together.
+  logic db_busy = 1'b0, db_aw_done = 1'b0, db_w_done = 1'b0;
+  always @(posedge i_clk_cluster) begin
+    if (!i_rst_n_cluster) begin
+      {i_axil_awaddr, i_axil_awprot, i_axil_awvalid, i_axil_wdata, i_axil_wstrb, i_axil_wvalid, i_axil_bready} <= '0;
+      {i_axil_araddr, i_axil_arprot, i_axil_arvalid, i_axil_rready} <= '0;
+      db_busy <= 1'b0;
+    end else if (!db_busy && (db_req_cnt != db_ack_cnt)) begin
+      db_busy <= 1'b1; db_aw_done <= 1'b0; db_w_done <= 1'b0; db_stat <= '0;
+      if (mmio_regs[50] == 32'd1) begin
+        i_axil_awaddr <= mmio_regs[48]; i_axil_awprot <= 3'b000; i_axil_awvalid <= 1'b1;
+        i_axil_wdata <= mmio_regs[49]; i_axil_wstrb <= 4'hF; i_axil_wvalid <= 1'b1; i_axil_bready <= 1'b1;
+      end else begin
+        i_axil_araddr <= mmio_regs[48]; i_axil_arprot <= 3'b000; i_axil_arvalid <= 1'b1; i_axil_rready <= 1'b1;
+      end
+    end else if (db_busy) begin
+      if (i_axil_awvalid && o_axil_awready) i_axil_awvalid <= 1'b0;
+      if (i_axil_wvalid && o_axil_wready) i_axil_wvalid <= 1'b0;
+      if (i_axil_arvalid && o_axil_arready) i_axil_arvalid <= 1'b0;
+      if (i_axil_bready && o_axil_bvalid) begin
+        i_axil_bready <= 1'b0; db_resp <= 32'(o_axil_bresp); db_stat <= 32'd1; db_busy <= 1'b0; db_ack_cnt <= db_ack_cnt + 1;
+      end
+      if (i_axil_rready && o_axil_rvalid) begin
+        i_axil_rready <= 1'b0; db_rdata <= o_axil_rdata; db_resp <= 32'(o_axil_rresp); db_stat <= 32'd1; db_busy <= 1'b0;
+        db_ack_cnt <= db_ack_cnt + 1;
+      end
     end
   end
 

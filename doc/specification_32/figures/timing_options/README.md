@@ -30,6 +30,9 @@
 | `c23_b3_llc_pop.svg` | main HDS 14-12 | C.23 B3/F3: LLC tag-store ring pop and hit hand-off |
 | `c23_b6_victim_probe.svg` | main HDS 14-13 | C.23 B6/F8: probe of a victim placeholder way |
 | `c23_f7_atomic_hold.svg` | main HDS 14-14 | C.23 B7/F7: atomic probe hold while parked behind other misses |
+| `g24_ptw_pmp.svg` | 8.4-X | G24: walker PMP check with the cached NAPOT mask, registered result and replay, before and after |
+| `g25_napot.svg` | 8.4-Y | G25: NAPOT cache input from pmpaddr_q and its stale clock, before and after |
+| `bug003_exc_priority.svg` | 14-1 | BUG-003 (DEC-110): exception class and priority of data accesses, before and after |
 | `bug001b_fxarb.svg` | REF-001 Figure 14-9 | BUG-001b: HPDcache fixed arbiter grant of a withdrawn request, before and after (DEC-049) |
 | `bug002_hpd_flush_refill.svg` | REF-001 Figure 14-8 | BUG-002: HPDcache flush allocation and refill grant in the same clock, before and after (DEC-048) |
 

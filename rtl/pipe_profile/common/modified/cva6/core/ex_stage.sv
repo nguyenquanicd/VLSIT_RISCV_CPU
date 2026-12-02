@@ -38,6 +38,8 @@
 // Timing option VlsitG11f: pass the parameters to the LSU.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG18: no LSU operand silencing (G18a); VlsitG18 passed to the LSU (G18b).
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing options VlsitG24 and VlsitG25: pass the parameters and pmp_wr to the LSU.
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -58,6 +60,9 @@ module ex_stage
     parameter int unsigned VlsitG11fSubEntries = 1,
     // G18: 1 = no LSU operand silencing and sum-addressed DTLB lookup
     parameter int unsigned VlsitG18 = 0,
+    // G24: registered PMP result of the page-table walker; G25: NAPOT cache one clock after the write
+    parameter int unsigned VlsitG24 = 0,
+    parameter int unsigned VlsitG25 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -291,6 +296,8 @@ module ex_stage
     input logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_i,
     // G11d: a PMP value changed (flush the cached PMP results) - CSR_REGFILE
     input logic pmp_written_i,
+    // G24: a PMP CSR write committed at the last clock edge [0] / at the edge before [1] - CSR_REGFILE
+    input logic [1:0] pmp_wr_i,
     // Information dedicated to RVFI - RVFI
     output lsu_ctrl_t rvfi_lsu_ctrl_o,
     // Information dedicated to RVFI - RVFI
@@ -656,6 +663,8 @@ module ex_stage
       .VlsitG11fIdEntries(VlsitG11fIdEntries),
       .VlsitG11fSubEntries(VlsitG11fSubEntries),
       .VlsitG18(VlsitG18),
+      .VlsitG24(VlsitG24),
+      .VlsitG25(VlsitG25),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .dcache_req_i_t(dcache_req_i_t),
@@ -741,6 +750,7 @@ module ex_stage
       .pmp_napot_base_i,
       .asid_next_i,
       .pmp_written_i,
+      .pmp_wr_i,
       .rvfi_lsu_ctrl_o,
       .rvfi_mem_paddr_o,
       .cmo_entry_valid_o,

@@ -1,0 +1,374 @@
+{
+  "test": "TEST-114",
+  "date": "2026-12-02T23:07:36",
+  "tool": "Verilator 5.053 devel rev v5.052-119-g014c9820d (mod)",
+  "commit": "fd531eb2f612537af00790297ef74b1238aa7647",
+  "dirty_files": [
+    "M rtl/common/vlsit/address_map/m_vlsit_riscv_addr_decode.sv",
+    " M rtl/pipe_profile/common/modified/cva6/core/csr_regfile.sv",
+    " M rtl/pipe_profile/common/modified/cva6/core/cva6.sv",
+    " M rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_mmu.sv",
+    " M rtl/pipe_profile/common/modified/cva6/core/ex_stage.sv",
+    " M rtl/pipe_profile/common/modified/cva6/core/load_store_unit.sv",
+    " M rtl/pipe_profile/common/third_party/cva6/core/pmp/src/pmp_data_if.sv",
+    " M rtl/pipe_profile/common/vlsit/cpu/m_vlsit_riscv_cpu_tile.sv",
+    " M rtl/pipe_profile/common/vlsit/cpu/m_vlsit_riscv_cpu_tile_array.sv",
+    " M rtl/pipe_profile/filelists/cva6_pipe.Flist",
+    " M rtl/pipe_profile/filelists/cva6_rv32_pipe.Flist",
+    " M rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+    " M rtl/pipe_profile/non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv",
+    " M rtl/pipe_profile/non_coherence_cluster/m_vlsit_riscv_cluster_core.sv",
+    " M rtl/pipe_profile/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+    " M rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+    "?? rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_ptw.sv"
+  ],
+  "filelists_sha256": {
+    "rtl/rv32_profile/filelist_rv32.f": "edcd432b55d439ae19ab94c706f49da0e60a26ae8e0e9115ae7bbb1d3118e59b",
+    "rtl/pipe_profile/filelist_pipe_rv32.f": "986f172d8e14f7035f06a1f2f4f0cecb07e96dcb8bf6ecc7e9b4341e8df9db75"
+  },
+  "builds": [
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp0_2h.log"
+    },
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp0_4h.log"
+    },
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp1_2h.log"
+    },
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp1_4h.log"
+    },
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 2
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp2_2h.log"
+    },
+    {
+      "build": "taskstart",
+      "filelist": "rtl/rv32_profile/filelist_rv32.f",
+      "waiver": "rtl/rv32_profile/lint/rv32_upstream_waivers.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 2
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "taskstart_tp2_4h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 0,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp0_2h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 0,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp0_4h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 1,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp1_2h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 1,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp1_4h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 2,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp2_2h.log"
+    },
+    {
+      "build": "pipe0",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 2,
+        "PARA_TIMING_PIPE": 0
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe0_tp2_4h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 0,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp0_2h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 0,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp0_4h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 1,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp1_2h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 1,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp1_4h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 2,
+        "PARA_TIMING_PROFILE": 2,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp2_2h.log"
+    },
+    {
+      "build": "pipe3_all",
+      "filelist": "rtl/pipe_profile/filelist_pipe_rv32.f",
+      "waiver": "rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt",
+      "parameters": {
+        "PARA_CPU_NUM": 4,
+        "PARA_TIMING_PROFILE": 2,
+        "PARA_TIMING_PIPE": 3,
+        "PARA_TIMING_G2": 1,
+        "PARA_TIMING_G3": 1,
+        "PARA_TIMING_G4": 1,
+        "PARA_TIMING_G5": 1,
+        "PARA_TIMING_G6": 1,
+        "PARA_TIMING_G7": 1,
+        "PARA_TIMING_G10": 1,
+        "PARA_TIMING_G11D": 1,
+        "PARA_TIMING_G11F": 1,
+        "PARA_TIMING_G12": 1,
+        "PARA_TIMING_G14A": 1,
+        "PARA_TIMING_G17": 1,
+        "PARA_TIMING_G18": 1,
+        "PARA_TIMING_G19": 1,
+        "PARA_TIMING_G24": 1,
+        "PARA_TIMING_G25": 1
+      },
+      "warnings": 0,
+      "errors": 0,
+      "verdict": "PASS",
+      "log": "pipe3_all_tp2_4h.log"
+    }
+  ],
+  "result": "PASS"
+}

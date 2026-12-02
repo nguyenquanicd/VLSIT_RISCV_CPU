@@ -28,14 +28,14 @@ import tests_g as G
 import suite as S
 
 FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY', 'FWD-ALL', 'CNT-RW',
-        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH', 'PMP-FETCH']
+        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH', 'PMP-FETCH', 'PTW-PMP', 'PTW-PMP-WR', 'PF-PRIO', 'PF-AMO', 'TC-11']
 LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
 CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
 
 
 def setopt(opt):
-    opt = (opt + '000000000000')[:14]
-    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19), opt):
+    opt = (opt + '0000000000000000')[:16]
+    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -65,8 +65,8 @@ def do_run(a):
 def eq_g11d(tc, a, opt):
     """G11d builds: the G11D-EQ line of every hart reports 0 mismatches; None when the run has no G11d."""
     import re
-    o = (opt + '000000000000')[:14]
-    if '1' not in (o[8], o[10], o[11], o[12], o[13]):
+    o = (opt + '0000000000000000')[:16]
+    if '1' not in (o[8], o[10], o[11], o[12], o[13], o[14], o[15]):
         return None
     setopt(opt)
     f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'sim.log'
@@ -75,11 +75,12 @@ def eq_g11d(tc, a, opt):
     text = f.read_text(errors='replace')
     if 'G11D-EQ MISMATCH' in text:                      # printed at once for every early mismatch
         return False
-    if any(f'{x}-EQ MISMATCH' in text for x in ('G11F', 'G14A', 'G17', 'G18', 'G19')):
+    if any(f'{x}-EQ MISMATCH' in text for x in ('G11F', 'G14A', 'G17', 'G18', 'G19', 'G24', 'G25')) or \
+            'G25-USE MISMATCH' in text or 'G24-WR MISMATCH' in text:
         return False
     if tc not in LAT:                                   # latency tests stop with $stop by design: no final summary
         for flag, tag, n in ((o[10], 'G14A', 1), (o[11], 'G17', a.harts), (o[12], 'G18', 2 * a.harts),
-                             (o[13], 'G19', a.harts)):
+                             (o[13], 'G19', a.harts), (o[14], 'G24', a.harts), (o[15], 'G25', a.harts)):
             m = re.findall(tag + r'-EQ mismatches (\d+)', text)
             if flag == '1' and not (len(m) == n and all(x == '0' for x in m)):
                 return False
@@ -95,7 +96,7 @@ def eq_g11d(tc, a, opt):
 
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f, G14a, G17, G18, G19) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f, G14a, G17, G18, G19, G24, G25) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:

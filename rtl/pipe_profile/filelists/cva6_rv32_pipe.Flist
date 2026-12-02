@@ -239,7 +239,7 @@ C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/common/local/util
 
 // MMU 
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_mmu.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/cva6/core/cva6_mmu/cva6_ptw.sv
+C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_ptw.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv
 C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv
 

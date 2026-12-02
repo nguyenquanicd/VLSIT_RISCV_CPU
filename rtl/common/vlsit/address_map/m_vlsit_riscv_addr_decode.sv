@@ -6,6 +6,9 @@
  * Date         : 2026-11-14
  * Description  : Classifies a physical access using the shared PMA/router region table.
  * Decision     : DEC-037
+ * 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Report C.26 A1: PARA_PA_WIDTH bounds every region (base < 2^W, base + size <= 2^W; default 56,
+ *              RV32 tiles pass 34 per REQ-XL-011) and an invalid region table is an elaboration error.
  */
 `timescale 1ns/1ps
 
@@ -34,6 +37,10 @@ module m_vlsit_riscv_addr_decode #(
   // Parameter values: 0 cacheable, 1 normal uncached, 2 MMIO; upper bits and 3 are reserved.
   // Parameter unit: none.
   parameter logic [31:0] PARA_ADDR_REGION_TYPE [0:15] = '{default:32'd0},
+  // Parameter Description: physical-address width of the cores; every region ends at or below 2^PARA_PA_WIDTH.
+  // Parameter values: 32 through 56; 56 for the 64-bit cluster, 34 for RV32 (REQ-XL-011).
+  // Parameter unit: bits.
+  parameter logic [31:0] PARA_PA_WIDTH = 32'd56,
   localparam logic [31:0] LPARA_ADDR_REGION_MAX = 32'd16,
   localparam logic [31:0] LPARA_REGION_CACHEABLE = 32'd0,
   localparam logic [31:0] LPARA_REGION_NORMAL_UNCACHED = 32'd1,
@@ -84,9 +91,9 @@ module m_vlsit_riscv_addr_decode #(
           v_size_i = {PARA_ADDR_REGION_SIZE_HI[v_i], PARA_ADDR_REGION_SIZE_LO[v_i]};
           v_end_i = {1'b0, v_base_i} + {1'b0, v_size_i};
 
-          if ((v_base_i[63:56] != 8'd0) || (v_size_i == 64'd0) ||
+          if (((v_base_i >> PARA_PA_WIDTH) != 64'd0) || (v_size_i == 64'd0) ||
               (v_base_i[3:0] != 4'd0) || (v_size_i[3:0] != 4'd0) ||
-              (v_end_i > 65'h0100_0000_0000_0000) ||
+              (v_end_i > (65'd1 << PARA_PA_WIDTH)) ||
               (PARA_ADDR_REGION_TYPE[v_i][31:2] != 30'd0) ||
               (PARA_ADDR_REGION_TYPE[v_i][1:0] == LPARA_REGION_INVALID[1:0]))
             v_valid = 1'b0;
@@ -123,6 +130,15 @@ module m_vlsit_riscv_addr_decode #(
       return v_valid;
     end
   endfunction
+
+  // Report C.26 A1: an invalid table (count, alignment, overlap, class, bound 2^PARA_PA_WIDTH) stops elaboration.
+  localparam bit LPARA_TABLE_VALID = f_region_table_valid();
+  if ((PARA_PA_WIDTH < 32'd32) || (PARA_PA_WIDTH > 32'd56)) begin : gen_bad_pa_width
+    $error("PARA_PA_WIDTH must be in 32..56");
+  end
+  if (!LPARA_TABLE_VALID) begin : gen_bad_region_table
+    $error("Invalid PARA_ADDR_REGION_* table: count, 16-byte alignment, overlap, class, one cacheable region 0, or a region beyond 2^PARA_PA_WIDTH");
+  end
 
   // Decode one physical access against the statically validated table.
   function automatic logic [8:0] f_decode_addr_region(
