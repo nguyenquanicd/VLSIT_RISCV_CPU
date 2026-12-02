@@ -1281,10 +1281,73 @@ def bug003():
     s.save('bug003_exc_priority.svg')
 
 
+def g15():
+    s = Svg(1560, 860, 'G15: HPDcache stage-1 paths (victim lock match, flush check) before and after',
+            'G15a: lock match per way in parallel with the victim selection (cycle-exact). G15b: flush check from registered state, late acknowledge to the RTAB')
+    s.text(40, 112, 'G15a before', 16, True, 'start')
+    s.box(40, 135, 240, 60, ['directory read (8 ways)', '+ victim LFSR'], size=12)
+    s.box(310, 135, 220, 60, ['victim way one-hot', '(random select)'], size=12)
+    s.box(560, 135, 200, 60, ['victim tag', 'multiplexer'], size=12, fill='#f4d6d6')
+    s.box(790, 135, 260, 60, ['{tag, set} == 16 line locks', '(30-bit compares)'], size=12, fill='#f4d6d6')
+    s.box(1080, 135, 200, 60, ['stage-1 decision', 'st1_rtab_alloc'], size=12)
+    s.box(1310, 135, 200, 60, ['RTAB deps, probe', 'lock, valid (36 cells)'], size=12)
+    for x1, x2 in ((280, 308), (530, 558), (760, 788), (1050, 1078), (1280, 1308)):
+        s.arrow(x1, 165, x2, 165)
+    s.text(40, 252, 'G15a after', 16, True, 'start')
+    s.box(40, 275, 240, 60, ['directory read (8 ways)', '+ victim LFSR'], size=12)
+    s.box(310, 230, 220, 50, ['victim way one-hot'], size=12)
+    s.box(310, 300, 220, 60, ['way_locked[w]: tag[w], set', 'vs 16 locks (parallel)'], size=12, fill='#dff0d8')
+    s.box(560, 265, 200, 60, ['| (victim_way &', 'way_locked)'], size=12, fill='#dff0d8')
+    s.box(790, 265, 200, 60, ['stage-1 decision'], size=12)
+    s.box(1020, 265, 220, 60, ['RTAB (about 8 to 10', 'cells shorter)'], size=12)
+    s.arrow(280, 290, 308, 255); s.arrow(280, 310, 308, 330)
+    s.arrow(530, 255, 558, 290); s.arrow(530, 330, 558, 300)
+    s.arrow(760, 295, 788, 295); s.arrow(990, 295, 1018, 295)
+    s.s.append('  <line x1="30" y1="395" x2="1530" y2="395" stroke="#999999" stroke-dasharray="6,4"/>')
+    x0, cw = 420, 160
+    wave = _c23_waves(s, x0, cw, 6, 415, 760, ['t-1', 't', 't+1', 't+2', 't+3', 't+4'])
+    s.text(40, 440, 'G15b timing', 14, True, 'start')
+    wave(430, 'memory B response (write-back of line L)', [0, 1, 0, 0, 0, 0])
+    wave(470, 'flush entry L valid_q', [1, 1, 0, 0, 0, 0])
+    wave(510, 'request to L in stage 1', [0, 1, 0, 0, 0, 0], '#b03030')
+    wave(550, 'flush_check_hit (registered state)', [1, 1, 0, 0, 0, 0], '#b03030')
+    wave(590, 'RTAB entry, flush dependency', [0, 0, 1, 0, 0, 0])
+    wave(630, 'late acknowledge (registered)', [0, 0, 1, 0, 0, 0], '#2a7a2a')
+    wave(670, 'entry replays', [0, 0, 0, 1, 0, 0], '#2a7a2a')
+    s.note(40, 790, ['Before G15b the same-clock acknowledge (~flush_dir_ack_bv) let the request in clock t proceed, so the memory response path',
+                     '(LLC, AXI route, memory mux) ran into the stage-1 decision (43 cells). The registered acknowledge releases the entry one clock later.'], 13)
+    s.save('g15_hpdcache.svg')
+
+
+def g16():
+    s = Svg(1560, 620, 'G16: FP32 divide/square root, C910 radix-16 (before) and E906 radix-4 (after)',
+            'One SRT step per clock: the radix-4 step is about half as deep; single precision takes 15 instead of 7 steps')
+    s.text(40, 112, 'Before: C910 vfdsu (THMULTI)', 16, True, 'start')
+    s.box(40, 135, 240, 60, ['bound_sel_reg,', 'srt_remainder_reg'], size=12)
+    s.box(310, 135, 260, 60, ['radix-16 bound table', '(two radix-4 digits)'], size=12, fill='#f4d6d6')
+    s.box(600, 135, 260, 60, ['quotient digit select,', 'remainder update'], size=12, fill='#f4d6d6')
+    s.box(890, 135, 300, 60, ['on-the-fly quotient', 'total_qt_rt(_minus): 27-32 cells'], size=12)
+    for x1, x2 in ((280, 308), (570, 598), (860, 888)):
+        s.arrow(x1, 165, x2, 165)
+    s.text(1220, 170, '7 steps (single)', 13, anchor='start')
+    s.s.append('  <line x1="30" y1="230" x2="1530" y2="230" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 262, 'After: E906 FDSU (TH32), PARA_TIMING_G16 = 1', 16, True, 'start')
+    s.box(40, 285, 240, 60, ['srt remainder,', 'digit bounds'], size=12)
+    s.box(310, 285, 260, 60, ['radix-4 digit select', '(digit_bound_1/2)'], size=12, fill='#dff0d8')
+    s.box(600, 285, 260, 60, ['remainder update', '(one radix-4 step)'], size=12, fill='#dff0d8')
+    s.box(890, 285, 300, 60, ['total_qt_rt_30', '(about half the depth) [estimate]'], size=12)
+    for x1, x2 in ((280, 308), (570, 598), (860, 888)):
+        s.arrow(x1, 315, x2, 315)
+    s.text(1220, 320, '15 steps (single)', 13, anchor='start')
+    s.note(40, 400, ['FDIV.S and FSQRT.S take about 4 more clocks with general operands (measured; CPI about +0.1 %, report C.27.12); FP32-only configurations (RV32 profile: F, no D).',
+                     'Results and fflags are checked against an exact binary32 model for every rounding mode (FDIV-RAND); latency by FDIV-LAT.'], 13)
+    s.save('g16_fdiv.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
     g14a(); g17(); bug001b(); bug002(); g18(); g19()
     c23_b1(); c23_b2(); c23_b3(); c23_b6(); c23_f7()
-    g24(); g25(); bug003()
+    g24(); g25(); bug003(); g15(); g16()

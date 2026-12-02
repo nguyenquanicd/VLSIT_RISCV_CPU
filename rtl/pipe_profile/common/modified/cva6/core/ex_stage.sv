@@ -40,6 +40,8 @@
 // Timing option VlsitG18: no LSU operand silencing (G18a); VlsitG18 passed to the LSU (G18b).
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing options VlsitG24 and VlsitG25: pass the parameters and pmp_wr to the LSU.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG16: passed to the FPU wrapper.
 module ex_stage
   import ariane_pkg::*;
 #(
@@ -63,6 +65,8 @@ module ex_stage
     // G24: registered PMP result of the page-table walker; G25: NAPOT cache one clock after the write
     parameter int unsigned VlsitG24 = 0,
     parameter int unsigned VlsitG25 = 0,
+    // G16: E906 FP32 divide/square-root unit
+    parameter int unsigned VlsitG16 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type bp_resolve_t = logic,
     parameter type branchpredict_sbe_t = logic,
@@ -577,6 +581,7 @@ module ex_stage
 
       fpu_wrap #(
           .VlsitPipe(VlsitPipe),
+          .VlsitG16(VlsitG16),
           .CVA6Cfg(CVA6Cfg),
           .exception_t(exception_t),
           .fu_data_t(fu_data_t)

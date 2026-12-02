@@ -34,6 +34,9 @@
 // Extend physical line addresses explicitly to the external memory address width.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // C.23 F8: probe check port (pending write-back of the probed line).
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.27 G15b (VlsitG15 = 1): flush_check_hit_o uses the registered entry state only (no same-cycle write
+// acknowledge); the controller clears the RTAB flush dependency also with the registered acknowledge.
 module hpdcache_flush
 //  {{{
 import hpdcache_pkg::*;
@@ -41,6 +44,8 @@ import hpdcache_pkg::*;
 //  {{{
 #(
     parameter hpdcache_cfg_t HPDcacheCfg = '0,
+    // G15: 1 = flush check without the same-cycle acknowledge term
+    parameter int unsigned VlsitG15 = 0,
 
     parameter type hpdcache_nline_t = logic,
     parameter type hpdcache_set_t = logic,
@@ -271,7 +276,7 @@ import hpdcache_pkg::*;
     for (gen_i = 0; gen_i < FlushEntries; gen_i++) begin : gen_check
         assign flush_check_hit[gen_i] = (flush_check_nline_i == flush_dir_q[gen_i].nline);
     end
-    assign flush_check_hit_o = |(flush_dir_valid_q & ~flush_dir_ack_bv & flush_check_hit);
+    assign flush_check_hit_o = |(flush_dir_valid_q & ((VlsitG15 != 0) ? '1 : ~flush_dir_ack_bv) & flush_check_hit);
 
     // C.23 F8: same check for the coherence probe line
     logic [FlushEntries-1:0] probe_check_hit;

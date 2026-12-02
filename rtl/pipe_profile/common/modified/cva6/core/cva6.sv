@@ -72,6 +72,8 @@
 // Add VlsitLrscHold (C.23 F2b) and route it to the HPDcache subsystem.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG24 and VlsitG25; route them to the CSR file and the execution stage, with pmp_wr.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG15 (to the HPDcache subsystem) and VlsitG16 (to the execution stage, FPU divider).
 module cva6
   import ariane_pkg::*;
 #(
@@ -95,6 +97,9 @@ module cva6
     // G24: registered PMP result of the page-table walker; G25: NAPOT cache one clock after the write
     parameter int unsigned VlsitG24 = 0,
     parameter int unsigned VlsitG25 = 0,
+    // G15: HPDcache stage-1 paths; G16: E906 FP32 divide/square root (report C.27)
+    parameter int unsigned VlsitG15 = 0,
+    parameter int unsigned VlsitG16 = 0,
     // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
     parameter int unsigned VlsitLrscHold = 64,
     parameter bit ExternalCmo = 1'b0,
@@ -1195,6 +1200,7 @@ module cva6
       .VlsitG11fSubEntries(VlsitG11fSubEntries),
       .VlsitG24(VlsitG24),
       .VlsitG25(VlsitG25),
+      .VlsitG16(VlsitG16),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),
@@ -1814,6 +1820,7 @@ module cva6
     cva6_hpdcache_subsystem #(
         .CVA6Cfg   (CVA6Cfg),
         .LrscHoldCycles(VlsitLrscHold),
+        .VlsitG15(VlsitG15),
         .icache_areq_t(icache_areq_t),
         .icache_arsp_t(icache_arsp_t),
         .icache_dreq_t(icache_dreq_t),

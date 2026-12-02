@@ -53,6 +53,8 @@
 // Pass PARA_LRSC_HOLD_CYCLES to CVA6 as VlsitLrscHold.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G24 and PARA_TIMING_G25 to CVA6 as VlsitG24 and VlsitG25.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -165,6 +167,16 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G25 = 32'd0,
+  // Parameter Description: compile-time option G15, HPDcache stage-1 paths: per-way victim lock match and the
+  // registered flush acknowledge (report C.27).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
+  // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
+  // unit; FDIV.S and FSQRT.S take about 8 more clocks (report C.27).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G16 = 32'd0,
   // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
   // (LR/SC forward progress, report Section C.23).
   // Parameter values: 0 = no hold, 16 to 255; default 64.
@@ -498,6 +510,8 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG19(32'(PARA_TIMING_G19)),
     .VlsitG24(32'(PARA_TIMING_G24)),
     .VlsitG25(32'(PARA_TIMING_G25)),
+    .VlsitG15(32'(PARA_TIMING_G15)),
+    .VlsitG16(32'(PARA_TIMING_G16)),
     .VlsitLrscHold(32'(PARA_LRSC_HOLD_CYCLES)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),

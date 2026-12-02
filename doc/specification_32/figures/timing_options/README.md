@@ -33,6 +33,8 @@
 | `g24_ptw_pmp.svg` | 8.4-X | G24: walker PMP check with the cached NAPOT mask, registered result and replay, before and after |
 | `g25_napot.svg` | 8.4-Y | G25: NAPOT cache input from pmpaddr_q and its stale clock, before and after |
 | `bug003_exc_priority.svg` | 14-1 | BUG-003 (DEC-110): exception class and priority of data accesses, before and after |
+| `g15_hpdcache.svg` | 8.4-Z | G15: HPDcache victim lock match and late flush acknowledge, before and after |
+| `g16_fdiv.svg` | 8.4-AA | G16: FP32 divide/square-root unit, C910 radix-16 and E906 radix-4 |
 | `bug001b_fxarb.svg` | REF-001 Figure 14-9 | BUG-001b: HPDcache fixed arbiter grant of a withdrawn request, before and after (DEC-049) |
 | `bug002_hpd_flush_refill.svg` | REF-001 Figure 14-8 | BUG-002: HPDcache flush allocation and refill grant in the same clock, before and after (DEC-048) |
 
