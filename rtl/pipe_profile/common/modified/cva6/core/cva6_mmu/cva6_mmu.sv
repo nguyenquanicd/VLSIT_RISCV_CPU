@@ -36,6 +36,12 @@
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG18: the DTLB and the G11d page-cache and exact-entry compares use a sum-addressed compare of
 // the two addends of the address (lsu_va_a_i + lsu_va_b_i == lsu_vaddr_i) instead of the sum.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG24: pass VlsitPipe, the NAPOT mask/base and pmp_wr_i to the page-table walker (registered PMP
+// result with replay). Timing option VlsitG25: passed to the walker; simulation-only G25-USE checks that no G11d/G11f
+// decision or fill is taken in a clock with pmp_written_i (the NAPOT cache is stale in that clock).
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// BUG-003 F2 (report C.25): the walker's PMP access fault of a store/AMO is a store/AMO access fault for every PtLevels.
 module cva6_mmu
   import ariane_pkg::*;
 #(
@@ -50,6 +56,9 @@ module cva6_mmu
     parameter int unsigned           VlsitG11fSubEntries = 1,
     // G18: 1 = sum-addressed compares on lsu_va_a_i + lsu_va_b_i
     parameter int unsigned           VlsitG18       = 0,
+    // G24: 1 = registered PMP result of the page-table walker; G25: 1 = NAPOT cache one clock after the write
+    parameter int unsigned           VlsitG24       = 0,
+    parameter int unsigned           VlsitG25       = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg        = config_pkg::cva6_cfg_empty,
     parameter type                   icache_areq_t  = logic,
     parameter type                   icache_arsp_t  = logic,
@@ -143,6 +152,8 @@ module cva6_mmu
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_mask_i,
     input logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base_i,
     input logic pmp_written_i,
+    // G24: a PMP CSR write committed at the last clock edge [0] / at the edge before [1]
+    input logic [1:0] pmp_wr_i,
     output logic lsu_pmp_allow_o,
     // G11f: X decision (PMP and execute region) of the fetch of this clock; it comes from the caches (else 1)
     output logic fetch_pmp_x_o,
@@ -377,6 +388,9 @@ module cva6_mmu
   );
 
   cva6_ptw #(
+      .VlsitPipe        (VlsitPipe),
+      .VlsitG24         (VlsitG24),
+      .VlsitG25         (VlsitG25),
       .CVA6Cfg          (CVA6Cfg),
       .pte_cva6_t       (pte_cva6_t),
       .tlb_update_cva6_t(tlb_update_cva6_t),
@@ -436,6 +450,9 @@ module cva6_mmu
       // PMP
       .pmpcfg_i   (pmpcfg_i),
       .pmpaddr_i  (pmpaddr_i),
+      .pmp_napot_mask_i(pmp_napot_mask_i),
+      .pmp_napot_base_i(pmp_napot_base_i),
+      .pmp_wr_i        (pmp_wr_i),
       .bad_paddr_o(ptw_bad_paddr),
       .bad_gpaddr_o(ptw_bad_gpaddr)
   );
@@ -826,7 +843,7 @@ module cva6_mmu
           // an error makes the translation valid
           lsu_valid_o = 1'b1;
           // Any fault of the page table walk should be based of the original access type
-          if (lsu_is_store_q && !CVA6Cfg.RVH && CVA6Cfg.PtLevels == 3) begin
+          if (lsu_is_store_q && !CVA6Cfg.RVH) begin
             lsu_exception_o.cause = riscv::ST_ACCESS_FAULT;
             lsu_exception_o.valid = 1'b1;
             if (CVA6Cfg.TvalEn)
@@ -1581,6 +1598,17 @@ module cva6_mmu
         if (update_dtlb.valid && !dtlb_take) cov_dtlb_drop <= cov_dtlb_drop + 1;
       end
     end
+    // G25-USE: with G25 the NAPOT cache is stale in a clock with pmp_written_i; no decision or fill may be taken then.
+    int unsigned g25_use_errors = 0;
+    always_ff @(posedge clk_i) begin : p_g25_use
+      if ((VlsitG25 != 0) && rst_ni && pmp_written_i &&
+          ((g11d_ready && !misaligned_ex_i.valid) || ((VlsitG11f != 0) && g11f_fready) || dtlb_take || itlb_take ||
+           pc_start || f_take || wen)) begin
+        g25_use_errors <= g25_use_errors + 1;
+        if (g25_use_errors < 5) $display("G25-USE MISMATCH t=%0t decision or fill in a stale clock", $time);
+      end
+    end
+    final if (VlsitG25 != 0) $display("G25-USE mismatches %0d", g25_use_errors);
     final
       $display("G11D-COV miss %0d dtlb_uniform %0d dtlb_split %0d page_id %0d page_sub %0d page_split %0d exact %0d pmp_flush %0d dtlb_drop %0d",
                cov_miss, cov_dtlb_uni, cov_dtlb_part, cov_pc_id, cov_pc_sub, cov_pc_part, cov_exact, cov_flush, cov_dtlb_drop);

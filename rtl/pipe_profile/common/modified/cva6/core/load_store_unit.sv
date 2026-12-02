@@ -33,6 +33,11 @@
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Timing option VlsitG18: the MMU gets the two addends of the load/store address (operand_a and imm of the issued
 // instruction when the bypass FIFO is empty, otherwise the registered address and 0) for a sum-addressed DTLB lookup.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing options VlsitG24 and VlsitG25: pass the parameters and pmp_wr to the MMU.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// BUG-003 F3/F4 (report C.25): LR is a load for translation permissions, PMP and exception causes (lsu_is_store of
+// the MMU excludes LR; misaligned LR and LR address overflow use the load causes).
 module load_store_unit
   import ariane_pkg::*;
 #(
@@ -48,6 +53,9 @@ module load_store_unit
     parameter int unsigned VlsitG11fSubEntries = 1,
     // G18: 1 = sum-addressed DTLB lookup on the addends of the address
     parameter int unsigned VlsitG18 = 0,
+    // G24: registered PMP result of the page-table walker; G25: NAPOT cache one clock after the write
+    parameter int unsigned VlsitG24 = 0,
+    parameter int unsigned VlsitG25 = 0,
     parameter bit ExternalCmo = 1'b0,
     parameter type dcache_req_i_t = logic,
     parameter type dcache_req_o_t = logic,
@@ -205,6 +213,8 @@ module load_store_unit
     input logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_i,
     // G11d: a PMP value changed (flush the cached PMP results) - CSR_REGFILE
     input logic pmp_written_i,
+    // G24: a PMP CSR write committed at the last clock edge [0] / at the edge before [1] - CSR_REGFILE
+    input logic [1:0] pmp_wr_i,
 
     // RVFI information - RVFI
     output lsu_ctrl_t                    rvfi_lsu_ctrl_o,
@@ -259,6 +269,11 @@ module load_store_unit
   logic ld_valid_i;
   logic ld_translation_req;
   logic st_translation_req, cva6_st_translation_req, acc_st_translation_req;
+  logic lsu_op_is_lr;  // the LSU request is an LR (a load for permissions and exception causes)
+  logic mmu_is_store;  // the translation request is a store or an AMO other than LR
+  assign lsu_op_is_lr = !CVA6Cfg.EnableAccelerator && (lsu_ctrl.fu == STORE) &&
+                        (lsu_ctrl.operation inside {AMO_LRW, AMO_LRD});
+  assign mmu_is_store = st_translation_req && !lsu_op_is_lr;
   logic [CVA6Cfg.VLEN-1:0] ld_vaddr;
   logic [            31:0] ld_tinst;
   logic                    ld_hs_ld_st_inst;
@@ -328,6 +343,8 @@ module load_store_unit
         .VlsitG11fIdEntries(VlsitG11fIdEntries),
         .VlsitG11fSubEntries(VlsitG11fSubEntries),
         .VlsitG18      ((VlsitG18 != 0) && !CVA6Cfg.EnableAccelerator ? 1 : 0),
+        .VlsitG24      (VlsitG24),
+        .VlsitG25      (VlsitG25),
         .CVA6Cfg       (CVA6Cfg),
         .exception_t   (exception_t),
         .icache_areq_t (icache_areq_t),
@@ -354,7 +371,7 @@ module load_store_unit
         .lsu_va_a_i(g18_va_a),
         .lsu_va_b_i(g18_va_b),
         .lsu_tinst_i(mmu_tinst),
-        .lsu_is_store_i(st_translation_req),
+        .lsu_is_store_i(mmu_is_store),
         .csr_hs_ld_st_inst_o(csr_hs_ld_st_inst_o),
         .lsu_dtlb_hit_o(dtlb_hit),  // send in the same cycle as the request
         .lsu_dtlb_ppn_o(dtlb_ppn),  // send in the same cycle as the request
@@ -405,6 +422,7 @@ module load_store_unit
         .pmp_napot_mask_i,
         .pmp_napot_base_i,
         .pmp_written_i,
+        .pmp_wr_i,
         .lsu_pmp_allow_o(g11d_pmp_allow),
         .fetch_pmp_x_o(g11f_fetch_x),
         .fetch_pmp_cached_o(g11f_fetch_cached)
@@ -436,7 +454,7 @@ module load_store_unit
           lsu_paddr <= CVA6Cfg.PLEN'(mmu_vaddr);
         end
         pmp_vaddr_q <= mmu_vaddr;
-        pmp_is_store_q <= st_translation_req;
+        pmp_is_store_q <= mmu_is_store;
         pmp_hlvx_inst_q <= mmu_hlvx_inst;
         pmp_exception <= misaligned_exception;
         pmp_translation_valid <= translation_req;
@@ -887,7 +905,7 @@ module load_store_unit
         end
         STORE: begin
 
-          cva6_misaligned_exception.cause = riscv::ST_ADDR_MISALIGNED;
+          cva6_misaligned_exception.cause = lsu_op_is_lr ? riscv::LD_ADDR_MISALIGNED : riscv::ST_ADDR_MISALIGNED;
           cva6_misaligned_exception.valid = 1'b1;
           if (CVA6Cfg.TvalEn)
             cva6_misaligned_exception.tval = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{1'b0}}, lsu_ctrl.vaddr};
@@ -916,7 +934,7 @@ module load_store_unit
           end
         end
         STORE: begin
-          cva6_misaligned_exception.cause = riscv::STORE_PAGE_FAULT;
+          cva6_misaligned_exception.cause = lsu_op_is_lr ? riscv::LOAD_PAGE_FAULT : riscv::STORE_PAGE_FAULT;
           cva6_misaligned_exception.valid = 1'b1;
           if (CVA6Cfg.TvalEn)
             cva6_misaligned_exception.tval = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{1'b0}}, lsu_ctrl.vaddr};

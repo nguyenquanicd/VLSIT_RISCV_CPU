@@ -1,0 +1,33 @@
+{
+  "test": "TEST-110",
+  "date": "2026-12-02T22:30:38",
+  "builds": {
+    "taskstart": {
+      "top": "rtl/non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv",
+      "ports": 111,
+      "base_ports": 111,
+      "missing": [],
+      "extra": [],
+      "different": {},
+      "csr_file": "rtl/common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv",
+      "csr_same_file": true,
+      "csr_instance_file": "rtl/non_coherence_cluster/m_vlsit_riscv_cluster_core.sv",
+      "csr_params_same": true,
+      "verdict": "PASS"
+    },
+    "pipeline": {
+      "top": "rtl/pipe_profile/non_coherence_cluster/m_vlsit_riscv_cluster_axi_top.sv",
+      "ports": 111,
+      "base_ports": 111,
+      "missing": [],
+      "extra": [],
+      "different": {},
+      "csr_file": "rtl/common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv",
+      "csr_same_file": true,
+      "csr_instance_file": "rtl/pipe_profile/non_coherence_cluster/m_vlsit_riscv_cluster_core.sv",
+      "csr_params_same": true,
+      "verdict": "PASS"
+    }
+  },
+  "result": "PASS"
+}

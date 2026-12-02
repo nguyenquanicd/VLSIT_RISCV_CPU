@@ -70,6 +70,8 @@
 // Add VlsitG18 (to the execution stage) and VlsitG19 (to the issue stage).
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitLrscHold (C.23 F2b) and route it to the HPDcache subsystem.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG24 and VlsitG25; route them to the CSR file and the execution stage, with pmp_wr.
 module cva6
   import ariane_pkg::*;
 #(
@@ -90,6 +92,9 @@ module cva6
     parameter int unsigned VlsitG17 = 0,
     parameter int unsigned VlsitG18 = 0,
     parameter int unsigned VlsitG19 = 0,
+    // G24: registered PMP result of the page-table walker; G25: NAPOT cache one clock after the write
+    parameter int unsigned VlsitG24 = 0,
+    parameter int unsigned VlsitG25 = 0,
     // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
     parameter int unsigned VlsitLrscHold = 64,
     parameter bit ExternalCmo = 1'b0,
@@ -786,6 +791,7 @@ module cva6
   logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-1:0] pmp_napot_base;
   logic [CVA6Cfg.ASID_WIDTH-1:0] asid_next_csr_ex;
   logic pmp_written_csr_ex;
+  logic [1:0] pmp_wr_csr_ex;
   logic [31:0] mcountinhibit_csr_perf;
   //jvt
   jvt_t jvt;
@@ -1187,6 +1193,8 @@ module cva6
       .VlsitG11f(VlsitG11f),
       .VlsitG11fIdEntries(VlsitG11fIdEntries),
       .VlsitG11fSubEntries(VlsitG11fSubEntries),
+      .VlsitG24(VlsitG24),
+      .VlsitG25(VlsitG25),
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
       .bp_resolve_t(bp_resolve_t),
@@ -1339,6 +1347,7 @@ module cva6
       .pmp_napot_base_i             (pmp_napot_base),
       .asid_next_i                  (asid_next_csr_ex),
       .pmp_written_i                (pmp_written_csr_ex),
+      .pmp_wr_i                     (pmp_wr_csr_ex),
       //RVFI
       .rvfi_lsu_ctrl_o              (rvfi_lsu_ctrl),
       .rvfi_mem_paddr_o             (rvfi_mem_paddr),
@@ -1448,6 +1457,8 @@ module cva6
       .VlsitPipe         (VlsitPipe),
       .VlsitG10          (VlsitG10),
       .VlsitG11d         (VlsitG11d),
+      .VlsitG24          (VlsitG24),
+      .VlsitG25          (VlsitG25),
       .CVA6Cfg           (CVA6Cfg),
       .exception_t       (exception_t),
       .jvt_t             (jvt_t),
@@ -1541,6 +1552,7 @@ module cva6
       .pmp_napot_base_o                   (pmp_napot_base),
       .asid_next_o                        (asid_next_csr_ex),
       .pmp_written_o                      (pmp_written_csr_ex),
+      .pmp_wr_o                           (pmp_wr_csr_ex),
       .mcountinhibit_o                    (mcountinhibit_csr_perf),
       .mcbie_o                            (mcbie),
       .scbie_o                            (scbie),

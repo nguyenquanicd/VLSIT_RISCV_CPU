@@ -2,8 +2,8 @@
 lint_off -rule WIDTHTRUNC -file "*hpdcache_uncached.sv" -lines 631
 lint_off -rule WIDTHTRUNC -file "*hpdcache_uncached.sv" -lines 824
 lint_off -rule WIDTHEXPAND -file "*hpdcache_miss_handler.sv" -lines 841
-lint_off -rule SELRANGE -file "*cva6_ptw.sv" -lines 536
 lint_off -rule SELRANGE -file "*cva6_ptw.sv" -lines 598
+lint_off -rule SELRANGE -file "*cva6_ptw.sv" -lines 660
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 246
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 231
 lint_off -rule WIDTHTRUNC -file "*cva6_tlb.sv" -lines 405
@@ -13,7 +13,7 @@ lint_off -rule WIDTHTRUNC -file "*cva6_hpdcache_if_adapter.sv" -lines 265
 lint_off -rule WIDTHEXPAND -file "*cva6_hpdcache_if_adapter.sv" -lines 355
 lint_off -rule WIDTHEXPAND -file "*load_unit.sv" -lines 686
 lint_off -rule WIDTHEXPAND -file "*load_unit.sv" -lines 691
-lint_off -rule SELRANGE -file "*cva6_mmu.sv" -lines 478
+lint_off -rule SELRANGE -file "*cva6_mmu.sv" -lines 495
 lint_off -rule WIDTHTRUNC -file "*multiplier.sv" -lines 216
 lint_off -rule WIDTHTRUNC -file "*alu.sv" -lines 287
 lint_off -rule WIDTHEXPAND -file "*alu.sv" -lines 401
@@ -57,11 +57,11 @@ lint_off -rule WIDTHEXPAND -file "*mult.sv" -lines 158
 lint_off -rule WIDTHTRUNC -file "*mult.sv" -lines 158
 lint_off -rule WIDTHTRUNC -file "*instr_queue.sv" -lines 382
 lint_off -rule WIDTHEXPAND -file "*perf_counters.sv" -lines 229
-lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 449
-lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 449
-lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1770
+lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 460
+lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 460
+lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1781
 lint_off -rule WIDTHCONCAT -file "*frontend.sv" -lines 377
-lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1459
+lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1470
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 670
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 312
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 328

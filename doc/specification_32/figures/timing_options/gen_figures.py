@@ -1178,9 +1178,113 @@ def c23_f7():
     s.save('c23_f7_atomic_hold.svg')
 
 
+def g24():
+    s = Svg(1560, 900, 'G24: PMP check of the page-table walker, registered one clock before use, with replay',
+            'Before: full PMP (NAPOT computed in the walker) in the clock of the PTE response. After: cached NAPOT, result registered while the request is in flight')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(40, 135, 220, 60, ['pmpaddr_q, pmpcfg_q', '(CSR file)'], size=12)
+    s.box(300, 135, 330, 60, ['i_pmp_ptw: lzc + shift (NAPOT mask),', 'TOR / NAPOT compare, priority: 27 cells'], size=12, fill='#f4d6d6')
+    s.box(670, 135, 300, 60, ['PTE_LOOKUP: allow_access', 'decides the TLB update'], size=12)
+    s.box(1010, 135, 300, 60, ['shared TLB update ->', 'DTLB / ITLB entry: 7 cells'], size=12)
+    for x1, x2 in ((260, 298), (630, 668), (970, 1008)):
+        s.arrow(x1, 165, x2, 165)
+    s.text(1340, 170, '34 cells, one clock', 13, anchor='start')
+    s.s.append('  <line x1="30" y1="225" x2="1530" y2="225" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 258, 'After', 16, True, 'start')
+    s.box(40, 280, 220, 60, ['pmpaddr_q, pmpcfg_q,', 'NAPOT cache (S4)'], size=12, fill='#dff0d8')
+    s.box(300, 280, 330, 60, ['i_pmp_ptw: compares with the cached', 'mask/base, priority: about 15-18 cells'], size=12, fill='#dff0d8')
+    s.box(670, 280, 200, 60, ['allow_q,', 'allow_vld_q'], size=12, fill='#dff0d8')
+    s.box(910, 280, 300, 60, ['PTE_LOOKUP: allow_q decides;', 'unsure -> replay (+1 clock)'], size=12)
+    s.box(1250, 280, 260, 60, ['shared TLB update ->', 'DTLB / ITLB entry'], size=12)
+    for x1, x2 in ((260, 298), (630, 668), (870, 908), (1210, 1248)):
+        s.arrow(x1, 310, x2, 310)
+    x0, cw = 420, 150
+    wave = _c23_waves(s, x0, cw, 7, 385, 840, ['g0', 'g0+1', 'g0+2', 'g0+3', 'g0+4', 'g0+5', 'g0+6'])
+    s.text(40, 420, 'Timing (After)', 14, True, 'start')
+    wave(400, 'state WAIT_GRANT (ptw_pptr_q set)', [1, 0, 0, 0, 0, 0, 0])
+    wave(440, 'state PTE_LOOKUP', [0, 1, 1, 1, 1, 0, 0])
+    wave(480, 'allow_vld_q (address stable)', [0, 1, 1, 1, 1, 0, 0], '#2a7a2a')
+    wave(520, 'data_rvalid_q (registered response)', [0, 0, 0, 1, 1, 0, 0])
+    wave(560, 'pmp_wr_q[0] (PMP CSR write at last edge)', [0, 0, 0, 1, 0, 0, 0], '#b03030')
+    wave(600, 'replay (data held, valid again)', [0, 0, 0, 1, 0, 0, 0], '#b03030')
+    wave(640, 'PTE evaluated with allow_q', [0, 0, 0, 0, 1, 0, 0], '#2a7a2a')
+    s.note(40, 720, ['The PMP result is needed at the earliest two clocks after ptw_pptr_q is set (tag one clock after the grant, registered response).',
+                     'allow_q of the consuming clock belongs to the same address and, unless pmp_wr_q[0] (or with G25 pmp_wr_q[1]) is high, to the same PMP',
+                     'configuration: every decision equals the full check of that clock (G24-EQ). Otherwise the response is replayed one clock later.',
+                     'Cost in cycles: none, except a PTE response within two clocks after a committed pmpcfg/pmpaddr write (at most two clocks).'], 13)
+    s.save('g24_ptw_pmp.svg')
+
+
+def g25():
+    s = Svg(1560, 820, 'G25: NAPOT mask/base cache computed from the stored pmpaddr (requires G11d and G11f)',
+            'Before (S4): cache input pmpaddr_next, after the commit decision and the CSR write. After: cache input pmpaddr_q; one stale clock covered by the G11d/G11f hold')
+    s.text(40, 112, 'Before (S4)', 16, True, 'start')
+    s.box(40, 135, 240, 60, ['commit_pointer_q ->', 'commit, CSR op: ~12 cells'], size=12)
+    s.box(320, 135, 300, 60, ['CSR decode, lock rules,', 'pmpaddr_d -> pmpaddr_next: ~16'], size=12)
+    s.box(660, 135, 300, 60, ['lzc 34 bits, size + 3,', "'1 << size, & : ~12 cells"], size=12, fill='#f4d6d6')
+    s.box(1000, 135, 260, 60, ['reg_mask, reg_base', '(669 endpoints, 40 cells)'], size=12)
+    for x1, x2 in ((280, 318), (620, 658), (960, 998)):
+        s.arrow(x1, 165, x2, 165)
+    s.s.append('  <line x1="30" y1="225" x2="1530" y2="225" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 258, 'After', 16, True, 'start')
+    s.box(40, 280, 240, 60, ['commit -> CSR write', '-> pmpaddr_q (unchanged)'], size=12)
+    s.box(320, 280, 300, 60, ['pmpaddr_q (register)'], size=12, fill='#dff0d8')
+    s.box(660, 280, 300, 60, ['lzc, size + 3, shift, &', 'about 12-14 cells'], size=12, fill='#dff0d8')
+    s.box(1000, 280, 260, 60, ['reg_mask, reg_base', '(one clock after pmpaddr_q)'], size=12)
+    for x1, x2 in ((280, 318), (620, 658), (960, 998)):
+        s.arrow(x1, 310, x2, 310)
+    x0, cw = 420, 170
+    wave = _c23_waves(s, x0, cw, 5, 385, 700, ['t', 't+1', 't+2', 't+3', 't+4'])
+    s.text(40, 420, 'Timing (After)', 14, True, 'start')
+    wave(400, 'commit of csrw pmpaddrN', [1, 0, 0, 0, 0])
+    wave(440, 'pmpaddr_q new value', [0, 1, 1, 1, 1])
+    wave(480, 'pmp_written (G11d flush)', [0, 1, 0, 0, 0], '#b03030')
+    wave(520, 'NAPOT cache equals pmpaddr_q', [1, 0, 1, 1, 1], '#2a7a2a')
+    wave(560, 'G11d / G11f decisions and fills allowed', [1, 0, 1, 1, 1])
+    s.note(40, 640, ['The cache is stale only in the clock with pmp_written; G11d and G11f already take no load, store or fetch decision and complete no',
+                     'fill in that clock (flush), and G24 replays a PTE response in it. Checked in simulation by G25-EQ (cache = NAPOT of pmpaddr_q in every other',
+                     'clock) and G25-USE (no decision in a stale clock). No cycle is added to the G11d/G11f build.'], 13)
+    s.save('g25_napot.svg')
+
+
+def bug003():
+    s = Svg(1560, 760, 'BUG-003 (DEC-110): exception class and priority of data accesses',
+            'Before: the data PMP fault overwrote MMU exceptions, the Sv32 walker fault of a store was a load fault, LR used store rules. After: F1 to F4')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(40, 135, 300, 70, ['LSU: LR passes the store unit:', 'is_store = 1, misaligned cause 6'], size=12, fill='#f4d6d6')
+    s.box(380, 135, 330, 70, ['MMU: page fault 13/15; walker PMP fault', 'of a store = 5 when PtLevels = 2'], size=12, fill='#f4d6d6')
+    s.box(750, 135, 360, 70, ['pmp_data_if: !data_allow and not misaligned', '-> access fault 5/7 replaces the exception'], size=12, fill='#f4d6d6')
+    s.box(1150, 135, 340, 70, ['G11d: data_allow = cached decision,', '0 without a page: every page fault -> 5/7'], size=12, fill='#f4d6d6')
+    for x1, x2 in ((340, 378), (710, 748), (1110, 1148)):
+        s.arrow(x1, 170, x2, 170)
+    s.s.append('  <line x1="30" y1="250" x2="1530" y2="250" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 285, 'After', 16, True, 'start')
+    s.box(40, 310, 300, 70, ['F3/F4: LR -> is_store = 0 (R, MXR, load', 'PMP); misaligned LR 4, overflow 13'], size=12, fill='#dff0d8')
+    s.box(380, 310, 330, 70, ['F2: walker PMP fault of a store/AMO', '= 7 for every PtLevels'], size=12, fill='#dff0d8')
+    s.box(750, 310, 360, 70, ['F1: data PMP fault only if the access', 'has no MMU exception (page fault first)'], size=12, fill='#dff0d8')
+    s.box(1150, 310, 340, 70, ['G11d decision used only for accesses', 'without an exception: same as no G11d'], size=12, fill='#dff0d8')
+    for x1, x2 in ((340, 378), (710, 748), (1110, 1148)):
+        s.arrow(x1, 345, x2, 345)
+    rows = [('Access (S-mode, Sv32)', 'Required', 'Before: no option / G11d', 'After'),
+            ('load/store, invalid PTE', '13 / 15', '13/15 / 5/7', '13 / 15'),
+            ('load/store U page, physical page refused by PMP', '13 / 15', '5/7 / 5/7', '13 / 15'),
+            ('store, page-table read refused by PMP', '7', '5 / 7', '7'),
+            ('LR.W on a read-only page', 'value', '15 / 7', 'value'),
+            ('LR.W invalid PTE; AMOADD.W read-only page', '13; 15', '15; 15 / 7; 7', '13; 15')]
+    y = 430
+    for i, r in enumerate(rows):
+        for x, txt in zip((40, 560, 760, 1100), r):
+            s.text(x, y, txt, 13, i == 0, 'start')
+        y += 30
+    s.note(40, 640, ['Measured with PF-PRIO, PF-AMO and PTW-PMP on the RTL before the fix and on the fix (prototype, identical code): all pass after,',
+                     'every other test has identical traces. Fetch exceptions were already correct and are not changed.'], 13)
+    s.save('bug003_exc_priority.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
     g14a(); g17(); bug001b(); bug002(); g18(); g19()
     c23_b1(); c23_b2(); c23_b3(); c23_b6(); c23_f7()
+    g24(); g25(); bug003()

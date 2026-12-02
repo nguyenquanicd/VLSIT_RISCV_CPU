@@ -1,5 +1,11 @@
 # RV32 profile testbench - status report, 2026-11-26 (rev 2, after DEC-046/047)
 
+> **Status note, 2026-12-02.** This report records the testbench state of 2026-11-26 against HDS rev 0.1 and is kept as history. The current specification is HDS rev 0.19. Later evidence:
+> - the pipeline-build regressions in `project_support/reports/RV32_TIMING_REPORT.md` Part C;
+> - TEST-110, TEST-111 and TEST-114 scripts and results in HDS Section 15.6.
+>
+> TC-11 (cluster PMU) and TC-12 are still not built (HDS OPEN-X32-PMU).
+
 Source of every check: `doc/specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md` rev 0.1, the RISC-V ISA and AMBA AXI4 (IHI 0022H). Expected values come from `tests.py` (independent Python oracle). Simulator: Verilator 5.053 (`--timing --assert`), DUT `rtl/rv32_profile/filelist_rv32.f`, SVA bind `verification/rv32_profile/sva/`.
 
 ## 1. Results, 2 harts, timing profile 0

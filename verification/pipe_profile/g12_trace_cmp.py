@@ -27,7 +27,7 @@ for tc in tests:
     lines = sum(len(x.read_text(errors='replace').splitlines()) for x in ta)
     log = (b / 'sim.log').read_text(errors='replace') if (b / 'sim.log').exists() else ''
     eq = re.findall(r'G(?:1[0-9]|14A)-EQ (?:port \d+ )?mismatches (\d+)', log)
-    eq_bad = sum(int(x) for x in eq) + sum(log.count(f'{x}-EQ MISMATCH') for x in ('G12', 'G10', 'G14A', 'G17', 'G18', 'G19'))
+    eq_bad = sum(int(x) for x in eq) + sum(log.count(f'{x}-EQ MISMATCH') for x in ('G12', 'G10', 'G14A', 'G17', 'G18', 'G19', 'G24', 'G25'))
     ok = same and eq_bad == 0
     bad += 0 if ok else 1
     print(f'{tc:12s} trace {"IDENTICAL" if same else "DIFFERENT"} ({lines} lines)  EQ '
