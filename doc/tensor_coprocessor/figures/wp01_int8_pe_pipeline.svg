@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="402" viewBox="0 0 1050 402" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="12" y="22" font-size="14" font-weight="bold">WP-1 INT8 PE pipeline, tier M 1 GHz (mul ranks 2): one MAC per cycle, ranks clocked only on load</text>
+<line x1="230" y1="38" x2="230" y2="350" stroke="#eeeeee"/>
+<text x="250.0" y="34" font-size="9" fill="#999" text-anchor="middle">0</text>
+<line x1="270" y1="38" x2="270" y2="350" stroke="#eeeeee"/>
+<text x="290.0" y="34" font-size="9" fill="#999" text-anchor="middle">1</text>
+<line x1="310" y1="38" x2="310" y2="350" stroke="#eeeeee"/>
+<text x="330.0" y="34" font-size="9" fill="#999" text-anchor="middle">2</text>
+<line x1="350" y1="38" x2="350" y2="350" stroke="#eeeeee"/>
+<text x="370.0" y="34" font-size="9" fill="#999" text-anchor="middle">3</text>
+<line x1="390" y1="38" x2="390" y2="350" stroke="#eeeeee"/>
+<text x="410.0" y="34" font-size="9" fill="#999" text-anchor="middle">4</text>
+<line x1="430" y1="38" x2="430" y2="350" stroke="#eeeeee"/>
+<text x="450.0" y="34" font-size="9" fill="#999" text-anchor="middle">5</text>
+<line x1="470" y1="38" x2="470" y2="350" stroke="#eeeeee"/>
+<text x="490.0" y="34" font-size="9" fill="#999" text-anchor="middle">6</text>
+<line x1="510" y1="38" x2="510" y2="350" stroke="#eeeeee"/>
+<text x="530.0" y="34" font-size="9" fill="#999" text-anchor="middle">7</text>
+<line x1="550" y1="38" x2="550" y2="350" stroke="#eeeeee"/>
+<text x="570.0" y="34" font-size="9" fill="#999" text-anchor="middle">8</text>
+<line x1="590" y1="38" x2="590" y2="350" stroke="#eeeeee"/>
+<text x="610.0" y="34" font-size="9" fill="#999" text-anchor="middle">9</text>
+<line x1="630" y1="38" x2="630" y2="350" stroke="#eeeeee"/>
+<text x="650.0" y="34" font-size="9" fill="#999" text-anchor="middle">10</text>
+<line x1="670" y1="38" x2="670" y2="350" stroke="#eeeeee"/>
+<text x="690.0" y="34" font-size="9" fill="#999" text-anchor="middle">11</text>
+<line x1="710" y1="38" x2="710" y2="350" stroke="#eeeeee"/>
+<text x="730.0" y="34" font-size="9" fill="#999" text-anchor="middle">12</text>
+<line x1="750" y1="38" x2="750" y2="350" stroke="#eeeeee"/>
+<text x="770.0" y="34" font-size="9" fill="#999" text-anchor="middle">13</text>
+<line x1="790" y1="38" x2="790" y2="350" stroke="#eeeeee"/>
+<text x="810.0" y="34" font-size="9" fill="#999" text-anchor="middle">14</text>
+<line x1="830" y1="38" x2="830" y2="350" stroke="#eeeeee"/>
+<text x="850.0" y="34" font-size="9" fill="#999" text-anchor="middle">15</text>
+<line x1="870" y1="38" x2="870" y2="350" stroke="#eeeeee"/>
+<text x="890.0" y="34" font-size="9" fill="#999" text-anchor="middle">16</text>
+<line x1="910" y1="38" x2="910" y2="350" stroke="#eeeeee"/>
+<text x="930.0" y="34" font-size="9" fill="#999" text-anchor="middle">17</text>
+<line x1="950" y1="38" x2="950" y2="350" stroke="#eeeeee"/>
+<text x="970.0" y="34" font-size="9" fill="#999" text-anchor="middle">18</text>
+<line x1="990" y1="38" x2="990" y2="350" stroke="#eeeeee"/>
+<text x="1010.0" y="34" font-size="9" fill="#999" text-anchor="middle">19</text>
+<line x1="1030" y1="38" x2="1030" y2="350" stroke="#eeeeee"/>
+<text x="222" y="69.0" text-anchor="end">clk (1 GHz)</text>
+<polyline points="230,75 230,55 250.0,55 250.0,75 270,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="270,75 270,55 290.0,55 290.0,75 310,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="310,75 310,55 330.0,55 330.0,75 350,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="350,75 350,55 370.0,55 370.0,75 390,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="390,75 390,55 410.0,55 410.0,75 430,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="430,75 430,55 450.0,55 450.0,75 470,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="470,75 470,55 490.0,55 490.0,75 510,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="510,75 510,55 530.0,55 530.0,75 550,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="550,75 550,55 570.0,55 570.0,75 590,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="590,75 590,55 610.0,55 610.0,75 630,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="630,75 630,55 650.0,55 650.0,75 670,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="670,75 670,55 690.0,55 690.0,75 710,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="710,75 710,55 730.0,55 730.0,75 750,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="750,75 750,55 770.0,55 770.0,75 790,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="790,75 790,55 810.0,55 810.0,75 830,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="830,75 830,55 850.0,55 850.0,75 870,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="870,75 870,55 890.0,55 890.0,75 910,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="910,75 910,55 930.0,55 930.0,75 950,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="950,75 950,55 970.0,55 970.0,75 990,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="990,75 990,55 1010.0,55 1010.0,75 1030,75" fill="none" stroke="#000" stroke-width="1.3"/>
+<text x="222" y="99.0" text-anchor="end">v_in</text>
+<line x1="230" y1="105" x2="270" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="270" y1="105" x2="310" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="310" y1="85" x2="310" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="310" y1="85" x2="350" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="350" y1="85" x2="390" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="390" y1="85" x2="430" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="430" y1="85" x2="470" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="470" y1="85" x2="510" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="510" y1="85" x2="550" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="550" y1="85" x2="550" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="550" y1="105" x2="590" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="590" y1="105" x2="630" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="630" y1="85" x2="630" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="630" y1="85" x2="670" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="670" y1="85" x2="710" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="710" y1="85" x2="750" y2="85" stroke="#000" stroke-width="1.3"/>
+<line x1="750" y1="85" x2="750" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="750" y1="105" x2="790" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="790" y1="105" x2="830" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="830" y1="105" x2="870" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="870" y1="105" x2="910" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="910" y1="105" x2="950" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="950" y1="105" x2="990" y2="105" stroke="#000" stroke-width="1.3"/>
+<line x1="990" y1="105" x2="1030" y2="105" stroke="#000" stroke-width="1.3"/>
+<text x="222" y="129.0" text-anchor="end">operands A, B</text>
+<polygon points="233,115 307,115 310,125.0 307,135 233,135 230,125.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="313,115 347,115 350,125.0 347,135 313,135 310,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="330.0" y="129.0" text-anchor="middle" font-size="10.5">a0b0</text>
+<polygon points="353,115 387,115 390,125.0 387,135 353,135 350,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="370.0" y="129.0" text-anchor="middle" font-size="10.5">a1b1</text>
+<polygon points="393,115 427,115 430,125.0 427,135 393,135 390,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="410.0" y="129.0" text-anchor="middle" font-size="10.5">a2b2</text>
+<polygon points="433,115 467,115 470,125.0 467,135 433,135 430,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="450.0" y="129.0" text-anchor="middle" font-size="10.5">a3b3</text>
+<polygon points="473,115 507,115 510,125.0 507,135 473,135 470,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="490.0" y="129.0" text-anchor="middle" font-size="10.5">a4b4</text>
+<polygon points="513,115 547,115 550,125.0 547,135 513,135 510,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="530.0" y="129.0" text-anchor="middle" font-size="10.5">a5b5</text>
+<polygon points="553,115 627,115 630,125.0 627,135 553,135 550,125.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="633,115 667,115 670,125.0 667,135 633,135 630,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="650.0" y="129.0" text-anchor="middle" font-size="10.5">a6b6</text>
+<polygon points="673,115 707,115 710,125.0 707,135 673,135 670,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="690.0" y="129.0" text-anchor="middle" font-size="10.5">a7b7</text>
+<polygon points="713,115 747,115 750,125.0 747,135 713,135 710,125.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="730.0" y="129.0" text-anchor="middle" font-size="10.5">a8b8</text>
+<polygon points="753,115 1027,115 1030,125.0 1027,135 753,135 750,125.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<text x="222" y="159.0" text-anchor="end">gclk_op (L2/L3)</text>
+<line x1="230" y1="165" x2="270" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="270" y1="165" x2="310" y2="165" stroke="#000" stroke-width="1.3"/>
+<polyline points="310,165 310,145 330.0,145 330.0,165 350,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="350,165 350,145 370.0,145 370.0,165 390,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="390,165 390,145 410.0,145 410.0,165 430,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="430,165 430,145 450.0,145 450.0,165 470,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="470,165 470,145 490.0,145 490.0,165 510,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="510,165 510,145 530.0,145 530.0,165 550,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="550" y1="165" x2="590" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="590" y1="165" x2="630" y2="165" stroke="#000" stroke-width="1.3"/>
+<polyline points="630,165 630,145 650.0,145 650.0,165 670,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="670,165 670,145 690.0,145 690.0,165 710,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="710,165 710,145 730.0,145 730.0,165 750,165" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="750" y1="165" x2="790" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="790" y1="165" x2="830" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="830" y1="165" x2="870" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="870" y1="165" x2="910" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="910" y1="165" x2="950" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="950" y1="165" x2="990" y2="165" stroke="#000" stroke-width="1.3"/>
+<line x1="990" y1="165" x2="1030" y2="165" stroke="#000" stroke-width="1.3"/>
+<text x="222" y="189.0" text-anchor="end">mul rank 1</text>
+<polygon points="233,175 347,175 350,185.0 347,195 233,195 230,185.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="353,175 387,175 390,185.0 387,195 353,195 350,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="370.0" y="189.0" text-anchor="middle" font-size="10.5">p0</text>
+<polygon points="393,175 427,175 430,185.0 427,195 393,195 390,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="410.0" y="189.0" text-anchor="middle" font-size="10.5">p1</text>
+<polygon points="433,175 467,175 470,185.0 467,195 433,195 430,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="450.0" y="189.0" text-anchor="middle" font-size="10.5">p2</text>
+<polygon points="473,175 507,175 510,185.0 507,195 473,195 470,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="490.0" y="189.0" text-anchor="middle" font-size="10.5">p3</text>
+<polygon points="513,175 547,175 550,185.0 547,195 513,195 510,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="530.0" y="189.0" text-anchor="middle" font-size="10.5">p4</text>
+<polygon points="553,175 587,175 590,185.0 587,195 553,195 550,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="570.0" y="189.0" text-anchor="middle" font-size="10.5">p5</text>
+<polygon points="593,175 667,175 670,185.0 667,195 593,195 590,185.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="673,175 707,175 710,185.0 707,195 673,195 670,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="690.0" y="189.0" text-anchor="middle" font-size="10.5">p6</text>
+<polygon points="713,175 747,175 750,185.0 747,195 713,195 710,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="730.0" y="189.0" text-anchor="middle" font-size="10.5">p7</text>
+<polygon points="753,175 787,175 790,185.0 787,195 753,195 750,185.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="770.0" y="189.0" text-anchor="middle" font-size="10.5">p8</text>
+<polygon points="793,175 1027,175 1030,185.0 1027,195 793,195 790,185.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<text x="222" y="219.0" text-anchor="end">gclk_rank1</text>
+<line x1="230" y1="225" x2="270" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="270" y1="225" x2="310" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="310" y1="225" x2="350" y2="225" stroke="#000" stroke-width="1.3"/>
+<polyline points="350,225 350,205 370.0,205 370.0,225 390,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="390,225 390,205 410.0,205 410.0,225 430,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="430,225 430,205 450.0,205 450.0,225 470,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="470,225 470,205 490.0,205 490.0,225 510,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="510,225 510,205 530.0,205 530.0,225 550,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="550,225 550,205 570.0,205 570.0,225 590,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="590" y1="225" x2="630" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="630" y1="225" x2="670" y2="225" stroke="#000" stroke-width="1.3"/>
+<polyline points="670,225 670,205 690.0,205 690.0,225 710,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="710,225 710,205 730.0,205 730.0,225 750,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="750,225 750,205 770.0,205 770.0,225 790,225" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="790" y1="225" x2="830" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="830" y1="225" x2="870" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="870" y1="225" x2="910" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="910" y1="225" x2="950" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="950" y1="225" x2="990" y2="225" stroke="#000" stroke-width="1.3"/>
+<line x1="990" y1="225" x2="1030" y2="225" stroke="#000" stroke-width="1.3"/>
+<text x="222" y="249.0" text-anchor="end">mul rank 2</text>
+<polygon points="233,235 387,235 390,245.0 387,255 233,255 230,245.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="393,235 427,235 430,245.0 427,255 393,255 390,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="410.0" y="249.0" text-anchor="middle" font-size="10.5">p0</text>
+<polygon points="433,235 467,235 470,245.0 467,255 433,255 430,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="450.0" y="249.0" text-anchor="middle" font-size="10.5">p1</text>
+<polygon points="473,235 507,235 510,245.0 507,255 473,255 470,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="490.0" y="249.0" text-anchor="middle" font-size="10.5">p2</text>
+<polygon points="513,235 547,235 550,245.0 547,255 513,255 510,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="530.0" y="249.0" text-anchor="middle" font-size="10.5">p3</text>
+<polygon points="553,235 587,235 590,245.0 587,255 553,255 550,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="570.0" y="249.0" text-anchor="middle" font-size="10.5">p4</text>
+<polygon points="593,235 627,235 630,245.0 627,255 593,255 590,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="610.0" y="249.0" text-anchor="middle" font-size="10.5">p5</text>
+<polygon points="633,235 707,235 710,245.0 707,255 633,255 630,245.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="713,235 747,235 750,245.0 747,255 713,255 710,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="730.0" y="249.0" text-anchor="middle" font-size="10.5">p6</text>
+<polygon points="753,235 787,235 790,245.0 787,255 753,255 750,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="770.0" y="249.0" text-anchor="middle" font-size="10.5">p7</text>
+<polygon points="793,235 827,235 830,245.0 827,255 793,255 790,245.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="810.0" y="249.0" text-anchor="middle" font-size="10.5">p8</text>
+<polygon points="833,235 1027,235 1030,245.0 1027,255 833,255 830,245.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<text x="222" y="279.0" text-anchor="end">gclk_rank2</text>
+<line x1="230" y1="285" x2="270" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="270" y1="285" x2="310" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="310" y1="285" x2="350" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="350" y1="285" x2="390" y2="285" stroke="#000" stroke-width="1.3"/>
+<polyline points="390,285 390,265 410.0,265 410.0,285 430,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="430,285 430,265 450.0,265 450.0,285 470,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="470,285 470,265 490.0,265 490.0,285 510,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="510,285 510,265 530.0,265 530.0,285 550,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="550,285 550,265 570.0,265 570.0,285 590,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="590,285 590,265 610.0,265 610.0,285 630,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="630" y1="285" x2="670" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="670" y1="285" x2="710" y2="285" stroke="#000" stroke-width="1.3"/>
+<polyline points="710,285 710,265 730.0,265 730.0,285 750,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="750,285 750,265 770.0,265 770.0,285 790,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="790,285 790,265 810.0,265 810.0,285 830,285" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="830" y1="285" x2="870" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="870" y1="285" x2="910" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="910" y1="285" x2="950" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="950" y1="285" x2="990" y2="285" stroke="#000" stroke-width="1.3"/>
+<line x1="990" y1="285" x2="1030" y2="285" stroke="#000" stroke-width="1.3"/>
+<text x="222" y="309.0" text-anchor="end">ACC update</text>
+<polygon points="233,295 427,295 430,305.0 427,315 233,315 230,305.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="433,295 467,295 470,305.0 467,315 433,315 430,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="450.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p0</text>
+<polygon points="473,295 507,295 510,305.0 507,315 473,315 470,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="490.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p1</text>
+<polygon points="513,295 547,295 550,305.0 547,315 513,315 510,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="530.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p2</text>
+<polygon points="553,295 587,295 590,305.0 587,315 553,315 550,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="570.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p3</text>
+<polygon points="593,295 627,295 630,305.0 627,315 593,315 590,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="610.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p4</text>
+<polygon points="633,295 667,295 670,305.0 667,315 633,315 630,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="650.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p5</text>
+<polygon points="673,295 747,295 750,305.0 747,315 673,315 670,305.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<polygon points="753,295 787,295 790,305.0 787,315 753,315 750,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="770.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p6</text>
+<polygon points="793,295 827,295 830,305.0 827,315 793,315 790,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="810.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p7</text>
+<polygon points="833,295 867,295 870,305.0 867,315 833,315 830,305.0" fill="#ffffff" stroke="#000" stroke-width="1.1"/>
+<text x="850.0" y="309.0" text-anchor="middle" font-size="10.5">acc+p8</text>
+<polygon points="873,295 1027,295 1030,305.0 1027,315 873,315 870,305.0" fill="#dddddd" stroke="#000" stroke-width="1.1"/>
+<text x="222" y="339.0" text-anchor="end">gclk_acc</text>
+<line x1="230" y1="345" x2="270" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="270" y1="345" x2="310" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="310" y1="345" x2="350" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="350" y1="345" x2="390" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="390" y1="345" x2="430" y2="345" stroke="#000" stroke-width="1.3"/>
+<polyline points="430,345 430,325 450.0,325 450.0,345 470,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="470,345 470,325 490.0,325 490.0,345 510,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="510,345 510,325 530.0,325 530.0,345 550,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="550,345 550,325 570.0,325 570.0,345 590,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="590,345 590,325 610.0,325 610.0,345 630,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="630,345 630,325 650.0,325 650.0,345 670,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="670" y1="345" x2="710" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="710" y1="345" x2="750" y2="345" stroke="#000" stroke-width="1.3"/>
+<polyline points="750,345 750,325 770.0,325 770.0,345 790,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="790,345 790,325 810.0,325 810.0,345 830,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<polyline points="830,345 830,325 850.0,325 850.0,345 870,345" fill="none" stroke="#000" stroke-width="1.3"/>
+<line x1="870" y1="345" x2="910" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="910" y1="345" x2="950" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="950" y1="345" x2="990" y2="345" stroke="#000" stroke-width="1.3"/>
+<line x1="990" y1="345" x2="1030" y2="345" stroke="#000" stroke-width="1.3"/>
+<text x="12" y="372" font-size="11.5" fill="#333">Throughput: one MAC per PE per cycle in cycles 2-7 and 10-12. Latency operand to accumulator: 3 cycles.</text>
+<text x="12" y="388" font-size="11.5" fill="#333">The bubble in cycles 8-9 and the idle tail give no clock edge to any rank: L2 enables are the registered valid of the rank before.</text>
+</svg>

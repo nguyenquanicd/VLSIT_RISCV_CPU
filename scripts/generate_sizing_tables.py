@@ -87,15 +87,54 @@ def render():
     return "\n".join([BEGIN, ""] + rows(profiles) + [""] + examples() + ["", END])
 
 
-def main():
-    text = COMPANION.read_bytes().decode("utf-8")
+MICROARCH = ROOT / "doc/tensor_coprocessor/TENSOR_COPROCESSOR_MICROARCH_1GHZ.md"
+LAT_BEGIN, LAT_END = "<!-- LATENCY-TABLES:BEGIN -->", "<!-- LATENCY-TABLES:END -->"
+LAT_NAMES = [("M", "tcop_tier_m"), ("M-1G", "tcop_tier_m_1ghz"), ("L", "tcop_tier_l"), ("L-1G", "tcop_tier_l_1ghz"),
+             ("X-1G", "tcop_tier_x_1ghz")]
+
+
+def render_latency():
+    out = [LAT_BEGIN, "", "**Table U-1. Issue-to-result latency of one OP-001 command, INT8, AXI latency 100 ns, host 600 MHz (ns).**", "",
+           "| Profile | MHz | 16 x 16 x 256 | same, prefetched (LL-1, LL-3) | 256 x 256 x 1,024 | GEMV 1 x 4,096 x 4,096 (us) | Compute share of 16 x 16 x 256 |",
+           "|---|---:|---:|---:|---:|---:|---:|"]
+    for name, stem in LAT_NAMES:
+        p = load(stem)
+        small = z.latency_budget(p, 16, 16, 256)
+        pre = z.latency_budget(p, 16, 16, 256, prefetched=True)
+        mid = z.latency_budget(p, 256, 256, 1024)
+        gemv = z.latency_budget(p, 1, 4096, 4096)
+        out.append(f"| {name} | {p['target_freq_mhz']} | {small['total']:,.0f} | {pre['total']:,.0f} | {mid['total']:,.0f} | "
+                   f"{gemv['total'] / 1000:,.1f} | {small['compute'] / small['total']:.0%} |")
+    out += ["", "**Table U-2. Share of PE flip-flops that receive clock edges during a tile (stage gating, cg_group from the profile).**", "",
+            "| Profile | Stage gating | Dense tile | Half the rows valid | Decode, M = 1 | Edge tile, 1 row and 1 column valid |",
+            "|---|---|---:|---:|---:|---:|"]
+    for name, stem in LAT_NAMES:
+        p = load(stem)
+        rows = p["mac_row"]
+        out.append(f"| {name} | {'on' if p['stage_clk_gate'] else 'off'} | {z.clocked_fraction(p, rows):.1%} | "
+                   f"{z.clocked_fraction(p, rows // 2):.1%} | {z.clocked_fraction(p, 1):.1%} | {z.clocked_fraction(p, 1, 1):.1%} |")
+    out += ["", LAT_END]
+    return "\n".join(out)
+
+
+def update(path, begin, end, block, check):
+    text = path.read_bytes().decode("utf-8")
     crlf = "\r\n" in text
     text = text.replace("\r\n", "\n")
-    start, end = text.index(BEGIN), text.index(END) + len(END)
-    new = text[:start] + render() + text[end:]
-    if "--check" in sys.argv:
-        sys.exit(0 if new == text else 1)
-    COMPANION.write_bytes((new.replace("\n", "\r\n") if crlf else new).encode("utf-8"))
+    start, stop = text.index(begin), text.index(end) + len(end)
+    new = text[:start] + block + text[stop:]
+    if not check:
+        path.write_bytes((new.replace("\n", "\r\n") if crlf else new).encode("utf-8"))
+    return new == text
+
+
+def main():
+    check = "--check" in sys.argv
+    same = update(COMPANION, BEGIN, END, render(), check)
+    if MICROARCH.exists():
+        same = update(MICROARCH, LAT_BEGIN, LAT_END, render_latency(), check) and same
+    if check:
+        sys.exit(0 if same else 1)
     print("sizing tables written")
 
 

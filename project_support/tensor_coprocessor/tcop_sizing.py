@@ -182,3 +182,60 @@ def scale_profile(base, name, mac_row, mac_col, array_count, target_mhz, margin_
     profile["pipeline_cuts"] = sum(1 << bit for bit, key in enumerate(
         ("pipe_depth_input", "pipe_depth_mul", "pipe_depth_epilogue", "pipe_depth_post", "pipe_depth_mem")) if profile[key] > 0)
     return profile
+
+
+# ----------------------------------------------------------------------------------------------- command latency
+DESCRIPTOR_SCHEMA_BYTES = {"gemm": 832}
+VALIDATE_BASE_CYCLES = 4   # header and config checks before the pipelined range arithmetic (assumption)
+SRAM_TURN_CYCLES = 2       # SRAM write of the first beat and its first read (assumption, macro dependent)
+CDC_SYNC_CYCLES = 3        # two-flop synchroniser plus the FIFO pointer register, in the receiving clock
+
+
+def latency_budget(profile, m, n, k, precision="int8", axi_ns=100.0, host_mhz=600.0, prefetched=False):
+    """Issue-to-result latency of one OP-001 command, split into phases (ns). First-order model, no contention.
+
+    axi_ns is the SoC read latency to the first data beat (also used for the write response). prefetched=True means
+    the descriptor and the first operand tile were fetched while an older command computed (queue depth of 2 or more).
+    """
+    f = profile["target_freq_mhz"] / 1000.0                    # GHz, cycles per ns
+    h = host_mhz / 1000.0
+    beat = profile["axi_data_w"] // 8
+    d = {key[len("pipe_depth_"):]: profile[key] for key in profile if key.startswith("pipe_depth_")}
+    asyncd = bool(profile["clk_tensor_async"])
+    mt, nt = tile_shape(profile)
+    tiles = -(-m // mt) * -(-n // nt) if m >= mt else -(-n // nt)
+    rate = 1.0 if precision == "int8" else fp_rate(profile)
+    element = 1 if precision == "int8" else 2
+    phases = {}
+    phases["cdc_in"] = (2 / h + CDC_SYNC_CYCLES / f) if asyncd else 0.0
+    desc_beats = -(-DESCRIPTOR_SCHEMA_BYTES["gemm"] // beat)
+    phases["descriptor"] = 0.0 if prefetched else axi_ns + desc_beats / f
+    phases["validate"] = (VALIDATE_BASE_CYCLES + d["ctrl"]) / f
+    phases["first_operands"] = 0.0 if prefetched else axi_ns + (d["mem"] + SRAM_TURN_CYCLES) / f
+    first = pipeline(profile)["first_result_cycles"]
+    compute_cycles = tiles * k / rate + first
+    weight_bytes = k * n * element
+    stream_ns = weight_bytes / (beat * f)                       # B operand streamed once at one beat per cycle
+    phases["compute"] = max(compute_cycles / f, stream_ns)
+    out_bytes = m * n * element
+    phases["write"] = axi_ns + -(-min(out_bytes, mt * nt * element) // beat) / f
+    phases["cdc_out"] = (CDC_SYNC_CYCLES / h + 2 / f) if asyncd else 0.0
+    phases["total"] = sum(phases.values())
+    return phases
+
+
+# ----------------------------------------------------------------------------------------------- clock activity
+def clocked_fraction(profile, active_rows, active_cols=None, busy=1.0):
+    """Fraction of PE flip-flops that receive clock edges with stage gating (row and column groups) during a tile.
+
+    Without stage_clk_gate every PE of an active array is clocked. With it, only row and column groups that hold valid
+    data are clocked, rounded up to cg_group, and only in busy cycles. First-order estimate of clock power.
+    """
+    rows, cols = profile["mac_row"], profile["mac_col"]
+    active_cols = cols if active_cols is None else active_cols
+    if not profile.get("stage_clk_gate"):
+        return 1.0
+    group = profile["cg_group"]
+    r = min(rows, -(-active_rows // group) * group)
+    c = min(cols, -(-active_cols // group) * group)
+    return busy * (r * c) / (rows * cols)

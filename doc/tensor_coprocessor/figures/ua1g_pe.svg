@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 820" width="1500" height="820" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="1500" height="820" fill="#ffffff"/>
+<text x="20" y="28" font-size="16" font-weight="bold">Figure U-2. Processing element at 1 GHz: INT8 and BF16/FP16 paths, pipeline ranks and clock gating</text>
+<rect x="40" y="90" width="150" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="115.0" y="121.5" text-anchor="middle" font-weight="bold">Operand regs A, B</text>
+<text x="115.0" y="136.5" text-anchor="middle" font-size="11">forward to next PE</text>
+<rect x="230" y="90" width="150" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="305.0" y="121.5" text-anchor="middle" font-weight="bold">Booth encode</text>
+<text x="305.0" y="136.5" text-anchor="middle" font-size="11">PP select (4 rows)</text>
+<rect x="420" y="90" width="150" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="495.0" y="121.5" text-anchor="middle" font-weight="bold">CSA tree</text>
+<text x="495.0" y="136.5" text-anchor="middle" font-size="11">3 full-adder levels</text>
+<rect x="610" y="90" width="110" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="665.0" y="121.5" text-anchor="middle" font-weight="bold">Mul ranks</text>
+<text x="665.0" y="136.5" text-anchor="middle" font-size="11">1..pipe_depth_mul</text>
+<rect x="760" y="90" width="200" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="860.0" y="114.0" text-anchor="middle" font-weight="bold">Accumulate</text>
+<text x="860.0" y="129.0" text-anchor="middle" font-size="11">32-bit adder (acc_cs = 0)</text>
+<text x="860.0" y="144.0" text-anchor="middle" font-size="11">or 4:2 CSA (acc_cs = 1)</text>
+<rect x="1000" y="90" width="140" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="1070.0" y="121.5" text-anchor="middle" font-weight="bold">ACC reg</text>
+<text x="1070.0" y="136.5" text-anchor="middle" font-size="11">32 or 2 x 32 bits</text>
+<rect x="1300" y="90" width="170" height="70" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="1385.0" y="121.5" text-anchor="middle" font-weight="bold">To column drain</text>
+<text x="1385.0" y="136.5" text-anchor="middle" font-size="11">(final adder if CSA)</text>
+<rect x="40" y="300" width="150" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="115.0" y="331.5" text-anchor="middle" font-weight="bold">Unpack BF16/FP16</text>
+<text x="115.0" y="346.5" text-anchor="middle" font-size="11">(pipe_depth_input)</text>
+<rect x="230" y="300" width="150" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="305.0" y="331.5" text-anchor="middle" font-weight="bold">Exact product</text>
+<text x="305.0" y="346.5" text-anchor="middle" font-size="11">11 x 11 mantissa</text>
+<rect x="420" y="300" width="110" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="475.0" y="331.5" text-anchor="middle" font-weight="bold">FP ranks</text>
+<text x="475.0" y="346.5" text-anchor="middle" font-size="11">1..pipe_depth_mul</text>
+<rect x="570" y="300" width="210" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="675.0" y="324.0" text-anchor="middle" font-weight="bold">FP32 align, add,</text>
+<text x="675.0" y="339.0" text-anchor="middle" font-size="11">normalise, RNE round</text>
+<text x="675.0" y="354.0" text-anchor="middle" font-size="11">(loop of L ranks)</text>
+<rect x="820" y="300" width="150" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="895.0" y="331.5" text-anchor="middle" font-weight="bold">Loop ranks</text>
+<text x="895.0" y="346.5" text-anchor="middle" font-size="11">L = fp_acc_loop_stages</text>
+<rect x="1010" y="300" width="160" height="70" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="1090.0" y="324.0" text-anchor="middle" font-weight="bold">Context regs</text>
+<text x="1090.0" y="339.0" text-anchor="middle" font-size="11">C = fp_acc_contexts</text>
+<text x="1090.0" y="354.0" text-anchor="middle" font-size="11">FP32 each</text>
+<rect x="570" y="420" width="260" height="70" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="700.0" y="444.0" text-anchor="middle" font-weight="bold">Context scheduler</text>
+<text x="700.0" y="459.0" text-anchor="middle" font-size="11">issue context c when ready,</text>
+<text x="700.0" y="474.0" text-anchor="middle" font-size="11">fixed order per output (DEC-068)</text>
+<rect x="230" y="560" width="480" height="60" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="470.0" y="586.5" text-anchor="middle" font-weight="bold">Gating enables (registered one cycle early)</text>
+<text x="470.0" y="601.5" text-anchor="middle" font-size="11">v_in, row_en[g], col_en[g] from the scheduler; v_k from the valid shift</text>
+<rect x="40" y="640" width="170" height="55" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="125.0" y="664.0" text-anchor="middle" font-weight="bold">ICG op</text>
+<text x="125.0" y="679.0" text-anchor="middle" font-size="11">EN = v_in &amp; row &amp; col</text>
+<rect x="760" y="560" width="160" height="55" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="840.0" y="584.0" text-anchor="middle" font-weight="bold">ICG rank k</text>
+<text x="840.0" y="599.0" text-anchor="middle" font-size="11">EN = v_(k-1)</text>
+<rect x="1000" y="560" width="170" height="55" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="1085.0" y="584.0" text-anchor="middle" font-weight="bold">ICG acc / ctx</text>
+<text x="1085.0" y="599.0" text-anchor="middle" font-size="11">EN = v_acc, ctx write</text>
+<rect x="230" y="715" width="1240" height="85" rx="0" fill="#ffffff" stroke="#999999" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="238" y="733" font-weight="bold">Rates and latency (R x C array, 1 GHz, SS, margin 0.3):</text>
+<text x="238" y="748">INT8: one MAC per PE per cycle; mul ranks 2; adder loop closes to 1.38 GHz.</text>
+<text x="238" y="763">FP: loop 2.1 ns gives L = 4; C = 4 contexts keep one FMA per cycle, C = 1 gives 1/4.</text>
+<text x="238" y="778">Gating: a rank is clocked only in a cycle that loads new data; a stall or a bubble stops its clock.</text>
+<polyline points="190,125 210,125 210,125 230,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="380,125 400,125 400,125 420,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="570,125 590,125 590,125 610,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="580" y="120" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">sum, carry</text>
+<polyline points="720,125 740,125 740,125 760,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="960,125 980,125 980,125 1000,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1070,90 1070,68 860,68 860,90" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="965" y="63" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">feedback</text>
+<polyline points="1140,125 1220,125 1220,125 1300,125" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1180" y="120" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">drain</text>
+<polyline points="115,160 115,230 115,230 115,300" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="190,335 210,335 210,335 230,335" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="380,335 400,335 400,335 420,335" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="530,335 550,335 550,335 570,335" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="780,335 800,335 800,335 820,335" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="970,335 990,335 990,335 1010,335" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1090,370 1090,392 748,392 748,370" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="919" y="387" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">running sum of context c</text>
+<polyline points="648,420 648,395 633,395 633,370" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<polyline points="1170,335 1385,335 1385,160" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1278" y="330" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">drain</text>
+<polyline points="230,608 125,608 125,640" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<polyline points="710,590 735,590 735,588 760,588" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<polyline points="920,588 960,588 960,588 1000,588" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<polyline points="40,668 18,668 18,125 40,125" fill="none" stroke="#8e24aa" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="23" y="396" font-size="10.5" text-anchor="start" fill="#8e24aa" stroke="#ffffff" stroke-width="3" paint-order="stroke">gclk</text>
+<polyline points="850,560 850,465 850,465 850,370" fill="none" stroke="#8e24aa" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="855" y="512" font-size="10.5" text-anchor="start" fill="#8e24aa" stroke="#ffffff" stroke-width="3" paint-order="stroke">gclk to mul, FP and loop ranks</text>
+<polyline points="1085,560 1085,465 1090,465 1090,370" fill="none" stroke="#8e24aa" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="1090" y="512" font-size="10.5" text-anchor="start" fill="#8e24aa" stroke="#ffffff" stroke-width="3" paint-order="stroke">gclk to ACC and contexts</text>
+</svg>

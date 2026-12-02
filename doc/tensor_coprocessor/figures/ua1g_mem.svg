@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="1500" height="600" fill="#ffffff"/>
+<text x="20" y="28" font-size="16" font-weight="bold">Figure U-4. Memory path at 1 GHz: registered AXI boundary, DMA, SRAM read ranks and weight decoder</text>
+<rect x="30" y="100" width="150" height="380" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="105.0" y="279.0" text-anchor="middle" font-weight="bold">SoC fabric</text>
+<text x="105.0" y="294.0" text-anchor="middle" font-size="11">AXI4 IF-003</text>
+<text x="105.0" y="309.0" text-anchor="middle" font-size="11">(async bridge)</text>
+<rect x="220" y="100" width="140" height="60" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="290.0" y="126.5" text-anchor="middle" font-weight="bold">AR / AW skid</text>
+<text x="290.0" y="141.5" text-anchor="middle" font-size="11">registers</text>
+<rect x="220" y="260" width="140" height="60" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="290.0" y="286.5" text-anchor="middle" font-weight="bold">R / B skid</text>
+<text x="290.0" y="301.5" text-anchor="middle" font-size="11">registers</text>
+<rect x="220" y="420" width="140" height="60" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="290.0" y="446.5" text-anchor="middle" font-weight="bold">W skid</text>
+<text x="290.0" y="461.5" text-anchor="middle" font-size="11">registers</text>
+<rect x="400" y="90" width="200" height="80" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="119.0" text-anchor="middle" font-weight="bold">Address generator</text>
+<text x="500.0" y="134.0" text-anchor="middle" font-size="11">64-bit add, 4 KiB split</text>
+<text x="500.0" y="149.0" text-anchor="middle" font-size="11">(post ranks)</text>
+<rect x="400" y="260" width="200" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="500.0" y="286.5" text-anchor="middle" font-weight="bold">Response tracker</text>
+<text x="500.0" y="301.5" text-anchor="middle" font-size="11">ID, reservation credits</text>
+<rect x="640" y="90" width="200" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="740.0" y="116.5" text-anchor="middle" font-weight="bold">Descriptor staging</text>
+<text x="740.0" y="131.5" text-anchor="middle" font-size="11">2 x 896 bytes, prefetch</text>
+<rect x="640" y="330" width="200" height="60" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="740.0" y="356.5" text-anchor="middle" font-weight="bold">m_wdec (optional)</text>
+<text x="740.0" y="371.5" text-anchor="middle" font-size="11">bitmap / table decode</text>
+<rect x="880" y="170" width="170" height="90" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="965.0" y="204.0" text-anchor="middle" font-weight="bold">Bank arbiter</text>
+<text x="965.0" y="219.0" text-anchor="middle" font-size="11">registered address</text>
+<text x="965.0" y="234.0" text-anchor="middle" font-size="11">and write data</text>
+<rect x="1090" y="140" width="170" height="150" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1175.0" y="204.0" text-anchor="middle" font-weight="bold">SRAM banks 0..B-1</text>
+<text x="1175.0" y="219.0" text-anchor="middle" font-size="11">macro access t_acc</text>
+<text x="1175.0" y="234.0" text-anchor="middle" font-size="11">1RW or 1R1W</text>
+<rect x="1300" y="170" width="130" height="90" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="1365.0" y="211.5" text-anchor="middle" font-weight="bold">Read ranks</text>
+<text x="1365.0" y="226.5" text-anchor="middle" font-size="11">pipe_depth_mem</text>
+<rect x="1300" y="330" width="170" height="60" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="1385.0" y="356.5" text-anchor="middle" font-weight="bold">Operand buffers</text>
+<text x="1385.0" y="371.5" text-anchor="middle" font-size="11">to distribution network</text>
+<rect x="640" y="420" width="200" height="60" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="740.0" y="446.5" text-anchor="middle" font-weight="bold">Write staging</text>
+<text x="740.0" y="461.5" text-anchor="middle" font-size="11">from post</text>
+<rect x="1090" y="330" width="170" height="50" rx="0" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.4"/>
+<text x="1175.0" y="351.5" text-anchor="middle" font-weight="bold">ICG + sleep per bank</text>
+<text x="1175.0" y="366.5" text-anchor="middle" font-size="11">L1, LP-4</text>
+<rect x="400" y="510" width="1070" height="75" rx="0" fill="#ffffff" stroke="#999999" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="408" y="528" font-weight="bold">Every AXI channel is registered at the IP boundary (input and output delay of the SoC budget).</text>
+<text x="408" y="543">SRAM read latency = macro cycles + pipe_depth_mem; reads reserve response space before launch (HDS 10.5).</text>
+<text x="408" y="558">Descriptor of a committed queued command is fetched while an older command computes (latency option LL-1).</text>
+<polyline points="400,130 380,130 380,130 360,130" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="220,130 200,130 200,138 180,138" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="210" y="125" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">AR, AW</text>
+<polyline points="180,271 200,271 200,290 220,290" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="190" y="266" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">R, B</text>
+<polyline points="360,290 380,290 380,290 400,290" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="600,278 740,278 740,150" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="670" y="273" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">descriptor beats</text>
+<polyline points="600,302 620,302 620,360 640,360" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="625" y="331" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">weight stream</text>
+<polyline points="840,360 931,360 931,260" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="840,120 931,120 931,170" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1050,215 1070,215 1070,215 1090,215" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1260,215 1280,215 1280,215 1300,215" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1365,260 1365,295 1385,295 1385,330" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="840,450 1016,450 1016,260" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="640,450 500,450 500,450 360,450" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="220,450 200,450 200,442 180,442" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="210" y="445" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">W</text>
+<polyline points="1175,330 1175,310 1175,310 1175,290" fill="none" stroke="#8e24aa" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="1180" y="320" font-size="10.5" text-anchor="start" fill="#8e24aa" stroke="#ffffff" stroke-width="3" paint-order="stroke">gclk</text>
+</svg>

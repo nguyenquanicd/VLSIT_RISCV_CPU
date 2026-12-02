@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 980" width="1500" height="980" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="1500" height="980" fill="#ffffff"/>
+<text x="20" y="28" font-size="16" font-weight="bold">Figure U-1. Tensor coprocessor at 1 GHz: blocks, clock domains and clock-gating levels</text>
+<rect x="20" y="50" width="330" height="470" rx="0" fill="none" stroke="#616161" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="28" y="66" font-weight="bold" fill="#616161">CLK-CORE: host clock (CVA6 frequency)</text>
+<rect x="20" y="560" width="330" height="140" rx="0" fill="none" stroke="#8e24aa" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="28" y="576" font-weight="bold" fill="#8e24aa">CLK-APB</text>
+<rect x="380" y="50" width="1100" height="860" rx="0" fill="none" stroke="#1565c0" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="388" y="66" font-weight="bold" fill="#1565c0">CLK-TENSOR: 1 GHz, SS, margin 0.3 (PARA_CLK_TENSOR_ASYNC_EN = 1)</text>
+<rect x="35" y="110" width="130" height="70" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="100.0" y="141.5" text-anchor="middle" font-weight="bold">CVA6 host</text>
+<text x="100.0" y="156.5" text-anchor="middle" font-size="11">CV-X-IF</text>
+<rect x="185" y="95" width="150" height="100" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="260.0" y="134.0" text-anchor="middle" font-weight="bold">m_cvxif_adapter</text>
+<text x="260.0" y="149.0" text-anchor="middle" font-size="11">decode, scoreboard</text>
+<text x="260.0" y="164.0" text-anchor="middle" font-size="11">commit/kill, credits</text>
+<rect x="300" y="205" width="130" height="50" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="365.0" y="226.5" text-anchor="middle" font-weight="bold">Command FIFO</text>
+<text x="365.0" y="241.5" text-anchor="middle" font-size="11">async, after commit</text>
+<rect x="300" y="300" width="130" height="50" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="365.0" y="321.5" text-anchor="middle" font-weight="bold">Result return</text>
+<text x="365.0" y="336.5" text-anchor="middle" font-size="11">bundled handshake</text>
+<rect x="35" y="610" width="130" height="50" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="100.0" y="639.0" text-anchor="middle" font-weight="bold">APB manager</text>
+<rect x="190" y="600" width="145" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="262.5" y="631.5" text-anchor="middle" font-weight="bold">m_csr</text>
+<text x="262.5" y="646.5" text-anchor="middle" font-size="11">cap / pwr / error regs</text>
+<rect x="40" y="800" width="260" height="70" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.4"/>
+<text x="170.0" y="824.0" text-anchor="middle" font-weight="bold">SoC memory</text>
+<text x="170.0" y="839.0" text-anchor="middle" font-size="11">AXI4 IF-003</text>
+<text x="170.0" y="854.0" text-anchor="middle" font-size="11">(async bridge in fabric)</text>
+<rect x="460" y="90" width="230" height="90" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="575.0" y="124.0" text-anchor="middle" font-weight="bold">Command control</text>
+<text x="575.0" y="139.0" text-anchor="middle" font-size="11">descriptor prefetch,</text>
+<text x="575.0" y="154.0" text-anchor="middle" font-size="11">header-first validate (ctrl ranks)</text>
+<rect x="730" y="90" width="260" height="90" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="860.0" y="124.0" text-anchor="middle" font-weight="bold">Tile scheduler</text>
+<text x="860.0" y="139.0" text-anchor="middle" font-size="11">tile order, ping-pong owner,</text>
+<text x="860.0" y="154.0" text-anchor="middle" font-size="11">row/col masks (L3 enables)</text>
+<rect x="480" y="230" width="210" height="170" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="585.0" y="296.5" text-anchor="middle" font-weight="bold">m_mem_path</text>
+<text x="585.0" y="311.5" text-anchor="middle" font-size="11">AXI skid registers, DMA,</text>
+<text x="585.0" y="326.5" text-anchor="middle" font-size="11">SRAM banks + mem ranks,</text>
+<text x="585.0" y="341.5" text-anchor="middle" font-size="11">m_wdec (optional)</text>
+<rect x="730" y="230" width="260" height="60" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="1.4"/>
+<text x="860.0" y="256.5" text-anchor="middle" font-weight="bold">Distribution network</text>
+<text x="860.0" y="271.5" text-anchor="middle" font-size="11">(pipe_depth_xbar ranks)</text>
+<rect x="730" y="330" width="260" height="170" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="860.0" y="389.0" text-anchor="middle" font-weight="bold">m_systolic_array x A</text>
+<text x="860.0" y="404.0" text-anchor="middle" font-size="11">R x C PEs, input/mul ranks,</text>
+<text x="860.0" y="419.0" text-anchor="middle" font-size="11">INT8 accumulate (adder or CSA),</text>
+<text x="860.0" y="434.0" text-anchor="middle" font-size="11">FP32 loop: L ranks, C contexts</text>
+<text x="860.0" y="449.0" text-anchor="middle" font-size="11">row/col gating groups</text>
+<rect x="1030" y="330" width="210" height="80" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1135.0" y="359.0" text-anchor="middle" font-weight="bold">m_accum drain</text>
+<text x="1135.0" y="374.0" text-anchor="middle" font-size="11">final adder, column mux</text>
+<text x="1135.0" y="389.0" text-anchor="middle" font-size="11">(pipe_depth_drain)</text>
+<rect x="1270" y="330" width="190" height="90" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1365.0" y="364.0" text-anchor="middle" font-weight="bold">m_reduce / nonlinear</text>
+<text x="1365.0" y="379.0" text-anchor="middle" font-size="11">softmax, LayerNorm,</text>
+<text x="1365.0" y="394.0" text-anchor="middle" font-size="11">exp, rsqrt FMA lanes</text>
+<rect x="1030" y="450" width="210" height="90" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1135.0" y="484.0" text-anchor="middle" font-weight="bold">Epilogue lanes (E shared)</text>
+<text x="1135.0" y="499.0" text-anchor="middle" font-size="11">bias, requant, LUT8,</text>
+<text x="1135.0" y="514.0" text-anchor="middle" font-size="11">FP convert (epilogue ranks)</text>
+<rect x="1030" y="590" width="210" height="70" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.4"/>
+<text x="1135.0" y="621.5" text-anchor="middle" font-weight="bold">Output formatting</text>
+<text x="1135.0" y="636.5" text-anchor="middle" font-size="11">write staging (post ranks)</text>
+<rect x="730" y="560" width="260" height="90" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="860.0" y="594.0" text-anchor="middle" font-weight="bold">m_pwr_ctrl (PD-AON)</text>
+<text x="860.0" y="609.0" text-anchor="middle" font-size="11">idle hysteresis, wake,</text>
+<text x="860.0" y="624.0" text-anchor="middle" font-size="11">IF-007, L1 unit enables</text>
+<rect x="460" y="700" width="1000" height="120" rx="0" fill="#ffffff" stroke="#999999" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="468" y="718" font-weight="bold">Clock gating levels (all gating cells have i_dft_test_en):</text>
+<text x="468" y="733">L0  SoC: IF-007 quiesce, clock or power stop</text>
+<text x="468" y="748">L1  unit ICG per array, epilogue, reduce, SRAM bank, wdec: m_pwr_ctrl idle policy</text>
+<text x="468" y="763">L2  rank ICG per pipeline rank: EN = registered valid of the previous rank</text>
+<text x="468" y="778">L3  PE row and column groups (cg_group): EN = scheduler masks, registered</text>
+<text x="468" y="793">Yellow: register ranks and FIFOs.  Orange dashed: optional block.  Dashed frames: clock domains.</text>
+<polyline points="165,134 175,134 175,130 185,130" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="170" y="130" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">issue, commit</text>
+<polyline points="185,170 175,170 175,162 165,162" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="180" y="165" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">result</text>
+<polyline points="275,195 275,230 300,230" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="280" y="212" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">committed command</text>
+<polyline points="430,230 445,230 445,135 460,135" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="465,180 465,325 430,325" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="470" y="252" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">status, scalar</text>
+<polyline points="300,325 222,325 222,195" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="165,635 178,635 178,635 190,635" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="171" y="630" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">APB4</text>
+<polyline points="690,135 710,135 710,135 730,135" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="700" y="130" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">validated command</text>
+<polyline points="575,180 575,205 585,205 585,230" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="580" y="192" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">descriptor and operand requests</text>
+<polyline points="480,392 170,392 170,800" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="175" y="596" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">AXI R/W</text>
+<polyline points="690,264 710,264 710,260 730,260" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="700" y="259" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">operand tiles</text>
+<polyline points="860,180 860,205 860,205 860,230" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="865" y="192" font-size="10.5" text-anchor="start" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">tile control</text>
+<polyline points="860,290 860,310 860,310 860,330" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="990,381 1010,381 1010,370 1030,370" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1240,362 1255,362 1255,375 1270,375" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1135,410 1135,430 1135,430 1135,450" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1135,540 1135,565 1135,565 1135,590" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1365,420 1365,625 1240,625" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<polyline points="1135,660 1135,682 554,682 554,400" fill="none" stroke="#333333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="844" y="677" font-size="10.5" text-anchor="middle" fill="#333333" stroke="#ffffff" stroke-width="3" paint-order="stroke">results</text>
+<polyline points="860,560 860,530 860,530 860,500" fill="none" stroke="#d79b00" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="865" y="545" font-size="10.5" text-anchor="start" fill="#d79b00" stroke="#ffffff" stroke-width="3" paint-order="stroke">L1 enables</text>
+<polyline points="990,162 1012,162 1012,474 990,474" fill="none" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="1017" y="318" font-size="10.5" text-anchor="start" fill="#2e7d32" stroke="#ffffff" stroke-width="3" paint-order="stroke">L3 masks</text>
+</svg>

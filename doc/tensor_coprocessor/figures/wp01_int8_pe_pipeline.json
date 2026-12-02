@@ -1,0 +1,94 @@
+{
+ "head": {
+  "text": "WP-1 INT8 PE pipeline, tier M 1 GHz (mul ranks 2): one MAC per cycle, ranks clocked only on load"
+ },
+ "signal": [
+  {
+   "name": "clk (1 GHz)",
+   "wave": "p..................."
+  },
+  {
+   "name": "v_in",
+   "wave": "0.1.....0.1..0......"
+  },
+  {
+   "name": "operands A, B",
+   "wave": "x.======x.===x......",
+   "data": [
+    "a0b0",
+    "a1b1",
+    "a2b2",
+    "a3b3",
+    "a4b4",
+    "a5b5",
+    "a6b6",
+    "a7b7",
+    "a8b8"
+   ]
+  },
+  {
+   "name": "gclk_op (L2/L3)",
+   "wave": "00pppppp00ppp0000000"
+  },
+  {
+   "name": "mul rank 1",
+   "wave": "x..======x.===x.....",
+   "data": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8"
+   ]
+  },
+  {
+   "name": "gclk_rank1",
+   "wave": "000pppppp00ppp000000"
+  },
+  {
+   "name": "mul rank 2",
+   "wave": "x...======x.===x....",
+   "data": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8"
+   ]
+  },
+  {
+   "name": "gclk_rank2",
+   "wave": "0000pppppp00ppp00000"
+  },
+  {
+   "name": "ACC update",
+   "wave": "x....======x.===x...",
+   "data": [
+    "acc+p0",
+    "acc+p1",
+    "acc+p2",
+    "acc+p3",
+    "acc+p4",
+    "acc+p5",
+    "acc+p6",
+    "acc+p7",
+    "acc+p8"
+   ]
+  },
+  {
+   "name": "gclk_acc",
+   "wave": "00000pppppp00ppp0000"
+  }
+ ],
+ "foot": {
+  "text": "Throughput: one MAC per PE per cycle in cycles 2-7 and 10-12. Latency operand to accumulator: 3 cycles.\nThe bubble in cycles 8-9 and the idle tail give no clock edge to any rank: L2 enables are the registered valid of the rank before."
+ }
+}
