@@ -10,6 +10,7 @@ Ngày gộp: 2026-12-01. File này gộp năm báo cáo timing của đợt làm
 | D | `project_support/reports/timing_closure_2026-12-01/TIMING_CLOSURE_PLAN.md` | phân tích để đóng 100 % timing ở 600 MHz có margin và 1 GHz, vòng lặp pipeline, kế hoạch G13 đến G23 | `project_support/reports/timing_closure_2026-12-01/` |
 | E | `project_support/reports/arch_1ghz_2026-11-30/ARCH_1GHZ_STUDY.md` | nghiên cứu kiến trúc 1 GHz typical, clock theo tầng, sửa flow DC | `project_support/reports/arch_1ghz_2026-11-30/` |
 | F | (mới, 2026-12-02) | phân tích lần chạy DC `rv32_2h_allpipe_800_hhg40lp_tt` (800 MHz, corner TT, profile 2, PIPE 3, G2 đến G7) | `project_support/reports/dc800_tt_2026-12-01/` |
+| G | (mới, 2026-12-02) | tổng hợp: khả năng đáp ứng tần số, ảnh hưởng hiệu năng của từng option, bảng bug đã sửa | (không có thư mục riêng) |
 
 ## Phần A. Báo cáo phân tích timing: cluster 32-bit, 2 hart, ASIC (Design Compiler, M31 40 nm) và kế hoạch fix
 
@@ -8898,6 +8899,127 @@ Nhận định:
 - Chỉ có path chi tiết của 400 path xấu nhất (`synth_timing_violate.rpt`) và 2.000 path đầu của `synth_timing_reg2reg.rpt`; các endpoint còn lại được phân loại theo tên điểm đầu và điểm cuối trong `all_violations.tsv`.
 - k đo từ trễ trung bình trên path tới hạn của hai lần chạy khác RTL và khác mức tối ưu hoá; trên cùng RTL, giá trị có thể lệch vài phần trăm.
 - Report power của lần chạy là vectorless, không dùng để đánh giá.
+
+## Phần G. Tổng hợp: khả năng đáp ứng tần số, ảnh hưởng hiệu năng của từng option, bảng bug đã sửa (2026-12-02)
+
+Phạm vi: cluster RV32, build pipeline `rtl/pipe_profile` tại commit `c3879b9`. Nhãn: [đo] là số đọc từ report DC hoặc từ regression; [ước lượng] là suy ra bằng các hệ số đã đo. Hệ số dùng: một cell trên path tới hạn trễ 40,4 ps ở SS và 26,5 ps ở TT (k = 1,52, Phần F.3); clock-to-Q 92 ps (SS) và 63 ps (TT); setup trung bình 44 ps (TT) và khoảng 66 ps (SS).
+
+### G.1 Khả năng đáp ứng tần số
+
+#### G.1.1 Số đo từ các lần chạy DC [đo]
+
+| Lần chạy | Corner | Chu kỳ tổng hợp | RTL và option | WNS | Chu kỳ cần | Tần số tối đa, không margin | Tương đương mục tiêu có margin 30 % |
+|---|---|---:|---|---:|---:|---:|---:|
+| `rv32_2h_600_tp0` (Phần B) | SS 0,99 V 125 °C | 1,282 ns | trước mọi option, profile 0 | −0,62 ns | 1,902 ns | 526 MHz | 404 MHz |
+| `rv32_2h_600_tp1` | SS | 1,282 ns | profile 1 | −0,46 ns | 1,742 ns | 574 MHz | 442 MHz |
+| `rv32_2h_600_tp2` | SS | 1,282 ns | profile 2 | −0,48 ns | 1,762 ns | 568 MHz | 437 MHz |
+| `rv32_2h_allpipe_800_hhg40lp_tt` (Phần F) | TT 1,1 V 25 °C | 0,9615 ns | profile 2, PIPE 3, chỉ G2–G7 | −0,054 ns | 1,016 ns | **985 MHz** (TT) | **758 MHz** (TT) |
+
+Cả bốn lần chạy dùng clock lý tưởng, WLM `MW0K` (trễ dây gần 0) và có lỗi flow (cell `CLK*` dùng làm logic, Phần F.5). Lần chạy TT còn có uncertainty chỉ 9,6 ps. Vì vậy mọi số trên **lạc quan**.
+
+#### G.1.2 Quy đổi sang các điều kiện thực tế [ước lượng]
+
+Lấy path cần 1,016 ns của lần chạy TT, tách phần cell (khoảng 0,899 ns), rồi áp: trễ dây +10 %, uncertainty 50 ps sau CTS, và k = 1,52 cho SS.
+
+| Điều kiện | Chu kỳ cần | Tần số không margin | Tần số khi giữ margin 30 % |
+|---|---:|---:|---:|
+| TT, như lần chạy (lý tưởng) | 1,016 ns | 985 MHz | 758 MHz |
+| TT, dây +10 %, uncertainty 50 ps | 1,146 ns | **873 MHz** | **671 MHz** |
+| SS, như lần chạy (lý tưởng) | 1,534 ns | 652 MHz | 502 MHz |
+| SS, dây +10 %, uncertainty 50 ps | 1,711 ns | **584 MHz** | **449 MHz** |
+
+#### G.1.3 RTL hiện tại (mọi option đã cài) so với các mục tiêu
+
+Ở lần chạy TT, DC đã dồn mọi họ path về sát cùng một mức −47 đến −54 ps. Các option cài sau lần chạy đó (G10, G11d, G11f, G12, G14a, G17, G18, G19, G24, G25) nhắm khoảng 6.270 trong 9.254 endpoint vi phạm: khoảng 3.700 (Phần F.4) và 2.568 (C.24). Chúng **giảm số endpoint vi phạm** nhưng **không nâng được WNS**, vì các họ chưa có option vẫn ở cùng mức −54 ps:
+
+| Họ còn lại (Phần F.4) | Endpoint ở 800 MHz TT | WNS | Option sẽ xử lý (chưa cài, Phần D.4) |
+|---|---:|---:|---|
+| LLC và định tuyến AXI | 666 | −47 ps | G23 |
+| FPU FMA, cast | 465 | −54 ps | (không có; cần tầng trong FPnew) |
+| HPDcache | 421 | −52 ps | G15 |
+| FPU chia/căn | 308 | −53 ps | G16 |
+| Multiplier, divider | 236 | −53 ps | (G4 đã bật; cần phân tích lại) |
+| fabric (một phần của nhóm directory/fabric) | — | −54 ps | G8b |
+| perf counter (ngoài `instret`) | — | — | G20 |
+
+Kết luận về tần số [ước lượng]:
+
+| Mục tiêu | Chu kỳ tổng hợp | Đạt với RTL hiện tại? | Còn thiếu và cách đóng |
+|---|---:|---|---|
+| 600 MHz SS có margin 30 % (mục tiêu gốc) | 1,282 ns | **Chưa** | Ở SS path cần khoảng 1,53 đến 1,71 ns. Họ FPU chia/căn thiếu tới khoảng 12 cell (G16), HPDcache khoảng 5 (G15), LLC (G23), fabric (G8b). Cần cả bốn option và các sửa flow |
+| 800 MHz TT có margin 30 % | 0,9615 ns | **Gần đạt** trong điều kiện lý tưởng (−54 ps, khoảng 2 cell) | Với điều kiện thực tế thiếu khoảng 3,5 cell. Cần chạy lại DC với đủ option và ràng buộc thực tế (C.26 A7), rồi G15, G16, G23, G8b |
+| 1 GHz TT không margin | 1,0 ns | Gần đạt trong điều kiện lý tưởng (1,016 ns); **không** đạt khi tính dây và uncertainty (1,146 ns) | Như dòng trên |
+| 1 GHz TT có margin 30 % | 0,769 ns | **Không** | Cần pipeline sâu hơn (khoảng 9–10 tầng, Phần E): ngân sách 21–25 cell một tầng |
+| Tần số đề xuất để sign-off hiện tại | — | **khoảng 450 MHz SS có margin**, hoặc **khoảng 670 MHz TT có margin** | Theo G.1.2, điều kiện thực tế. Cần xác nhận bằng một lần chạy DC đủ option |
+
+Nhận xét: k = 1,52 nghĩa là chip chạy 1 GHz ở TT chỉ đạt khoảng 650 MHz ở SS. Nếu sign-off phải ở SS thì muốn dùng tần số TT cần binning hoặc AVS (Phần E.1).
+
+### G.2 Ảnh hưởng hiệu năng của từng option
+
+Cột "Chi phí đo được" lấy từ regression `verification/pipe_profile` (latency test và whole-test cycle count). Cột "CPI ước lượng" dùng mô hình `timing_closure_2026-12-01/scripts/cpi_model.py`: CPI nền 1,48, tần suất mã số nguyên điển hình (Phần D.3); chi phí = số chu kỳ thêm × tần suất sự kiện / CPI nền.
+
+| Option | Tham số | Thay đổi | Chi phí đo được [đo] | CPI ước lượng [ước lượng] | Cycle-exact |
+|---|---|---|---|---|---|
+| S2 | PIPE ≥ 1 | thêm một tầng ra của FPnew | +1 chu kỳ mỗi lệnh FP (FP-LAT +16/16, CVT-LAT +16/8 cặp) | +1,0 % (FP phụ thuộc 0,015 lệnh/lệnh); 0 với mã không FP | không |
+| S3 | PIPE ≥ 1 | thanh ghi yêu cầu lookup của directory | 0 đến +3 chu kỳ trên 8 miss (LD-LAT) | khoảng +0,1 % (miss L1 0,0044/lệnh) | không |
+| S4 | PIPE ≥ 2 | tính sẵn mask/base NAPOT | 0 | 0 | có |
+| S5 | PIPE ≥ 1 | spill register trên B/R của AXI4-Lite | +1 chu kỳ mỗi response AXI4-Lite | 0 với CPU; chỉ ảnh hưởng truy cập cấu hình | không |
+| S7 | PIPE 3 | cờ khớp ASID theo entry TLB | 0 | 0 | có |
+| S8 | PIPE 3 | ghi PLRU của directory chậm một chu kỳ | 0 | 0 | có |
+| S11 | PIPE 3 | đăng ký đầu vào event của perf counter | event đếm chậm một chu kỳ | 0 | (giá trị đếm lệch 1 chu kỳ) |
+| G2 | G2 | đăng ký kết quả AES/SHA | +1 chu kỳ cho lệnh dùng ngay, một bubble mỗi lệnh (AES-LAT +16/16) | 0 với mã không Zkn; mã AES: tối đa khoảng +1 chu kỳ/lệnh crypto | không |
+| G3 | G3 | thanh ghi update/cancel của directory | 0 (LD-LAT +0) | 0 | gần như (chỉ trễ thao tác directory) |
+| G4 | G4 | multiplier 2 tầng (4 tích 17×17) | MUL phụ thuộc +1 (MUL-LAT +16/16); một bubble sau mỗi MUL (MUL-STREAM +16/16) | +0,7 % (MUL phụ thuộc 0,010/lệnh); tối đa khoảng +1,4 % nếu tính cả bubble | không |
+| G5 | G5 | S-box dạng bảng | 0 | 0 | có |
+| G6 | G6 | ma trận khớp victim đã đăng ký | 0 (mọi cycle count bằng) | 0 | có |
+| G7 | G7 | fall-through register kênh R của LLC | 0 | 0 | có |
+| G10 | G10 | `instret` cộng đăng ký, view chính xác | 0 | 0 | có (G10-EQ) |
+| G11d | G11D | quyết định PMP load/store từ cache theo trang | +2 mỗi lần refill DTLB, khoảng +5 khi chạm trang dữ liệu mới; regression +0,8 % (cận trên) | Linux 0,05–0,3 %; firmware M-mode 0,3–0,5 % | không |
+| G11f | G11F | quyết định X của fetch từ cache theo trang | +2 mỗi lần refill ITLB, khoảng +4 khi chạm trang code mới; G11d + G11f: regression +1,5 % (cận trên) | gộp với G11d như trên | không |
+| G12 | G12 | forwarding một mức, bỏ silencing | 0 | 0 | có (G12-EQ) |
+| G14a | G14A | địa chỉ đọc directory chỉ từ lookup | 0 | 0 | có (G14A-EQ) |
+| G17 | G17 | thanh ghi kết quả write-back của scoreboard | 0 | 0 | có (G17-EQ) |
+| G18 | G18 | tra DTLB cộng tổng (sum-addressed) | 0 | 0 | có (G18-EQ) |
+| G19 | G19 | thanh ghi cổng ghi register file | 0 | 0 | có (G19-EQ) |
+| G24 | G24 | PMP của walker đăng ký trước một chu kỳ, replay | 0 (34/34 trace giống hệt). Replay chỉ khi phản hồi PTE đến trong 2 chu kỳ sau lệnh ghi PMP commit; với chương trình thường không xảy ra (phản hồi đến 55–65 chu kỳ sau) | 0 | có, trừ trường hợp replay |
+| G25 | G25 | bộ đệm NAPOT từ `pmpaddr_q` | 0 (yêu cầu G11d, G11f) | 0 | có so với bản G11d/G11f |
+| `PARA_LRSC_HOLD_CYCLES` | 64 | giữ line sau LR để LR/SC tiến triển (C.23) | test coherence đa hart −1,6 % đến +4,6 % cycle; đảm bảo không livelock | gần 0 với mã không dùng LR/SC tranh chấp | không (cần cho tính đúng) |
+
+Tổng hợp cấu hình đề xuất (PROFILE 2, PIPE 3, mọi G option) [ước lượng]:
+- Mã số nguyên thuần: khoảng +0,05 đến +0,5 % CPI, đến từ G11d/G11f, S3 và S11.
+- Mã có FP và MUL: thêm khoảng +1,7 % (S2 và G4).
+- Mã crypto: thêm theo mật độ lệnh Zkn (G2).
+
+Nếu cần 0 % tuyệt đối thì tắt S2/G2/G4. Khi đó phải chấp nhận các path FMA, AES và multiplier dài hơn, hoặc làm các phương án không tốn chu kỳ ở Phần D.
+
+### G.3 Bảng bug đã sửa
+
+| ID | Ngày, commit | Khối, file | Triệu chứng | Nguyên nhân | Sửa | Bằng chứng | Ảnh hưởng hiệu năng |
+|---|---|---|---|---|---|---|---|
+| DEC-106 | 2026-11-26, `ca3f3e5` | FPU chia/căn, `rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv` | TC-03 sai kết quả FDIV/FSQRT khi FLEN = 32 | toán hạng FP32 không NaN-box trước khối chia C910 64 bit | NaN-box bằng 1 ở đầu vào | TC-03 PASS (RV32 HDS 14.5) | 0 |
+| DEC-107 (REF-001 DEC-046) | 2026-11-26, `ca3f3e5` | HPDcache `hpdcache.sv`, `hpdcache_ctrl.sv`, `hpdcache_rtab.sv` | TC-07 treo với 4 hart | deadlock atomic coherent: AMO nhận quyền trước grant E/M; load chen sau AMO | AMO chỉ nhận quyền sau grant E/M; fence giữ khi còn entry AMO/uncached/CMO | TC-07 PASS 4 hart | 0 với 2 hart (bit-identical) |
+| DEC-108 (REF-001 DEC-047) | 2026-11-26, `ca3f3e5` | fabric `m_vlsit_riscv_coh_fabric.sv` | mất update directory, rò reservation set | handshake DIR_UPDATE/CANCEL không kiểm tag | context chỉ rời trạng thái khi handshake đúng tag | TC-07 PASS 4 hart; SVA-104 | 0 |
+| BUG-001a | 2026-11-29, `801b224` | `cva6_tlb.sv` (assertion) | mô phỏng dừng "More then one hit in TLB" khi đổi ASID không SFENCE.VMA | assertion kiểm cả lookup không dịch địa chỉ | assertion chỉ kiểm lookup có dịch | ASID-SW, ASID-BACK PASS | 0 (chỉ verification) |
+| BUG-001b | 2026-11-29, `801b224` | `hpdcache_fxarb.sv` (bản copy) | yêu cầu "ma" tới HPDcache | arbiter giữ grant khi request đã rút | `gnt_o = wait_q ? (gnt_q & req_i) : gnt` | regression PASS (C.10.15) | 0 |
+| BUG-002 / DEC-109 | 2026-11-29, `0b2845b` | `rtl/rv32_profile/hpdcache/hpdcache.sv` | xung đột data array (TEST-065 REF-001 fail ở profile 2, PIPE 1–3) | refill bắt đầu cùng chu kỳ cấp phát flush | không bắt đầu refill trong chu kỳ cấp phát flush | RV32 28/28 PASS profile 0 và 2 | +1 chu kỳ chỉ khi refill trùng chu kỳ cấp phát flush (hiếm) |
+| C.23 B1 (F1) | 2026-12-02, `d6c8f81` | `hpdcache_ctrl_pe.sv` | AMO/LR đọc dữ liệu cũ (SYNC-AMO-ST 199/200 sai, SYNC-LR-ST mất cập nhật) | NOP của stage 1 chỉ xét load khi xung đột cột | một predicate `st0_req_reads_data` cho đọc và NOP | SYNC-AMO-ST, SYNC-LR-ST PASS 2 và 4 hart | một bubble chỉ khi xung đột cột |
+| C.23 B2 (F2) | 2026-12-02, `d6c8f81` | `hpdcache_ctrl.sv`, `hpdcache_ctrl_pe.sv` | LR/SC livelock (SYNC-LRSC-W timeout) | LR không giữ line, bị probe cướp liên tục | LR lấy quyền exclusive, giữ `PARA_LRSC_HOLD_CYCLES` (64), có backoff | SYNC-LRSC-W PASS | xem dòng `PARA_LRSC_HOLD_CYCLES` ở G.2 |
+| C.23 B3 (F3) | 2026-12-02, `d6c8f81` | `axi_llc_tag_store.sv` | LLC treo ở vòng pending | pop của ring không đúng khi hand-off hit | điều kiện pop khi ring đầy và lookup miss | SYNC-LLC PASS | 0 |
+| C.23 B4 (F4) | 2026-12-02, `d6c8f81` | `hpdcache_memctrl.sv` | bit fetch sai khi probe trong lúc upgrade | cập nhật trạng thái probe bỏ qua upgrade đang chờ | giữ fetch khi upgrade cùng line | SYNC-UPG PASS | 0 |
+| C.23 B5 (F5) | 2026-12-02, `d6c8f81` | `hpdcache_ctrl_pe.sv`, `hpdcache_uncached.sv` | SC thành công khi line đã mất | SC miss đi đường miss | SC fail-fast khi không khớp reservation hoặc miss | SYNC tests PASS | 0 |
+| C.23 B6 (F8) | 2026-12-02, `d6c8f81` | `hpdcache_memctrl.sv`, `hpdcache_flush.sv` | treo khi thay line dirty (SYNC-LLC ở 86,9 k chu kỳ; `matmul` timeout) | probe trúng entry victim đang chờ refill, báo S trong khi directory ghi M | probe bỏ qua way đang fetch; probe chờ write-back của flush | SYNC-LLC PASS | 0 |
+| C.23 B7 (F7) | 2026-12-02, `d6c8f81` | `hpdcache_ctrl.sv` | deadlock 4 hart (SYNC-UPG) | atomic giữ probe trong khi chờ miss khác | quyền tính lại mỗi lần; giữ chỉ khi MSHR rỗng | SYNC-UPG PASS 4 hart | 0 |
+| BUG-003 R1 (F1) | 2026-12-02, `c3879b9` | `pmp_data_if.sv` | page fault bị đổi thành access fault (G11d: mọi page fault; không G11d: trang bị PMP cấm) | lỗi PMP dữ liệu ghi đè mọi exception của MMU | chỉ áp lỗi PMP cho truy cập không có exception | PTW-PMP, PF-PRIO PASS ở 3 cấu hình | 0 (trace giống hệt) |
+| BUG-003 R2 (F2) | 2026-12-02, `c3879b9` | `cva6_mmu.sv` | store bị PMP cấm đọc bảng trang báo cause 5 (Sv32) | điều kiện `PtLevels == 3` | cause 7 với mọi `PtLevels` | PF-PRIO PASS | 0 |
+| BUG-003 R3, R4 (F3, F4) | 2026-12-02, `c3879b9` | `load_store_unit.sv` | LR trên trang chỉ đọc bị fault; LR báo cause store; LR misaligned báo 6 | LR chạy qua store unit nên dịch như store | LR dùng luật load cho quyền, PMP và cause | PF-AMO PASS; SYNC tests 2 hart PASS | 0 |
+| F-001 (C.26 A1) | 2026-12-02, `c3879b9` | `m_vlsit_riscv_addr_decode.sv`, hai tile RV32 | bản đồ region vượt 2^34 vẫn elaborate; bảng không hợp lệ chỉ lỗi khi chạy | giới hạn cố định 2^56, không báo lỗi lúc elaborate | `PARA_PA_WIDTH` = 34 cho RV32; `$error` khi bảng không hợp lệ; kiểm execute region | TEST-111 PASS 6/6 | 0 |
+
+Lỗi của test và testbench (đã sửa, không đổi expected value):
+- SYNC-LOCK: thiếu barrier giữa hai pha (C.23).
+- PF-PRIO: handler không quay về `ra` khi gặp cause 12 (C.25).
+- Testbench: log ghi MMIO tính cả doorbell AXI4-Lite (C.26).
+
+Chưa kiểm chứng trên máy này: regression C.25.8; TC-11 với 4 hart; boot Linux (TEST-105); DC với đủ option (C.26 A7).
 
 ## Phụ lục. Đối chiếu các thay đổi thiết kế với spec (2026-12-01)
 
