@@ -1741,12 +1741,269 @@ def tc11(p, harts):
             p.label(f'main_h{h}')
             p.done()
 
-LATENCY = LATENCY | {'MUL-STREAM'}
+# ============================================================================ FDIV-RAND, FDIV-LAT, FLUSH-UC (report C.27)
+from fractions import Fraction as _Fr
+
+_QNAN = 0x7FC0_0000
+_NV, _DZ, _OF, _UF, _NX = 0x10, 0x08, 0x04, 0x02, 0x01
+
+
+def _f32_cls(b):
+    e, m = (b >> 23) & 0xFF, b & 0x7F_FFFF
+    if e == 0xFF:
+        return 'nan' if m else 'inf'
+    return 'zero' if (e == 0 and m == 0) else 'fin'
+
+
+def _f32_val(b):
+    s = -1 if b >> 31 else 1
+    e, m = (b >> 23) & 0xFF, b & 0x7F_FFFF
+    return s * (_Fr(m, 1 << 23) * _Fr(2) ** -126 if e == 0 else _Fr((1 << 23) | m, 1 << 23) * _Fr(2) ** (e - 127))
+
+
+def _f32_round_full(v, rm, sticky=False):
+    """IEEE 754 binary32 rounding of a nonzero rational (normal, subnormal, overflow), RISC-V rules: tininess after
+    rounding, UF only when inexact. sticky: the exact value lies strictly beyond |v|. Returns (bits, flags)."""
+    neg = v < 0
+    a = -v if neg else v
+    e = 0
+    while a >= 2:
+        a /= 2; e += 1
+    while a < 1:
+        a *= 2; e -= 1
+
+    def rnd(x, scale_exp):                      # round |value| = x * 2^scale_exp to an integer multiple of 1
+        q, r = divmod(x.numerator, x.denominator)
+        frac = _Fr(r, x.denominator)
+        inexact = frac != 0 or sticky
+        if rm == 0:
+            up = frac > _Fr(1, 2) or (frac == _Fr(1, 2) and (sticky or q & 1))
+        elif rm == 1:
+            up = False
+        elif rm == 2:
+            up = neg and inexact
+        elif rm == 3:
+            up = (not neg) and inexact
+        else:                                   # RMM: ties away from zero
+            up = frac >= _Fr(1, 2)
+        return q + up, inexact
+    # tininess after rounding: round with unbounded exponent to 24 bits
+    q_unb, _ = rnd(a * (1 << 23), e)
+    e_unb = e + (1 if q_unb == 1 << 24 else 0)
+    tiny = e_unb < -126
+    if e >= -126:
+        q, inexact = rnd(a * (1 << 23), e)
+        if q == 1 << 24:
+            q >>= 1; e += 1
+        if e > 127:                             # overflow
+            big = (rm == 0 or rm == 4 or (rm == 2 and neg) or (rm == 3 and not neg))
+            return ((neg << 31) | (0x7F80_0000 if big else 0x7F7F_FFFF)), _OF | _NX
+        bits = (neg << 31) | ((e + 127) << 23) | (q & 0x7F_FFFF)
+    else:                                       # subnormal range: units of 2^-149
+        q, inexact = rnd(a * _Fr(2) ** (e + 149), e)
+        bits = (neg << 31) | q                  # q == 2^23 becomes the smallest normal, encoded the same way
+    flags = (_NX if inexact else 0) | (_UF if (inexact and tiny) else 0)
+    return bits, flags
+
+
+def _snan(b):
+    return _f32_cls(b) == 'nan' and not (b >> 22) & 1
+
+
+def f32_div_full(a, b, rm):
+    ca, cb = _f32_cls(a), _f32_cls(b)
+    sign = (a ^ b) & 0x8000_0000
+    if ca == 'nan' or cb == 'nan':
+        return _QNAN, (_NV if (_snan(a) or _snan(b)) else 0)
+    if (ca == 'inf' and cb == 'inf') or (ca == 'zero' and cb == 'zero'):
+        return _QNAN, _NV
+    if ca == 'inf' or cb == 'zero':
+        return sign | 0x7F80_0000, (0 if ca == 'inf' else _DZ)
+    if ca == 'zero' or cb == 'inf':
+        return sign, 0
+    return _f32_round_full(_f32_val(a) / _f32_val(b), rm)
+
+
+def f32_sqrt_full(a, rm):
+    ca = _f32_cls(a)
+    if ca == 'nan':
+        return _QNAN, (_NV if _snan(a) else 0)
+    if ca == 'zero':
+        return a, 0
+    if a >> 31:
+        return _QNAN, _NV
+    if ca == 'inf':
+        return a, 0
+    x = _f32_val(a)
+    k = 160
+    n = x * _Fr(4) ** k
+    from math import isqrt
+    assert n.denominator == 1                                  # 4^160 clears every binary32 denominator
+    s = isqrt(n.numerator)
+    exact = (s * s == n.numerator)
+    return _f32_round_full(_Fr(s, 1) / _Fr(2) ** k, rm, sticky=not exact)
+
+
+def _fd_operands():
+    """64 FDIV operand pairs and 32 FSQRT operands: specials, subnormals, overflow/underflow, halfway cases."""
+    import random
+    rnd = random.Random(20261202)
+    sp = [0x0000_0000, 0x8000_0000, 0x7F80_0000, 0xFF80_0000, 0x7FC0_0000, 0x7FA0_0000, 0x0000_0001, 0x807F_FFFF,
+          0x0080_0000, 0x7F7F_FFFF, 0x3F80_0000, 0x4040_0000, 0xBF80_0000, 0x3EAA_AAAB]
+    div = [(x, y) for x in sp[:7] for y in (0x0000_0000, 0x7F80_0000, 0x3F80_0000)][:21]
+    div += [(0x7F7F_FFFF, 0x3E80_0000), (0x0080_0000, 0x4100_0000), (0x0000_0003, 0x4000_0000),
+            (0x3F80_0000, 0x4040_0000), (0x4120_0000, 0x4040_0000), (0x0040_0000, 0x3F00_0000),
+            (0x0080_0001, 0x3FFF_FFFF), (0x3F80_0001, 0x3F7F_FFFF)]
+    while len(div) < 64:
+        x = rnd.getrandbits(32)
+        y = rnd.getrandbits(32)
+        if _f32_cls(x) == 'fin' and _f32_cls(y) == 'fin' and y & 0x7FFF_FFFF:
+            div.append((x, y))
+    sq = [0x0000_0000, 0x8000_0000, 0x7F80_0000, 0xFF80_0000, 0x7FC0_0000, 0x7FA0_0000, 0x0000_0001, 0x0000_0004,
+          0x007F_FFFF, 0x0080_0000, 0x7F7F_FFFF, 0x4080_0000, 0x4000_0000, 0xBF80_0000, 0x3F80_0001, 0x4049_0FDB]
+    while len(sq) < 32:
+        x = rnd.getrandbits(31)
+        if _f32_cls(x) == 'fin':
+            sq.append(x)
+    return div, sq
+
+
+def fdiv_rand(p, harts):
+    """FDIV-RAND. Objective: FDIV.S and FSQRT.S results and fflags for every rounding mode, including subnormal,
+    zero, infinite and NaN operands, overflow, underflow and halfway cases (option G16 selects the E906 unit).
+    Expected values: an exact rational binary32 model in this file (RISC-V rules: canonical NaN, tininess after
+    rounding), independent of the RTL. Method: a table of (op, a, b, rm, result, flags) is read by a loop that sets frm,
+    clears fflags, executes the operation with the dynamic rounding mode and compares; the checks are the number of
+    mismatches (0) and the first mismatching index (none)."""
+    div, sq = _fd_operands()
+    rows = []
+    for rm in range(5):
+        for a, b in div:
+            r, f = f32_div_full(a, b, rm)
+            rows.append((0, a, b, rm, r, f))
+        for a in sq:
+            r, f = f32_sqrt_full(a, rm)
+            rows.append((1, a, 0, rm, r, f))
+    prologue(p, harts, fp=True)
+    p.label('main_h0')
+    p.la('s0', 'fd_tab'); p.li('s1', len(rows)); p.li('s2', 0); p.li('s3', -1); p.li('s4', 0)
+    p.label('fd_loop')
+    p.lw('a0', 's0', 0); p.lw('a1', 's0', 4); p.lw('a2', 's0', 8); p.lw('a3', 's0', 12)
+    p.lw('a4', 's0', 16); p.lw('a5', 's0', 20)
+    p.fmv_w_x(1, 'a1'); p.fmv_w_x(2, 'a2'); p.csrw('frm', 'a3'); p.csrw('fflags', 'zero')
+    p.bnez('a0', 'fd_sqrt')
+    p.fdiv_s(3, 1, 2, rm=7)
+    p.j('fd_cmp')
+    p.label('fd_sqrt')
+    p.fsqrt_s(3, 1, rm=7)
+    p.label('fd_cmp')
+    p.fmv_x_w('a6', 3); p.csrr('a7', 'fflags')
+    p.bne('a6', 'a4', 'fd_bad')
+    p.beq('a7', 'a5', 'fd_next')
+    p.label('fd_bad')
+    p.addi('s2', 's2', 1)
+    p.bge('s3', 'zero', 'fd_next')
+    p.addi('s3', 's4', 0)
+    p.label('fd_next')
+    p.addi('s0', 's0', 24); p.addi('s4', 's4', 1)
+    p.blt('s4', 's1', 'fd_loop')
+    p.check(0, 'fd.mismatches', 's2', 0)
+    p.check(0, 'fd.first_bad', 's3', 0xFFFF_FFFF)
+    p.done()
+    _idle_harts(p, harts)
+    p.align(4)
+    p.label('fd_tab')
+    for row in rows:
+        for v in row:
+            p.word(v)
+
+
+N_FDL = 8
+
+
+def fdiv_lat(p, harts):
+    """FDIV-LAT. Objective: latency of dependent FDIV.S and FSQRT.S chains with general operands (option G16 selects the
+    E906 unit). Method: like FP-LAT, two repetitions of N_FDL dependent FDIV.S (x = x / 3.0 from 1.5) and N_FDL
+    dependent FSQRT.S (y = sqrt(y) from 2.0) between two mcycle reads, round to nearest even; checks the results (exact
+    binary32 model of this file) and the cycle count of the second repetition."""
+    from asm_rv32 import f32_bits
+    x, y = f32_bits(1.5), f32_bits(2.0)
+    for _ in range(N_FDL):
+        x = f32_div_full(x, f32_bits(3.0), 0)[0]
+        y = f32_sqrt_full(y, 0)[0]
+    prologue(p, harts, fp=True)
+    p.label('main_h0')
+    p.li('a0', f32_bits(3.0)); p.fmv_w_x(4, 'a0')
+    p.li('t3', 2)
+    p.label('fdl_rep')
+    p.li('a0', f32_bits(1.5)); p.fmv_w_x(1, 'a0')
+    p.li('a0', f32_bits(2.0)); p.fmv_w_x(2, 'a0')
+    p.csrr('t0', 'mcycle')
+    for _ in range(N_FDL):
+        p.fdiv_s(1, 1, 4)
+    for _ in range(N_FDL):
+        p.fsqrt_s(2, 2)
+    p.fmv_x_w('a1', 1); p.fmv_x_w('a3', 2)
+    p.csrr('t1', 'mcycle')
+    p.sub('a2', 't1', 't0')
+    p.addi('t3', 't3', -1)
+    p.bnez('t3', 'fdl_rep')
+    p.check(0, 'fdiv.chain.result', 'a1', x)
+    p.check(0, 'fsqrt.chain.result', 'a3', y)
+    p.check(0, 'fdiv.chain.cycles', 'a2', 0)
+    p.done()
+    _idle_harts(p, harts)
+
+
+def flush_uc(p, harts):
+    """FLUSH-UC. Objective: a request that reaches the HPDcache in the clock in which the write-back of its line is
+    acknowledged waits and replays (option G15b: the flush check uses registered state; the replay table is released
+    by the registered acknowledge). Method: hart 0 writes a line, flushes it (CBO.FLUSH) and then accesses the same line
+    with k = 0..7 NOPs in between, with an ordinary load, AMOADD.W, LR.W/SC.W and a store; a second phase evicts dirty
+    lines by writing 9 lines of one set (8 ways) and reads them back at once. Expected values: the words the program
+    wrote; every access completes (no hang)."""
+    from tests import DATA
+    prologue(p, harts)
+    p.label('main_h0')
+    base = DATA + 0x2000
+    for k in range(8):
+        a = base + 0x40 * k
+        p.li('a1', a); p.li('a2', 0x5100 + k); p.sw('a2', 'a1', 0)
+        p.cbo_flush('a1')
+        for _ in range(k):
+            p.nop()
+        kind = k % 4
+        if kind == 0:
+            p.lw('a3', 'a1', 0); p.check(0, f'fu.load{k}', 'a3', 0x5100 + k)
+        elif kind == 1:
+            p.li('a4', 1); p.amoadd_w('a3', 'a4', 'a1'); p.check(0, f'fu.amo_old{k}', 'a3', 0x5100 + k)
+            p.lw('a3', 'a1', 0); p.check(0, f'fu.amo_new{k}', 'a3', 0x5101 + k)
+        elif kind == 2:
+            p.label(f'fu_lrsc{k}')                                 # retry until the SC succeeds
+            p.lr_w('a3', 'a1'); p.li('a4', 0x6200 + k); p.sc_w('a5', 'a4', 'a1')
+            p.bnez('a5', f'fu_lrsc{k}')
+            p.check(0, f'fu.lr{k}', 'a3', 0x5100 + k)
+            p.lw('a3', 'a1', 0)
+            p.check(0, f'fu.sc_word{k}', 'a3', 0x6200 + k)
+        else:
+            p.li('a4', 0x7300 + k); p.sw('a4', 'a1', 4); p.lw('a3', 'a1', 4); p.check(0, f'fu.store{k}', 'a3', 0x7300 + k)
+    # eviction of dirty lines: 9 lines 4 KiB apart map to one set of the 32 KiB 8-way cache
+    ev = DATA + 0x4_0000
+    for k in range(9):
+        p.li('a1', ev + 0x1000 * k); p.li('a2', 0x8400 + k); p.sw('a2', 'a1', 0)
+    p.li('a3', 0)
+    for k in range(9):
+        p.li('a1', ev + 0x1000 * k); p.lw('a2', 'a1', 0); p.add('a3', 'a3', 'a2')
+    p.check(0, 'fu.evict_sum', 'a3', sum(0x8400 + k for k in range(9)))
+    p.done()
+    _idle_harts(p, harts)
+
+LATENCY = LATENCY | {'MUL-STREAM', 'FDIV-LAT'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
          'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush,
-         'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11}
+         'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11, 'FDIV-RAND': fdiv_rand, 'FDIV-LAT': fdiv_lat, 'FLUSH-UC': flush_uc}
 
 
 if __name__ == '__main__':

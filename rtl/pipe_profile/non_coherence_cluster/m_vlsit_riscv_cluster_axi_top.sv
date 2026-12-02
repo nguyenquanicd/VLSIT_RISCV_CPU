@@ -49,6 +49,8 @@
  *              PARA_LRSC_HOLD_CYCLES (report C.23): range check and pass to the cluster core.
  * 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing options PARA_TIMING_G24 and PARA_TIMING_G25: range check and pass to the cluster core.
+ * 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
  */
 `timescale 1ns/1ps
 
@@ -157,6 +159,16 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G25 = 32'd0,
+  // Parameter Description: compile-time option G15, HPDcache stage-1 paths: per-way victim lock match and the
+  // registered flush acknowledge (report C.27).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
+  // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
+  // unit; FDIV.S and FSQRT.S take about 8 more clocks (report C.27).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G16 = 32'd0,
   // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
   // (LR/SC forward progress, report Section C.23).
   // Parameter values: 0 = no hold, 16 to 255; default 64.
@@ -411,6 +423,12 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if ((PARA_TIMING_G24 > 32'd1) || ((PARA_TIMING_G24 != 32'd0) && (PARA_TIMING_PIPE < 32'd2))) begin : gen_bad_g24
     $error("PARA_TIMING_G24 must be 0 or 1 and requires PARA_TIMING_PIPE >= 2");
+  end
+  if (PARA_TIMING_G15 > 32'd1) begin : gen_bad_g15
+    $error("PARA_TIMING_G15 must be 0 or 1");
+  end
+  if (PARA_TIMING_G16 > 32'd1) begin : gen_bad_g16
+    $error("PARA_TIMING_G16 must be 0 or 1");
   end
   if ((PARA_TIMING_G25 > 32'd1) || ((PARA_TIMING_G25 != 32'd0) &&
       ((PARA_TIMING_PIPE < 32'd2) || (PARA_TIMING_G11D != 32'd1) || (PARA_TIMING_G11F != 32'd1)))) begin : gen_bad_g25
@@ -785,6 +803,8 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G19(PARA_TIMING_G19),
     .PARA_TIMING_G24(PARA_TIMING_G24),
     .PARA_TIMING_G25(PARA_TIMING_G25),
+    .PARA_TIMING_G15(PARA_TIMING_G15),
+    .PARA_TIMING_G16(PARA_TIMING_G16),
     .PARA_LRSC_HOLD_CYCLES(PARA_LRSC_HOLD_CYCLES),
     .PARA_COH_TXN_NUM(PARA_COH_TXN_NUM),
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),

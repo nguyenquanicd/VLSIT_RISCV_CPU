@@ -28,14 +28,14 @@ import tests_g as G
 import suite as S
 
 FUNC = S.BASIC + ['ZKN-FUNC', 'ZKN-HAZ', 'DIR-SET', 'DIR-PING', 'MUL-FUNC', 'MUL-HAZ', 'SBOX-ALL', 'VIC-BUSY', 'FWD-ALL', 'CNT-RW',
-        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH', 'PMP-FETCH', 'PTW-PMP', 'PTW-PMP-WR', 'PF-PRIO', 'PF-AMO', 'TC-11']
-LAT = S.LAT + ['AES-LAT', 'MUL-STREAM']
-CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles'})
+        'PMP-PAGE', 'PMP-MMODE', 'PMP-FLUSH', 'PMP-FETCH', 'PTW-PMP', 'PTW-PMP-WR', 'PF-PRIO', 'PF-AMO', 'TC-11', 'FDIV-RAND', 'FLUSH-UC']
+LAT = S.LAT + ['AES-LAT', 'MUL-STREAM', 'FDIV-LAT']
+CYC = dict(S.CYC, **{'AES-LAT': 'aes.chain.cycles', 'MUL-STREAM': 'stream.cycles', 'FDIV-LAT': 'fdiv.chain.cycles'})
 
 
 def setopt(opt):
-    opt = (opt + '0000000000000000')[:16]
-    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25), opt):
+    opt = (opt + '000000000000000000')[:18]
+    for k, v in zip((2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25, 15, 16), opt):
         os.environ[f'VLSIT_G{k}'] = v
 
 
@@ -65,8 +65,8 @@ def do_run(a):
 def eq_g11d(tc, a, opt):
     """G11d builds: the G11D-EQ line of every hart reports 0 mismatches; None when the run has no G11d."""
     import re
-    o = (opt + '0000000000000000')[:16]
-    if '1' not in (o[8], o[10], o[11], o[12], o[13], o[14], o[15]):
+    o = (opt + '000000000000000000')[:18]
+    if '1' not in (o[8], o[10], o[11], o[12], o[13], o[14], o[15], o[16]):
         return None
     setopt(opt)
     f = R.HERE / 'runs' / f'{tc}_{R.cfg_name(a.harts, a.profile, a.pipe, a.xlen)}' / 'sim.log'
@@ -75,12 +75,12 @@ def eq_g11d(tc, a, opt):
     text = f.read_text(errors='replace')
     if 'G11D-EQ MISMATCH' in text:                      # printed at once for every early mismatch
         return False
-    if any(f'{x}-EQ MISMATCH' in text for x in ('G11F', 'G14A', 'G17', 'G18', 'G19', 'G24', 'G25')) or \
+    if any(f'{x}-EQ MISMATCH' in text for x in ('G11F', 'G14A', 'G17', 'G18', 'G19', 'G24', 'G25', 'G15')) or \
             'G25-USE MISMATCH' in text or 'G24-WR MISMATCH' in text:
         return False
     if tc not in LAT:                                   # latency tests stop with $stop by design: no final summary
         for flag, tag, n in ((o[10], 'G14A', 1), (o[11], 'G17', a.harts), (o[12], 'G18', 2 * a.harts),
-                             (o[13], 'G19', a.harts), (o[14], 'G24', a.harts), (o[15], 'G25', a.harts)):
+                             (o[13], 'G19', a.harts), (o[14], 'G24', a.harts), (o[15], 'G25', a.harts), (o[16], 'G15', a.harts)):
             m = re.findall(tag + r'-EQ mismatches (\d+)', text)
             if flag == '1' and not (len(m) == n and all(x == '0' for x in m)):
                 return False
@@ -96,7 +96,7 @@ def eq_g11d(tc, a, opt):
 
 def judge(a):
     ok = True
-    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f, G14a, G17, G18, G19, G24, G25) {a.options}')
+    print(f'matrix rv{a.xlen} {a.harts} harts TP{a.profile} PIPE{a.pipe}, options (G2..G7, G12, G10, G11d, G11f, G14a, G17, G18, G19, G24, G25, G15, G16) {a.options}')
     for tc in FUNC:
         row = []
         for opt in a.options:
@@ -120,7 +120,8 @@ def judge(a):
             func = r['failed'] == 1 and r['passed'] >= 1
             d = None if cyc is None else cyc - ref[tc]
             o4 = (opt + '000000000000')[:14]
-            if o4 == '00000000000000':
+            full = (opt + '000000000000000000')[:18]
+            if full == '000000000000000000':
                 good, exp = bool(func), 'reference'
             else:
                 g2, g3, g4 = o4[0] == '1', o4[1] == '1', o4[2] == '1'
@@ -132,6 +133,8 @@ def judge(a):
                     lo, hi = T.N_MUL, T.N_MUL
                 elif tc == 'MUL-STREAM' and g4:
                     lo, hi = 0, 2 * G.N_STREAM
+                elif tc == 'FDIV-LAT' and full[17] == '1':
+                    lo, hi = 0, 2 * G.N_FDL * 12           # G16: about +8 clocks per FDIV/FSQRT (report C.27)
                 else:
                     lo, hi = 0, 0
                 if tc == 'LD-LAT' and o4[8] == '1':

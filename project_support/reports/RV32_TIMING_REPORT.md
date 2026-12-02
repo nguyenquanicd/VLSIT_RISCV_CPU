@@ -8375,6 +8375,176 @@ Checks:
 The synthesis server keeps its own filelists; it can use the same tool |
 | Not run here | regression C.25.8; TC-11 with 4 harts and with all options; A6 (OS boot); A7 (synthesis server) |
 
+### C.27 Timing options G15 (HPDcache stage-1 decision paths) and G16 (FP divide/square root) (separate plan, version 1)
+
+#### C.27.1 Requirement
+
+User, 2026-12-02: "Viết plan G15, G16 vào Phần C". G15 and G16 are the closure options proposed in Part D (Section D.4) for the HPDcache and the FPU divide/square-root families. In Part G (G.1.3) these two families, with the LLC and the fabric, bound the frequency of the current RTL. Each option has a selection parameter (default 0), a detailed specification with before/after figures and tests. No RTL change before approval. Evidence comes from the 800 MHz TT run (Part F; cell delay 26.5 ps, k = 1.52) and from the RTL read for this plan.
+
+#### C.27.2 G15: evidence
+
+The HPDcache family has 421 failing endpoints at 0.9615 ns TT (worst −52 ps). Grouped by startpoint [measured, `all_violations.tsv`]:
+
+| Group | Endpoints | Worst | Path (module route of the reported path) | Cells |
+|---|---:|---:|---|---:|
+| H1 victim -> replay table | about 140 (RTAB `deps_q.*`, `probe_lock_q`, `valid_q`, `head_q`, `pop_try_next_q`, payload clock-gate enables) | −52 ps | random-victim LFSR (`hpdcache_memctrl` `victim_sel_i`) -> victim way one-hot from the directory read (`dir_valid`, `dir_fetch`) -> victim tag multiplexer (`dir_victim_tag_o`) -> victim line `{tag, set}` compared with the 16 coherence line locks (`hpdcache_ctrl.sv:1022-1036`, `st1_coh_victim_locked`) -> `st1_dir_victim_unavailable` -> stage-1 decision (`hpdcache_ctrl_pe.sv:845-900`, `st1_rtab_alloc`) -> RTAB allocation and dependency fields | 34 to 36 |
+| H2 memory write response -> uncached unit | 111 (`hpdcache_uc_i` `lrsc_rsrv_addr_q` 52, `rsp_rdata_q` 59) | −43 ps | memory B-channel spill register -> LLC bypass demux -> AXI route and memory mux -> `mem_resp_write_i` -> flush unit: `flush_check_hit_o = \|(valid_q & ~flush_dir_ack_bv & hit)` (`hpdcache_flush.sv:274`) -> stage-1 uncached decision -> `uc_req_valid` -> uncached unit registers | 43 |
+| H3 LSU -> HPDcache request | about 50 (`dir_req_set_q`, CMO set registers, MSHR write enables) | −48 ps | `lsu_valid_q` -> load unit -> store buffer (forwarding check) -> load unit -> HPDcache core request -> arbiter -> directory request set | 36 |
+| LLC response -> refill buffers | about 60 (I-cache upsize buffer, refill flags) | −16 ps | LLC R switch FIFO -> response path -> refill registers | — |
+
+The same-cycle acknowledge term of H2 lets a request proceed in the clock in which the flush unit receives the write response of the same line. The RTAB clears a flush dependency only for entries that exist when the acknowledge arrives (`hpdcache_rtab.sv:457`, `deps_rst.flush_hit = flush_ack_i & match`). For that reason the term cannot simply be removed: a request allocated in the acknowledge clock with a flush dependency would wait forever.
+
+#### C.27.3 G15: design (`PARA_TIMING_G15 = 1`)
+
+| Part | Today | G15 | Exact? |
+|---|---|---|---|
+| G15a, victim lock (H1) | `victim_locked = OR_l (lock_valid_l & lock_nline_l == {victim_tag, set})`, after the victim way and the tag multiplexer | per-way match computed in parallel with the victim selection: `way_locked[w] = OR_l (lock_valid_l & lock_tag_l == dir_tag[w] & lock_set_l == st1_req_set)`; `victim_locked = \|(victim_way & way_locked)`. The directory read tags of every way are exported from `hpdcache_memctrl.sv` to `hpdcache_ctrl.sv` | yes: the same Boolean function, because `victim_way` is one-hot or zero |
+| G15b, flush check (H2) | `flush_check_hit_o = \|(valid_q & ~ack_bv & hit)`; the RTAB clears `flush_hit` on `flush_ack_i` | `flush_check_hit_o = \|(valid_q & hit)` (registered state only). The flush unit also registers the acknowledge (`flush_ack_q`, `flush_ack_nline_q`), and the RTAB clears `flush_hit` also on the registered acknowledge: `deps_rst.flush_hit = (flush_ack_i & match) \| (flush_ack_q & match_q)` | no: in the clock in which the line's write-back is acknowledged, a request for that line now waits in the RTAB. Its dependency is cleared in the next clock and it replays (a few clocks, only on that coincidence) |
+| not changed | H3 (load/store request into the HPDcache) and the LLC-response group | — | — |
+
+The C.23 probe check (`probe_check_hit_o`, `hpdcache_flush.sv:281`) keeps its same-cycle term: it is on the probe path, not in these endpoint groups.
+
+Effect [estimate]:
+- H1 loses the tag multiplexer and the serial 30-bit lock compare, about 8 to 10 cells. The deficit is 2 cells at TT and up to 4.9 cells at SS (Part D.1).
+- H2 starts at `flush_dir_valid_q` instead of the memory response, so 20 or more cells leave the path.
+- About 250 of the 421 endpoints are addressed. H3 and the LLC-response group remain, and the LLC group belongs to G23.
+
+Cost:
+- G15a: 8 ways x 16 locks compares of the tag part (22 bits); the set part is one compare per lock against the registered request set. About 3,000 to 4,000 gates per hart [estimate].
+- G15b: one valid bit and one line address register in the flush unit, and one more compare per RTAB entry.
+
+Simulation-only checks:
+- `G15-EQ`: in every clock, the new `victim_locked` equals the old expression.
+- `G15-LATEACK`: counts requests that took the late-acknowledge path. Each of them must replay within 4 clocks.
+
+#### C.27.4 G16: evidence
+
+The FPU divide/square-root family has 308 failing endpoints at 0.9615 ns TT (worst −53 ps). At 1.282 ns SS it was missing 10.7 / 11.3 / 11.8 cells (median / p90 / maximum, Part D.1), the largest deficit of any family.
+
+| Item | Value |
+|---|---|
+| unit | FPnew `fpnew_divsqrt_th_64_multi` with the C910 `ct_vfdsu` (radix-16 SRT with square root), selected by `DivSqrtSel = THMULTI`, the default of `fpnew_top.sv:21`, which `fpu_wrap.sv:548` does not override |
+| loop path | `bound_sel_reg` -> radix-16 bound table -> quotient-digit selection -> remainder update -> `srt_remainder_reg`, `total_qt_rt(_minus)_reg` (on-the-fly quotient conversion), 27 to 32 cells [measured] |
+| iterations, single precision | 7 rounds of 4 bits (`ct_vfdsu_ctrl.v:258`, `srt_cnt_ini` = 6 for single) |
+| available alternative | FPnew `DivSqrtSel = TH32`: the E906 FDSU (`pa_fdsu_*`, `fpnew_divsqrt_th_32.sv`), FP32 only, radix-4 SRT, 15 rounds of 2 bits (`pa_fdsu_ctrl.v:456`, `srt_cnt_ini` = 14). Its sources are already in `cva6_rv32_pipe.Flist` (lines 46 to 57, 69). The RV32 profile has FLEN = 32 (RVF, no RVD), so FP32 only is sufficient |
+
+#### C.27.5 G16: design
+
+| Way | Change | Cycle cost | Timing effect [estimate] | Risk |
+|---|---|---|---|---|
+| **G16b (recommended), `PARA_TIMING_G16 = 1`** | `fpu_wrap.sv` passes `DivSqrtSel = TH32` to `fpnew_top` when the option is set (range check: only with FLEN = 32). The C910 unit and the NaN-boxing copy of DEC-106 are then not instantiated | FDIV.S and FSQRT.S: about +8 clocks each (15 instead of 7 iterations). CPI +0.2 % with the model of Part D.3 (0.0003 FDIV/FSQRT per instruction); 0 for integer code | one radix-4 step per clock instead of one radix-16 step: the loop is about half as deep [estimate, to be confirmed by DC: no DC data of the E906 unit yet] | low: an upstream FPnew configuration; the E906 unit is a different implementation, so results and flags must be rechecked for every rounding mode and special operand |
+| G16a (zero cycle cost) | keep the C910 unit and rewrite its remainder in carry-save form (two radix-4 steps per clock without a carry-propagate adder in the loop) | none | about 12 to 15 cells less | high: rewrite of third-party arithmetic; not proposed now |
+
+G16b also removes the operand NaN-boxing workaround (DEC-106) from the critical configuration, because the E906 unit takes FP32 operands directly.
+
+#### C.27.6 Parameters
+
+| Parameter | Values | Carried as | Range check (TOP) |
+|---|---|---|---|
+| `PARA_TIMING_G15` | 0 (default), 1 | `VlsitG15` through the CPU tiles, `cva6.sv`, the HPDcache subsystem and wrapper to `hpdcache.sv` (both copies), `hpdcache_ctrl.sv`, `hpdcache_memctrl.sv`, `hpdcache_flush.sv`, `hpdcache_rtab.sv` | 0 or 1 |
+| `PARA_TIMING_G16` | 0 (default), 1 | `VlsitG16` through the CPU tiles and `cva6.sv` to `fpu_wrap.sv` | 0 or 1; 1 requires FLEN = 32 (`gen_bad_g16` in `fpu_wrap.sv`) |
+
+The synthesis server script must also pass `TIMING_G15` and `TIMING_G16`.
+
+#### C.27.7 Impact
+
+| Item | G15 | G16 (G16b) |
+|---|---|---|
+| Endpoints addressed (800 MHz TT) | about 250 of the HPDcache family (H1, H2) | 308 (whole divide/square-root family) |
+| Cycle behavior | G15a cycle-exact; G15b differs only when a request meets the acknowledge clock of its line's write-back (a few clocks) | FDIV.S / FSQRT.S about +8 clocks; everything else identical |
+| Performance | about 0 | CPI about +0.2 % (FP divide-heavy code more) |
+| Area | about 3,000 to 4,000 gates per hart [estimate] | lower [estimate]: the E906 FP32 unit replaces the C910 multi-format unit |
+| Files | `hpdcache_ctrl.sv`, `hpdcache_memctrl.sv`, `hpdcache_flush.sv`, `hpdcache_rtab.sv`, both `hpdcache.sv`, subsystem and wrapper, `cva6.sv`, tiles, array, core, TOP | `fpu_wrap.sv` (pipeline copy), `cva6.sv`, tiles, array, core, TOP |
+| Shared files | the HPDcache files under `rtl/common/modified` are also compiled by the 64-bit builds; with `VlsitG15 = 0` they are unchanged (identical traces checked) | pipeline copy only |
+
+#### C.27.8 Test plan
+
+| Test | Kind | Expected |
+|---|---|---|
+| `G15-EQ`, `G15-LATEACK` (simulation only) | feature | 0 mismatches; every late-acknowledge replay within 4 clocks |
+| FLUSH-UC (new): a hart writes a line, starts its write-back (`cbo.flush`), and then immediately issues to the same line an uncached load, an AMO, an LR/SC and an ordinary load, with 0 to 7 NOPs between, so that the request meets the acknowledge clock | feature | every value as written by the program; no hang; `G15-LATEACK` non-zero in at least one run (otherwise reported as not reached) |
+| VIC-BUSY, DIR-SET, DIR-PING, TC-05 to TC-07 and `tests_sync.py` (victims, CMO, locks) | regression | pass; with G15a traces identical; with G15b traces identical except runs with a non-zero late-acknowledge count |
+| FDIV-RAND (new): FDIV.S and FSQRT.S over 64 operand pairs (normals, subnormals, zeros, infinities, quiet and signaling NaN, results that round at the halfway point) in all five rounding modes; expected results and flags from the exact rational oracle of `tests.py` (`f32_div`, `f32_sqrt`) | feature | all match, with G16 = 0 and 1 |
+| FDIV-LAT (new): a dependent chain of 8 FDIV.S and 8 FSQRT.S | latency | G16 = 1: about +8 clocks per operation against G16 = 0 (measured, reported); G16 = 0 unchanged |
+| TC-03, FWD-ALL, FP-LAT, CVT-LAT | regression | pass; FP-LAT and CVT-LAT unchanged |
+| `suite_g.py` with G15, G16 and both, on top of all options; lint matrix (TEST-114 script) | regression | all expectations met; 0 warnings, 0 errors |
+
+On this host only lint and 2-hart builds are run (memory: small jobs only). The 4-hart and full-option runs go to the user's machine.
+
+#### C.27.9 Specification update
+
+RV32 HDS Section 8.4:
+- parameter table and option summary;
+- new Sections 8.4.25 (G15) and 8.4.26 (G16), each with a before/after figure (the victim-lock compare and the late flush acknowledge; the divider loop of C910 and E906 with the iteration counts);
+- 8.4.17 change history;
+- 8.4.18 closure-plan status.
+
+Report Part G: tables G.1.3 and G.2.
+
+#### C.27.10 Decisions requested
+
+| # | Question | Proposal |
+|---|---|---|
+| 1 | G16: accept about +8 clocks per FDIV.S/FSQRT.S (CPI about +0.2 %) for the E906 divider, instead of the zero-cost carry-save rewrite G16a | yes (G16b); G16a stays a later option if FP-divide throughput matters |
+| 2 | G15b: accept a few clocks when a request meets the acknowledge clock of its line's write-back | yes |
+| 3 | H3 (LSU -> HPDcache request, about 50 endpoints) is not in G15 | yes; analyse it after the next DC run with all options |
+
+Do you approve plan version 1 of these items (G15 and G16 as described, with their parameters), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+#### C.27.11 Approval
+
+The user approved plan version 1 on 2026-12-02 ("APPROVE"), with the proposals of C.27.10 (G16b; G15b accepted; H3 outside G15).
+
+#### C.27.12 Results (2026-12-03)
+
+**Implementation (as approved).**
+
+| File | Change |
+|---|---|
+| `hpdcache_memctrl.sv` | `dir_tags_o`: directory read tag of every way |
+| `hpdcache_ctrl.sv` | `VlsitG15`; per-way victim lock match `st1_way_locked` and selection by the victim way (G15a); registered ordinary flush acknowledge to the replay table (G15b); `G15-EQ` |
+| `hpdcache_flush.sv` | `VlsitG15`: `flush_check_hit_o` without the same-clock acknowledge term |
+| `hpdcache_rtab.sv` | `flush_ack_late_i` / `flush_ack_late_nline_i` also clear the flush dependency; `G15-LATEACK` |
+| both `hpdcache.sv`, `cva6_hpdcache_subsystem.sv`, `cva6_hpdcache_wrapper.sv` | `VlsitG15` |
+| `fpu_wrap.sv` | `VlsitG16`: `DivSqrtSel = TH32`; `gen_bad_g16` (FP32-only) |
+| `ex_stage.sv`, `cva6.sv`, both CPU tiles, tile array, cluster core, TOP | `PARA_TIMING_G15`, `PARA_TIMING_G16` and range checks |
+| `rv32_upstream_waivers_pipe.vlt` | `fpu_wrap.sv` and `cva6.sv` line numbers; upstream E906 patterns of `fpnew_divsqrt_th_32.sv` and `pa_fpu_frbus.v` (compiled only with G16) |
+| verification | `tests_g.py`: FDIV-RAND (with an exact binary32 model), FDIV-LAT, FLUSH-UC; `suite_g.py` (options 17 and 18, FDIV-LAT rule), `run.py`, `run_lint.sh`, `g12_trace_cmp.py`, testbench, TEST-114 script |
+
+**Lint** (flat filelists): 0 warnings and 0 errors for:
+- G15 (TP2 PIPE3);
+- G16 (TP2 PIPE0);
+- all options with G15 and G16 (TP0 and TP2, 4 harts);
+- no option (TP0/TP2 x PIPE0/3);
+- the 64-bit pipeline build.
+
+**Simulation** (this host, 2 harts, TP0 PIPE0, builds with G15 = G16 = 0 and with G15 = G16 = 1; `run.py` because the suite runner's build deletion was refused by the session's safety check):
+
+| Check | G15 = G16 = 0 | G15 = G16 = 1 |
+|---|---|---|
+| FDIV-RAND (480 cases: 64 FDIV.S pairs and 32 FSQRT.S operands in each of the 5 rounding modes; results and fflags) | PASS, 0 mismatches | PASS, 0 mismatches |
+| FDIV-LAT, general operands (8 x FDIV.S by 3.0, 8 x FSQRT.S from 2.0) | 234 clocks | 301 clocks (+67, about +4.2 per operation) |
+| first FDIV-LAT version, trivial operands (x / 1.0, sqrt(1.0)) | 160 clocks | 121 clocks |
+| FLUSH-UC, TC-03, TC-05, TC-06, TC-07, FP-LAT, VIC-BUSY, DIR-SET, DIR-PING, FWD-ALL, PTW-PMP, SYNC-LOCK, SYNC-LRSC-W, SYNC-LLC, SYNC-UPG | all PASS | all PASS |
+| traces against G15 = G16 = 0 | — | identical for every test without FDIV/FSQRT (14 of 14); FDIV-RAND, FDIV-LAT, TC-03 differ only by the divider latency |
+| `G15-EQ` | — | 0 mismatches in every run |
+| `G15-LATEACK` | — | 0 releases: the acknowledge-clock coincidence was not reached, not even by FLUSH-UC |
+
+The FDIV-RAND model was cross-checked with the host's IEEE binary32 division and square root (round to nearest even): 39,763 random cases, 0 differences.
+
+**Deviation from the plan.** The plan estimated +8 clocks per FDIV.S/FSQRT.S for G16. The measured cost is about +4 clocks with general operands. With trivial operands the E906 unit is faster than the C910 unit. The CPI estimate becomes about +0.1 %.
+
+**Not verified here.**
+- The G15b late-acknowledge replay was not reached. The protection against a stuck entry is by design (C.27.3); a forced or heavier run (4 harts, SYNC-LLC) on the user's machine should show releases.
+- The timing effect of G15 and G16 needs DC. The server script must pass `TIMING_G15` and `TIMING_G16`.
+- The full `suite_g` matrix and 4 harts run on the user's machine.
+
+**Specification.** RV32 HDS revision 0.20:
+- Sections 8.4.25 and 8.4.26 with Figures 8.4-Z (`g15_hpdcache.svg`) and 8.4-AA (`g16_fdiv.svg`);
+- parameter and summary tables;
+- range checks;
+- 8.4.17 history and 8.4.18 status.
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.
@@ -8936,8 +9106,8 @@ Lấy path cần 1,016 ns của lần chạy TT, tách phần cell (khoảng 0,8
 |---|---:|---:|---|
 | LLC và định tuyến AXI | 666 | −47 ps | G23 |
 | FPU FMA, cast | 465 | −54 ps | (không có; cần tầng trong FPnew) |
-| HPDcache | 421 | −52 ps | G15 |
-| FPU chia/căn | 308 | −53 ps | G16 |
+| HPDcache | 421 | −52 ps | G15 (implemented 2026-12-03; covers H1 and H2, about 250) |
+| FPU chia/căn | 308 | −53 ps | G16 (implemented 2026-12-03) |
 | Multiplier, divider | 236 | −53 ps | (G4 đã bật; cần phân tích lại) |
 | fabric (một phần của nhóm directory/fabric) | — | −54 ps | G8b |
 | perf counter (ngoài `instret`) | — | — | G20 |
@@ -8983,6 +9153,8 @@ Cột "Chi phí đo được" lấy từ regression `verification/pipe_profile` 
 | G19 | G19 | thanh ghi cổng ghi register file | 0 | 0 | có (G19-EQ) |
 | G24 | G24 | PMP của walker đăng ký trước một chu kỳ, replay | 0 (34/34 trace giống hệt). Replay chỉ khi phản hồi PTE đến trong 2 chu kỳ sau lệnh ghi PMP commit; với chương trình thường không xảy ra (phản hồi đến 55–65 chu kỳ sau) | 0 | có, trừ trường hợp replay |
 | G25 | G25 | bộ đệm NAPOT từ `pmpaddr_q` | 0 (yêu cầu G11d, G11f) | 0 | có so với bản G11d/G11f |
+| G15 | G15 | khớp lock victim theo từng way; flush check từ trạng thái đã đăng ký, ack muộn cho RTAB | 0 (14/14 trace giống hệt; trường hợp trùng chu kỳ ack chưa xảy ra) | 0 | có (G15a); G15b gần như |
+| G16 | G16 | bộ chia/căn FP32 E906 radix-4 thay C910 | chuỗi 16 FDIV/FSQRT toán hạng tổng quát +67 chu kỳ (khoảng +4,2 mỗi phép); toán hạng đơn giản −39 | khoảng +0,1 % (mã có FDIV); 0 với mã khác | không |
 | `PARA_LRSC_HOLD_CYCLES` | 64 | giữ line sau LR để LR/SC tiến triển (C.23) | test coherence đa hart −1,6 % đến +4,6 % cycle; đảm bảo không livelock | gần 0 với mã không dùng LR/SC tranh chấp | không (cần cho tính đúng) |
 
 Tổng hợp cấu hình đề xuất (PROFILE 2, PIPE 3, mọi G option) [ước lượng]:

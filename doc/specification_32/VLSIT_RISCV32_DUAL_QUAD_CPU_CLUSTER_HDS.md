@@ -26,6 +26,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.14, 2026-12-01.** Section 8.4.15 describes S2, S5, S7 and S11 in full (path, change, reason, cost); Section 14.2 lists the corrective changes BUG-001a (TLB multiple-hit assertion, verification only) and BUG-001b (HPDcache fixed-arbiter grant, REF-001 DEC-049 and Section 14.9); the timing reports are consolidated in `project_support/reports/RV32_TIMING_REPORT.md`.
 
+**Revision 0.20, 2026-12-03.** Sections 8.4.25 and 8.4.26 add the timing options `PARA_TIMING_G15` (HPDcache stage-1 paths: per-way victim lock match, flush check from registered state with a late acknowledge to the replay table) and `PARA_TIMING_G16` (E906 FP32 divide/square-root unit instead of the C910 unit), with Figures 8.4-Z and 8.4-AA; 8.4.2, 8.4.17 and 8.4.18 updated.
+
 **Revision 0.19, 2026-12-02.** Report C.26 (implementation review `vlsit_impl_2026-12-02`):
 - REQ-XL-011 is enforced in RTL: `m_vlsit_riscv_addr_decode` takes `PARA_PA_WIDTH` (34 in the RV32 tiles) and stops elaboration on an invalid region table; the RV32 tiles check the execute regions of the configuration package (TEST-111 script).
 - Section 4 gives the implementation state of each configuration.
@@ -449,9 +451,11 @@ The pipeline build `rtl/pipe_profile` (filelist `rtl/pipe_profile/filelist_pipe_
 | `PARA_TIMING_G19` | 0 or 1 | `VlsitG19` in CVA6, `issue_stage`, `issue_read_operands` | register-file write ports registered one clock, exact read view (Section 8.4.22) |
 | `PARA_TIMING_G24` | 0 or 1; 1 requires `PARA_TIMING_PIPE` >= 2 | `VlsitG24` in CVA6, `csr_regfile` (`pmp_wr`), `ex_stage`, `load_store_unit`, `cva6_mmu`, pipeline copy of `cva6_ptw` | PMP check of the page-table walker with the precomputed NAPOT mask, registered one clock before use, replay after a PMP CSR write (Section 8.4.23) |
 | `PARA_TIMING_G25` | 0 or 1; 1 requires `PARA_TIMING_PIPE` >= 2, `PARA_TIMING_G11D` = 1 and `PARA_TIMING_G11F` = 1 | `VlsitG25` in CVA6, `csr_regfile`, `cva6_mmu`, `cva6_ptw` | NAPOT mask/base cache computed from `pmpaddr_q` (one clock after the write) (Section 8.4.24) |
+| `PARA_TIMING_G15` | 0 or 1 | `VlsitG15` in CVA6, the HPDcache subsystem and wrapper, `hpdcache` (both copies), `hpdcache_ctrl`, `hpdcache_flush` | per-way victim lock match and flush check from registered state with a late acknowledge to the replay table (Section 8.4.25) |
+| `PARA_TIMING_G16` | 0 or 1; 1 requires an FP32-only FPU | `VlsitG16` in CVA6, `ex_stage`, `fpu_wrap` | FPnew `DivSqrtSel = TH32` (E906 FP32 radix-4 divide/square root) instead of `THMULTI` (Section 8.4.26) |
 | `PARA_LRSC_HOLD_CYCLES` | 0, or 16 to 255; default 64 | `VlsitLrscHold` in CVA6, `LrscHoldCycles` in the HPDcache subsystem, wrapper, `hpdcache` and `hpdcache_ctrl` | not a timing option: cycles a line stays held from coherence probes after an LR (LR/SC forward progress; main HDS Section 14.10, DEC-050) |
 
-The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`, `gen_bad_g14a`, `gen_bad_g17`, `gen_bad_g18`, `gen_bad_g19`, `gen_bad_g24`, `gen_bad_g25`, `gen_bad_lrsc_hold`; `cva6_ptw` adds `gen_bad_g24`, `csr_regfile` adds `gen_bad_g24_g25` and `gen_bad_g25_dep`; `cva6_tlb` adds `gen_bad_g18` and `issue_read_operands` `gen_bad_g19_fpga`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
+The TOP rejects out-of-range values with `$error` (`m_vlsit_riscv_cluster_axi_top.sv`, `gen_bad_pipe`, `gen_bad_g2` to `gen_bad_g7`, `gen_bad_g10`, `gen_bad_g12`, `gen_bad_g11d`, `gen_bad_g11d_id`, `gen_bad_g11d_sub`, `gen_bad_g11f`, `gen_bad_g11f_id`, `gen_bad_g11f_sub`, `gen_bad_g14a`, `gen_bad_g17`, `gen_bad_g18`, `gen_bad_g19`, `gen_bad_g24`, `gen_bad_g25`, `gen_bad_g15`, `gen_bad_g16`, `gen_bad_lrsc_hold`; `hpdcache_ctrl` adds `gen_bad_g15`, `fpu_wrap` adds `gen_bad_g16` (FP32-only); `cva6_ptw` adds `gen_bad_g24`, `csr_regfile` adds `gen_bad_g24_g25` and `gen_bad_g25_dep`; `cva6_tlb` adds `gen_bad_g18` and `issue_read_operands` `gen_bad_g19_fpga`; `cva6_mmu` adds `gen_bad_g11d_param`, `gen_bad_g11f_param`, `gen_bad_g11d_cfg` (Sv32, no hypervisor, no Svnapot) and `gen_bad_g11f_without_g11d`). For synthesis, the flow passes the values in the elaboration parameter string, for example `PARA_CPU_NUM=2,PARA_TIMING_PROFILE=2,PARA_TIMING_PIPE=2,PARA_TIMING_G2=1,PARA_TIMING_G4=1,PARA_TIMING_G5=1`, and reads `rtl/pipe_profile/filelist_pipe_rv32.f`.
 
 #### 8.4.2 Option summary
 
@@ -480,6 +484,8 @@ The share column is the part of the endpoints that violate at 600 MHz without ma
 | G18 | `PARA_TIMING_G18` | execute stage, LSU, MMU, data TLB | no LSU operand silencing; the DTLB compares its tags with the two addends of the address (sum-addressed), so the address adder leaves the lookup path | `fu_data_q` -> adder -> DTLB -> hit -> load/store FSM -> bypass FIFO enable (336 + 48 + 16 endpoints, up to 34 cells) | none (cycle-exact) | simulated (G18-EQ, identical traces) |
 | G19 | `PARA_TIMING_G19` | issue stage, `issue_read_operands.sv` | register-file write ports registered (`wq`), written one clock later; read ports return the exact view | commit decision -> write decode -> write enable of every register word (87 endpoints) | none (cycle-exact) | simulated (G19-EQ, identical traces) |
 | G24 | `PARA_TIMING_G24` | page-table walker (pipeline copy `cva6_ptw.sv`), CSR file | walker PMP check with the cached NAPOT mask; result registered (`allow_q`) one clock before `PTE_LOOKUP` uses it; replay of a response while the result is not exact | `pmpaddr_q` -> walker PMP -> TLB entry fill (1,899 endpoints at 800 MHz TT) | none, except at most two clocks for a PTE response within two clocks after a PMP CSR write | simulated (G24-EQ, PTW-PMP, PTW-PMP-WR) |
+| G15 | `PARA_TIMING_G15` | HPDcache controller, flush unit, replay table | victim lock matched per way in parallel with the victim selection; flush check from registered state, replay-table flush dependency also cleared by the registered acknowledge | victim LFSR -> lock compare -> stage-1 decision -> replay table (about 140 endpoints); memory write response -> flush check -> uncached unit (111 endpoints) | none measured (cycle-exact for G15a; G15b only when a request meets the acknowledge clock of its line's write-back, not reached in the regression) | simulated (G15-EQ, FLUSH-UC, identical traces) |
+| G16 | `PARA_TIMING_G16` | FPU, `fpu_wrap.sv` | E906 FP32 divide/square-root unit (radix-4, TH32) instead of the C910 unit (radix-16, THMULTI) | divide/square-root iteration (308 endpoints) | FDIV.S/FSQRT.S chain of 16 with general operands +67 clocks (about +4 per operation); with trivial operands (x / 1.0, sqrt(1.0)) 39 clocks fewer | simulated (FDIV-RAND, FDIV-LAT, TC-03) |
 | G25 | `PARA_TIMING_G25` | CSR file, `csr_regfile.sv` | NAPOT cache computed from `pmpaddr_q` instead of `pmpaddr_next` | commit -> CSR write -> `lzc` -> NAPOT cache (669 endpoints at 800 MHz TT) | none (with G11d and G11f) | simulated (G25-EQ, G25-USE) |
 | G7 | `PARA_TIMING_G7` | cluster core, `m_vlsit_riscv_cluster_core.sv` | `fall_through_register` on the LLC R channel; RREADY to the LLC from a flip-flop | LLC R -> HPDcache -> RREADY -> LLC in-flight counters (2.0 %) | none (no added cycle; every cycle count equal) | simulated (beat scoreboard, stand-alone stall test) |
 
@@ -762,7 +768,8 @@ Open items: the timing effect of every option is unmeasured until a synthesis ru
 | `10cc62c` | 2026-12-01 | G11f | X decision of fetches from cached summaries (8.4.14) | +2 per ITLB refill, a few per code page without a cached result |
 | `8df847c` | 2026-12-01 | G14a, G17 | directory read address from the lookup set; scoreboard result register with view (8.4.19, 8.4.20) | cycle-exact |
 | `b057eed` | 2026-12-01 | G18, G19 | sum-addressed DTLB lookup, no LSU silencing; register-file write register with view (8.4.21, 8.4.22) | cycle-exact |
-| (this revision) | 2026-12-02 | G24, G25 | walker PMP result registered with replay; NAPOT cache from `pmpaddr_q` (8.4.23, 8.4.24) | cycle-exact except a PTE response within two clocks after a PMP CSR write |
+| `c3879b9` | 2026-12-02 | G24, G25 | walker PMP result registered with replay; NAPOT cache from `pmpaddr_q` (8.4.23, 8.4.24) | cycle-exact except a PTE response within two clocks after a PMP CSR write |
+| (this revision) | 2026-12-03 | G15, G16 | per-way victim lock match and late flush acknowledge; E906 FP32 divider (8.4.25, 8.4.26) | G15 cycle-exact except a rare flush-acknowledge coincidence; G16 about +4 clocks per FDIV.S/FSQRT.S |
 
 *Recommended configuration for 1.282 ns (600 MHz with the 30 % margin):* `PARA_TIMING_PROFILE=2`, `PARA_TIMING_PIPE=3`, `PARA_TIMING_G2` to `PARA_TIMING_G7` = 1, `PARA_TIMING_G10=1`, `PARA_TIMING_G12=1`, `PARA_TIMING_G11D=1` (sizes 4 and 2), `PARA_TIMING_G11F=1` (sizes 2 and 1). The configuration without cycle cost is the first row of 8.4.16. Measured cycle effect of the whole regression (TP2 PIPE3, first touch of every page included): reference 84,308 cycles, G11d 84,994 (+0.8 %), G11d + G11f 85,580 (+1.5 %); the latency chains of S2, G2 and G4 grow as listed in 8.4.2, all other chains are unchanged.
 
@@ -800,7 +807,7 @@ Note (2026-12-02): the "PMP -> TLB entries" row assumed that S4 shortens the wal
 
 Assuming the 29,242 less critical endpoints (slack −0.30 ns to 0) close at least at the same rate, the recommended configuration resolves at least about 20,400 of the 39,242 violating paths; **1.282 ns is not reached**. Section 8.4.18 analyses what remains.
 
-#### 8.4.18 Remaining paths and closure plan (proposal; G14a, G17, G18, G19, G24 and G25 implemented in 8.4.19 to 8.4.24)
+#### 8.4.18 Remaining paths and closure plan (proposal; G14a, G17, G18, G19, G24, G25, G15 and G16 implemented in 8.4.19 to 8.4.26)
 
 Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT figures assume a TT/SS speed ratio of 1.45, 50 ps uncertainty and +10 % wire delay, to be confirmed with a TT library): 600 MHz SS with 30 % margin 29.5; 1 GHz TT without margin 28.9; 1 GHz TT with 30 % margin 21.4; 1 GHz SS with 30 % margin 16.8. The pipeline has six stages (PC generation, fetch with a two-clock I-cache, decode, issue, execute, commit). The families still failing at 1.282 ns (8.4.17) lie outside the one-cycle loops (ALU -> ALU, load -> use, taken branch), so they can be closed without adding cycles to those loops; adding a stage inside a loop would cost CPI (first-order model: ALU -> ALU +9.3 %, taken branch +6.1 %, load -> use +5.2 %, branch mispredict +1.0 %, L1 miss path +0.3 %).
 
@@ -809,9 +816,9 @@ Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT 
 | G14a (implemented, 8.4.19) | sharer directory | the array read uses the lookup set only (the write decision leaves the read path); read stage loads when its slot is free | none |
 | G17 (implemented, 8.4.20) | write-back loop, scoreboard rd/cause | scoreboard result written one clock after write-back; readers see an exact view | none |
 | G18 (implemented, 8.4.21) | LSU | sum-addressed DTLB lookup (no address adder before the tag compare) and no LSU operand silencing | none |
-| G15 | HPDcache | probe-lock and replay-table compares moved to the write side (registered match), or stage-1 decision one clock later on a miss | none / +1 per miss |
+| G15 (implemented, 8.4.25) | HPDcache | per-way victim lock match; flush check from registered state with a late acknowledge | none (G15b: a few clocks on a rare coincidence) |
 | G8b | fabric | registered probe-busy, line treated as busy one clock longer | rare probe delay |
-| G16 | FPU divide and square root | carry-save remainder (two radix-4 SRT steps per clock), or radix-4 with twice the latency | none / FDIV and FSQRT only |
+| G16 (implemented, 8.4.26) | FPU divide and square root | E906 FP32 radix-4 unit (TH32); the carry-save C910 rewrite stays a later option | about +4 clocks per FDIV.S/FSQRT.S (measured) |
 | G19 (implemented, 8.4.22) | register-file write | write one clock after commit, read view from the write register | none |
 | G20 | performance and PMU counters | registered increment with an exact view (as G10) | none |
 | G21 | page-table walker | next-level address registered | +1 per walk level |
@@ -820,7 +827,7 @@ Per-stage budget in SS-equivalent cells (40.4 ps per cell, clock-to-Q 92 ps; TT 
 | G24 (implemented, 8.4.23) | walker PMP -> TLB fill | cached NAPOT mask in the walker, PMP result registered one clock before use, replay after a PMP CSR write | none (replay only after a PMP CSR write) |
 | G25 (implemented, 8.4.24) | NAPOT cache | cache computed from `pmpaddr_q`; the stale clock is covered by the G11d/G11f hold | none |
 
-1 GHz TT without margin needs the same plan. 1 GHz TT with 30 % margin needs a deeper pipeline (about nine to ten stages: three-stage fetch with a next-line predictor, two issue stages, three-clock load, split fast/slow ALU): first-order CPI 1.60 instead of 1.48, absolute performance 1.54 times the 600 MHz design, 1.99 times with dual issue. 1 GHz SS with 30 % margin is not considered practical on this process (the ALU alone exceeds 16.8 cells). Details: `project_support/reports/RV32_TIMING_REPORT.md` (Part D). Except G14a, G17, G18, G19, G24 and G25, none of these options is implemented; each needs its own approved plan.
+1 GHz TT without margin needs the same plan. 1 GHz TT with 30 % margin needs a deeper pipeline (about nine to ten stages: three-stage fetch with a next-line predictor, two issue stages, three-clock load, split fast/slow ALU): first-order CPI 1.60 instead of 1.48, absolute performance 1.54 times the 600 MHz design, 1.99 times with dual issue. 1 GHz SS with 30 % margin is not considered practical on this process (the ALU alone exceeds 16.8 cells). Details: `project_support/reports/RV32_TIMING_REPORT.md` (Part D). Except G14a, G15, G16, G17, G18, G19, G24 and G25, none of these options is implemented; each needs its own approved plan.
 
 #### 8.4.19 G14a: directory array read with the lookup set
 
@@ -907,6 +914,58 @@ The store whose page-table read is refused by the PMP is reported as a store/AMO
 *Why it is exact.* Outside the stale clock the cache content is a function of `pmpaddr_q` only, and in the stale clock no consumer uses it. Simulation-only checks: `G25-EQ` compares the cache with the NAPOT of `pmpaddr_q` in every clock without a value change; `G25-USE` reports any G11d/G11f decision or fill in a stale clock.
 
 *Effect and cost.* The cache endpoints start at `pmpaddr_q` (about 12 to 14 cells) [estimate]; no cycle is added to the G11d/G11f build; no area is added. G11d's `pmp_written` value compare stays on the commit path (about 34 cells at TT; to be confirmed by DC). Parameter `PARA_TIMING_G25`. Verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.24.
+
+#### 8.4.25 G15: HPDcache stage-1 paths
+
+![G15 before and after](figures/timing_options/g15_hpdcache.svg)
+
+**Figure 8.4-Z.** The victim lock match and the flush check before and after G15, with the late acknowledge.
+
+*Path.* At 800 MHz TT, 421 endpoints of the HPDcache fail by up to 52 ps (report Part F and C.27.2):
+
+| Group | Endpoints | Path | Cells |
+|---|---:|---|---:|
+| H1 | about 140 | random-victim LFSR -> victim way one-hot -> victim tag multiplexer -> 30-bit compare with the 16 coherence line locks (`st1_coh_victim_locked`) -> stage-1 decision -> replay-table allocation | 34 to 36 |
+| H2 | 111 | memory write response -> LLC and AXI route -> `flush_check_hit` (its same-clock acknowledge term) -> stage-1 uncached decision -> uncached unit | 43 |
+
+*Change.*
+- **G15a.** `hpdcache_memctrl` exports the directory read tag of every way. `hpdcache_ctrl` matches each `{tag[w], set}` with the 16 locks in parallel with the victim selection (`st1_way_locked`) and selects the match with the victim way.
+- **G15b.**
+  - `hpdcache_flush` computes `flush_check_hit_o` from the registered entry state only.
+  - `hpdcache_ctrl` registers the ordinary flush acknowledge.
+  - `hpdcache_rtab` clears a flush dependency also with that registered acknowledge. Without this, an entry allocated in the acknowledge clock would wait forever, because the replay table clears dependencies only for entries that exist when the acknowledge arrives.
+
+*Why it is exact or bounded.*
+- G15a computes the same Boolean function, because the victim way is one-hot or zero; `G15-EQ` compares it with the reference in every clock.
+- G15b changes behaviour only when a request meets the acknowledge clock of its line's write-back. The request then waits in the replay table and is released one clock later; `G15-LATEACK` counts these releases.
+
+*Effect and cost.*
+- About 8 to 10 cells leave the H1 path, and the H2 path starts at registered state [estimate, to be confirmed by DC].
+- Cost: about 128 tag compares per hart (8 ways x 16 locks) and one acknowledge register.
+- Measured on 2 harts at TP0 PIPE0:
+  - `G15-EQ` 0 mismatches;
+  - every non-floating-point test has an identical trace;
+  - the late-acknowledge window was not reached (FLUSH-UC included).
+
+Parameter `PARA_TIMING_G15`. Verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.27.
+
+#### 8.4.26 G16: FP32 divide and square root
+
+![G16 before and after](figures/timing_options/g16_fdiv.svg)
+
+**Figure 8.4-AA.** The C910 radix-16 and E906 radix-4 divide/square-root loops.
+
+*Path.* The C910 unit (`THMULTI`) iterates one radix-16 SRT step per clock: `bound_sel_reg` -> bound table -> digit selection -> remainder and on-the-fly quotient, 27 to 32 cells. Its 308 endpoints miss up to 11.8 cells at 1.282 ns SS, the largest deficit of any family.
+
+*Change.* `fpu_wrap.sv` passes `DivSqrtSel = TH32` to FPnew. This selects the E906 FDSU, a radix-4 FP32 unit, which the upstream FPnew supports for FP32-only configurations. The RV32 profile is FP32-only (F, no D; range check `gen_bad_g16`). The NaN-boxing copy of the C910 wrapper (DEC-106) is then not instantiated.
+
+*Results.*
+- FDIV-RAND: FDIV.S and FSQRT.S over 64 operand pairs, 32 operands and the five rounding modes, with zero, subnormal, infinity and NaN operands, overflow and underflow. Results and fflags match an exact rational binary32 model (RISC-V rules) with G16 = 0 and 1. The model itself matches host IEEE arithmetic on 39,763 random cases.
+- FDIV-LAT, a chain of 8 FDIV.S (x / 3.0) and 8 FSQRT.S (from 2.0): 234 clocks with the C910 unit and 301 with the E906 unit, so about +4 clocks per operation. With trivial operands (x / 1.0, sqrt(1.0)) the E906 unit is faster: 121 against 160 clocks.
+- First-order CPI effect: about +0.1 % (0.0003 FDIV/FSQRT per instruction, base CPI 1.48).
+- Timing effect [estimate]: the radix-4 step is about half as deep, to be confirmed by DC.
+
+Parameter `PARA_TIMING_G16`. Verification: report Section C.27.
 
 ## 9. Data representation and arithmetic
 

@@ -16,6 +16,9 @@
  *    Add a per-entry line-lock dependency that clears only after its exact
  *    physical cache line leaves the CCU lock vector.
  */
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.27 G15b: flush_ack_late_i / flush_ack_late_nline_i (registered acknowledge of the previous clock) also
+// clear the flush dependency, so an entry allocated in the acknowledge clock is released one clock later.
 module hpdcache_rtab
 import hpdcache_pkg::*;
 //  Parameters
@@ -98,6 +101,8 @@ import hpdcache_pkg::*;
 
     //  Control signals from the Flush Controller
     input  logic                  flush_ack_i,        // Flush acknowledged
+    input  logic                  flush_ack_late_i = 1'b0,          // G15b: acknowledge of the previous clock
+    input  hpdcache_nline_t       flush_ack_late_nline_i = '0,      // G15b: its cache line
     input  hpdcache_nline_t       flush_ack_nline_i,  // Cache-line flush being acknowledged
     input  logic                  flush_ready_i,      // Flush controller is available
 
@@ -216,6 +221,7 @@ import hpdcache_pkg::*;
     logic               [N-1:0]  match_refill_set;
     logic               [N-1:0]  match_refill_way;
     logic               [N-1:0]  match_flush_nline;
+    logic [N-1:0] match_flush_late_nline;  // G15b
 
     logic               [N-1:0]  free;
     logic               [N-1:0]  free_alloc;
@@ -315,6 +321,7 @@ import hpdcache_pkg::*;
 
     for (gen_i = 0; gen_i < N; gen_i++) begin : gen_match_flush
         assign match_flush_nline[gen_i] = (flush_ack_nline_i == nline[gen_i]);
+        assign match_flush_late_nline[gen_i] = (flush_ack_late_nline_i == nline[gen_i]);
     end
 
     // generate bit vector for waiters on mshr full and dir unavailable
@@ -454,7 +461,8 @@ import hpdcache_pkg::*;
 
             //  Update flush dependencies
             //  {{{
-            deps_rst[i].flush_hit = flush_ack_i & match_flush_nline[i];
+            deps_rst[i].flush_hit = (flush_ack_i & match_flush_nline[i]) |
+                                    (flush_ack_late_i & match_flush_late_nline[i]);
             deps_rst[i].flush_not_ready = flush_ready_i;
             //  }}}
 
@@ -783,4 +791,20 @@ import hpdcache_pkg::*;
                     $error("rtab: more than one pending operation with fence semantics");
 `endif
 //  }}}
+    //pragma translate_off
+    // G15-LATEACK (report C.27): entries whose flush dependency is released by the registered acknowledge only.
+    int unsigned g15_late_releases = 0;
+    always_ff @(posedge clk_i) begin : p_g15_late_release
+        if (rst_ni) begin
+            for (int unsigned i = 0; i < N; i++) begin
+                if (valid_q[i] && deps_q[i].flush_hit && flush_ack_late_i && match_flush_late_nline[i] &&
+                    !(flush_ack_i && match_flush_nline[i])) begin
+                    g15_late_releases <= g15_late_releases + 1;
+                end
+            end
+        end
+    end
+    final if (g15_late_releases != 0) $display("G15-LATEACK replay-table releases %0d", g15_late_releases);
+    //pragma translate_on
+
 endmodule

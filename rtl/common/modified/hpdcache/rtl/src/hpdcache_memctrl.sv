@@ -24,6 +24,8 @@
  *    Capture and return the four-bit CCU transaction tag with each lookup
  *    response so the cluster can correlate up to sixteen active contexts.
  */
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.27 G15a: export the directory read tags of every way (dir_tags_o) for the per-way victim lock check.
 module hpdcache_memctrl
 import hpdcache_pkg::*;
     //  Parameters
@@ -99,6 +101,8 @@ import hpdcache_pkg::*;
     output logic                                dir_victim_dirty_o,
     output hpdcache_tag_t                       dir_victim_tag_o,
     output hpdcache_way_vector_t                dir_victim_way_o,
+    // G15a: directory read tags of every way (stage 1)
+    output hpdcache_tag_t [HPDcacheCfg.u.ways-1:0] dir_tags_o,
 
     input  logic                                dir_inval_check_i,
     input  hpdcache_nline_t                     dir_inval_nline_i,
@@ -772,6 +776,7 @@ import hpdcache_pkg::*;
     for (gen_i = 0; gen_i < int'(HPDcacheCfg.u.ways); gen_i++)
     begin : gen_dir_match_tag
         assign dir_tags[gen_i] = dir_rentry[gen_i].tag;
+        assign dir_tags_o[gen_i] = dir_rentry[gen_i].tag;
 
         assign req_hit[gen_i]   = (dir_tags[gen_i] == dir_match_tag_i);
         assign inval_hit[gen_i] = (dir_tags[gen_i] == dir_inval_tag);

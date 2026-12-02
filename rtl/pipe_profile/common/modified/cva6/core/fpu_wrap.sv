@@ -22,10 +22,15 @@
 // preserve the upstream hold/accept cycle behavior without warning suppression.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: PIPE_SAFE and above add one pipeline register to the FP32/FP64 add-multiply and the conversion unit.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG16 (report C.27): FPnew DivSqrtSel = TH32 (E906 FP32 radix-4 divide/square root) instead of
+// THMULTI (C910 radix-16); FP32-only configurations.
 module fpu_wrap
   import ariane_pkg::*;
 #(
     parameter int unsigned VlsitPipe = 0,
+    // G16: 1 = E906 FP32 divide/square-root unit (TH32)
+    parameter int unsigned VlsitG16 = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type exception_t = logic,
     parameter type fu_data_t = logic
@@ -545,8 +550,14 @@ module fpu_wrap
     // FPU instance
     //---------------
 
+    if ((VlsitG16 > 1) || ((VlsitG16 != 0) && (CVA6Cfg.RVD || CVA6Cfg.XF16 || CVA6Cfg.XF16ALT || CVA6Cfg.XF8 ||
+                                                CVA6Cfg.XFVec))) begin : gen_bad_g16
+      $error("VlsitG16 must be 0 or 1; 1 requires an FP32-only FPU (no D, F16, F16ALT, F8 or vectors)");
+    end
+
     fpnew_top #(
         .Features      (FPU_FEATURES),
+        .DivSqrtSel    ((VlsitG16 != 0) ? fpnew_pkg::TH32 : fpnew_pkg::THMULTI),
         .Implementation(FPU_IMPLEMENTATION),
         .TagType       (logic [CVA6Cfg.TRANS_ID_BITS-1:0])
     ) i_fpnew_bulk (

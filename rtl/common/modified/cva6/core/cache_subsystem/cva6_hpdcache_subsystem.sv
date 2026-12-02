@@ -42,6 +42,8 @@
 // DEC-038/A-02: preserve cached atomic errors and precise retirement fault state.
 // 2026-12-01 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // C.23: carry LrscHoldCycles to the HPDcache wrapper.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.27: carry VlsitG15 to the HPDcache wrapper.
 module cva6_hpdcache_subsystem
 //  Parameters
 //  {{{
@@ -66,7 +68,9 @@ module cva6_hpdcache_subsystem
     parameter type noc_req_t = logic,
     parameter type noc_resp_t = logic,
     // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
-    parameter int unsigned LrscHoldCycles = 64
+    parameter int unsigned LrscHoldCycles = 64,
+    // G15 (report C.27)
+    parameter int unsigned VlsitG15 = 0
 )
 //  }}}
 
@@ -384,6 +388,7 @@ module cva6_hpdcache_subsystem
   cva6_hpdcache_wrapper #(
       .CVA6Cfg(CVA6Cfg),
       .LrscHoldCycles(LrscHoldCycles),
+      .VlsitG15(VlsitG15),
       .HPDcacheCfg(HPDcacheCfg),
       .dcache_req_i_t(dcache_req_i_t),
       .dcache_req_o_t(dcache_req_o_t),

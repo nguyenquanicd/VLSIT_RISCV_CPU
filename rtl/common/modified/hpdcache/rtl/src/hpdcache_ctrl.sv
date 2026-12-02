@@ -46,6 +46,9 @@
 // Make destination-width extension and truncation explicit at RTL assignments.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: expose exact-line local reservation invalidation.
+// 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.27 G15a (VlsitG15 = 1): the coherence lock of the victim line is matched per way in parallel with the
+// victim selection (way_locked), then selected by the victim way; G15b: registered flush acknowledge to the RTAB.
 module hpdcache_ctrl
     // Package imports
     // {{{
@@ -58,6 +61,8 @@ import hpdcache_pkg::*;
     parameter hpdcache_cfg_t HPDcacheCfg = '0,
     // C.23 F2b: cycles a line stays held from probes after an LR (0 = no hold; 16 to 255)
     parameter int unsigned LrscHoldCycles = 64,
+    // G15: 1 = per-way victim lock match (G15a) and late flush acknowledge (G15b)
+    parameter int unsigned VlsitG15 = 0,
 
     parameter type hpdcache_nline_t = logic,
     parameter type hpdcache_tag_t = logic,
@@ -527,6 +532,11 @@ import hpdcache_pkg::*;
     logic                    st1_dir_victim_dirty;
     hpdcache_tag_t           st1_dir_victim_tag;
     hpdcache_way_vector_t    st1_dir_victim_way;
+    hpdcache_tag_t [HPDcacheCfg.u.ways-1:0] st1_dir_tags;  // G15a
+    hpdcache_way_vector_t    st1_way_locked;                  // G15a
+    logic                    st1_coh_victim_locked_ref;       // G15-EQ reference
+    logic                    flush_ack_late_q;                // G15b
+    hpdcache_nline_t         flush_ack_late_nline_q;          // G15b
     hpdcache_way_vector_t    st1_dir_err_cor;
     hpdcache_way_vector_t    st1_dir_err_unc;
     hpdcache_way_vector_t    st1_dir_err_valid;
@@ -1022,15 +1032,58 @@ import hpdcache_pkg::*;
     // Match the current request and selected replacement victim against active CCU locks.
     always_comb begin : p_com_coh_lock_match
         st1_coh_line_locked = 1'b0;
-        st1_coh_victim_locked = 1'b0;
+        st1_coh_victim_locked_ref = 1'b0;
+        st1_way_locked = '0;
         for (int lock_idx = 0; lock_idx < 16; lock_idx++) begin
             if (coh_line_lock_valid_i[lock_idx]) begin
                 st1_coh_line_locked |= (coh_line_lock_nline_i[lock_idx] == st1_req_nline);
-                st1_coh_victim_locked |= (|st1_dir_victim_way)
-                                         & (coh_line_lock_nline_i[lock_idx] == st1_victim_nline);
+                st1_coh_victim_locked_ref |= (|st1_dir_victim_way)
+                                             & (coh_line_lock_nline_i[lock_idx] == st1_victim_nline);
+                // G15a: the same match for every way, independent of the victim selection
+                for (int w = 0; w < HPDcacheCfg.u.ways; w++) begin
+                    st1_way_locked[w] |= (coh_line_lock_nline_i[lock_idx] == {st1_dir_tags[w], st1_req_set});
+                end
             end
         end
     end
+    // G15a: victim_way is one-hot or zero, so selecting the per-way match equals the reference expression.
+    assign st1_coh_victim_locked = (VlsitG15 != 0) ? |(st1_dir_victim_way & st1_way_locked)
+                                                   : st1_coh_victim_locked_ref;
+
+    // G15b: registered ordinary flush acknowledge, given to the replay table one clock later.
+    if (VlsitG15 != 0) begin : gen_g15_late_ack
+        always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_g15_late_ack
+            if (!rst_ni) begin
+                flush_ack_late_q       <= 1'b0;
+                flush_ack_late_nline_q <= '0;
+            end else begin
+                flush_ack_late_q       <= flush_ack_i;
+                flush_ack_late_nline_q <= flush_ack_nline_i;
+            end
+        end
+    end else begin : gen_g15_late_ack_off
+        assign flush_ack_late_q       = 1'b0;
+        assign flush_ack_late_nline_q = '0;
+    end
+    if (VlsitG15 > 1) begin : gen_bad_g15
+        $error("VlsitG15 must be 0 or 1");
+    end
+
+    //pragma translate_off
+    // G15-EQ: the per-way victim lock equals the reference in every clock; G15-LATEACK counts the replay-table
+    // dependencies released by the registered acknowledge.
+    int unsigned g15_eq_errors = 0, g15_late_acks = 0;
+    always_ff @(posedge clk_i) begin : p_g15_eq
+        if ((VlsitG15 != 0) && rst_ni) begin
+            if (st1_req_valid_q && (st1_coh_victim_locked !== st1_coh_victim_locked_ref)) begin
+                g15_eq_errors <= g15_eq_errors + 1;
+                if (g15_eq_errors < 5) $display("G15-EQ MISMATCH t=%0t victim_way=%b", $time, st1_dir_victim_way);
+            end
+            if (flush_ack_late_q) g15_late_acks <= g15_late_acks + 1;
+        end
+    end
+    final if (VlsitG15 != 0) $display("G15-EQ mismatches %0d (late flush acknowledges %0d)", g15_eq_errors, g15_late_acks);
+    //pragma translate_on
 
     // A locked victim is unavailable to this miss and waits in the replay table.
     assign st1_dir_victim_unavailable = ~(|st1_dir_victim_way) | st1_coh_victim_locked;
@@ -1113,6 +1166,8 @@ import hpdcache_pkg::*;
 
         .flush_ack_i                        (flush_ack_i),
         .flush_ack_nline_i                  (flush_ack_nline_i),
+        .flush_ack_late_i                   (flush_ack_late_q),
+        .flush_ack_late_nline_i             (flush_ack_late_nline_q),
         .flush_ready_i                      (flush_alloc_ready_i),
 
         .cfg_single_entry_i                 (cfg_rtab_single_entry_i),
@@ -1343,6 +1398,7 @@ import hpdcache_pkg::*;
         .dir_victim_dirty_o            (st1_dir_victim_dirty),
         .dir_victim_tag_o              (st1_dir_victim_tag),
         .dir_victim_way_o              (st1_dir_victim_way),
+        .dir_tags_o                    (st1_dir_tags),
 
         .dir_inval_check_i             (inval_check_dir_i),
         .dir_inval_nline_i             (inval_nline_i),
