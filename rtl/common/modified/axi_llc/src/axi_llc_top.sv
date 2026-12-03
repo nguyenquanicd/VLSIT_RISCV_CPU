@@ -19,6 +19,11 @@
 //   Defer dirty replacement-tag writes until OKAY B; retain fault/descriptor
 //   on writeback errors and export the fault through the cluster wrappers.
 
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+//   Report C.29 timing option VlsitG23: G23a look-ahead pending-set block in the tag store; G23b spill register
+//   between the refill unit and the merge unit; G23c fall-through register on the miss path to the evict unit;
+//   G23d fall-through registers on AW and AR between the bypass demultiplexer and the channel splitters.
+
 /// Contains the top_level of the axi_llc with structs as AXI connections.
 /// The standard configuration is a cache size of 512KByte with a set-associativity
 /// of 8, and line length of 8 blocks, one block equals the AXI data width of the
@@ -198,6 +203,8 @@ module axi_llc_top #(
   parameter bit  PrintSramCfg   = 0,
   /// Whether to print config of LLC
   parameter bit  PrintLlcCfg    = 0,
+  /// Timing option G23 (report C.29): 0 = off, 1 = on
+  parameter int unsigned VlsitG23 = 0,
   /// Dependent parameter, do **not** overwrite!
   /// Address type of the AXI4+ATOP ports.
   /// The address fields of the rule type have to be the same.
@@ -378,6 +385,14 @@ module axi_llc_top #(
   // descriptor from the refill_unit to the merge_unit
   llc_desc_t            refill_desc;
   logic                 refill_desc_valid, refill_desc_ready;
+  // G23b: refill unit output (before the spill register); G23c: miss path into the evict unit
+  llc_desc_t            refill_u_desc,     evict_in_desc;
+  logic                 refill_u_valid,    refill_u_ready;
+  logic                 evict_in_valid,    evict_in_ready;
+  // G23d: AW and AR after the fall-through registers
+  slv_aw_chan_t         llc_aw;
+  slv_ar_chan_t         llc_ar;
+  logic                 llc_aw_valid, llc_aw_ready, llc_ar_valid, llc_ar_ready;
 
   // descriptor from the merge_unit to the write_unit
   llc_desc_t            write_desc;
@@ -549,6 +564,49 @@ module axi_llc_top #(
     .mst_resps_i     ({bypass_resp, to_llc_resp})
   );
 
+  // G23d: fall-through registers on AW and AR. An empty register passes the request in the same clock; the
+  // demultiplexer sees a ready from a flip-flop (not full). One FIFO per channel keeps the order.
+  if (VlsitG23 != 0) begin : gen_g23d
+    fall_through_register #(
+      .T ( slv_aw_chan_t )
+    ) i_g23_aw_ft (
+      .clk_i,
+      .rst_ni,
+      .clr_i      ( 1'b0                 ),
+      .testmode_i ( test_i               ),
+      .valid_i    ( to_llc_req.aw_valid  ),
+      .ready_o    ( to_llc_resp.aw_ready ),
+      .data_i     ( to_llc_req.aw        ),
+      .valid_o    ( llc_aw_valid         ),
+      .ready_i    ( llc_aw_ready         ),
+      .data_o     ( llc_aw               )
+    );
+    fall_through_register #(
+      .T ( slv_ar_chan_t )
+    ) i_g23_ar_ft (
+      .clk_i,
+      .rst_ni,
+      .clr_i      ( 1'b0                 ),
+      .testmode_i ( test_i               ),
+      .valid_i    ( to_llc_req.ar_valid  ),
+      .ready_o    ( to_llc_resp.ar_ready ),
+      .data_i     ( to_llc_req.ar        ),
+      .valid_o    ( llc_ar_valid         ),
+      .ready_i    ( llc_ar_ready         ),
+      .data_o     ( llc_ar               )
+    );
+  end else begin : gen_g23d_off
+    assign llc_aw               = to_llc_req.aw;
+    assign llc_aw_valid         = to_llc_req.aw_valid;
+    assign to_llc_resp.aw_ready = llc_aw_ready;
+    assign llc_ar               = to_llc_req.ar;
+    assign llc_ar_valid         = to_llc_req.ar_valid;
+    assign to_llc_resp.ar_ready = llc_ar_ready;
+  end
+  if (VlsitG23 > 1) begin : gen_bad_g23
+    $error("VlsitG23 must be 0 or 1");
+  end
+
   // AW channel burst splitter
   axi_llc_chan_splitter #(
     .Cfg    ( Cfg           ),
@@ -560,9 +618,9 @@ module axi_llc_top #(
   ) i_aw_splitter    (
     .clk_i           ( clk_i                                  ),
     .rst_ni          ( rst_ni                                 ),
-    .ax_chan_slv_i   ( to_llc_req.aw                          ),
-    .ax_chan_valid_i ( to_llc_req.aw_valid                    ),
-    .ax_chan_ready_o ( to_llc_resp.aw_ready                   ),
+    .ax_chan_slv_i   ( llc_aw                                 ),
+    .ax_chan_valid_i ( llc_aw_valid                           ),
+    .ax_chan_ready_o ( llc_aw_ready                           ),
     .desc_o          ( ax_desc[axi_llc_pkg::AwChanUnit]       ),
     .desc_valid_o    ( ax_desc_valid[axi_llc_pkg::AwChanUnit] ),
     .desc_ready_i    ( ax_desc_ready[axi_llc_pkg::AwChanUnit] ),
@@ -583,9 +641,9 @@ module axi_llc_top #(
   ) i_ar_splitter    (
     .clk_i           ( clk_i                                  ),
     .rst_ni          ( rst_ni                                 ),
-    .ax_chan_slv_i   ( to_llc_req.ar                          ),
-    .ax_chan_valid_i ( to_llc_req.ar_valid                    ),
-    .ax_chan_ready_o ( to_llc_resp.ar_ready                   ),
+    .ax_chan_slv_i   ( llc_ar                                 ),
+    .ax_chan_valid_i ( llc_ar_valid                           ),
+    .ax_chan_ready_o ( llc_ar_ready                           ),
     .desc_o          ( ax_desc[axi_llc_pkg::ArChanUnit]       ),
     .desc_valid_o    ( ax_desc_valid[axi_llc_pkg::ArChanUnit] ),
     .desc_ready_i    ( ax_desc_ready[axi_llc_pkg::ArChanUnit] ),
@@ -635,15 +693,17 @@ module axi_llc_top #(
     .lock_t          ( lock_t          ),
     .cnt_t           ( cnt_t           ),
     .way_ind_t       ( way_ind_t       ),
-    .PrintSramCfg    ( PrintSramCfg    )
+    .PrintSramCfg    ( PrintSramCfg    ),
+    .VlsitG23        ( VlsitG23        )
   ) i_hit_miss_unit (
     .flush_commit_i(flush_recv),
     .wb_commit_i(wb_tag_commit),
     .wb_error_i(wb_tag_error),
-    .refill_done_i(refill_desc_valid && refill_desc_ready && refill_desc.refill),
-    .refill_error_i(!(refill_desc.x_resp inside {axi_pkg::RESP_OKAY,axi_pkg::RESP_EXOKAY})),
-    .refill_way_i(refill_desc.way_ind),
-    .refill_index_i(refill_desc.a_x_addr[(Cfg.ByteOffsetLength+Cfg.BlockOffsetLength)+:Cfg.IndexLength]),
+    // G23b: the refill completion keeps the refill-unit handshake (same clock as without the spill register)
+    .refill_done_i(refill_u_valid && refill_u_ready && refill_u_desc.refill),
+    .refill_error_i(!(refill_u_desc.x_resp inside {axi_pkg::RESP_OKAY,axi_pkg::RESP_EXOKAY})),
+    .refill_way_i(refill_u_desc.way_ind),
+    .refill_index_i(refill_u_desc.a_x_addr[(Cfg.ByteOffsetLength+Cfg.BlockOffsetLength)+:Cfg.IndexLength]),
     .maint_wb_done_i(maint_wb_done),
     .maint_wb_error_i(maint_wb_error),
     .maint_done_o,
@@ -688,9 +748,9 @@ module axi_llc_top #(
     .clk_i             ( clk_i                                ),
     .rst_ni            ( rst_ni                               ),
     .test_i            ( test_i                               ),
-    .desc_i            ( desc                                 ),
-    .desc_valid_i      ( miss_valid                           ),
-    .desc_ready_o      ( miss_ready                           ),
+    .desc_i            ( evict_in_desc                        ),
+    .desc_valid_i      ( evict_in_valid                       ),
+    .desc_ready_o      ( evict_in_ready                       ),
     .desc_o            ( evict_desc                           ),
     .desc_valid_o      ( evict_desc_valid                     ),
     .desc_ready_i      ( evict_desc_ready                     ),
@@ -735,9 +795,9 @@ module axi_llc_top #(
     .desc_i          ( evict_desc                           ),
     .desc_valid_i    ( evict_desc_valid                     ),
     .desc_ready_o    ( evict_desc_ready                     ),
-    .desc_o          ( refill_desc                          ),
-    .desc_valid_o    ( refill_desc_valid                    ),
-    .desc_ready_i    ( refill_desc_ready                    ),
+    .desc_o          ( refill_u_desc                        ),
+    .desc_valid_o    ( refill_u_valid                       ),
+    .desc_ready_i    ( refill_u_ready                       ),
     .way_inp_o       ( to_way[axi_llc_pkg::RefilUnit]       ),
     .way_inp_valid_o ( to_way_valid[axi_llc_pkg::RefilUnit] ),
     .way_inp_ready_i ( to_way_ready[axi_llc_pkg::RefilUnit] ),
@@ -748,6 +808,44 @@ module axi_llc_top #(
     .r_chan_valid_i  ( from_llc_resp.r_valid                ),
     .r_chan_ready_o  ( from_llc_req.r_ready                 )
   );
+
+  // G23b: spill register between the refill unit and the merge unit (+1 clock per refill descriptor); G23c:
+  // fall-through register on the miss path (lock and miss count are taken when the descriptor enters it).
+  if (VlsitG23 != 0) begin : gen_g23bc
+    spill_register #(
+      .T ( llc_desc_t )
+    ) i_g23_refill_spill (
+      .clk_i,
+      .rst_ni,
+      .valid_i ( refill_u_valid    ),
+      .ready_o ( refill_u_ready    ),
+      .data_i  ( refill_u_desc     ),
+      .valid_o ( refill_desc_valid ),
+      .ready_i ( refill_desc_ready ),
+      .data_o  ( refill_desc       )
+    );
+    fall_through_register #(
+      .T ( llc_desc_t )
+    ) i_g23_miss_ft (
+      .clk_i,
+      .rst_ni,
+      .clr_i      ( 1'b0           ),
+      .testmode_i ( test_i         ),
+      .valid_i    ( miss_valid     ),
+      .ready_o    ( miss_ready     ),
+      .data_i     ( desc           ),
+      .valid_o    ( evict_in_valid ),
+      .ready_i    ( evict_in_ready ),
+      .data_o     ( evict_in_desc  )
+    );
+  end else begin : gen_g23bc_off
+    assign refill_desc       = refill_u_desc;
+    assign refill_desc_valid = refill_u_valid;
+    assign refill_u_ready    = refill_desc_ready;
+    assign evict_in_desc     = desc;
+    assign evict_in_valid    = miss_valid;
+    assign miss_ready        = evict_in_ready;
+  end
 
   // merge unit
   axi_llc_merge_unit #(

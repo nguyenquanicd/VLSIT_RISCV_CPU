@@ -69,6 +69,8 @@
 // C.23: LrscHoldCycles parameter to the controller; F4 upgrade-pending wiring.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Report C.27: VlsitG15 to the controller and the flush unit.
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.29: VlsitG8b to the controller.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // C.23 F8: a probe waits while the write-back of its line is pending in the flush unit.
 module hpdcache
@@ -81,6 +83,8 @@ import hpdcache_pkg::*;
     parameter int unsigned LrscHoldCycles = 64,
     // G15 (report C.27): HPDcache stage-1 timing option
     parameter int unsigned VlsitG15 = 0,
+    // G8b (report C.29): probe admission in two clocks
+    parameter int unsigned VlsitG8b = 0,
 
     parameter type wbuf_timecnt_t = logic,
 
@@ -625,6 +629,7 @@ import hpdcache_pkg::*;
         .HPDcacheCfg                        (HPDcacheCfg),
         .LrscHoldCycles                     (LrscHoldCycles),
         .VlsitG15                           (VlsitG15),
+        .VlsitG8b                           (VlsitG8b),
         .hpdcache_nline_t                   (hpdcache_nline_t),
         .hpdcache_tag_t                     (hpdcache_tag_t),
         .hpdcache_set_t                     (hpdcache_set_t),

@@ -76,6 +76,8 @@
 // Add VlsitG15 (to the HPDcache subsystem) and VlsitG16 (to the execution stage, FPU divider).
 // 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG20 (to the CSR file and the performance counters) and VlsitG20Pmu (registered event export).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG8b (to the HPDcache subsystem; report C.29).
 module cva6
   import ariane_pkg::*;
 #(
@@ -102,6 +104,8 @@ module cva6
     // G15: HPDcache stage-1 paths; G16: E906 FP32 divide/square root (report C.27)
     parameter int unsigned VlsitG15 = 0,
     parameter int unsigned VlsitG16 = 0,
+    // G8b: probe admission in two clocks (report C.29)
+    parameter int unsigned VlsitG8b = 0,
     // G20: split counters with an exact view; G20Pmu: registered raw events to the cluster PMU (report C.28)
     parameter int unsigned VlsitG20 = 0,
     parameter int unsigned VlsitG20Pmu = 0,
@@ -1829,6 +1833,7 @@ module cva6
         .CVA6Cfg   (CVA6Cfg),
         .LrscHoldCycles(VlsitLrscHold),
         .VlsitG15(VlsitG15),
+        .VlsitG8b(VlsitG8b),
         .icache_areq_t(icache_areq_t),
         .icache_arsp_t(icache_arsp_t),
         .icache_dreq_t(icache_dreq_t),

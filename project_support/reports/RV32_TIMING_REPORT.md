@@ -8784,6 +8784,242 @@ The traces record the PC and the instruction of every commit with its clock, so 
 
 Report Part G: tables G.1.3 and G.2 updated.
 
+### C.29 Timing options G23 (LLC internal handshakes) and G8b (probe admission without the stage-0 accept) (separate plan, version 1)
+
+#### C.29.1 Requirement
+
+User, 2026-12-03: "Plan G23, G8b". In Part G (G.1.3) these two families, with the FPU FMA family, still bound the frequency after G15, G16 and G20:
+- LLC and AXI routing: 666 endpoints at 800 MHz TT, WNS −47 ps.
+- Coherence fabric probe handshake: −54 ps; at 600 MHz SS 56 endpoints at −0.477 ns (C.17.2).
+
+Part D (Section D.4) proposed:
+- G23: registers at the LLC internal decisions, or an LLC read in parallel with the directory.
+- G8b: a registered probe-busy, with the line treated as busy one clock longer.
+
+C.17.2 found that the plain registered busy is not correct (G8c: a request accepted at stage 0 in the admission clock would reach the line after the probe). This plan gives a correct form.
+
+Rules for this plan:
+- Each option gets a selection parameter (default 0), a specification with before/after figures, and tests.
+- No RTL change before approval.
+- Evidence comes from the 800 MHz TT run (Part F; 26.5 ps per cell, so −47 ps is about 2 cells) and from the RTL read for this plan.
+
+#### C.29.2 G23: evidence
+
+The LLC endpoints of the 800 MHz TT run (`all_violations.tsv`, grouped by start and end register; segments from `synth_timing_reg2reg.rpt`):
+
+| # | Group | Endpoints | Worst | Start | Path (cells) |
+|---|---|---:|---:|---|---|
+| L1 | hit-miss descriptor `desc_q`, tag-store request `req_q`, `i_rw_spill` clock gates | about 190 | −47 ps | `i_llc_ways` switch FIFO state, `i_read_unit/busy_q` | ways output ready (8) -> data way (2) -> way input ready (2) -> refill unit `desc_valid_o` (3) -> merge unit (6) -> `hit_ready` -> hit-miss (2) -> tag store `request_blocked` (8 to 10) -> `ready_o` -> `desc_q` enable (5); 36 to 38 cells |
+| L2 | lock-box bloom filter bucket counters | 79 | −47 ps | `i_llc_ways` evict switch FIFO | ways (11) -> evict unit (2) -> `miss_ready` -> `lock_req` (6) -> bucket counter (9 to 10); 31 to 34 cells |
+| L3 | miss counters | 34 | −45 ps | `desc_q.flush` | bloom lookup (`locked`, 11) -> `miss_valid` (5) -> evict unit `miss_ready` (5) -> `cnt_up` -> counter (9); 37 cells |
+| L4 | bypass-demux in-flight counters, AW/AR | 44 | −47 ps | `axi_mem_mux` AW spill register | demux select (6) -> channel splitter ready (17) -> in-flight counter (14); 37 cells |
+| L5 | route and bypass demux in-flight counters, R | 58 | −44 ps | `i_llc_ways` read switch FIFO | read unit R valid -> bypass demux -> route demux -> HPDcache `r_ready` (depends on `r_valid`) -> route demux counter; 47 to 53 cells. G7 (on in this run) does not cut it: its fall-through register passes `valid` in the same clock |
+| L6 | write unit W FIFO data | 226 | −20 ps | `axi_mem_mux` AW spill register | AW handshake -> W routing -> FIFO push enable; about 1 cell short |
+| L7 | other (`pending_tag_q`, refill AR descriptor, error slave) | about 35 | −2 to −36 ps | `desc_q`, `req_q.mode` | short |
+
+Findings:
+- In L1 the tag store segment is the `request_blocked` compare of the VLSIT deferred tag write (`axi_llc_tag_store.sv`: a look-ahead request to a set with a pending tag write is cancelled). It compares `req_i.index` with every pending entry. `req_i` is the multiplexed tag-store request, whose select depends on `hit_ready`, so the compare sits after the late handshake.
+- Every non-BIST tag-store request takes its index from `desc_i`, the output of the `i_rw_spill` register (`axi_llc_hit_miss.sv`, look-ahead and idle branches). The only other request is the BIST initialization after reset (index 0).
+- L1 and L2 share the long ready chain from the data ways through the refill and evict units into the hit-miss unit.
+
+#### C.29.3 G23: design (`PARA_TIMING_G23 = 1`; L5 under `PARA_TIMING_G23R`)
+
+| Part | Change | Groups | Exact? |
+|---|---|---|---|
+| G23a | The tag store computes `request_blocked` from a look-ahead index taken directly from `desc_i` (new input `lookahead_index_i`; index 0 and BIST mode during initialization) instead of from `req_i`. `ready_o` and `load_req` use it unchanged. The compare then runs from registers in parallel with the handshake chain | L1 (tag-store segment, 8 to 10 cells to about 2) | yes: the index is the same in every clock with `load_req` (`G23A-EQ`) |
+| G23b | A `spill_register` between the refill unit and the merge unit. The refill descriptor reaches the merge unit one clock later. `refill_done_i` of the tag store keeps the refill-unit handshake, so the pending-entry timing does not change | L1 and the ways part of L2: `hit_ready` no longer depends on the data ways and the refill unit | no: +1 clock per refill descriptor (each LLC miss) |
+| G23c | A `fall_through_register` on the miss path between the hit-miss unit and the evict unit. `miss_ready` becomes a flip-flop output. Lock (`lock_req`) and miss count (`cnt_up`) are taken when the descriptor enters the register | L2 (evict part), L3 | no: an empty register passes the descriptor in the same clock; one bubble after an evict-unit stall |
+| G23d | A `fall_through_register` on AW and on AR between the bypass demultiplexer and the two channel splitters | L4; L6 expected to shorten [estimate, DC] | no: zero latency when empty; one bubble after a splitter stall |
+| G23R | The G7 register on the LLC R channel becomes a `spill_register` (it then cuts `valid` as well as `ready`). Requires `PARA_TIMING_G7 = 1` | L5 | no: +1 clock on every read response (every L1 refill and uncached read) |
+
+Ordering and correctness:
+- G23a changes only where the index of the compare comes from.
+- G23b: the miss counters decrement when the refill descriptor passes the merge unit (`cnt_down`). With the spill register this happens one clock later, so a hit with the same AXI ID waits one more clock. That is conservative. Order within the refill path is kept.
+- G23c: a hit can overtake a miss waiting in the register only if its AXI ID differs. The miss counters (counted on entry) send same-ID hits to the miss path, as the LLC design allows today. The line lock is taken on entry, earlier than today, so a same-line descriptor waits.
+- A register on the hit path was rejected. A hit waiting there could be overtaken at the merge unit by the refill of a later same-ID miss, because the merge unit arbitrates round-robin and today the waiting hit blocks the later lookup.
+- G23d and G23R keep the order of each channel (one FIFO each). AXI allows W beats before the AW handshake.
+
+#### C.29.4 G8b: evidence
+
+800 MHz TT, endpoints whose path crosses `coh_probe_line_busy_o`:
+
+| Group | Endpoints | Worst | Path |
+|---|---:|---:|---|
+| tile adapter line locks `reg_lock_valid` and clock gates | 16 + 18 | −53 ps | `lsu_valid_q` -> LSU, store buffer, load unit (0.55 ns) -> HPDcache stage-0 accept (11 cells) -> `coh_probe_line_busy_o` -> adapter `w_probe_req_allow` -> lock acquire |
+| HPDcache probe engine FSM, `reg_probe_err`, `reg_probe_wback_done` | 14 | −52 ps | same, into the probe engine |
+| probe scheduler `reg_active_phase` clock gates, `reg_probe_active` | 4 | −51 ps | same, through the adapter ready |
+
+The busy term (`hpdcache_ctrl.sv`, `p_com_probe_pipeline_busy`) contains `st0_req_accept & (st0_req_nline == coh_probe_query_nline_i)`. `st0_req_accept` includes the core handshake `core_req_valid_i & core_req_ready_o`, so the whole LSU request path is in front of the probe admission.
+
+Other fabric endpoints have their own paths and are not part of G8b; see C.29.6, Residual.
+
+#### C.29.5 G8b: design (`PARA_TIMING_G8B = 1`)
+
+Change in `hpdcache_ctrl.sv` only:
+
+- **Admit flag.** `g8b_adm_q <= coh_probe_query_valid_i & !busy_reg & !g8b_adm_q`.
+  - `busy_reg` is today's busy without the stage-0 term: stage 1, atomic, LR hold, flush allocation, MSHR, flush unit, uncached atomic. All of these come from registers and the registered query.
+  - The `!g8b_adm_q` term means the flag is never set two clocks in a row.
+- **Clock with `g8b_adm_q = 0`.** The line is reported busy whenever a query is valid, so no admission can happen in that clock. The core port works normally.
+- **Clock with `g8b_adm_q = 1` (admission clock).**
+  - Stage 0 accepts nothing: `core_req_valid`/`core_req_ready_o`, the replay-table pop and the scrub request are masked toward the pipeline controller and toward their sources.
+  - The reported busy is `busy_reg`.
+  - Since `st0_req_accept = 0` in this clock, `busy_reg` equals today's busy formula exactly.
+  - A request accepted in the previous clock is now in stage 1 and is covered by the stage-1 term.
+- **No change** in the tile adapter, the probe scheduler or the protocol. The adapter sees a line that is busy one clock longer.
+
+Why it is correct:
+- Every admission happens in a clock in which today's formula, evaluated in the same state, also allows it. `G8B-EQ` (simulation only) checks this in every admission clock.
+- Without admission the line is reported busy, which is always safe: it only delays the probe.
+- The core port loses at most every second clock, and only while a probe query is pending on a line that is not busy. So no request is starved: an SC under the LR hold of C.23 still enters, and the hold term keeps the core unblocked while it is active.
+
+Effect:
+- The busy-to-admission paths start at registers: about 15 to 18 cells instead of 37 to 44.
+- The new stall input to the stage-0 controller is a flip-flop.
+
+#### C.29.6 Parameters and impact
+
+| Parameter | Values | Carried as | Range check (TOP) |
+|---|---|---|---|
+| `PARA_TIMING_G23` | 0 (default), 1 | cluster core -> `m_vlsit_axi_llc` -> `axi_llc_reg_wrap` -> `axi_llc_top` (new parameter `VlsitG23`, default 0) -> `axi_llc_hit_miss`, `axi_llc_tag_store` | 0 or 1 (`gen_bad_g23`) |
+| `PARA_TIMING_G23R` | 0 (default), 1 | cluster core (G7 register type) | 0 or 1; 1 requires `PARA_TIMING_G7 = 1` (`gen_bad_g23r`) |
+| `PARA_TIMING_G8B` | 0 (default), 1 | TOP -> cluster core -> tile array -> CPU tiles -> `cva6.sv` -> HPDcache subsystem and wrapper -> `hpdcache.sv` -> `hpdcache_ctrl.sv` (`VlsitG8b`, the same route as `VlsitG15`) | 0 or 1 (`gen_bad_g8b`) |
+
+The LLC files and `hpdcache_ctrl.sv` are common files, also used by the 64-bit build. Their new parameters default to 0, so the 64-bit build is unchanged (as for the PMU in C.28). The synthesis server script must also pass `TIMING_G23`, `TIMING_G23R` and `TIMING_G8B`.
+
+| Item | G23 | G23R | G8b |
+|---|---|---|---|
+| Endpoints addressed (800 MHz TT) | L1 to L4, about 350 fully [estimate]; L6 (226, −20 ps) expected | L5 (58) | 34 + 14 + 4 |
+| Cycle behavior | G23a exact. G23b +1 clock per LLC miss. G23c/G23d zero latency when empty | +1 clock per read response | +1 clock per PREPARE admission; the core port loses one clock per admission |
+| Performance [estimate, `cpi_model.py`] | below +0.05 % (LLC misses only; the memory latency dominates) | about +0.3 % (L1 miss 0.0044 per instruction, +1 of about 15 to 20 clocks) | about 0 for unshared data; probes occur only on sharing |
+| Area | 1 spill register (2 descriptors, about 150 bits each), 1 fall-through register (1 descriptor), 2 AX fall-through registers, look-ahead compare | spill register: one more 73-bit stage | 1 flip-flop, masks |
+| Residual | the in-ways paths of L2 (11 cells before the evict unit) stay; if DC still shows them, a register on the evict switch output is a follow-up | — | fabric paths outside the probe handshake (800 MHz TT): context FSM self-loop (14 endpoints, −54 ps, 37 cells), directory stage -> bank arbiter `gnt_slot` (12, −53 ps), probe scheduler phase owner (8, −50 ps), `reg_vb_match` -> `reg_ctx_victim_line` (126, −25 ps). DC with all options first (the run had none of G14A, G17, G18) |
+
+#### C.29.7 Test plan
+
+| Test | Kind | Expected |
+|---|---|---|
+| `G23A-EQ` (simulation only): in every clock with `load_req`, the look-ahead `request_blocked` equals the `req_i`-based one | feature | 0 mismatches |
+| `G8B-EQ` (simulation only): in every admission clock, today's busy formula is 0 and no stage-0 accept happens | feature | 0 mismatches |
+| `LLC-ORD` monitor (simulation only, LLC slave port): per AXI ID, R and B responses follow the AR and AW order | feature | 0 violations with every option value |
+| LLC-MIX (new): both harts load and store over more lines per LLC set than the LLC ways, interleaving hits, clean misses, dirty evictions and refills; then they read back and compare | feature | exact data; `LLC-ORD` clean |
+| PRB-RACE (new): one hart writes a line in a loop while the other loads and stores it, so PREPARE probes meet same-line core requests in the same clock; AMO counter totals checked | feature | exact totals; `G8B-EQ` 0; no timeout |
+| SYNC-LLC, SYNC-LOCK, SYNC-LRSC-W, SYNC-UPG, DIR-SET, DIR-PING, FWD-ALL, VIC-BUSY, FLUSH-UC, TC-03, TC-05, TC-06, TC-07 | regression | pass with each option 0 and 1 |
+| traces against the build without the options | regression | G23a alone: identical. G23b/c/d, G23R, G8b: same results; cycle differences reported |
+| latency: LD-LAT (LLC hit and miss), probe latency in DIR-PING | performance | G23: +0 on LLC hits, about +1 per LLC miss. G23R: +1 per L1 miss. G8b: +1 per PREPARE probe |
+| lint matrix (TEST-114 script): options alone and on top of all options, TP0/TP2, 2 and 4 harts; 64-bit filelists | regression | 0 warnings, 0 errors |
+| DC with `TIMING_G23`, `TIMING_G23R`, `TIMING_G8B` (user's machine) | timing | L1 to L5 and the probe-busy endpoints closed at 800 MHz TT |
+
+On this host only lint and 2-hart builds are run (memory: small jobs only). The 4-hart runs, the full matrix and DC go to the user's machine.
+
+#### C.29.8 Specification update
+
+RV32 HDS Section 8.4:
+- parameter table and option summary for G23, G23R and G8b;
+- range checks `gen_bad_g23`, `gen_bad_g23r`, `gen_bad_g8b`;
+- new Section 8.4.28 (G23) with Figure 8.4-AD: LLC descriptor pipeline with the look-ahead compare, the refill spill register, the miss-path register, the AX registers and the R spill register; before and after;
+- new Section 8.4.29 (G8b) with Figure 8.4-AE: probe admission with the admission flag and the stage-0 mask; before and after;
+- 8.4.17 history and 8.4.18 status.
+
+Report Part G: tables G.1.3 and G.2.
+
+#### C.29.9 Decisions requested
+
+| # | Question | Proposal |
+|---|---|---|
+| 1 | G23b: accept +1 clock per LLC miss (the refill descriptor) | yes |
+| 2 | G23R as a separate parameter with about +0.3 % CPI, needed only for the R in-flight counters (L5, 58 endpoints) | yes, separate; enable it only if DC with G23 still shows L5 |
+| 3 | G8b: accept +1 clock per PREPARE probe and one lost core clock per admission, instead of the Part D form (which C.17.2 showed is not correct) | yes |
+| 4 | G23 and G8b change common files (`axi_llc_*`, `m_vlsit_axi_llc.sv`, `hpdcache_ctrl.sv`, `hpdcache.sv`, HPDcache subsystem and wrapper) behind parameters with default 0; the 64-bit build is unchanged | yes |
+| 5 | The other fabric paths (C.29.6, Residual) stay out of this plan until DC with all options | yes |
+
+Do you approve plan version 1 of these items (G23 with G23a to G23d, G23R, and G8b as described, with their parameters), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+#### C.29.10 Approval
+
+The user approved plan version 1 on 2026-12-03 ("APPROVE"), with the proposals of C.29.9 (G23b +1 clock per LLC miss; G23R separate; G8b in the two-clock admission form; common files behind parameters with default 0; other fabric paths after DC with all options).
+
+#### C.29.11 Results (2026-12-03)
+
+**Implementation (as approved).**
+
+| File | Change |
+|---|---|
+| `axi_llc_tag_store.sv` | `VlsitG23`: inputs `lookahead_index_i`, `lookahead_bist_i`; `request_blocked_la` (look-ahead index) selected instead of `request_blocked_req`; `G23A-EQ`; `gen_bad_g23` |
+| `axi_llc_hit_miss.sv` | `VlsitG23`: look-ahead index `init_q ? desc_i index : 0`, BIST mode `!init_q` |
+| `axi_llc_top.sv` | `VlsitG23`: `gen_g23d` (fall-through registers on AW and AR after the bypass demux), `gen_g23bc` (spill register refill unit -> merge unit; fall-through register on the miss path to the evict unit); `refill_done_i` from the refill-unit handshake; `gen_bad_g23` |
+| `axi_llc_reg_wrap.sv`, `m_vlsit_axi_llc.sv` | `VlsitG23` / `PARA_TIMING_G23` (default 0) |
+| `hpdcache_ctrl.sv` | `VlsitG8b`: `coh_probe_busy_reg` (registered terms), `g8b_adm_q`, busy output `query & (~adm_q | busy_reg)`, core/scrub/RTAB valid and ready masked in the admission clock; `G8B-EQ`; `gen_bad_g8b` |
+| `hpdcache.sv` (both copies), HPDcache wrapper and subsystem, `cva6.sv`, both CPU tiles, tile array | `VlsitG8b` / `PARA_TIMING_G8B` (the route of `VlsitG15`) |
+| cluster core, TOP | `PARA_TIMING_G23`, `PARA_TIMING_G23R`, `PARA_TIMING_G8B`; `gen_llc_r_spill` (G7 && G23R); TOP range checks `gen_bad_g23`, `gen_bad_g23r` (requires G7), `gen_bad_g8b` |
+| `rv32_upstream_waivers_pipe.vlt` | `cva6.sv` WIDTHEXPAND line 1482 -> 1486 |
+| verification | `tests_g.py`: LLC-MIX, PRB-RACE; `tb/llc_ord_mon.svh` (new): `LLC-ORD` shadow monitor at the LLC CPU port, `+LLCLAT` handshake trace; testbench parameters G23, G23R, G8B; `run.py`, `suite_g.py` (options 20 to 22, `G23A-EQ` / `G8B-EQ` rule, LD-LAT range for G23/G23R), `run_lint.sh`, TEST-114 script; `gen_figures.py`: Figures 8.4-AD and 8.4-AE |
+
+**LLC-MIX** (new). Each hart writes two words of every line of its own 40 KiB region (640 lines, larger than the 32 KiB L1 and the test-bench LLC), with address-derived values, then reads the region forward (one word) and in reverse (both words) and checks the sums computed by the generator. **PRB-RACE** (new). Both harts run 64 iterations on one shared line: AMOADD.W on X, store of the iteration number to their own word, load of the other hart's word (must never decrease), load of X; after a barrier X = 128 and both words = 63 are checked by both harts.
+
+**`LLC-ORD` monitor** (all builds, simulation only). A shadow of every DRAM word written through the LLC CPU port (applied at the B response; W beats may precede their AW). At each AR the value and write version of every word are captured. An R beat is compared when the word was known, no write to it was in flight and no write completed during the read; otherwise the value is learned. It checks the data, the per-ID order and RLAST.
+
+**Lint** (flat filelists): 0 warnings and 0 errors for:
+- G23 + G7 + G23R + G8B (TP2 PIPE3) and G23 + G8B (TP0 PIPE0);
+- all options with G23, G23R, G8B (TP0 and TP2 PIPE3, 4 harts);
+- no option (TP0/TP2 x PIPE0/3);
+- the 64-bit pipeline build (TP2 PIPE3) and the merged 64-bit `filelist.f` (TP0 and TP2).
+
+The negative case (G23R without G7) stops at the TOP `$error`, as intended.
+
+**Simulation** (this host, 2 harts, TP2 PIPE3, tag `c29`; builds: reference, G23, G8b, G7 + G23 + G23R + G8b):
+
+| Check | Reference | G23 | G8b | G7 + G23 + G23R + G8b |
+|---|---|---|---|---|
+| 36 functional tests of `suite_g` (incl. LLC-MIX, PRB-RACE, DIR-SET, DIR-PING, VIC-BUSY, FWD-ALL, FLUSH-UC, TC-01 to TC-11) | all PASS | all PASS | all PASS | all PASS |
+| SYNC-AMO-ST, SYNC-LR-ST, SYNC-LRSC-W, SYNC-LOCK, SYNC-UPG, SYNC-LLC | all PASS | all PASS | all PASS | all PASS |
+| `G23A-EQ` | — | 0 mismatches | — | 0 mismatches |
+| `G8B-EQ` (both harts) | — | — | 0 mismatches | 0 mismatches |
+| `LLC-ORD` (every run) | 0 mismatches | 0 mismatches | 0 mismatches | 0 mismatches |
+| FP-LAT, MUL-LAT, CVT-LAT, AES-LAT, MUL-STREAM, FDIV-LAT | 67, 34, 65, 18, 50, 234 | unchanged | unchanged | unchanged |
+| LD-LAT (8 cold loads, each an LLC miss) | 339 | 360 (+21) | 339 | 360 (+21) |
+| total clocks of the 36 functional tests | 292,350 | 298,798 (+2.2 %) | 298,988 (+2.3 %) | 302,434 (+3.4 %) |
+| the same without PRB-RACE | 274,628 | 281,062 (+2.3 %) | 276,212 (+0.6 %) | 284,108 (+3.5 %) |
+| DIR-PING / PRB-RACE / LLC-MIX | 6,728 / 17,722 / 117,844 | 6,748 / 17,736 / 120,122 | 6,862 / 22,776 / 119,134 | 7,048 / 18,326 / 121,648 |
+| SYNC-LLC | 696,548 | 703,668 (+1.0 %) | 706,768 (+1.5 %) | 718,714 (+3.2 %) |
+| build time | 187 s | 151 s | 174 s | 255 s |
+
+Totals over the regression: `G23A-EQ` 38,829 checks, `G8B-EQ` 7,243 admission clocks, `LLC-ORD` 23,402 compared beats (16,404 in each SYNC-LLC run), all without a mismatch.
+
+**Traces** against the reference (`g12_trace_cmp.py` with cycle stamps; then the instruction sequence with repeated self-loop lines collapsed):
+- with cycle stamps: G8b identical in 27 of 43 tests (the single-hart tests); G23 and the combined build differ in every test, as expected from the added LLC clock;
+- instruction sequence: G23 identical in 35 of 43, G8b in 34, the combined build in 33. The remaining tests (DIR-PING, DIR-SET, PRB-RACE, TC-04, TC-05, TC-06, TC-07, TC-09, TC-11, VIC-BUSY) are multi-hart tests whose wait loops (flag, barrier, turn) run a different number of times. Their results are checked by the tests.
+
+**LD-LAT analysis** (`+LLCLAT` trace, one load of the chain):
+
+| Step | Reference | G23 |
+|---|---:|---:|
+| CPU AR -> memory AR (LLC lookup, miss, evict unit, refill unit) | 6 | 6 |
+| memory AR -> first memory R beat | 4 | 6 |
+| last memory R beat -> first CPU R beat | 2 | 3 |
+| loop period (commit to commit) | 42 | 45 |
+
+The LLC itself adds exactly the planned clock (G23b, refill descriptor through the spill register). The other two clocks come from the test-bench memory: it raises ARREADY only when `cycles % 3 == 1` (wait-state model, `tb_rv32_cluster.sv`), and the 45-clock loop (a multiple of 3) locks every miss onto the worst phase; with 42 clocks the phase is also fixed, but on a better slot. G23c and G23d added no clock (memory AR at the same distance from the CPU AR).
+
+**Deviation from the plan.**
+1. `suite_g` judges LD-LAT for G23 against 0 to +16 (2 x N_LD) and reports **FAIL at +21**. The LLC part (+8) is within the plan; the excess is the test-bench wait-state phase. Decision of the user (2026-12-03, "Keep bound, note it"): the range stays 0 to +16; the LD-LAT FAIL of the G23 and G23R builds is a recorded deviation with the cause above, not a defect. A `suite_g` run with G23 or G23R therefore ends with "EXPECTATION NOT MET" for this one entry; every other entry must still pass.
+2. Cycle cost is higher than the C.29.6 estimate on these tests (G23 +2.2 % instead of below +0.05 %; G8b +0.6 % without PRB-RACE instead of about 0). The tests start cold, so every instruction fetch and data access misses the LLC; the C.29.6 figures assume a warm workload (L1 miss 0.0044 per instruction). G8b admissions also occur without sharing (SYNC-LLC: about 6,150 admission clocks per hart, from directory evictions); PRB-RACE (+28 %) is the worst case of two harts on one line in every iteration. The CPI estimates of C.29.6 stay estimates until a warm benchmark runs.
+3. SYNC-LLC needs a timeout above the default 400,000 clocks (696,548 clocks in the reference); it was run with 4,000,000.
+
+**Not verified here.**
+- 4 harts and the full matrix (user's machine).
+- The timing effect needs DC; the server script must pass `TIMING_G23`, `TIMING_G23R`, `TIMING_G8B`.
+- G23 without G23R together with G7 was not built separately (G23R is only in the combined build).
+- The area estimates of C.29.6 need synthesis.
+
+**Specification.** RV32 HDS revision 0.22:
+- Section 8.4.28 (G23, G23R) with Figure 8.4-AD (`g23_llc.svg`);
+- Section 8.4.29 (G8b) with Figure 8.4-AE (`g8b_probe.svg`);
+- parameter and summary tables, range checks;
+- 8.4.17 history and 8.4.18 status.
+
+Report Part G: tables G.1.3 and G.2 updated.
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.
@@ -9339,16 +9575,16 @@ Lấy path cần 1,016 ns của lần chạy TT, tách phần cell (khoảng 0,8
 
 #### G.1.3 RTL hiện tại (mọi option đã cài) so với các mục tiêu
 
-Ở lần chạy TT, DC đã dồn mọi họ path về sát cùng một mức −47 đến −54 ps. Các option cài sau lần chạy đó (G10, G11d, G11f, G12, G14a, G17, G18, G19, G24, G25; sau đó G15, G16, G20) nhắm khoảng 6.270 trong 9.254 endpoint vi phạm: khoảng 3.700 (Phần F.4) và 2.568 (C.24). Chúng **giảm số endpoint vi phạm** nhưng **không nâng được WNS**, vì các họ chưa có option vẫn ở cùng mức −54 ps:
+Ở lần chạy TT, DC đã dồn mọi họ path về sát cùng một mức −47 đến −54 ps. Các option cài sau lần chạy đó (G10, G11d, G11f, G12, G14a, G17, G18, G19, G24, G25; sau đó G15, G16, G20, G23, G23R, G8b) nhắm khoảng 6.270 trong 9.254 endpoint vi phạm: khoảng 3.700 (Phần F.4) và 2.568 (C.24). Chúng **giảm số endpoint vi phạm** nhưng **không nâng được WNS**, vì các họ chưa có option vẫn ở cùng mức −54 ps:
 
-| Họ còn lại (Phần F.4) | Endpoint ở 800 MHz TT | WNS | Option sẽ xử lý (chưa cài, Phần D.4) |
+| Họ còn lại (Phần F.4) | Endpoint ở 800 MHz TT | WNS | Option xử lý (Phần D.4) |
 |---|---:|---:|---|
-| LLC và định tuyến AXI | 666 | −47 ps | G23 |
+| LLC và định tuyến AXI | 666 | −47 ps | G23, G23R (implemented 2026-12-03; L1 đến L5, khoảng 450) |
 | FPU FMA, cast | 465 | −54 ps | (không có; cần tầng trong FPnew) |
 | HPDcache | 421 | −52 ps | G15 (implemented 2026-12-03; covers H1 and H2, about 250) |
 | FPU chia/căn | 308 | −53 ps | G16 (implemented 2026-12-03) |
 | Multiplier, divider | 236 | −53 ps | (G4 đã bật; cần phân tích lại) |
-| fabric (một phần của nhóm directory/fabric) | — | −54 ps | G8b |
+| fabric (một phần của nhóm directory/fabric) | — | −54 ps | G8b (implemented 2026-12-03; 52 endpoint qua probe busy); các path fabric khác chưa có option |
 | perf counter (ngoài `instret`) | 16 (self-loop) + 19 (event, PMU) | −52 ps | G20 (implemented 2026-12-03) |
 
 Kết luận về tần số [ước lượng]:
@@ -9396,12 +9632,16 @@ Cột "Chi phí đo được" lấy từ regression `verification/pipe_profile` 
 | G16 | G16 | bộ chia/căn FP32 E906 radix-4 thay C910 | chuỗi 16 FDIV/FSQRT toán hạng tổng quát +67 chu kỳ (khoảng +4,2 mỗi phép); toán hạng đơn giản −39 | khoảng +0,1 % (mã có FDIV); 0 với mã khác | không |
 | G20 | G20 | counter tách hai nửa 32 bit với carry đăng ký và view chính xác; thanh ghi event trước bộ chọn; thanh ghi nguồn PMU tại nguồn | 0 (15/15 trace giống hệt; G20-EQ, G20B-EQ 0 mismatch) | 0 | có (G20-EQ, G20B-EQ) |
 | G21 | (không có) | đóng, được G24 bao phủ: vòng `ptw_pptr_q` qua PMP bị cắt bởi `g24_allow_q` | 0 (không có RTL riêng) | 0 | có (theo G24) |
+| G23 | G23 | `request_blocked` của tag store từ chỉ số look-ahead; spill register refill -> merge; fall-through register trên đường miss và AW/AR của LLC | LLC +1 chu kỳ mỗi miss LLC (LD-LAT +21/8 miss, trong đó +8 trong LLC, +13 do pha ARREADY 1/3 của memory model testbench); regression 2 hart +2,2 %, SYNC-LLC +1,0 % (test khởi động lạnh) | dưới +0,05 % với workload ấm (miss LLC hiếm) [chưa đo trên benchmark ấm] | không (G23a có, G23A-EQ) |
+| G23R | G23R (cần G7) | thanh ghi G7 trên R của LLC thành spill register | +1 chu kỳ mỗi response đọc LLC; chỉ đo gộp với G7, G23, G8b (regression +3,4 % cho cả bốn) | khoảng +0,3 % | không |
+| G8b | G8B | cờ admission probe; busy từ các term đã đăng ký; stage 0 bị chặn trong chu kỳ admission | +1 chu kỳ mỗi admission probe, core mất một chu kỳ mỗi admission; regression không tính PRB-RACE +0,6 %, DIR-PING +2,0 %, SYNC-LLC +1,5 %, PRB-RACE (tranh chấp tối đa) +28 % | khoảng 0 với dữ liệu không chia sẻ; tăng theo mật độ probe (chia sẻ, eviction directory) | không (G8B-EQ kiểm quyết định admission) |
 | `PARA_LRSC_HOLD_CYCLES` | 64 | giữ line sau LR để LR/SC tiến triển (C.23) | test coherence đa hart −1,6 % đến +4,6 % cycle; đảm bảo không livelock | gần 0 với mã không dùng LR/SC tranh chấp | không (cần cho tính đúng) |
 
 Tổng hợp cấu hình đề xuất (PROFILE 2, PIPE 3, mọi G option) [ước lượng]:
 - Mã số nguyên thuần: khoảng +0,05 đến +0,5 % CPI, đến từ G11d/G11f, S3 và S11.
 - Mã có FP và MUL: thêm khoảng +1,7 % (S2 và G4).
 - Mã crypto: thêm theo mật độ lệnh Zkn (G2).
+- G23, G23R, G8b (C.29): thêm theo tần suất miss LLC (+1 mỗi miss), read response LLC (G23R) và admission probe (G8b); trên regression khởi động lạnh 2 hart đo được +3,4 % cho G7 + G23 + G23R + G8b, workload ấm cần benchmark để đo.
 
 Nếu cần 0 % tuyệt đối thì tắt S2/G2/G4. Khi đó phải chấp nhận các path FMA, AES và multiplier dài hơn, hoặc làm các phương án không tốn chu kỳ ở Phần D.
 

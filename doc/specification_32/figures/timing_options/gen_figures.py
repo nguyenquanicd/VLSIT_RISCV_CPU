@@ -6,7 +6,7 @@ Outputs: overview.svg, s4_pmp.svg, dir_stages.svg, g2_aes.svg, g4_mul.svg, g5_sb
          g7_llc_r.svg, g12a_forwarding.svg, g12b_scoreboard.svg, g12c_silencing.svg, g10_instret.svg,
          g11d_path.svg, g11d_fill.svg, g11d_timing.svg, g11f_path.svg, g11f_levels.svg, g11f_timing.svg,
          g14a_dir_read.svg, g17_sb_result.svg, bug001b_fxarb.svg,
-         bug002_hpd_flush_refill.svg, g18_lsu_dtlb.svg, g19_regfile.svg
+         bug002_hpd_flush_refill.svg, g18_lsu_dtlb.svg, g19_regfile.svg, ..., g23_llc.svg, g8b_probe.svg
 Style:   the style of doc/specification/figures/timing_profiles (white background, Arial, black outline);
          added registers are drawn as hatched "REG" blocks, the option that adds them is written above.
 Exit codes: 0 on success.
@@ -1402,10 +1402,81 @@ def g21():
     s.save('g21_ptw_loop.svg')
 
 
+def g23():
+    s = Svg(1560, 760, 'G23: LLC internal handshakes before and after',
+            'G23a: tag-store blocking from the look-ahead index (cycle-exact). G23b/c/d: registers on refill->merge, miss path, AW/AR. G23R: spill register on R')
+    s.text(40, 112, 'G23a: request_blocked of the tag store (part of the VLSIT deferred tag write)', 16, True, 'start')
+    s.box(40, 135, 230, 60, ['spill register output', 'desc (valid, index)'], size=12)
+    s.box(300, 135, 260, 60, ['index == pending', 'deferred-write index'], size=12, fill='#f4d6d6')
+    s.box(590, 135, 220, 60, ['request_blocked', '-> ready of hit-miss'], size=12, fill='#f4d6d6')
+    s.box(840, 135, 260, 60, ['spill register, rw_spill,', 'bloom, miss counters'], size=12)
+    s.arrow(270, 165, 298, 165); s.arrow(560, 165, 588, 165); s.arrow(810, 165, 838, 165)
+    s.text(40, 230, 'after: the same compare on lookahead_index_i (hit-miss input desc_i, 0 before init), selected by request_blocked_la;', 13, anchor='start')
+    s.text(40, 250, 'G23A-EQ compares it with the original term in every clock where the request is presented', 13, anchor='start')
+    s.s.append('  <line x1="30" y1="272" x2="1530" y2="272" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 300, 'G23b, G23c, G23d, G23R: register stages in the LLC data and request paths', 16, True, 'start')
+    s.box(40, 330, 180, 60, ['CPU-side AW / AR'], size=12)
+    s.box(250, 330, 170, 60, ['bypass demux', '(SPM / cache)'], size=12)
+    s.reg(450, 335, 130, 50, 'FT REG', 'G23d')
+    s.box(610, 330, 190, 60, ['channel splitter', '(AW/AR counters)'], size=12)
+    s.box(830, 330, 170, 60, ['config / tag', 'store, hit-miss'], size=12)
+    s.reg(1030, 335, 130, 50, 'FT REG', 'G23c (miss)')
+    s.box(1190, 330, 170, 60, ['evict unit', '(lock, miss count)'], size=12)
+    s.arrow(220, 360, 248, 360); s.arrow(420, 360, 448, 360); s.arrow(580, 360, 608, 360)
+    s.arrow(800, 360, 828, 360); s.arrow(1000, 360, 1028, 360); s.arrow(1160, 360, 1188, 360)
+    s.box(1190, 450, 170, 60, ['refill unit', '(DRAM R)'], size=12)
+    s.reg(1030, 455, 130, 50, 'SPILL REG', 'G23b')
+    s.box(830, 450, 170, 60, ['merge unit', '(round robin)'], size=12)
+    s.box(610, 450, 190, 60, ['read unit / R', 'in-flight counters'], size=12)
+    s.reg(450, 455, 130, 50, 'SPILL REG', 'G23R (needs G7)')
+    s.box(250, 450, 170, 60, ['G7 FT register', 'RREADY from FF'], size=12)
+    s.box(40, 450, 180, 60, ['CPU-side R', '(HPDcache)'], size=12)
+    s.arrow(1188, 480, 1162, 480); s.arrow(1028, 480, 1002, 480); s.arrow(828, 480, 802, 480)
+    s.arrow(608, 480, 582, 480); s.arrow(448, 480, 422, 480); s.arrow(248, 480, 222, 480)
+    s.arrow(915, 392, 915, 448, 'hit', lx=940, ly=425)
+    s.note(40, 570, ['refill_done_i keeps the handshake of the refill unit (before G23b), so the tag-store release timing is unchanged.',
+                     'The miss count and the line lock are taken when a descriptor enters the G23c register; a hit-path register was rejected:',
+                     'the refill of a later same-ID miss could overtake a buffered hit at the merge round robin (AXI same-ID order).',
+                     'Cost (measured, report C.29.11): G23b +1 clock per LLC miss on the refill data; G23c and G23d none when the',
+                     'register is empty (fall-through); G23R +1 clock on every LLC read response. LLC-ORD checks data and same-ID order at the LLC port.'], 13)
+    s.note(40, 700, ['Endpoints at 800 MHz TT (G7 on): desc_q/req_q/rw_spill about 190 (-47 ps), bloom counters 79 (-47 ps), miss counters 34 (-45 ps),',
+                     'AW/AR in-flight counters 44 (-47 ps), R in-flight counters 58 (-44 ps), W FIFO 226 (-20 ps).'], 13)
+    s.save('g23_llc.svg')
+
+
+def g8b():
+    s = Svg(1560, 760, 'G8b: probe admission of the HPDcache controller before and after',
+            'The probe-busy output no longer depends on the stage-0 accept of a core request; one admission clock blocks new requests instead')
+    s.text(40, 112, 'Before', 16, True, 'start')
+    s.box(40, 135, 230, 60, ['core / scrub / RTAB', 'request valid'], size=12)
+    s.box(300, 135, 230, 60, ['PE arbiter,', 'stage-0 accept'], size=12, fill='#f4d6d6')
+    s.box(560, 135, 260, 60, ['coh_probe_busy = query &', '(stage 0/1/2, locks, accept)'], size=12, fill='#f4d6d6')
+    s.box(850, 135, 260, 60, ['probe engine, scheduler,', 'line locks (fabric)'], size=12)
+    s.arrow(270, 165, 298, 165); s.arrow(530, 165, 558, 165); s.arrow(820, 165, 848, 165)
+    s.text(40, 230, 'Path: line locks 34 endpoints (-53 ps), probe engine 14 (-52 ps), probe scheduler 4 (-51 ps) at 800 MHz TT', 13, anchor='start')
+    s.s.append('  <line x1="30" y1="252" x2="1530" y2="252" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 282, 'After (PARA_TIMING_G8B = 1)', 16, True, 'start')
+    s.box(40, 305, 260, 60, ['coh_probe_busy_reg', '(registered terms only)'], size=12, fill='#dff0d8')
+    s.reg(340, 310, 160, 50, 'g8b_adm_q', 'G8b')
+    s.box(540, 305, 300, 60, ['busy = query &', '(~adm_q | busy_reg)'], size=12, fill='#dff0d8')
+    s.box(880, 305, 260, 60, ['probe engine, scheduler,', 'line locks (fabric)'], size=12)
+    s.box(540, 400, 300, 60, ['g8b_blk = adm_q: core, scrub, RTAB', 'requests masked in and out of the PE'], size=12, fill='#dff0d8')
+    s.arrow(300, 335, 338, 335); s.arrow(500, 335, 538, 335); s.arrow(840, 335, 878, 335)
+    s.s.append('  <path d="M 420 362 L 420 430 L 538 430" fill="none" stroke="#202020" marker-end="url(#a)"/>')
+    x0, cw = 420, 160
+    wave = _c23_waves(s, x0, cw, 5, 490, 680, ['t', 't+1', 't+2', 't+3', 't+4'])
+    wave(505, 'probe query valid', [1, 1, 0, 0, 0])
+    wave(545, 'g8b_adm_q (admission clock)', [0, 1, 0, 0, 0], '#2a7a2a')
+    wave(585, 'probe busy to the fabric', [1, 0, 0, 0, 0], '#2a7a2a')
+    wave(625, 'core request admitted', [0, 0, 1, 0, 0])
+    s.note(40, 710, ['adm_q <= query & ~busy_reg & ~adm_q. G8B-EQ: in every admission clock stage 0 accepts nothing and busy equals the original formula.'], 13)
+    s.save('g8b_probe.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
     g14a(); g17(); bug001b(); bug002(); g18(); g19()
     c23_b1(); c23_b2(); c23_b3(); c23_b6(); c23_f7()
-    g24(); g25(); bug003(); g15(); g16(); g20(); g21()
+    g24(); g25(); bug003(); g15(); g16(); g20(); g21(); g23(); g8b()

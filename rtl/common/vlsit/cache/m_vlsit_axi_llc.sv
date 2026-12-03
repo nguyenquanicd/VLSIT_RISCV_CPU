@@ -11,6 +11,8 @@
  * Status       : CPU AXI and software service wrapper only; per-line CMO is not yet integrated.
  * 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
  *              Route retained LLC writeback fault to cluster status/interrupt.
+ * 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Parameter PARA_TIMING_G23 passed to the LLC as VlsitG23 (report C.29).
  */
 `timescale 1ns/1ps
 `include "axi/typedef.svh"
@@ -29,6 +31,11 @@ module m_vlsit_axi_llc #(
   // Parameter values: a power of two of at least 2; default is 2.
   // Parameter unit: blocks.
   parameter logic [31:0] PARA_LLC_BLOCK_NUM = 32'd2,
+  // Parameter Description: timing option G23 (report C.29): look-ahead pending-set block, refill spill register,
+  // miss-path and AW/AR fall-through registers.
+  // Parameter values: 0 = off, 1 = on; default is 0.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G23 = 32'd0,
   localparam logic [31:0] LPARA_AXI_ADDR_W = 32'd64,
   localparam logic [31:0] LPARA_AXI_DATA_W = 32'd64,
   localparam logic [31:0] LPARA_AXI_SLAVE_ID_W = 32'd6,
@@ -389,7 +396,8 @@ module m_vlsit_axi_llc #(
     .mst_resp_t(axi_mst_resp_type_def),
     .reg_req_t(llc_reg_req_t),
     .reg_resp_t(llc_reg_rsp_t),
-    .rule_full_t(axi_pkg::xbar_rule_64_t)
+    .rule_full_t(axi_pkg::xbar_rule_64_t),
+    .VlsitG23(32'(PARA_TIMING_G23))
   ) u_dont_touch_axi_llc_reg_wrap (
     .maint_valid_i(i_maint_valid), .maint_ready_o(o_maint_ready),
     .maint_op_i(i_maint_op), .maint_pa_line_i(i_maint_pa_line),

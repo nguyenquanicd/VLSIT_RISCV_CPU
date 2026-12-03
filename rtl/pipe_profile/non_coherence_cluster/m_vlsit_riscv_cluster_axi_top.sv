@@ -53,6 +53,9 @@
  *              Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
  * 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
  *              Timing option PARA_TIMING_G20: range check and pass to the cluster core (report C.28).
+ * 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Timing options PARA_TIMING_G23, PARA_TIMING_G23R and PARA_TIMING_G8B: range checks and pass to the
+ *              cluster core (report C.29).
  */
 `timescale 1ns/1ps
 
@@ -93,6 +96,16 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 0 = off, 1 = on (no added cycle; RREADY to the LLC comes from a flip-flop).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G7 = 32'd0,
+  // Parameter Description: compile-time option G23, LLC internal handshakes: look-ahead pending-set block in the tag
+  // store, refill spill register, miss-path and AW/AR fall-through registers (report C.29).
+  // Parameter values: 0 = off, 1 = on (+1 clock per LLC miss).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G23 = 32'd0,
+  // Parameter Description: compile-time option G23R, the G7 register on the LLC read-data channel becomes a spill
+  // register that also cuts RVALID (report C.29); requires PARA_TIMING_G7 = 1.
+  // Parameter values: 0 = off, 1 = on (+1 clock per read response).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G23R = 32'd0,
   // Parameter Description: compile-time option G12, one-level write-back forwarding, scoreboard payload written
   // without the mispredict flush, no operand silencing of the one-cycle units.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
@@ -166,6 +179,11 @@ module m_vlsit_riscv_cluster_axi_top #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
+  // Parameter Description: compile-time option G8b, probe admission in two clocks: the HPDcache answers the probe busy
+  // query from registered state and blocks stage 0 in the admission clock (report C.29).
+  // Parameter values: 0 = off, 1 = on (+1 clock per PREPARE probe).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G8B = 32'd0,
   // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
   // unit; FDIV.S and FSQRT.S take about 4 more clocks with general operands (measured, report C.27.12).
   // Parameter values: 0 = off, 1 = on.
@@ -430,6 +448,15 @@ module m_vlsit_riscv_cluster_axi_top #(
   end
   if ((PARA_TIMING_G24 > 32'd1) || ((PARA_TIMING_G24 != 32'd0) && (PARA_TIMING_PIPE < 32'd2))) begin : gen_bad_g24
     $error("PARA_TIMING_G24 must be 0 or 1 and requires PARA_TIMING_PIPE >= 2");
+  end
+  if (PARA_TIMING_G23 > 32'd1) begin : gen_bad_g23
+    $error("PARA_TIMING_G23 must be 0 or 1");
+  end
+  if ((PARA_TIMING_G23R > 32'd1) || ((PARA_TIMING_G23R != 32'd0) && (PARA_TIMING_G7 == 32'd0))) begin : gen_bad_g23r
+    $error("PARA_TIMING_G23R must be 0 or 1 and requires PARA_TIMING_G7 = 1");
+  end
+  if (PARA_TIMING_G8B > 32'd1) begin : gen_bad_g8b
+    $error("PARA_TIMING_G8B must be 0 or 1");
   end
   if (PARA_TIMING_G15 > 32'd1) begin : gen_bad_g15
     $error("PARA_TIMING_G15 must be 0 or 1");
@@ -799,6 +826,8 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G5(PARA_TIMING_G5),
     .PARA_TIMING_G6(PARA_TIMING_G6),
     .PARA_TIMING_G7(PARA_TIMING_G7),
+    .PARA_TIMING_G23(PARA_TIMING_G23),
+    .PARA_TIMING_G23R(PARA_TIMING_G23R),
     .PARA_TIMING_G10(PARA_TIMING_G10),
     .PARA_TIMING_G12(PARA_TIMING_G12),
     .PARA_TIMING_G11D(PARA_TIMING_G11D),
@@ -814,6 +843,7 @@ module m_vlsit_riscv_cluster_axi_top #(
     .PARA_TIMING_G24(PARA_TIMING_G24),
     .PARA_TIMING_G25(PARA_TIMING_G25),
     .PARA_TIMING_G15(PARA_TIMING_G15),
+    .PARA_TIMING_G8B(PARA_TIMING_G8B),
     .PARA_TIMING_G16(PARA_TIMING_G16),
     .PARA_TIMING_G20(PARA_TIMING_G20),
     .PARA_LRSC_HOLD_CYCLES(PARA_LRSC_HOLD_CYCLES),

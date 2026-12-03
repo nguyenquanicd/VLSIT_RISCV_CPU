@@ -56,6 +56,9 @@
 // Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
 // 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G20; derive its PMU part (TP2 only) for the tile array and the PMU (report C.28).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G23 to the LLC and PARA_TIMING_G8B to the tile array; PARA_TIMING_G23R selects a spill register
+// for the G7 LLC read-data register (report C.29).
 module m_vlsit_riscv_cluster_core #(
   // Parameter Description: number of active CVA6 harts.
   // Parameter values: 2 or 4; default is 4.
@@ -93,6 +96,16 @@ module m_vlsit_riscv_cluster_core #(
   // Parameter values: 0 = off, 1 = on (no added cycle; RREADY to the LLC comes from a flip-flop).
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G7 = 32'd0,
+  // Parameter Description: compile-time option G23, LLC internal handshakes: look-ahead pending-set block in the tag
+  // store, refill spill register, miss-path and AW/AR fall-through registers (report C.29).
+  // Parameter values: 0 = off, 1 = on (+1 clock per LLC miss).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G23 = 32'd0,
+  // Parameter Description: compile-time option G23R, the G7 register on the LLC read-data channel becomes a spill
+  // register that also cuts RVALID (report C.29); requires PARA_TIMING_G7 = 1.
+  // Parameter values: 0 = off, 1 = on (+1 clock per read response).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G23R = 32'd0,
   // Parameter Description: compile-time option G12, one-level write-back forwarding, scoreboard payload written
   // without the mispredict flush, no operand silencing of the one-cycle units.
   // Parameter values: 0 = off, 1 = on (cycle-exact same behavior, shorter forwarding and issue paths).
@@ -166,6 +179,11 @@ module m_vlsit_riscv_cluster_core #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
+  // Parameter Description: compile-time option G8b, probe admission in two clocks: the HPDcache answers the probe busy
+  // query from registered state and blocks stage 0 in the admission clock (report C.29).
+  // Parameter values: 0 = off, 1 = on (+1 clock per PREPARE probe).
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G8B = 32'd0,
   // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
   // unit; FDIV.S and FSQRT.S take about 4 more clocks with general operands (measured, report C.27.12).
   // Parameter values: 0 = off, 1 = on.
@@ -702,6 +720,7 @@ module m_vlsit_riscv_cluster_core #(
     .PARA_TIMING_G24(PARA_TIMING_G24),
     .PARA_TIMING_G25(PARA_TIMING_G25),
     .PARA_TIMING_G15(PARA_TIMING_G15),
+    .PARA_TIMING_G8B(PARA_TIMING_G8B),
     .PARA_TIMING_G16(PARA_TIMING_G16),
     .PARA_TIMING_G20(PARA_TIMING_G20),
     .PARA_TIMING_G20_PMU(LPARA_TIMING_G20_PMU),
@@ -1134,7 +1153,21 @@ module m_vlsit_riscv_cluster_core #(
   // G7: a fall-through register on the LLC read-data channel. An empty register passes the beat in the
   // same clock; it holds a beat only while the memory multiplexer is not ready. RREADY to the LLC is
   // then a flip-flop output, which opens the LLC -> HPDcache -> RREADY loop. One FIFO keeps the order.
-  if (PARA_TIMING_G7 != 0) begin : gen_llc_r_ft
+  // G23R (report C.29): a spill register instead, which also cuts RVALID (+1 clock per read response).
+  if ((PARA_TIMING_G7 != 0) && (PARA_TIMING_G23R != 0)) begin : gen_llc_r_spill
+    spill_register #(
+      .T(logic [72:0])
+    ) u_llc_r_spill (
+      .clk_i(i_clk_cluster),
+      .rst_ni(i_rst_n_cluster),
+      .valid_i(w_llc_r_raw_valid),
+      .ready_o(w_llc_r_raw_ready),
+      .data_i({w_llc_r_raw_id, w_llc_r_raw_data, w_llc_r_raw_resp, w_llc_r_raw_last}),
+      .valid_o(w_llc_axi_rsp_rvalid),
+      .ready_i(w_llc_axi_req_rready),
+      .data_o({w_llc_axi_rsp_rid, w_llc_axi_rsp_rdata, w_llc_axi_rsp_rresp, w_llc_axi_rsp_rlast})
+    );
+  end else if (PARA_TIMING_G7 != 0) begin : gen_llc_r_ft
     fall_through_register #(
       .T(logic [72:0])
     ) u_llc_r_ft (
@@ -1162,7 +1195,8 @@ module m_vlsit_riscv_cluster_core #(
   m_vlsit_axi_llc #(
     .PARA_LLC_WAY_NUM(PARA_LLC_WAY_NUM),
     .PARA_LLC_NO_LINES(PARA_LLC_NO_LINES),
-    .PARA_LLC_BLOCK_NUM(PARA_LLC_BLOCK_NUM)
+    .PARA_LLC_BLOCK_NUM(PARA_LLC_BLOCK_NUM),
+    .PARA_TIMING_G23(PARA_TIMING_G23)
   ) u_vlsit_axi_llc (
     .i_maint_valid(w_maint_valid),.o_maint_ready(w_maint_ready),
     .i_maint_op(w_maint_op),.i_maint_pa_line(w_maint_pa_line),

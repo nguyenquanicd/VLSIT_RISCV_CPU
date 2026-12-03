@@ -128,6 +128,8 @@
 /// | `flush`     | `logic`            | The flush flag. This only gets set when a way should be flushed. It gets only set by descriptors coming from the configuration module.
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // Size each native configuration field explicitly at the generated RegBus boundary.
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass the timing option VlsitG23 to axi_llc_top (report C.29).
 module axi_llc_reg_wrap #(
   /// The set-associativity of the LLC.
   ///
@@ -192,6 +194,8 @@ module axi_llc_reg_wrap #(
   parameter type rule_full_t    = axi_pkg::xbar_rule_64_t,
   /// Whether to print SRAM configs
   parameter bit  PrintSramCfg   = 0,
+  /// Timing option G23 (report C.29): 0 = off, 1 = on
+  parameter int unsigned VlsitG23 = 0,
   /// Dependent parameter, do **not** overwrite!
   /// Address type of the AXI4+ATOP ports.
   /// The address fields of the rule type have to be the same.
@@ -338,7 +342,8 @@ module axi_llc_reg_wrap #(
     .mst_req_t        ( mst_req_t             ),
     .mst_resp_t       ( mst_resp_t            ),
     .rule_full_t      ( rule_full_t           ),
-    .PrintSramCfg     ( PrintSramCfg          )
+    .PrintSramCfg     ( PrintSramCfg          ),
+    .VlsitG23         ( VlsitG23              )
   ) i_axi_llc_top_raw (
     .maint_valid_i, .maint_ready_o, .maint_op_i, .maint_pa_line_i,
     .maint_done_o, .maint_error_o,

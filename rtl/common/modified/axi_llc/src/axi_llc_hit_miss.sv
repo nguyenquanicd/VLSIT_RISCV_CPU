@@ -35,6 +35,8 @@
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: commit refill tags only after complete successful R data;
 // failed refills propagate error and invalidate the reserved allocation.
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.29 G23a: pass VlsitG23 and the look-ahead index (input descriptor, 0 before initialization) to the tag store.
 module axi_llc_hit_miss #(
   /// Static LLC configuration struct.
   parameter axi_llc_pkg::llc_cfg_t     Cfg       = axi_llc_pkg::llc_cfg_t'{default: '0},
@@ -62,7 +64,9 @@ module axi_llc_hit_miss #(
   /// Whether to print SRAM configs
   parameter bit                        PrintSramCfg = 0,
   /// Number of low AXI ID bits used for miss counters.
-  parameter int unsigned               AxiIdLookupBits = 32'd0
+  parameter int unsigned               AxiIdLookupBits = 32'd0,
+  /// G23a (report C.29): 1 = tag-store pending-set block from the look-ahead index
+  parameter int unsigned               VlsitG23 = 32'd0
 ) (
   /// Clock, positive edge triggered.
   input  logic     clk_i,
@@ -366,9 +370,14 @@ module axi_llc_hit_miss #(
     .way_ind_t    ( way_ind_t    ),
     .store_req_t  ( store_req_t  ),
     .store_res_t  ( store_res_t  ),
-    .PrintSramCfg ( PrintSramCfg )
+    .PrintSramCfg ( PrintSramCfg ),
+    .VlsitG23     ( VlsitG23     )
   ) i_tag_store (
     .clk_i,
+    // G23a: every tag-store request after initialization takes its index from desc_i; the initialization BIST
+    // request has index 0
+    .lookahead_index_i ( init_q ? desc_i.a_x_addr[IndexBase+:Cfg.IndexLength] : '0 ),
+    .lookahead_bist_i  ( !init_q ),
     .flush_commit_i,
     .wb_commit_i,
     .wb_error_i,
