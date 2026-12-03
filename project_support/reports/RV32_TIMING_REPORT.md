@@ -8726,6 +8726,64 @@ Do you approve plan version 1 of these items (G20 as described, with its paramet
 
 The user approved plan version 1 on 2026-12-03 ("APPROVE"), with the proposals of C.28.9 (G21 closed as covered by G24; G20 requires PIPE 3, PMU part only with TP2; `minstret` split with G10; common PMU file changed behind a parameter).
 
+#### C.28.11 Results (2026-12-03)
+
+**Implementation (as approved; commit `b6aa0c8`).**
+
+| File | Change |
+|---|---|
+| `csr_regfile.sv` | `VlsitG20`: `mcycle` and (with G10) `minstret` as two 32-bit halves with a registered carry; CSR reads, `instret_rd` and RVFI use the exact view `cycle_rd` / `g20_ins_view`; write rules of today (`mcycle` and `minstret` add the increment of the write clock); `G20-EQ csr` |
+| `perf_counters.sv` | `VlsitG20`, `VlsitG20Pmu`: raw event vector `raw_evt`; split `mhpmcounter3..8` with pending increment and view `cnt_rd` (G20a, `G20-EQ perf`); raw events and selectors registered before the selector (G20b, PIPE 3, `G20B-EQ`); `perf_event_o` from the registered raw vector (G20c); `gen_bad_g20` |
+| `cva6.sv`, both CPU tiles, tile array, coherence tile array, cluster core, TOP | `PARA_TIMING_G20`; `PARA_TIMING_G20_PMU` derived in the cluster core as G20 with TP2; TOP range check (0 or 1, requires `PARA_TIMING_PIPE` = 3) |
+| `m_vlsit_riscv_coh_fabric.sv` | `gen_ccu_evt_reg`: CCU event counts registered at the source when `PARA_TIMING_G20_PMU` |
+| `m_vlsit_riscv_pmu.sv` (common) | `PARA_TIMING_G20` (default 0): the CVA6 events and the CCU counts bypass the PMU sample register; `gen_bad_g20` (requires TP2) |
+| `rv32_upstream_waivers_pipe.vlt` | line numbers of `perf_counters.sv`, `csr_regfile.sv` and `cva6.sv` |
+| verification | `tests_g.py`: HPM-RW; `suite_g.py` (option 19, `G20-EQ` / `G20B-EQ` rule), `run.py`, `run_lint.sh`, testbench, TEST-114 script; `gen_figures.py`: Figures 8.4-AB and 8.4-AC |
+
+G21: no RTL change (C.28.9 item 1).
+
+**HPM-RW** (new). It programs `mhpmevent3..8` with load (5), store (6), branch (9), integer (0x14), I-cache access (0x10) and bubble (0x16) events. It counts a window opened and closed with `mcountinhibit` and checks the exact counts: 10 loads, 7 stores, 5 branches, 9 integer instructions. It also checks the `hpmcounter3` alias, a carry from the low to the high half (high 5, low 0xFFFFFFFE, then 4 loads: read back high 6, low 2), a high-half write while the low half wraps (7), and `mcycle` across a carry of the low half (`mcycleh` and `cycleh` read 4). Values that depend on timing are checked only by the trace comparison.
+
+**Lint** (flat filelists): 0 warnings and 0 errors for:
+- G20 (TP0 PIPE3 and TP2 PIPE3);
+- all options with G20 (TP0 and TP2, 4 harts);
+- no option (TP0/TP2 x PIPE0/3);
+- the 64-bit pipeline build (TP2 PIPE3);
+- the merged 64-bit `rtl/non_coherence_cluster/filelist.f` (TP0 and TP2).
+
+The negative case (G20 with PIPE 2) stops at the TOP `$error`, as intended.
+
+The legacy `rtl/coherence_fix` lint fails with "Parameter not found" for `LrscHoldCycles` and `VlsitG15`. This predates G20: that tree holds a stale HPDcache copy since C.23. It is not part of the 32-bit build and was not changed.
+
+**Simulation** (this host, 2 harts, TP2 PIPE3, G10 = 1, builds with G20 = 0 and G20 = 1, tag `c28`):
+
+| Check | G20 = 0 | G20 = 1 |
+|---|---|---|
+| HPM-RW (20 checks), CNT-RW, TC-11, TC-03, TC-05, TC-06, TC-07, FWD-ALL, VIC-BUSY, DIR-SET, DIR-PING, SYNC-LOCK, SYNC-LLC, FLUSH-UC | all PASS | all PASS |
+| FDIV-LAT (latency test; reported "FAIL" by design) | 234 clocks | 234 clocks |
+| `G20-EQ csr` / `G20-EQ perf` (every clock, both harts) | — | 0 mismatches in every run |
+| `G20B-EQ` (selected event against the S11 register, every clock) | — | 0 mismatches in every run |
+| traces (`g12_trace_cmp.py`) against G20 = 0 | — | identical for 15 of 15 tests, including HPM-RW (1,319 lines) and SYNC-LLC (327,948 lines) |
+| build time | 358 s | 503 s |
+
+The traces record the PC and the instruction of every commit with its clock, so equal traces show equal timing. The CSR values read are checked by HPM-RW, CNT-RW and the `G20-EQ` monitors.
+
+**Deviation from the plan.** None.
+
+**Not verified here.**
+- 4 harts and the full `suite_g` matrix (user's machine).
+- The timing effect of G20 needs DC; the server script must pass `TIMING_G20`.
+- G21 closure: the next DC run with `TIMING_G24 = 1` must show no `ptw_pptr_q` endpoint through the PMP check.
+- The gate-count estimate (about 1,500 to 2,000 gates per hart) needs synthesis.
+
+**Specification.** RV32 HDS revision 0.21:
+- Section 8.4.27 (G20) with Figure 8.4-AB (`g20_counters.svg`);
+- "G21: closed as covered by G24" with Figure 8.4-AC (`g21_ptw_loop.svg`);
+- parameter and summary tables, range checks;
+- 8.4.17 history and 8.4.18 status.
+
+Report Part G: tables G.1.3 and G.2 updated.
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.
@@ -9281,7 +9339,7 @@ Lấy path cần 1,016 ns của lần chạy TT, tách phần cell (khoảng 0,8
 
 #### G.1.3 RTL hiện tại (mọi option đã cài) so với các mục tiêu
 
-Ở lần chạy TT, DC đã dồn mọi họ path về sát cùng một mức −47 đến −54 ps. Các option cài sau lần chạy đó (G10, G11d, G11f, G12, G14a, G17, G18, G19, G24, G25) nhắm khoảng 6.270 trong 9.254 endpoint vi phạm: khoảng 3.700 (Phần F.4) và 2.568 (C.24). Chúng **giảm số endpoint vi phạm** nhưng **không nâng được WNS**, vì các họ chưa có option vẫn ở cùng mức −54 ps:
+Ở lần chạy TT, DC đã dồn mọi họ path về sát cùng một mức −47 đến −54 ps. Các option cài sau lần chạy đó (G10, G11d, G11f, G12, G14a, G17, G18, G19, G24, G25; sau đó G15, G16, G20) nhắm khoảng 6.270 trong 9.254 endpoint vi phạm: khoảng 3.700 (Phần F.4) và 2.568 (C.24). Chúng **giảm số endpoint vi phạm** nhưng **không nâng được WNS**, vì các họ chưa có option vẫn ở cùng mức −54 ps:
 
 | Họ còn lại (Phần F.4) | Endpoint ở 800 MHz TT | WNS | Option sẽ xử lý (chưa cài, Phần D.4) |
 |---|---:|---:|---|
@@ -9291,7 +9349,7 @@ Lấy path cần 1,016 ns của lần chạy TT, tách phần cell (khoảng 0,8
 | FPU chia/căn | 308 | −53 ps | G16 (implemented 2026-12-03) |
 | Multiplier, divider | 236 | −53 ps | (G4 đã bật; cần phân tích lại) |
 | fabric (một phần của nhóm directory/fabric) | — | −54 ps | G8b |
-| perf counter (ngoài `instret`) | — | — | G20 |
+| perf counter (ngoài `instret`) | 16 (self-loop) + 19 (event, PMU) | −52 ps | G20 (implemented 2026-12-03) |
 
 Kết luận về tần số [ước lượng]:
 
@@ -9336,6 +9394,8 @@ Cột "Chi phí đo được" lấy từ regression `verification/pipe_profile` 
 | G25 | G25 | bộ đệm NAPOT từ `pmpaddr_q` | 0 (yêu cầu G11d, G11f) | 0 | có so với bản G11d/G11f |
 | G15 | G15 | khớp lock victim theo từng way; flush check từ trạng thái đã đăng ký, ack muộn cho RTAB | 0 (14/14 trace giống hệt; trường hợp trùng chu kỳ ack chưa xảy ra) | 0 | có (G15a); G15b gần như |
 | G16 | G16 | bộ chia/căn FP32 E906 radix-4 thay C910 | chuỗi 16 FDIV/FSQRT toán hạng tổng quát +67 chu kỳ (khoảng +4,2 mỗi phép); toán hạng đơn giản −39 | khoảng +0,1 % (mã có FDIV); 0 với mã khác | không |
+| G20 | G20 | counter tách hai nửa 32 bit với carry đăng ký và view chính xác; thanh ghi event trước bộ chọn; thanh ghi nguồn PMU tại nguồn | 0 (15/15 trace giống hệt; G20-EQ, G20B-EQ 0 mismatch) | 0 | có (G20-EQ, G20B-EQ) |
+| G21 | (không có) | đóng, được G24 bao phủ: vòng `ptw_pptr_q` qua PMP bị cắt bởi `g24_allow_q` | 0 (không có RTL riêng) | 0 | có (theo G24) |
 | `PARA_LRSC_HOLD_CYCLES` | 64 | giữ line sau LR để LR/SC tiến triển (C.23) | test coherence đa hart −1,6 % đến +4,6 % cycle; đảm bảo không livelock | gần 0 với mã không dùng LR/SC tranh chấp | không (cần cho tính đúng) |
 
 Tổng hợp cấu hình đề xuất (PROFILE 2, PIPE 3, mọi G option) [ước lượng]:
