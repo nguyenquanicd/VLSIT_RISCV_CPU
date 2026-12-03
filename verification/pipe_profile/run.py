@@ -49,7 +49,8 @@ MIN_FREE_BYTES = int(float(os.environ.get('VLSIT_PIPE_MIN_FREE_GB', '1.0')) * 10
 
 def cfg_name(harts, profile, pipe, xlen):
     tag = os.environ.get('VLSIT_PIPE_TAG', '')          # separate build folder for a diagnostic build
-    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25, 15, 16, 20))  # ..., G17, G18, G19
+    g = ''.join(os.environ.get(f'VLSIT_G{k}', '0') for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25, 15, 16, 20, 23, '23R', '8B'))  # ..., G17, G18, G19
+    g = g[:19] if g[19:] == '000' else g                 # names of the builds without G23, G23R, G8B unchanged
     g = g[:18] if g[18:] == '0' else g                   # names of the builds without G20 unchanged
     g = g[:17] if g[17:] == '0' else g                   # names of the builds without G16 unchanged
     g = g[:16] if g[16:] == '0' else g                   # names of the builds without G15 unchanged
@@ -91,7 +92,7 @@ def build(harts, profile, pipe, jobs, xlen):
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir)]
     base = pipe < 0                      # baseline: original filelist and the testbench without the PIPE parameter
     if not base:
-        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25, 15, 16, 20)]
+        cmd += [f'-GPIPE={pipe}'] + [f"-GG{k}={os.environ.get(f'VLSIT_G{k}', '0')}" for k in (2, 3, 4, 5, 6, 7, 12, 10, '11D', '11F', '14A', 17, 18, 19, 24, 25, 15, 16, 20, 23, '23R', '8B')]
         cmd += [f"-GG11D_ID={os.environ.get('VLSIT_G11D_ID', '4')}", f"-GG11D_SUB={os.environ.get('VLSIT_G11D_SUB', '2')}"]
         cmd += [f"-GG11F_ID={os.environ.get('VLSIT_G11F_ID', '2')}", f"-GG11F_SUB={os.environ.get('VLSIT_G11F_SUB', '1')}"]
     cmd += [str(BASE_WAIVERS if base else WAIVERS)] if xlen == 32 else ['-DTB_RV64']

@@ -57,6 +57,8 @@
 // Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
 // 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G20 and PARA_TIMING_G20_PMU to CVA6 (report C.28).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G8B to CVA6 as VlsitG8b (report C.29).
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -174,6 +176,11 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
+  // Parameter Description: compile-time option G8b, probe admission in two clocks: the HPDcache answers the probe busy
+  // query from registered state and blocks stage 0 in the admission clock (report C.29).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G8B = 32'd0,
   // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
   // unit; FDIV.S and FSQRT.S take about 4 more clocks with general operands (measured, report C.27.12).
   // Parameter values: 0 = off, 1 = on.
@@ -523,6 +530,7 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG24(32'(PARA_TIMING_G24)),
     .VlsitG25(32'(PARA_TIMING_G25)),
     .VlsitG15(32'(PARA_TIMING_G15)),
+    .VlsitG8b(32'(PARA_TIMING_G8B)),
     .VlsitG16(32'(PARA_TIMING_G16)),
     .VlsitG20(32'(PARA_TIMING_G20)),
     .VlsitG20Pmu(32'(PARA_TIMING_G20_PMU)),

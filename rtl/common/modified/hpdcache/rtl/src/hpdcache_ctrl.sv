@@ -49,6 +49,9 @@
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Report C.27 G15a (VlsitG15 = 1): the coherence lock of the victim line is matched per way in parallel with the
 // victim selection (way_locked), then selected by the victim way; G15b: registered flush acknowledge to the RTAB.
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.29 G8b (VlsitG8b = 1): probe admission in two clocks. The probe busy answer uses registered state only;
+// in the admission clock (g8b_adm_q) stage 0 accepts nothing, so the answer equals today's formula.
 module hpdcache_ctrl
     // Package imports
     // {{{
@@ -63,6 +66,8 @@ import hpdcache_pkg::*;
     parameter int unsigned LrscHoldCycles = 64,
     // G15: 1 = per-way victim lock match (G15a) and late flush acknowledge (G15b)
     parameter int unsigned VlsitG15 = 0,
+    // G8b: 1 = probe admission in two clocks without the stage-0 accept term (report C.29)
+    parameter int unsigned VlsitG8b = 0,
 
     parameter type hpdcache_nline_t = logic,
     parameter type hpdcache_tag_t = logic,
@@ -726,16 +731,23 @@ import hpdcache_pkg::*;
     //  {{{
     assign st1_dat_err_unc_dirty = st1_dir_err_valid & st1_dir_err_dirty & st1_dat_err_unc;
 
+    // G8b: in the admission clock (g8b_blk) stage 0 accepts no core, scrub or replay request.
+    logic g8b_blk, g8b_adm_q;
+    logic pe_core_req_ready, pe_scrub_req_ready, pe_rtab_req_ready;
+    assign core_req_ready_o       = pe_core_req_ready & ~g8b_blk;
+    assign scrub_req_ready        = pe_scrub_req_ready & ~g8b_blk;
+    assign st0_rtab_pop_try_ready = pe_rtab_req_ready & ~g8b_blk;
+
     hpdcache_ctrl_pe #(
         .HPDcacheCfg(HPDcacheCfg),
         .hpdcache_nline_t(hpdcache_nline_t)
     ) hpdcache_ctrl_pe_i(
-        .core_req_valid_i,
-        .core_req_ready_o,
-        .scrub_req_valid_i                  (scrub_req_valid),
-        .scrub_req_ready_o                  (scrub_req_ready),
-        .rtab_req_valid_i                   (st0_rtab_pop_try_valid),
-        .rtab_req_ready_o                   (st0_rtab_pop_try_ready),
+        .core_req_valid_i                   (core_req_valid_i & ~g8b_blk),
+        .core_req_ready_o                   (pe_core_req_ready),
+        .scrub_req_valid_i                  (scrub_req_valid & ~g8b_blk),
+        .scrub_req_ready_o                  (pe_scrub_req_ready),
+        .rtab_req_valid_i                   (st0_rtab_pop_try_valid & ~g8b_blk),
+        .rtab_req_ready_o                   (pe_rtab_req_ready),
         .refill_req_valid_i,
         .refill_req_ready_o,
 
@@ -1300,12 +1312,14 @@ import hpdcache_pkg::*;
                            | (st0_rtab_pop_try_valid & st0_rtab_pop_try_ready)
                            | (scrub_req_valid & scrub_req_ready);
 
+    // coh_probe_busy_reg: the terms from registered state; coh_probe_busy_ref: today's formula (with the stage-0
+    // accept term). G8b answers busy outside the admission clock and coh_probe_busy_reg in it (report C.29).
+    logic coh_probe_busy_reg, coh_probe_busy_ref;
     always_comb begin : p_com_probe_pipeline_busy
-        coh_probe_pipeline_busy_o = 1'b0;
+        coh_probe_busy_reg = 1'b0;
         if (coh_probe_query_valid_i) begin
-            coh_probe_pipeline_busy_o =
+            coh_probe_busy_reg =
                 (st1_req_valid_q & (st1_req_nline == coh_probe_query_nline_i))
-              | (st0_req_accept & (st0_req_nline == coh_probe_query_nline_i))
               | (atomic_pending_q & atomic_permission_q & mshr_empty_i &  // C.23 F7: no other miss pending
                  (atomic_nline_q == coh_probe_query_nline_i))
               | (lr_hold_q & (lr_hold_nline_q == coh_probe_query_nline_i))  // C.23 F2b
@@ -1314,7 +1328,44 @@ import hpdcache_pkg::*;
                   (st2_mshr_alloc_q &&
                    (st2_mshr_alloc_nline_o == coh_probe_query_nline_i))));
         end
+        coh_probe_busy_ref = coh_probe_busy_reg |
+            (coh_probe_query_valid_i & st0_req_accept & (st0_req_nline == coh_probe_query_nline_i));
+        if (VlsitG8b != 0) coh_probe_pipeline_busy_o = coh_probe_query_valid_i & (~g8b_adm_q | coh_probe_busy_reg);
+        else               coh_probe_pipeline_busy_o = coh_probe_busy_ref;
     end
+
+    // G8b: the admission flag is set for one clock after a clock in which a query was valid and the registered
+    // terms were clear; never in two clocks in a row, so the core port loses at most every second clock.
+    if (VlsitG8b != 0) begin : gen_g8b
+        always_ff @(posedge clk_i or negedge rst_ni) begin : g8b_adm_ff
+            if (!rst_ni) g8b_adm_q <= 1'b0;
+            else         g8b_adm_q <= coh_probe_query_valid_i & ~coh_probe_busy_reg & ~g8b_adm_q;
+        end
+        assign g8b_blk = g8b_adm_q;
+    end else begin : gen_g8b_off
+        assign g8b_adm_q = 1'b0;
+        assign g8b_blk   = 1'b0;
+    end
+    if (VlsitG8b > 1) begin : gen_bad_g8b
+        $error("VlsitG8b must be 0 or 1");
+    end
+
+    //pragma translate_off
+    // G8B-EQ: in every admission clock with a valid query, stage 0 accepted nothing and the busy answer equals
+    // today's formula.
+    int unsigned g8b_eq_errors = 0, g8b_adm_clocks = 0;
+    always_ff @(posedge clk_i) begin : p_g8b_eq
+        if ((VlsitG8b != 0) && rst_ni && g8b_adm_q && coh_probe_query_valid_i) begin
+            g8b_adm_clocks <= g8b_adm_clocks + 1;
+            if (st0_req_accept || (coh_probe_pipeline_busy_o !== coh_probe_busy_ref)) begin
+                g8b_eq_errors <= g8b_eq_errors + 1;
+                if (g8b_eq_errors < 5) $display("G8B-EQ MISMATCH t=%0t accept=%b busy=%b ref=%b", $time,
+                                                st0_req_accept, coh_probe_pipeline_busy_o, coh_probe_busy_ref);
+            end
+        end
+    end
+    final if (VlsitG8b != 0) $display("G8B-EQ mismatches %0d (admission clocks %0d)", g8b_eq_errors, g8b_adm_clocks);
+    //pragma translate_on
 
     assign st1_victim_nline = {st1_dir_victim_tag, st1_req_set};
     assign coh_access_line_valid_o = st1_req_valid_q;

@@ -40,6 +40,9 @@
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-036/A-03 stress: backpressure every miss when the pending ring is full;
 // clean misses reserve slots too and must not overwrite live entries.
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Report C.29 G23a (VlsitG23 = 1): the pending-set block of a new request is computed from the look-ahead index
+// (lookahead_index_i, from the hit-miss input descriptor register) instead of the multiplexed request.
 module axi_llc_tag_store #(
   /// Static LLC configuration struct
   parameter axi_llc_pkg::llc_cfg_t Cfg = axi_llc_pkg::llc_cfg_t'{default: '0},
@@ -51,10 +54,15 @@ module axi_llc_tag_store #(
   /// Type of the response payload expected from the tag storage
   parameter type store_res_t = logic,
   /// Whether to print SRAM configs
-  parameter bit  PrintSramCfg = 0
+  parameter bit  PrintSramCfg = 0,
+  /// G23a (report C.29): 1 = pending-set block from the look-ahead index
+  parameter int unsigned VlsitG23 = 0
 ) (
   /// Clock, positive edge triggered
   input  logic       clk_i,
+  /// G23a: index of the next request (the hit-miss input descriptor; 0 during initialization) and its BIST mode
+  input  logic [Cfg.IndexLength-1:0] lookahead_index_i,
+  input  logic       lookahead_bist_i,
   /// Asynchronous reset, active low
   input  logic       rst_ni,
   /// Testmode enable
@@ -181,6 +189,7 @@ module axi_llc_tag_store #(
   tag_data_t pending_tag_q [PendingDepth];
   logic [PendingPtrWidth-1:0] pending_write_q, pending_read_q;
   logic pending_full, request_blocked, pending_push, pending_pop;
+  logic request_blocked_req, request_blocked_la;
   assign pending_full = pending_valid_q[pending_write_q];
   assign pending_push = busy_q && req_q.mode == axi_llc_pkg::Lookup
                         && res_valid && res_ready && !res.hit;
@@ -191,19 +200,53 @@ module axi_llc_tag_store #(
                        && !maint_finish && pending_valid_q[pending_read_q]
                        && pending_done_q[pending_read_q] && pending_wb_ok_q[pending_read_q];
   always_comb begin
-    request_blocked = 1'b0;
+    request_blocked_req = 1'b0;
     for (int k=0; k<PendingDepth; k++)
       if (pending_valid_q[k] && req_i.index == pending_index_q[k])
-        request_blocked = 1'b1;
+        request_blocked_req = 1'b1;
     if (maint_pending_q && req_i.index == maint_index_q)
-      request_blocked = 1'b1;
-    if (maint_pending_q && maint_result_q) request_blocked = 1'b1;
+      request_blocked_req = 1'b1;
+    if (maint_pending_q && maint_result_q) request_blocked_req = 1'b1;
     if (req_i.mode == axi_llc_pkg::Bist && ((|pending_valid_q) || maint_pending_q))
-      request_blocked = 1'b1;
+      request_blocked_req = 1'b1;
     // Break a continuous hit/look-ahead stream to service a completed tag write.
     if (pending_valid_q[pending_read_q] && pending_done_q[pending_read_q] && pending_wb_ok_q[pending_read_q])
-      request_blocked = 1'b1;
+      request_blocked_req = 1'b1;
   end
+  // G23a: the same block from the look-ahead index. Every non-BIST request takes its index from the hit-miss input
+  // descriptor, and the only BIST request (initialization) has index 0, so both are equal whenever valid_i is high.
+  always_comb begin
+    request_blocked_la = 1'b0;
+    for (int k=0; k<PendingDepth; k++)
+      if (pending_valid_q[k] && lookahead_index_i == pending_index_q[k])
+        request_blocked_la = 1'b1;
+    if (maint_pending_q && lookahead_index_i == maint_index_q)
+      request_blocked_la = 1'b1;
+    if (maint_pending_q && maint_result_q) request_blocked_la = 1'b1;
+    if (lookahead_bist_i && ((|pending_valid_q) || maint_pending_q))
+      request_blocked_la = 1'b1;
+    if (pending_valid_q[pending_read_q] && pending_done_q[pending_read_q] && pending_wb_ok_q[pending_read_q])
+      request_blocked_la = 1'b1;
+  end
+  assign request_blocked = (VlsitG23 != 0) ? request_blocked_la : request_blocked_req;
+  if (VlsitG23 > 1) begin : gen_bad_g23
+    $error("VlsitG23 must be 0 or 1");
+  end
+  //pragma translate_off
+  // G23A-EQ: the look-ahead block equals the request-based block in every clock with a valid request.
+  int unsigned g23a_eq_errors = 0, g23a_checks = 0;
+  always_ff @(posedge clk_i) begin : p_g23a_eq
+    if ((VlsitG23 != 0) && rst_ni && valid_i) begin
+      g23a_checks <= g23a_checks + 1;
+      if (request_blocked_la !== request_blocked_req) begin
+        g23a_eq_errors <= g23a_eq_errors + 1;
+        if (g23a_eq_errors < 5)
+          $display("G23A-EQ MISMATCH t=%0t index %h/%h mode %0d", $time, lookahead_index_i, req_i.index, req_i.mode);
+      end
+    end
+  end
+  final if (VlsitG23 != 0) $display("G23A-EQ mismatches %0d (checks %0d)", g23a_eq_errors, g23a_checks);
+  //pragma translate_on
   // B completions are ordered, while clean misses consume no B response.
   // Select the oldest entry that actually needs an eviction acknowledgement.
   always_comb begin

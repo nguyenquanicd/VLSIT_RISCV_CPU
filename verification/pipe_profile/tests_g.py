@@ -2132,13 +2132,100 @@ def flush_uc(p, harts):
     p.done()
     _idle_harts(p, harts)
 
+# ============================================================================ option G23 (LLC handshakes) and G8b (probe admission)
+N_MIX_LINES = 640                       # 40 KiB per hart: larger than the 32 KiB L1, far larger than the test-bench LLC
+MIX_SEED = 0x5A5A_0000
+N_RACE = 64
+
+
+def _mix_val(a):
+    return ((3 * a) ^ MIX_SEED) & MASK32
+
+
+def llc_mix(p, harts):
+    """LLC-MIX (report C.29). Objective: LLC hits, misses, refills and dirty evictions in flight at the same time from
+    every hart, for the G23 handshake registers (tag-store look-ahead, refill->merge, miss path, AW/AR). Method: each
+    hart writes two words of every line of its own 40 KiB region (line stride 64 B) with address-derived values, then
+    reads the region back forward and in reverse. L1 evictions reach the LLC; the 4-way x 64-line test-bench LLC
+    misses and evicts to memory. Expected sums are computed here; the LLC-ORD monitor checks every R beat."""
+    prologue(p, harts)
+    for h in range(harts):
+        p.label(f'main_h{h}')
+        r0 = BASE + 0x2_0000 + h * 0xB000
+        addrs = [r0 + 64 * i for i in range(N_MIX_LINES)]
+        s_fwd = sum(_mix_val(a) for a in addrs) & MASK32
+        s_two = sum(_mix_val(a) + (_mix_val(a) ^ MASK32) for a in addrs) & MASK32
+        p.li('a3', MIX_SEED)
+        # write phase
+        p.li('a1', r0); p.li('a2', N_MIX_LINES)
+        p.label(f'mix_w_h{h}')
+        p.slli('a0', 'a1', 1); p.add('a0', 'a0', 'a1'); p.xor('a0', 'a0', 'a3')
+        p.sw('a0', 'a1', 0)
+        p.xori('a4', 'a0', -1)
+        p.sw('a4', 'a1', 36)
+        p.addi('a1', 'a1', 64); p.addi('a2', 'a2', -1)
+        p.bnez('a2', f'mix_w_h{h}')
+        # forward read: word 0 only, then both words
+        p.li('a1', r0); p.li('a2', N_MIX_LINES); p.li('a5', 0)
+        p.label(f'mix_f_h{h}')
+        p.lw('a0', 'a1', 0); p.add('a5', 'a5', 'a0')
+        p.addi('a1', 'a1', 64); p.addi('a2', 'a2', -1)
+        p.bnez('a2', f'mix_f_h{h}')
+        p.check(h, 'mix.fwd_sum', 'a5', s_fwd)
+        # reverse read of both words
+        p.li('a1', addrs[-1]); p.li('a2', N_MIX_LINES); p.li('a5', 0)
+        p.label(f'mix_r_h{h}')
+        p.lw('a0', 'a1', 36); p.add('a5', 'a5', 'a0')
+        p.lw('a0', 'a1', 0); p.add('a5', 'a5', 'a0')
+        p.addi('a1', 'a1', -64); p.addi('a2', 'a2', -1)
+        p.bnez('a2', f'mix_r_h{h}')
+        p.check(h, 'mix.rev_sum', 'a5', s_two)
+        p.done()
+
+
+def prb_race(p, harts):
+    """PRB-RACE (report C.29). Objective: probes of one line racing with core requests of the owner, for the G8b probe
+    admission clock. Method: both harts run N_RACE iterations on one shared line: AMOADD.W +1 on X, store of the
+    iteration number to the hart's own word Y[h], load of the other hart's word (must never decrease), load of X.
+    After a barrier: X = 2 * N_RACE, Y[h] = N_RACE - 1 seen by every hart, no decreasing value observed."""
+    prologue(p, harts)
+    p.flags |= 4                        # cached sharing between harts: SVA-104 required
+    X, BAR = DATA + 0x3000, DATA + 0x3400
+    for h in range(2):
+        o = 1 - h
+        p.label(f'main_h{h}')
+        p.li('a1', X); p.li('a2', 1); p.li('a4', 0); p.li('a6', N_RACE)
+        p.li('s1', 0); p.li('s2', 0)
+        p.label(f'race_h{h}')
+        p.amoadd_w('zero', 'a2', 'a1')
+        p.sw('a4', 'a1', 8 + 4 * h)
+        p.lw('a0', 'a1', 8 + 4 * o)
+        p.bgeu('a0', 's2', f'race_ok_h{h}')
+        p.addi('s1', 's1', 1)
+        p.label(f'race_ok_h{h}')
+        p.addi('s2', 'a0', 0)
+        p.lw('a5', 'a1', 0)
+        p.addi('a4', 'a4', 1)
+        p.bne('a4', 'a6', f'race_h{h}')
+        p.fence()
+        barrier(p, h, harts, BAR, 'R')
+        p.lw('a0', 'a1', 0); p.check(h, 'race.x', 'a0', 2 * N_RACE)
+        p.lw('a0', 'a1', 8); p.check(h, 'race.y0', 'a0', N_RACE - 1)
+        p.lw('a0', 'a1', 12); p.check(h, 'race.y1', 'a0', N_RACE - 1)
+        p.check(h, 'race.no_decrease', 's1', 0)
+        p.done()
+    for h in range(2, harts):
+        p.label(f'main_h{h}')
+        p.done()
+
+
 LATENCY = LATENCY | {'MUL-STREAM', 'FDIV-LAT'}
 CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET': dir_set, 'DIR-PING': dir_ping,
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
          'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush,
          'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11, 'FDIV-RAND': fdiv_rand, 'FDIV-LAT': fdiv_lat, 'FLUSH-UC': flush_uc,
-         'HPM-RW': hpm_rw}
+         'HPM-RW': hpm_rw, 'LLC-MIX': llc_mix, 'PRB-RACE': prb_race}
 
 
 if __name__ == '__main__':

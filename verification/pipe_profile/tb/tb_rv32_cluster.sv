@@ -19,9 +19,11 @@
 //                 data to 0x8C4 and the command to 0x8C8 (1 = write, 2 = read); the testbench clears the status at
 //                 0x8CC, performs the access on the cluster AXI4-Lite port, then sets status 1 with the read data at
 //                 0x8D0 and the response at 0x8D4.
+//               * LLC-ORD (report C.29, llc_ord_mon.svh): shadow model at the CPU-side LLC port; a mismatch fails the
+//                 run. Parameters G23, G23R, G8B select the timing options of report C.29.
 // =============================================================================
 `timescale 1ns/1ps
-module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, parameter int PIPE = 0, parameter int G2 = 0, parameter int G3 = 0, parameter int G4 = 0, parameter int G5 = 0, parameter int G6 = 0, parameter int G7 = 0, parameter int G12 = 0, parameter int G10 = 0, parameter int G11D = 0, parameter int G11D_ID = 4, parameter int G11D_SUB = 2, parameter int G11F = 0, parameter int G11F_ID = 2, parameter int G11F_SUB = 1, parameter int G14A = 0, parameter int G17 = 0, parameter int G18 = 0, parameter int G19 = 0, parameter int G24 = 0, parameter int G25 = 0, parameter int G15 = 0, parameter int G16 = 0, parameter int G20 = 0);
+module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, parameter int PIPE = 0, parameter int G2 = 0, parameter int G3 = 0, parameter int G4 = 0, parameter int G5 = 0, parameter int G6 = 0, parameter int G7 = 0, parameter int G12 = 0, parameter int G10 = 0, parameter int G11D = 0, parameter int G11D_ID = 4, parameter int G11D_SUB = 2, parameter int G11F = 0, parameter int G11F_ID = 2, parameter int G11F_SUB = 1, parameter int G14A = 0, parameter int G17 = 0, parameter int G18 = 0, parameter int G19 = 0, parameter int G24 = 0, parameter int G25 = 0, parameter int G15 = 0, parameter int G16 = 0, parameter int G20 = 0, parameter int G23 = 0, parameter int G23R = 0, parameter int G8B = 0);
 `include "dut_ports_decl.svh"
 
   localparam logic [63:0] MEM_BASE  = 64'h8000_0000;
@@ -32,7 +34,7 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
 
   // Region table: 0 = cacheable DRAM window, 1 = MMIO device window (REQ-XL-011: below 2^34).
   m_vlsit_riscv_cluster_axi_top #(
-    .PARA_CPU_NUM(32'(HARTS)), .PARA_TIMING_PROFILE(32'(PROFILE)), .PARA_TIMING_PIPE(32'(PIPE)), .PARA_TIMING_G2(32'(G2)), .PARA_TIMING_G3(32'(G3)), .PARA_TIMING_G4(32'(G4)), .PARA_TIMING_G5(32'(G5)), .PARA_TIMING_G6(32'(G6)), .PARA_TIMING_G7(32'(G7)), .PARA_TIMING_G12(32'(G12)), .PARA_TIMING_G10(32'(G10)), .PARA_TIMING_G11D(32'(G11D)), .PARA_TIMING_G11D_ID_ENTRIES(32'(G11D_ID)), .PARA_TIMING_G11D_SUB_ENTRIES(32'(G11D_SUB)), .PARA_TIMING_G11F(32'(G11F)), .PARA_TIMING_G11F_ID_ENTRIES(32'(G11F_ID)), .PARA_TIMING_G11F_SUB_ENTRIES(32'(G11F_SUB)), .PARA_TIMING_G14A(32'(G14A)), .PARA_TIMING_G17(32'(G17)), .PARA_TIMING_G18(32'(G18)), .PARA_TIMING_G19(32'(G19)), .PARA_TIMING_G24(32'(G24)), .PARA_TIMING_G25(32'(G25)), .PARA_TIMING_G15(32'(G15)), .PARA_TIMING_G16(32'(G16)), .PARA_TIMING_G20(32'(G20)),
+    .PARA_CPU_NUM(32'(HARTS)), .PARA_TIMING_PROFILE(32'(PROFILE)), .PARA_TIMING_PIPE(32'(PIPE)), .PARA_TIMING_G2(32'(G2)), .PARA_TIMING_G3(32'(G3)), .PARA_TIMING_G4(32'(G4)), .PARA_TIMING_G5(32'(G5)), .PARA_TIMING_G6(32'(G6)), .PARA_TIMING_G7(32'(G7)), .PARA_TIMING_G12(32'(G12)), .PARA_TIMING_G10(32'(G10)), .PARA_TIMING_G11D(32'(G11D)), .PARA_TIMING_G11D_ID_ENTRIES(32'(G11D_ID)), .PARA_TIMING_G11D_SUB_ENTRIES(32'(G11D_SUB)), .PARA_TIMING_G11F(32'(G11F)), .PARA_TIMING_G11F_ID_ENTRIES(32'(G11F_ID)), .PARA_TIMING_G11F_SUB_ENTRIES(32'(G11F_SUB)), .PARA_TIMING_G14A(32'(G14A)), .PARA_TIMING_G17(32'(G17)), .PARA_TIMING_G18(32'(G18)), .PARA_TIMING_G19(32'(G19)), .PARA_TIMING_G24(32'(G24)), .PARA_TIMING_G25(32'(G25)), .PARA_TIMING_G15(32'(G15)), .PARA_TIMING_G16(32'(G16)), .PARA_TIMING_G20(32'(G20)), .PARA_TIMING_G23(32'(G23)), .PARA_TIMING_G23R(32'(G23R)), .PARA_TIMING_G8B(32'(G8B)),
     .PARA_LLC_WAY_NUM(32'd4), .PARA_LLC_NO_LINES(32'd64),
     .PARA_ADDR_REGION_NUM(32'd2),
     .PARA_ADDR_REGION_BASE_LO('{default:32'd0, 0:32'h8000_0000, 1:32'h1000_0000}),
@@ -468,8 +470,12 @@ module tb_rv32_cluster #(parameter int HARTS = 2, parameter int PROFILE = 0, par
     end
   end
 
+`include "llc_ord_mon.svh"
+
   task automatic finish_test();
     int never = 0, afail = 0;
+    $display("LLC-ORD checked beats %0d, learned words %0d, mismatches %0d", llc_ord_beats, llc_ord_learn, llc_ord_err);
+    if (llc_ord_err != 0) fail_cnt++;
     for (int h = 0; h < HARTS; h++)
       if (got_cnt[h] != int'(meta[h])) begin
         $display("CHECK h%0d count FAIL got %0d values, expected %0d", h, got_cnt[h], meta[h]); fail_cnt++;
