@@ -1344,10 +1344,68 @@ def g16():
     s.save('g16_fdiv.svg')
 
 
+def g20():
+    s = Svg(1560, 900, 'G20: performance counters and PMU event sources before and after',
+            'G20a: two 32-bit halves, registered carry and increment, exact view. G20b: register before the event selector. G20c: PMU register at the source')
+    s.text(40, 112, 'G20a before: 64-bit counter', 16, True, 'start')
+    s.box(40, 135, 240, 60, ['event (S11 register)', '& !we & !inhibit'], size=12)
+    s.box(310, 135, 260, 60, ['64-bit incrementer', '+ write multiplexer'], size=12, fill='#f4d6d6')
+    s.box(600, 135, 220, 60, ['counter_q[63:0]', '(self-loop, 10-12 cells)'], size=12)
+    s.arrow(280, 165, 308, 165); s.arrow(570, 165, 598, 165)
+    s.s.append('  <path d="M 820 165 L 850 165 L 850 215 L 440 215 L 440 197" fill="none" stroke="#202020" marker-end="url(#a)"/>')
+    s.text(40, 262, 'G20a after', 16, True, 'start')
+    s.box(40, 285, 200, 60, ['event & !we', '& !inhibit'], size=12)
+    s.box(270, 285, 120, 60, ['i_q'], size=12, fill='#dff0d8')
+    s.box(420, 270, 220, 45, ['lo_q + i_q (32 bits)'], size=12, fill='#dff0d8')
+    s.box(420, 330, 220, 45, ['hi_q + c_q (32 bits)'], size=12, fill='#dff0d8')
+    s.box(670, 270, 160, 45, ['lo_q, c_q'], size=12)
+    s.box(670, 330, 160, 45, ['hi_q'], size=12)
+    s.box(880, 285, 330, 60, ['view = {hi_q + (c_q | carry), lo_q + i_q}', '= reference counter, every clock'], size=12)
+    s.box(1240, 285, 200, 60, ['CSR read, RVFI', '(parallel to decode)'], size=12)
+    s.arrow(240, 315, 268, 315); s.arrow(390, 300, 418, 292); s.arrow(640, 292, 668, 292); s.arrow(640, 352, 668, 352)
+    s.arrow(830, 300, 878, 310); s.arrow(1210, 315, 1238, 315)
+    s.text(40, 405, 'Applies to mhpmcounter3..8, mcycle (no i_q) and minstret with G10 (i_q = G10 inc_q)', 13, anchor='start')
+    s.s.append('  <line x1="30" y1="425" x2="1530" y2="425" stroke="#999999" stroke-dasharray="6,4"/>')
+    s.text(40, 455, 'G20b (PIPE_FULL)', 16, True, 'start')
+    s.box(40, 475, 260, 55, ['before: 22 raw events', '-> selector -> register (S11)'], size=12)
+    s.box(330, 475, 330, 55, ['after: raw_q (22) and sel_q registered,', 'selector after them: same value'], size=12, fill='#dff0d8')
+    s.text(40, 575, 'G20c (TP2)', 16, True, 'start')
+    s.box(40, 595, 300, 70, ['before: CVA6 events, CCU counts', '-> tile/fabric -> wires ->', 'PMU sample register'], size=12, fill='#f4d6d6')
+    s.box(380, 595, 330, 70, ['after: raw_q in perf_counters,', 'register at the fabric output ->', 'PMU uses them without sampling'], size=12, fill='#dff0d8')
+    s.box(760, 595, 260, 70, ['PMU counts in the same', 'clock as before'], size=12)
+    s.arrow(710, 630, 758, 630)
+    s.note(40, 720, ['Endpoints (800 MHz TT): counter self-loops 16 (mcycle -42 ps, mhpmcounter -20 ps), event register 12 and PMU sample 7 (-52 ps).',
+                     'Every value read and every PMU count is identical with G20 = 0 and 1 (G20-EQ, G20B-EQ, traces); report C.28.'], 13)
+    s.save('g20_counters.svg')
+
+
+def g21():
+    s = Svg(1560, 560, 'G21: next walk address of the page-table walker, covered by G24',
+            'Without G24 a loop runs through the PMP check of the walker; G24 registers the PMP result, so the loop is cut at no cycle cost')
+    s.text(40, 112, 'Before (G24 = 0)', 16, True, 'start')
+    s.box(40, 135, 200, 60, ['ptw_pptr_q'], size=13)
+    s.box(270, 135, 260, 60, ['PMP check i_pmp_ptw', '(25 to 27 cells)'], size=12, fill='#f4d6d6')
+    s.box(560, 135, 220, 60, ['allow_access'], size=12, fill='#f4d6d6')
+    s.box(810, 135, 330, 60, ['if (!allow) ptw_pptr_n = ptw_pptr_q', 'else next level address'], size=12)
+    s.arrow(240, 165, 268, 165); s.arrow(530, 165, 558, 165); s.arrow(780, 165, 808, 165)
+    s.s.append('  <path d="M 1140 165 L 1170 165 L 1170 215 L 140 215 L 140 197" fill="none" stroke="#202020" marker-end="url(#a)"/>')
+    s.text(40, 270, 'After (G24 = 1, Section 8.4.23)', 16, True, 'start')
+    s.box(40, 295, 200, 60, ['ptw_pptr_q'], size=13)
+    s.box(270, 295, 260, 60, ['PMP check', '-> g24_allow_q (register)'], size=12, fill='#dff0d8')
+    s.box(560, 295, 250, 60, ['data_rdata_q -> PTE decode', '(about 8 to 10 cells)'], size=12, fill='#dff0d8')
+    s.box(840, 295, 330, 60, ['next address multiplexer', 'select by g24_allow_q'], size=12)
+    s.box(1200, 295, 200, 60, ['ptw_pptr_q'], size=13)
+    s.arrow(240, 325, 268, 325); s.arrow(810, 325, 838, 325); s.arrow(1170, 325, 1198, 325)
+    s.s.append('  <path d="M 400 355 L 400 385 L 1000 385 L 1000 357" fill="none" stroke="#202020" marker-end="url(#a)"/>')
+    s.note(40, 430, ['600 MHz SS tp2: 48 ptw_pptr_q endpoints at -0.337 ns without G24. No new RTL and no new parameter for G21;',
+                     'the next DC run with TIMING_G24 = 1 must show no ptw_pptr_q endpoint (report C.28.4).'], 13)
+    s.save('g21_ptw_loop.svg')
+
+
 if __name__ == '__main__':
     overview(); s4(); dir_stages(); g2(); g4(); g5(); misc(); g6(); g7(); g12a(); g12b(); g12c(); g10()
     g11d_path(); g11d_fill(); g11d_timing()
     g11f_path(); g11f_levels(); g11f_timing()
     g14a(); g17(); bug001b(); bug002(); g18(); g19()
     c23_b1(); c23_b2(); c23_b3(); c23_b6(); c23_f7()
-    g24(); g25(); bug003(); g15(); g16()
+    g24(); g25(); bug003(); g15(); g16(); g20(); g21()

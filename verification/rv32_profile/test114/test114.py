@@ -33,7 +33,7 @@ BUILDS = {
     'pipe3_all': ('rtl/pipe_profile/filelist_pipe_rv32.f', 'rtl/pipe_profile/lint/rv32_upstream_waivers_pipe.vlt',
                   dict({'PARA_TIMING_PIPE': 3}, **{f'PARA_TIMING_{g}': 1 for g in
                        ('G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G10', 'G11D', 'G11F', 'G12', 'G14A', 'G17', 'G18', 'G19',
-                        'G24', 'G25', 'G15', 'G16')})),
+                        'G24', 'G25', 'G15', 'G16', 'G20')})),
 }
 
 

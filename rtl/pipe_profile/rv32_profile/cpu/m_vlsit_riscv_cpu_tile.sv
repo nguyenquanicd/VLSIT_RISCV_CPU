@@ -63,6 +63,8 @@
 // package are checked against 2^34 at elaboration.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Pass PARA_TIMING_G15 and PARA_TIMING_G16 (report C.27).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Pass PARA_TIMING_G20 and PARA_TIMING_G20_PMU to CVA6 (report C.28).
 module m_vlsit_riscv_cpu_tile #(
   // Parameter Description: enable the internal CMO retirement/service path.
   // Parameter values: 0 or 1; default 0 for standalone adapters.
@@ -181,10 +183,20 @@ module m_vlsit_riscv_cpu_tile #(
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G15 = 32'd0,
   // Parameter Description: compile-time option G16, E906 FP32 divide/square-root unit (radix-4) instead of the C910
-  // unit; FDIV.S and FSQRT.S take about 8 more clocks (report C.27).
+  // unit; FDIV.S and FSQRT.S take about 4 more clocks with general operands (measured, report C.27.12).
   // Parameter values: 0 = off, 1 = on.
   // Parameter unit: mode.
   parameter logic [31:0] PARA_TIMING_G16 = 32'd0,
+  // Parameter Description: compile-time option G20, counters as two halves with a registered carry and an exact view;
+  // events registered before the HPM selector (requires PARA_TIMING_PIPE = 3); cycle-exact (report C.28).
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G20 = 32'd0,
+  // Parameter Description: G20 PMU part, derived in the cluster core (PARA_TIMING_G20 = 1 and PARA_TIMING_PROFILE = 2): the
+  // CVA6 raw events and the CCU event counts are registered at their source and not sampled again by the PMU.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G20_PMU = 32'd0,
   // Parameter Description: cycles a cache line stays held from coherence probes after a load-reserved
   // (LR/SC forward progress, report Section C.23).
   // Parameter values: 0 = no hold, 16 to 255; default 64.
@@ -577,6 +589,8 @@ module m_vlsit_riscv_cpu_tile #(
     .VlsitG25(32'(PARA_TIMING_G25)),
     .VlsitG15(32'(PARA_TIMING_G15)),
     .VlsitG16(32'(PARA_TIMING_G16)),
+    .VlsitG20(32'(PARA_TIMING_G20)),
+    .VlsitG20Pmu(32'(PARA_TIMING_G20_PMU)),
     .VlsitLrscHold(32'(PARA_LRSC_HOLD_CYCLES)),
     .ExternalCmo(PARA_CMO_EN != 0),
     .cvxif_req_t(logic),

@@ -20,10 +20,18 @@
 // Explicitly size CSR counter words, event selectors and register-range arithmetic.
 // 2026-11-28 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // Pipeline-profile copy: PIPE_FULL counts the selected event one clock later (event register in front of the counters).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG20 (report C.28): counters as two 32-bit halves with a registered carry and a registered increment,
+// read through an exact view (G20a); with PIPE_FULL the raw events and the selectors are registered before the selector
+// instead of after it, with the same value in every clock (G20b). VlsitG20Pmu exports the registered raw events.
 module perf_counters
   import ariane_pkg::*;
 #(
     parameter int unsigned VlsitPipe = 0,
+    // G20: 1 = split counters with an exact view and the event register before the selector (requires VlsitPipe >= 3)
+    parameter int unsigned VlsitG20 = 0,
+    // G20 PMU part: 1 = perf_event_o is the registered raw event vector (the PMU then does not sample it again)
+    parameter int unsigned VlsitG20Pmu = 0,
     parameter config_pkg::cva6_cfg_t CVA6Cfg = config_pkg::cva6_cfg_empty,
     parameter type bp_resolve_t = logic,
     parameter type dcache_req_i_t = logic,
@@ -90,6 +98,10 @@ module perf_counters
   logic [CVA6Cfg.NrCommitPorts-1:0] return_event;
   logic [CVA6Cfg.NrCommitPorts-1:0] int_event;
   logic [CVA6Cfg.NrCommitPorts-1:0] fp_event;
+  // raw event vector, in the order of perf_event_o; the selector code k (1 to 22) picks raw[k-1]
+  logic [21:0] raw_evt;
+  // value of a counter as seen by CSR reads (G20: the exact view)
+  logic [63:0] cnt_rd[MHPMCounterNum:1];
 
   //Multiplexer
   always_comb begin : Mux
@@ -113,31 +125,31 @@ module perf_counters
     end
 
     // Export the same source expressions used by the native HPM event selector.
-    perf_event_o[0] = l1_icache_miss_i;
-    perf_event_o[1] = l1_dcache_miss_i;
-    perf_event_o[2] = itlb_miss_i;
-    perf_event_o[3] = dtlb_miss_i;
-    perf_event_o[4] = |load_event;
-    perf_event_o[5] = |store_event;
-    perf_event_o[6] = ex_i.valid;
-    perf_event_o[7] = eret_i;
-    perf_event_o[8] = |branch_event;
-    perf_event_o[9] = resolved_branch_i.valid && resolved_branch_i.is_mispredict;
-    perf_event_o[10] = branch_exceptions_i.valid;
-    perf_event_o[11] = |call_event;
-    perf_event_o[12] = |return_event;
-    perf_event_o[13] = sb_full_i;
-    perf_event_o[14] = if_empty_i;
-    perf_event_o[15] = l1_icache_access_i.req;
-    perf_event_o[16] = l1_dcache_access_i[0].data_req || l1_dcache_access_i[1].data_req
+    raw_evt[0] = l1_icache_miss_i;
+    raw_evt[1] = l1_dcache_miss_i;
+    raw_evt[2] = itlb_miss_i;
+    raw_evt[3] = dtlb_miss_i;
+    raw_evt[4] = |load_event;
+    raw_evt[5] = |store_event;
+    raw_evt[6] = ex_i.valid;
+    raw_evt[7] = eret_i;
+    raw_evt[8] = |branch_event;
+    raw_evt[9] = resolved_branch_i.valid && resolved_branch_i.is_mispredict;
+    raw_evt[10] = branch_exceptions_i.valid;
+    raw_evt[11] = |call_event;
+    raw_evt[12] = |return_event;
+    raw_evt[13] = sb_full_i;
+    raw_evt[14] = if_empty_i;
+    raw_evt[15] = l1_icache_access_i.req;
+    raw_evt[16] = l1_dcache_access_i[0].data_req || l1_dcache_access_i[1].data_req
                      || l1_dcache_access_i[2].data_req;
-    perf_event_o[17] = (l1_dcache_miss_i && miss_vld_bits_i[0] == 8'hFF)
+    raw_evt[17] = (l1_dcache_miss_i && miss_vld_bits_i[0] == 8'hFF)
                      || (l1_dcache_miss_i && miss_vld_bits_i[1] == 8'hFF)
                      || (l1_dcache_miss_i && miss_vld_bits_i[2] == 8'hFF);
-    perf_event_o[18] = i_tlb_flush_i;
-    perf_event_o[19] = |int_event;
-    perf_event_o[20] = |fp_event;
-    perf_event_o[21] = stall_issue_i;
+    raw_evt[18] = i_tlb_flush_i;
+    raw_evt[19] = |int_event;
+    raw_evt[20] = |fp_event;
+    raw_evt[21] = stall_issue_i;
 
     for (int unsigned i = 1; i <= MHPMCounterNum; i++) begin
       case (mhpmevent_q[i])
@@ -194,13 +206,13 @@ module perf_counters
     //Read
     if( (addr_i >= csr_addr_t'(riscv::CSR_MHPM_COUNTER_3)) && (addr_i < ( csr_addr_t'(riscv::CSR_MHPM_COUNTER_3) + csr_addr_t'(MHPMCounterNum))) ) begin
       if (riscv::XLEN == 32) begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_MHPM_COUNTER_3+1][31:0]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_MHPM_COUNTER_3+1][31:0]);
       end else begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_MHPM_COUNTER_3+1]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_MHPM_COUNTER_3+1]);
       end
     end else if( (addr_i >= csr_addr_t'(riscv::CSR_MHPM_COUNTER_3H)) && (addr_i < ( csr_addr_t'(riscv::CSR_MHPM_COUNTER_3H) + csr_addr_t'(MHPMCounterNum))) ) begin
       if (riscv::XLEN == 32) begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_MHPM_COUNTER_3H+1][63:32]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_MHPM_COUNTER_3H+1][63:32]);
       end else begin
         read_access_exception = 1'b1;
       end
@@ -208,13 +220,13 @@ module perf_counters
       data_o = CVA6Cfg.XLEN'(mhpmevent_q[addr_i-riscv::CSR_MHPM_EVENT_3+1]);
     end else if( (addr_i >= csr_addr_t'(riscv::CSR_HPM_COUNTER_3)) && (addr_i < (csr_addr_t'(riscv::CSR_HPM_COUNTER_3) + csr_addr_t'(MHPMCounterNum))) ) begin
       if (riscv::XLEN == 32) begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_HPM_COUNTER_3+1][31:0]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_HPM_COUNTER_3+1][31:0]);
       end else begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_HPM_COUNTER_3+1]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_HPM_COUNTER_3+1]);
       end
     end else if( (addr_i > csr_addr_t'(riscv::CSR_HPM_COUNTER_3H)) && (addr_i < (csr_addr_t'(riscv::CSR_HPM_COUNTER_3H) + csr_addr_t'(MHPMCounterNum))) ) begin
       if (riscv::XLEN == 32) begin
-        data_o = CVA6Cfg.XLEN'(generic_counter_q[addr_i-riscv::CSR_MHPM_COUNTER_3H+1][63:32]);
+        data_o = CVA6Cfg.XLEN'(cnt_rd[addr_i-riscv::CSR_MHPM_COUNTER_3H+1][63:32]);
       end else begin
         read_access_exception = 1'b1;
       end
@@ -241,6 +253,10 @@ module perf_counters
   end
 
   //Registers
+  if ((VlsitG20 > 1) || (VlsitG20Pmu > 1) || ((VlsitG20 != 0) && (VlsitPipe < 3)) ||
+      ((VlsitG20Pmu != 0) && (VlsitG20 == 0))) begin : gen_bad_g20
+    $error("VlsitG20 and VlsitG20Pmu must be 0 or 1; VlsitG20 requires VlsitPipe >= 3; VlsitG20Pmu requires VlsitG20");
+  end
   // PIPE_FULL: register the selected events; the counters then count one clock later.
   if (VlsitPipe >= 3) begin : gen_event_reg
     logic reg_events[MHPMCounterNum:1];
@@ -248,10 +264,46 @@ module perf_counters
       if (!rst_ni) reg_events <= '{default: 0};
       else reg_events <= events;
     end
-    for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
-      assign events_cnt[i] = reg_events[i];
+    if (VlsitG20 != 0) begin : gen_g20b
+      // G20b: register the raw events and the selectors, select afterwards: mux(raw(t-1), sel(t-1)) = reg_events
+      logic [21:0] raw_evt_q;
+      logic [4:0] sel_q[MHPMCounterNum:1];
+      logic evt_g20b[MHPMCounterNum:1];
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_g20b
+        if (!rst_ni) begin
+          raw_evt_q <= '0;
+          sel_q     <= '{default: 0};
+        end else begin
+          raw_evt_q <= raw_evt;
+          sel_q     <= mhpmevent_q;
+        end
+      end
+      for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
+        assign evt_g20b[i] = ((sel_q[i] >= 5'd1) && (sel_q[i] <= 5'd22)) ? raw_evt_q[sel_q[i]-5'd1] : 1'b0;
+        assign events_cnt[i] = evt_g20b[i];
+      end
+      assign perf_event_o = (VlsitG20Pmu != 0) ? raw_evt_q : raw_evt;
+      //pragma translate_off
+      // G20B-EQ: the selected registered event equals the event register of S11 in every clock.
+      int unsigned g20b_eq_errors = 0;
+      always @(posedge clk_i) begin
+        for (int i = 1; i <= MHPMCounterNum; i++) begin
+          if (rst_ni && (evt_g20b[i] !== reg_events[i])) begin
+            g20b_eq_errors <= g20b_eq_errors + 1;
+            if (g20b_eq_errors < 5) $display("G20B-EQ MISMATCH t=%0t counter %0d", $time, i);
+          end
+        end
+      end
+      final $display("G20B-EQ mismatches %0d", g20b_eq_errors);
+      //pragma translate_on
+    end else begin : gen_s11
+      for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
+        assign events_cnt[i] = reg_events[i];
+      end
+      assign perf_event_o = raw_evt;
     end
   end else begin : gen_event_direct
+    assign perf_event_o = raw_evt;
     for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
       assign events_cnt[i] = events[i];
     end
@@ -264,6 +316,74 @@ module perf_counters
     end else begin
       generic_counter_q <= generic_counter_d;
       mhpmevent_q       <= mhpmevent_d;
+    end
+  end
+
+  if (VlsitG20 != 0) begin : gen_g20a
+    // G20a: each counter is {hi_q, lo_q} with a carry c_q pending into the high half and an increment i_q pending into
+    // the low half; view = {hi_q, lo_q} + (c_q << 32) + i_q equals generic_counter_q (today's register) in every clock.
+    // A write clock counts nothing (!we_i, as today) and replaces one half of the view. At most 1 is counted per
+    // clock, so c_q and the carry of the low sum are never 1 together.
+    logic [31:0] lo_q[MHPMCounterNum:1], hi_q[MHPMCounterNum:1], lo_n[MHPMCounterNum:1], hi_n[MHPMCounterNum:1];
+    logic c_q[MHPMCounterNum:1], i_q[MHPMCounterNum:1], c_n[MHPMCounterNum:1], i_n[MHPMCounterNum:1];
+    logic [32:0] sum[MHPMCounterNum:1];
+    logic [63:0] view[MHPMCounterNum:1];
+    logic [63:0] wdata64;
+    assign wdata64 = 64'(data_i);
+    for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
+      logic wr_lo, wr_hi;
+      assign wr_lo = we_i && (addr_i == csr_addr_t'(riscv::CSR_MHPM_COUNTER_3) + csr_addr_t'(i - 1));
+      assign wr_hi = we_i && (riscv::XLEN == 32) && (addr_i == csr_addr_t'(riscv::CSR_MHPM_COUNTER_3H) + csr_addr_t'(i - 1));
+      assign sum[i] = {1'b0, lo_q[i]} + 33'(i_q[i]);
+      assign view[i] = {hi_q[i] + 32'(c_q[i] | sum[i][32]), sum[i][31:0]};
+      assign cnt_rd[i] = view[i];
+      always_comb begin : p_next
+        i_n[i]  = (!debug_mode_i) && (!we_i) && events_cnt[i] && (!mcountinhibit_i[i+2]);
+        lo_n[i] = sum[i][31:0];
+        c_n[i]  = sum[i][32];
+        hi_n[i] = hi_q[i] + 32'(c_q[i]);
+        if (wr_lo) begin
+          lo_n[i] = data_i[31:0];
+          c_n[i]  = 1'b0;
+          hi_n[i] = (riscv::XLEN == 32) ? view[i][63:32] : wdata64[63:32];
+        end
+        if (wr_hi) begin
+          hi_n[i] = data_i[31:0];
+          lo_n[i] = view[i][31:0];
+          c_n[i]  = 1'b0;
+        end
+      end
+      always_ff @(posedge clk_i or negedge rst_ni) begin : p_ff_cnt
+        if (!rst_ni) begin
+          lo_q[i] <= '0;
+          hi_q[i] <= '0;
+          c_q[i]  <= 1'b0;
+          i_q[i]  <= 1'b0;
+        end else begin
+          lo_q[i] <= lo_n[i];
+          hi_q[i] <= hi_n[i];
+          c_q[i]  <= c_n[i];
+          i_q[i]  <= i_n[i];
+        end
+      end
+    end
+    //pragma translate_off
+    // G20-EQ: every view equals today's counter register (still computed, unused by the outputs) in every clock.
+    int unsigned g20_eq_errors = 0;
+    always @(posedge clk_i) begin
+      for (int i = 1; i <= MHPMCounterNum; i++) begin
+        if (rst_ni && (view[i] !== generic_counter_q[i])) begin
+          g20_eq_errors <= g20_eq_errors + 1;
+          if (g20_eq_errors < 5)
+            $display("G20-EQ MISMATCH perf t=%0t counter %0d view %h ref %h", $time, i, view[i], generic_counter_q[i]);
+        end
+      end
+    end
+    final $display("G20-EQ perf mismatches %0d", g20_eq_errors);
+    //pragma translate_on
+  end else begin : gen_cnt_ref
+    for (genvar i = 1; i <= MHPMCounterNum; i++) begin : gen_cnt
+      assign cnt_rd[i] = generic_counter_q[i];
     end
   end
 

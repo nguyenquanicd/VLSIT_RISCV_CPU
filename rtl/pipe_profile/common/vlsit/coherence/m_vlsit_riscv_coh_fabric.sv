@@ -52,6 +52,8 @@
 // Carry PARA_TIMING_G14A to the sharer directory.
 // 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
 // PARA_TIMING_G6: registered victim-line match matrix (cycle-exact replacement of the victim-line compare).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// PARA_TIMING_G20_PMU: CCU event counts registered at the output (report C.28).
 module m_vlsit_riscv_coh_fabric #(
   // Parameter Description: number of active CPU hart request and probe lanes.
   // Parameter values: 2 or 4; default is 4.
@@ -73,6 +75,11 @@ module m_vlsit_riscv_coh_fabric #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: G20 PMU part, derived in the cluster core (PARA_TIMING_G20 = 1 and PARA_TIMING_PROFILE = 2): the
+  // CCU event counts are registered at the fabric output; the PMU does not sample them again.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G20_PMU = 32'd0,
   // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
   // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
   // Parameter unit: mode.
@@ -1036,42 +1043,54 @@ module m_vlsit_riscv_coh_fabric #(
   // 0303/0304/0305 PREPARE/COMMIT/ABORT ACK, 0306 successful owner writeback
   // indication, 0307 accepted grant, 0308/0309/030A stall cycles, 030B replacement.
   // 0306 observes PREPARE ACK plus writeback_done; no line payload enters the CCU.
+  logic [11:0][2:0] w_ccu_evt_count;
   always_comb begin : p_com_ccu_evt_count
-    o_ccu_evt_count = '0;
+    w_ccu_evt_count = '0;
     for (int hart_idx = 0; hart_idx < PARA_CPU_NUM; hart_idx++) begin
       if (i_req_valid[hart_idx] & o_req_ready[hart_idx])
-        o_ccu_evt_count[0] = o_ccu_evt_count[0] + 3'd1;
+        w_ccu_evt_count[0] = w_ccu_evt_count[0] + 3'd1;
       if (w_ack_valid[hart_idx] & w_ack_ready[hart_idx] & ~w_ack_sched_err[hart_idx]) begin
         case (w_ack_phase[hart_idx])
-          2'(LPARA_PHASE_PREPARE): o_ccu_evt_count[3] = o_ccu_evt_count[3] + 3'd1;
-          2'(LPARA_PHASE_COMMIT):  o_ccu_evt_count[4] = o_ccu_evt_count[4] + 3'd1;
-          2'(LPARA_PHASE_ABORT):   o_ccu_evt_count[5] = o_ccu_evt_count[5] + 3'd1;
+          2'(LPARA_PHASE_PREPARE): w_ccu_evt_count[3] = w_ccu_evt_count[3] + 3'd1;
+          2'(LPARA_PHASE_COMMIT):  w_ccu_evt_count[4] = w_ccu_evt_count[4] + 3'd1;
+          2'(LPARA_PHASE_ABORT):   w_ccu_evt_count[5] = w_ccu_evt_count[5] + 3'd1;
           default: begin
           end
         endcase
         if ((w_ack_phase[hart_idx] == 2'(LPARA_PHASE_PREPARE))
             & w_ack_wback_done[hart_idx])
-          o_ccu_evt_count[6] = o_ccu_evt_count[6] + 3'd1;
+          w_ccu_evt_count[6] = w_ccu_evt_count[6] + 3'd1;
       end
       if (w_gnt_hs[hart_idx])
-        o_ccu_evt_count[7] = o_ccu_evt_count[7] + 3'd1;
+        w_ccu_evt_count[7] = w_ccu_evt_count[7] + 3'd1;
     end
     for (int bank_idx = 0; bank_idx < 4; bank_idx++) begin
       if (w_lookup_rsp_accept[bank_idx]) begin
         if (w_dir_lookup_hit[bank_idx])
-          o_ccu_evt_count[1] = o_ccu_evt_count[1] + 3'd1;
+          w_ccu_evt_count[1] = w_ccu_evt_count[1] + 3'd1;
         else
-          o_ccu_evt_count[2] = o_ccu_evt_count[2] + 3'd1;
+          w_ccu_evt_count[2] = w_ccu_evt_count[2] + 3'd1;
       end
       if (w_update_hs[bank_idx]
           & (32'(w_dir_update_tag[bank_idx]) < PARA_COH_TXN_NUM)
           & reg_ctx_victim_valid[w_dir_update_tag[bank_idx]])
-        o_ccu_evt_count[11] = o_ccu_evt_count[11] + 3'd1;
+        w_ccu_evt_count[11] = w_ccu_evt_count[11] + 3'd1;
     end
-    o_ccu_evt_count[8] = {2'b00,
+    w_ccu_evt_count[8] = {2'b00,
       (w_req_pick_valid & ~w_alloc_ready & ~w_internal_pick_valid)};
-    o_ccu_evt_count[9] = {2'b00, i_same_line_lock_stall};
-    o_ccu_evt_count[10] = {2'b00, w_bank_conflict_stall};
+    w_ccu_evt_count[9] = {2'b00, i_same_line_lock_stall};
+    w_ccu_evt_count[10] = {2'b00, w_bank_conflict_stall};
+  end
+
+  // G20 PMU part (report C.28): register the counts here; the PMU then uses them without its own sample register, so
+  // they are counted in the same clock as without G20.
+  if (PARA_TIMING_G20_PMU != 32'd0) begin : gen_ccu_evt_reg
+    always_ff @(posedge i_clk_cluster, negedge i_rst_n_cluster) begin : p_ff_ccu_evt_count
+      if (!i_rst_n_cluster) o_ccu_evt_count <= '0;
+      else o_ccu_evt_count <= w_ccu_evt_count;
+    end
+  end else begin : gen_ccu_evt_direct
+    assign o_ccu_evt_count = w_ccu_evt_count;
   end
 
   // Compute all context state transitions from handshakes; unused encodings recover to IDLE.
