@@ -40,6 +40,9 @@
 // one clock later, for the page-table walker's registered PMP result.
 // Timing option VlsitG25: the NAPOT mask/base cache is computed from pmpaddr_q (one clock after the write) instead of
 // pmpaddr_next; it is stale only in the clock in which pmp_written_o is high (requires VlsitG11d).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Timing option VlsitG20: mcycle (and minstret with VlsitG10) kept as two 32-bit halves with a registered carry; CSR
+// reads and RVFI use the exact view, equal in every clock to the 64-bit counter without G20 (report C.28).
 
 module csr_regfile
   import ariane_pkg::*;
@@ -47,6 +50,8 @@ module csr_regfile
     parameter int unsigned           VlsitPipe          = 0,
     // G10: 0 = original instret update, 1 = registered increment with an exact view
     parameter int unsigned           VlsitG10           = 0,
+    // G20: 1 = mcycle (and minstret with G10) as two halves with a registered carry and an exact view
+    parameter int unsigned           VlsitG20           = 0,
     // G11d: 1 = export pmp_written_o (flush of the cached PMP results)
     parameter int unsigned           VlsitG11d          = 0,
     // G24: 1 = export pmp_wr_o
@@ -396,6 +401,18 @@ module csr_regfile
   logic [63:0] instret_orig_d, instret_view, instret_view_k, instret_rd;
   logic [1:0] g10_inc_raw, g10_inc_n, g10_inc_q;
   logic g10_wr_lo, g10_wr_hi, g10_k;
+
+  // G20 (VlsitG20 = 1): mcycle and, with G10, minstret as two 32-bit halves with a registered carry c_q into the high
+  // half. view = {hi_q + c_q, lo_q} (+ the pending G10 increment for minstret) equals the 64-bit counter of the
+  // reference in every clock.
+  logic [31:0] g20_cyc_lo_q, g20_cyc_hi_q, g20_cyc_lo_n, g20_cyc_hi_n;
+  logic g20_cyc_c_q, g20_cyc_c_n, g20_cyc_k, g20_cyc_wr_lo, g20_cyc_wr_hi;
+  logic [32:0] g20_cyc_sum;
+  logic [63:0] g20_cyc_view, cycle_rd;
+  logic [31:0] g20_ins_lo_q, g20_ins_hi_q, g20_ins_lo_n, g20_ins_hi_n;
+  logic g20_ins_c_q, g20_ins_c_n;
+  logic [32:0] g20_ins_sum, g20_ins_sum_k;
+  logic [63:0] g20_ins_view, g20_wdata64;
 
   riscv::pmpcfg_t [63:0] pmpcfg_q, pmpcfg_d, pmpcfg_next;
   logic [63:0][CVA6Cfg.PLEN-3:0] pmpaddr_q, pmpaddr_d, pmpaddr_next;
@@ -755,20 +772,20 @@ module csr_regfile
         riscv::CSR_MCOUNTINHIBIT:
         csr_rdata = {{(CVA6Cfg.XLEN - (MHPMCounterNum + 3)) {1'b0}}, mcountinhibit_q};
         // Counters and Timers
-        riscv::CSR_MCYCLE: csr_rdata = cycle_q[CVA6Cfg.XLEN-1:0];
+        riscv::CSR_MCYCLE: csr_rdata = cycle_rd[CVA6Cfg.XLEN-1:0];
         riscv::CSR_MCYCLEH:
-        if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(cycle_q[63:32]);
+        if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(cycle_rd[63:32]);
         else read_access_exception = 1'b1;
         riscv::CSR_MINSTRET: csr_rdata = instret_rd[CVA6Cfg.XLEN-1:0];
         riscv::CSR_MINSTRETH:
         if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(instret_rd[63:32]);
         else read_access_exception = 1'b1;
         riscv::CSR_CYCLE:
-        if (CVA6Cfg.RVZicntr) csr_rdata = cycle_q[CVA6Cfg.XLEN-1:0];
+        if (CVA6Cfg.RVZicntr) csr_rdata = cycle_rd[CVA6Cfg.XLEN-1:0];
         else read_access_exception = 1'b1;
         riscv::CSR_CYCLEH:
         if (CVA6Cfg.RVZicntr)
-          if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(cycle_q[63:32]);
+          if (CVA6Cfg.IS_XLEN32) csr_rdata = CVA6Cfg.XLEN'(cycle_rd[63:32]);
           else read_access_exception = 1'b1;
         else read_access_exception = 1'b1;
         riscv::CSR_INSTRET:
@@ -1085,7 +1102,7 @@ module csr_regfile
   assign g10_k = !(CVA6Cfg.DebugEn && debug_mode_q) && !(CVA6Cfg.PerfCounterEn && mcountinhibit_q[2]);
   assign instret_view = instret_q + 64'(g10_inc_q);
   assign instret_view_k = instret_view + 64'(g10_k);
-  assign instret_rd = (VlsitG10 != 0) ? instret_view : instret_q;
+  assign instret_rd = ((VlsitG10 != 0) && (VlsitG20 != 0)) ? g20_ins_view : (VlsitG10 != 0) ? instret_view : instret_q;
   always_comb begin : g10_instret_next
     if (VlsitG10 == 0) begin
       instret_d = instret_orig_d;
@@ -1104,6 +1121,67 @@ module csr_regfile
   if ((VlsitG10 != 0) && CVA6Cfg.Sdtrig) begin : gen_bad_g10_sdtrig
     $error("VlsitG10 requires Sdtrig = 0 (the icount trigger would see the registered counter)");
   end
+
+  // ---------------------------
+  // G20: counters as two halves with a registered carry (report C.28)
+  // ---------------------------
+  // At most 2 are counted per clock, so a wrap of the low half leaves lo_q <= 1 and the next low sum cannot carry:
+  // c_q and the carry of the low sum are never 1 together, and the high half needs a single increment.
+  assign g20_wdata64 = 64'(csr_wdata);
+  // mcycle: today's increment of this clock (csr_update), applied to the low half
+  assign g20_cyc_k = !(CVA6Cfg.DebugEn && debug_mode_q) && (!CVA6Cfg.PerfCounterEn || !mcountinhibit_q[0]);
+  assign g20_cyc_sum = {1'b0, g20_cyc_lo_q} + 33'(g20_cyc_k);
+  assign g20_cyc_view = {g20_cyc_hi_q + 32'(g20_cyc_c_q), g20_cyc_lo_q};
+  always_comb begin : g20_cyc_next
+    g20_cyc_lo_n = g20_cyc_sum[31:0];
+    g20_cyc_c_n  = g20_cyc_sum[32];
+    g20_cyc_hi_n = g20_cyc_hi_q + 32'(g20_cyc_c_q);
+    // reference: the written half replaces the half of (counter + increment of this clock)
+    if (g20_cyc_wr_lo) begin
+      g20_cyc_lo_n = csr_wdata[31:0];
+      g20_cyc_c_n  = 1'b0;
+      g20_cyc_hi_n = CVA6Cfg.IS_XLEN32 ? (g20_cyc_hi_q + 32'(g20_cyc_c_q | g20_cyc_sum[32])) : g20_wdata64[63:32];
+    end
+    if (g20_cyc_wr_hi) begin
+      g20_cyc_hi_n = csr_wdata[31:0];
+      g20_cyc_lo_n = g20_cyc_sum[31:0];
+      g20_cyc_c_n  = 1'b0;
+    end
+  end
+  assign cycle_rd = (VlsitG20 != 0) ? g20_cyc_view : cycle_q;
+  // minstret with G10: the pending increment g10_inc_q (0 to 2) is added to the low half; a write applies k (G10 rule)
+  assign g20_ins_sum = {1'b0, g20_ins_lo_q} + 33'(g10_inc_q);
+  assign g20_ins_sum_k = g20_ins_sum + 33'(g10_k);
+  assign g20_ins_view = {g20_ins_hi_q + 32'(g20_ins_c_q | g20_ins_sum[32]), g20_ins_sum[31:0]};
+  always_comb begin : g20_ins_next
+    g20_ins_lo_n = g20_ins_sum[31:0];
+    g20_ins_c_n  = g20_ins_sum[32];
+    g20_ins_hi_n = g20_ins_hi_q + 32'(g20_ins_c_q);
+    if (g10_wr_lo) begin
+      g20_ins_lo_n = csr_wdata[31:0];
+      g20_ins_c_n  = 1'b0;
+      g20_ins_hi_n = CVA6Cfg.IS_XLEN32 ? (g20_ins_hi_q + 32'(g20_ins_c_q | g20_ins_sum_k[32])) : g20_wdata64[63:32];
+    end
+    if (g10_wr_hi) begin
+      g20_ins_hi_n = csr_wdata[31:0];
+      g20_ins_lo_n = g20_ins_sum_k[31:0];
+      g20_ins_c_n  = 1'b0;
+    end
+  end
+  //pragma translate_off
+  // G20-EQ: the views must equal the counters computed with today's equations (cycle_q; the G10 view of instret_q).
+  int unsigned g20_eq_errors = 0;
+  always @(posedge clk_i) begin
+    if ((VlsitG20 != 0) && rst_ni && ((g20_cyc_view !== cycle_q) ||
+        ((VlsitG10 != 0) && (g20_ins_view !== instret_view)))) begin
+      g20_eq_errors <= g20_eq_errors + 1;
+      if (g20_eq_errors < 5)
+        $display("G20-EQ MISMATCH csr t=%0t cycle %h/%h instret %h/%h", $time, g20_cyc_view, cycle_q, g20_ins_view,
+                 instret_view);
+    end
+  end
+  final if (VlsitG20 != 0) $display("G20-EQ csr mismatches %0d", g20_eq_errors);
+  //pragma translate_on
   //pragma translate_off
   // G10-EQ: a shadow counter updated with today's equation must equal the view in every clock.
   logic [63:0] g10_shadow_q;
@@ -1141,6 +1219,8 @@ module csr_regfile
     mtval_d = '0;
     g10_wr_lo = 1'b0;
     g10_wr_hi = 1'b0;
+    g20_cyc_wr_lo = 1'b0;
+    g20_cyc_wr_hi = 1'b0;
 
     if (CVA6Cfg.RVS) begin
       satp = satp_q;
@@ -1933,9 +2013,15 @@ module csr_regfile
           mcountinhibit_d = {csr_wdata[MHPMCounterNum+2:2], 1'b0, csr_wdata[0]};
         else mcountinhibit_d = '0;
         // performance counters
-        riscv::CSR_MCYCLE: cycle_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+        riscv::CSR_MCYCLE: begin
+          cycle_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+          g20_cyc_wr_lo = 1'b1;
+        end
         riscv::CSR_MCYCLEH:
-        if (CVA6Cfg.IS_XLEN32) cycle_d[63:32] = csr_wdata[31:0];
+        if (CVA6Cfg.IS_XLEN32) begin
+          cycle_d[63:32] = csr_wdata[31:0];
+          g20_cyc_wr_hi = 1'b1;
+        end
         else update_access_exception = 1'b1;
         riscv::CSR_MINSTRET: begin
           instret_orig_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
@@ -3086,6 +3172,12 @@ module csr_regfile
       cycle_q                <= 64'b0;
       instret_q              <= 64'b0;
       g10_inc_q              <= 2'b0;
+      g20_cyc_lo_q           <= 32'b0;
+      g20_cyc_hi_q           <= 32'b0;
+      g20_cyc_c_q            <= 1'b0;
+      g20_ins_lo_q           <= 32'b0;
+      g20_ins_hi_q           <= 32'b0;
+      g20_ins_c_q            <= 1'b0;
       // aux registers
       en_ld_st_translation_q <= 1'b0;
       // wait for interrupt
@@ -3185,6 +3277,12 @@ module csr_regfile
       cycle_q                <= cycle_d;
       instret_q              <= instret_d;
       g10_inc_q              <= g10_inc_n;
+      g20_cyc_lo_q           <= g20_cyc_lo_n;
+      g20_cyc_hi_q           <= g20_cyc_hi_n;
+      g20_cyc_c_q            <= g20_cyc_c_n;
+      g20_ins_lo_q           <= g20_ins_lo_n;
+      g20_ins_hi_q           <= g20_ins_hi_n;
+      g20_ins_c_q            <= g20_ins_c_n;
       // aux registers
       en_ld_st_translation_q <= en_ld_st_translation_d;
       // wait for interrupt
@@ -3475,7 +3573,7 @@ module csr_regfile
   assign rvfi_csr_o.mtval_q = CVA6Cfg.TvalEn ? mtval_q : '0;
   assign rvfi_csr_o.fiom_q = fiom_q;
   assign rvfi_csr_o.mcountinhibit_q = mcountinhibit_q;
-  assign rvfi_csr_o.cycle_q = cycle_q;
+  assign rvfi_csr_o.cycle_q = cycle_rd;
   assign rvfi_csr_o.instret_q = instret_rd;
   assign rvfi_csr_o.dcache_q = dcache_q;
   assign rvfi_csr_o.icache_q = icache_q;

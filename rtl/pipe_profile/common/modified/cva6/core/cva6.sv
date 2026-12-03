@@ -74,6 +74,8 @@
 // Add VlsitG24 and VlsitG25; route them to the CSR file and the execution stage, with pmp_wr.
 // 2026-12-02 - Modified by Quan Nguyen and Claude - VLSI Technology page:
 // Add VlsitG15 (to the HPDcache subsystem) and VlsitG16 (to the execution stage, FPU divider).
+// 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+// Add VlsitG20 (to the CSR file and the performance counters) and VlsitG20Pmu (registered event export).
 module cva6
   import ariane_pkg::*;
 #(
@@ -100,6 +102,9 @@ module cva6
     // G15: HPDcache stage-1 paths; G16: E906 FP32 divide/square root (report C.27)
     parameter int unsigned VlsitG15 = 0,
     parameter int unsigned VlsitG16 = 0,
+    // G20: split counters with an exact view; G20Pmu: registered raw events to the cluster PMU (report C.28)
+    parameter int unsigned VlsitG20 = 0,
+    parameter int unsigned VlsitG20Pmu = 0,
     // C.23 F2b: probe hold after an LR, in cycles (0 = none; 16 to 255)
     parameter int unsigned VlsitLrscHold = 64,
     parameter bit ExternalCmo = 1'b0,
@@ -1462,6 +1467,7 @@ module cva6
   csr_regfile #(
       .VlsitPipe         (VlsitPipe),
       .VlsitG10          (VlsitG10),
+      .VlsitG20          (VlsitG20),
       .VlsitG11d         (VlsitG11d),
       .VlsitG24          (VlsitG24),
       .VlsitG25          (VlsitG25),
@@ -1599,6 +1605,8 @@ module cva6
   if (CVA6Cfg.PerfCounterEn) begin : gen_perf_counter
     perf_counters #(
         .VlsitPipe(VlsitPipe),
+        .VlsitG20(VlsitG20),
+        .VlsitG20Pmu(VlsitG20Pmu),
         .CVA6Cfg(CVA6Cfg),
         .bp_resolve_t(bp_resolve_t),
         .exception_t(exception_t),

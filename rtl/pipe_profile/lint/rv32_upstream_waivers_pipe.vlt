@@ -56,12 +56,12 @@ lint_off -rule WIDTHTRUNC -file "*mult.sv" -lines 117
 lint_off -rule WIDTHEXPAND -file "*mult.sv" -lines 158
 lint_off -rule WIDTHTRUNC -file "*mult.sv" -lines 158
 lint_off -rule WIDTHTRUNC -file "*instr_queue.sv" -lines 382
-lint_off -rule WIDTHEXPAND -file "*perf_counters.sv" -lines 229
-lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 460
-lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 460
-lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1781
+lint_off -rule WIDTHEXPAND -file "*perf_counters.sv" -lines 241
+lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 477
+lint_off -rule WIDTHTRUNC -file "*csr_regfile.sv" -lines 477
+lint_off -rule WIDTHEXPAND -file "*csr_regfile.sv" -lines 1861
 lint_off -rule WIDTHCONCAT -file "*frontend.sv" -lines 377
-lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1476
+lint_off -rule WIDTHEXPAND -file "*cva6.sv" -lines 1482
 lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 670
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 312
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 328

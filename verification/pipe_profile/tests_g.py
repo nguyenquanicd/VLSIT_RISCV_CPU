@@ -1001,6 +1001,140 @@ def cnt_rw(p, harts):
     _idle_harts(p, harts)
 
 
+# ============================================================================ HPM-RW (G20)
+def hpm_rw(p, harts):
+    """HPM-RW. Objective: the hardware performance counters mhpmcounter3..8 and mcycle read and write the
+    architectural values (option G20 splits each counter in two halves with a registered carry and reads an exact
+    view). Exact expectations follow from the program; values that depend on timing (I-cache accesses, pipeline
+    bubbles, reads while counting) have no fixed expectation and are compared between builds through the committed
+    trace (they must be identical with G20 = 0 and 1). Counting window: all counters are inhibited (mcountinhibit
+    bits 3..8), cleared, the inhibit is cleared, the workload runs, 6 CSR reads (not counted by any selected event)
+    let the last events reach the counters, then the inhibit is set again before the counters are read.
+    Events: 3 = loads (code 5), 4 = stores (6), 5 = branches (9), 6 = integer instructions (0x14),
+    7 = I-cache accesses (0x10), 8 = pipeline bubbles (0x16)."""
+    from asm_rv32 import CSR
+    CSR.setdefault('mcountinhibit', 0x320)
+    for i in range(3, 9):
+        CSR.setdefault(f'mhpmcounter{i}', 0xB00 + i)
+        CSR.setdefault(f'mhpmcounter{i}h', 0xB80 + i)
+        CSR.setdefault(f'mhpmevent{i}', 0x320 + i)
+    CSR.setdefault('hpmcounter3', 0xC03)
+    prologue(p, harts)
+    p.label('main_h0')
+    N_LD, N_ST, N_BR, N_ALU = 10, 7, 5, 9
+    p.li('s0', DATA + 0x400)
+    p.li('s1', 0x1F8)                                    # mcountinhibit bits 3..8
+    p.li('a3', 3)
+    p.li('a4', 4)
+
+    def settle():
+        for _ in range(6):
+            p.csrr('t6', 'mscratch')
+
+    def window(body):
+        """inhibit, clear counters, count body(), settle, inhibit"""
+        p.csrs('mcountinhibit', 's1')
+        for i in range(3, 9):
+            p.csrw(f'mhpmcounter{i}', 'zero')
+            p.csrw(f'mhpmcounter{i}h', 'zero')
+        p.csrc('mcountinhibit', 's1')
+        body()
+        settle()
+        p.csrs('mcountinhibit', 's1')
+
+    for i, code in zip(range(3, 9), (5, 6, 9, 0x14, 0x10, 0x16)):
+        p.li('t0', code)
+        p.csrw(f'mhpmevent{i}', 't0')
+    for i in range(3, 9):
+        p.csrr('t0', f'mhpmevent{i}')
+        p.check(0, f'hpm.event{i}', 't0', (5, 6, 9, 0x14, 0x10, 0x16)[i - 3])
+
+    # 1. program-determined counts
+    def work():
+        for k in range(N_LD):
+            p.lw('t1', 's0', 4 * k)
+        for k in range(N_ST):
+            p.sw('a3', 's0', 0x40 + 4 * k)
+        for k in range(N_BR):
+            p.bne('zero', 'zero', f'hpm_br{k}')         # not taken
+            p.label(f'hpm_br{k}')
+        for _ in range(N_ALU):
+            p.add('s11', 'a3', 'a4')
+    window(work)
+    for i, exp in zip((3, 4, 5, 6), (N_LD, N_ST, N_BR, N_ALU)):
+        p.csrr('t0', f'mhpmcounter{i}')
+        p.csrr('t1', f'mhpmcounter{i}h')
+        p.check(0, f'hpm.cnt{i}', 't0', exp)
+        p.check(0, f'hpm.cnt{i}h', 't1', 0)
+    p.csrr('t0', 'hpmcounter3')
+    p.check(0, 'hpm.alias3', 't0', N_LD)
+    for i in (7, 8):                                    # timing-dependent: trace comparison only
+        p.csrr('t0', f'mhpmcounter{i}')
+        p.csrr('t1', f'mhpmcounter{i}h')
+
+    # 2. reads while counting (integer instructions), distances 0..9: trace comparison only
+    p.csrc('mcountinhibit', 's1')
+    for n in range(10):
+        p.csrr('t0', 'mhpmcounter6')
+        for _ in range(n):
+            p.add('s11', 'a3', 'a4')
+        p.csrr('t1', 'mhpmcounter6')
+        p.sub('t2', 't1', 't0')
+    # a write right after an event, and reads right after a write (counter 3 = loads)
+    p.li('t4', 0x12345670)
+    p.lw('t1', 's0', 0)
+    p.csrw('mhpmcounter3', 't4')
+    p.csrr('t0', 'mhpmcounter3')
+    p.lw('t1', 's0', 0)
+    p.csrr('t2', 'mhpmcounter3')
+    p.csrs('mcountinhibit', 's1')
+
+    # 3. carry from the low to the high half: loads, high = 5, low = 0xFFFFFFFE, then 4 loads
+    p.li('t4', 5)
+    p.li('t5', 0xFFFFFFFE)
+    p.csrw('mhpmcounter3h', 't4')
+    p.csrw('mhpmcounter3', 't5')
+    p.csrc('mcountinhibit', 's1')
+    for k in range(4):
+        p.lw('t1', 's0', 4 * k)
+    settle()
+    p.csrs('mcountinhibit', 's1')
+    p.csrr('t0', 'mhpmcounter3')
+    p.csrr('t1', 'mhpmcounter3h')
+    p.check(0, 'hpm.carry_lo', 't0', 2)
+    p.check(0, 'hpm.carry_hi', 't1', 6)
+
+    # 4. high write while the low half wraps: low = 0xFFFFFFFF, a load, then the high write (the load's event may
+    #    meet the write clock, which counts nothing): high exact, low by trace comparison
+    p.li('t4', 7)
+    p.li('t5', 0xFFFFFFFF)
+    p.csrw('mhpmcounter3', 't5')
+    p.csrc('mcountinhibit', 's1')
+    p.lw('t1', 's0', 0)
+    p.csrw('mhpmcounter3h', 't4')
+    settle()
+    p.csrs('mcountinhibit', 's1')
+    p.csrr('t0', 'mhpmcounter3')
+    p.csrr('t1', 'mhpmcounter3h')
+    p.check(0, 'hpm.whi_hi', 't1', 7)
+
+    # 5. mcycle across a carry of the low half: high = 3, low = 0xFFFFFFF0, then at least 40 clocks
+    p.li('t4', 3)
+    p.li('t5', 0xFFFFFFF0)
+    p.csrw('mcycleh', 't4')
+    p.csrw('mcycle', 't5')
+    p.csrr('t0', 'mcycle')                              # right after the write: trace comparison
+    for _ in range(40):
+        p.add('s11', 'a3', 'a4')
+    p.csrr('t1', 'mcycleh')
+    p.check(0, 'hpm.mcycle_hi', 't1', 4)
+    p.csrr('t0', 'mcycle')
+    p.csrr('t1', 'cycleh')
+    p.check(0, 'hpm.cycle_alias_hi', 't1', 4)
+    p.done()
+    _idle_harts(p, harts)
+
+
 # ============================================================================ PMP-PAGE, PMP-MMODE, PMP-FLUSH (G11d)
 # PMP encodings (RISC-V privileged specification, PMP chapter): cfg byte = L(7) | A(4:3) | X(2) | W(1) | R(0), A = 0 OFF,
 # 1 TOR, 3 NAPOT; NAPOT pmpaddr = (base >> 2) | (size / 8 - 1); TOR pmpaddr = top >> 2, the bottom is the previous
@@ -2003,7 +2137,8 @@ CASES = {'ZKN-FUNC': zkn_func, 'ZKN-HAZ': zkn_haz, 'AES-LAT': aes_lat, 'DIR-SET'
          'MUL-FUNC': mul_func, 'MUL-HAZ': mul_haz, 'MUL-STREAM': mul_stream, 'SBOX-ALL': sbox_all,
          'VIC-BUSY': vic_busy, 'FWD-ALL': fwd_all,
          'CNT-RW': cnt_rw, 'PMP-PAGE': pmp_page, 'PMP-MMODE': pmp_mmode, 'PMP-FLUSH': pmp_flush,
-         'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11, 'FDIV-RAND': fdiv_rand, 'FDIV-LAT': fdiv_lat, 'FLUSH-UC': flush_uc}
+         'PMP-FETCH': pmp_fetch, 'PTW-PMP': ptw_pmp, 'PTW-PMP-WR': ptw_pmp_wr, 'PF-PRIO': pf_prio, 'PF-AMO': pf_amo, 'TC-11': tc11, 'FDIV-RAND': fdiv_rand, 'FDIV-LAT': fdiv_lat, 'FLUSH-UC': flush_uc,
+         'HPM-RW': hpm_rw}
 
 
 if __name__ == '__main__':

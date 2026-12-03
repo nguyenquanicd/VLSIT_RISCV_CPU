@@ -8545,6 +8545,187 @@ The FDIV-RAND model was cross-checked with the host's IEEE binary32 division and
 - range checks;
 - 8.4.17 history and 8.4.18 status.
 
+### C.28 Timing options G20 (performance counters and PMU event sources) and G21 (page-table walker next address) (separate plan, version 1)
+
+#### C.28.1 Requirement
+
+User, 2026-12-03: "Viết plan G20, G21 vào Phần C". Part D (Section D.4) proposed G20 and G21:
+- G20: registered increment with an exact view for the performance and PMU counters, using the G10 technique.
+- G21: the next walk address of the page-table walker computed after a register, at a cost of +1 clock per walk level.
+
+Rules for this plan:
+- Each option gets a selection parameter (default 0), a specification with before/after figures, and tests.
+- No RTL change before approval.
+- Performance must not decrease.
+
+Evidence comes from two DC runs:
+- the 800 MHz TT run (Part F; 0.9615 ns, cell delay 26.5 ps);
+- the 600 MHz runs (Part A.13; 1.282 ns SS, 40.4 ps per cell).
+
+The RTL was read for this plan.
+
+#### C.28.2 G20: evidence
+
+At 800 MHz TT (all-pipe run, G10 not enabled; `all_violations.tsv` and `synth_timing_violate.rpt`) [measured]:
+
+| Group | Endpoints | Worst | Path | Cells |
+|---|---:|---:|---|---:|
+| P1: CVA6 event register (S11, `gen_event_reg.reg_events`) | 12 | −52 ps | Example from `i_cva6_icache_vaddr_q`: ITLB compare (about 20 cells) -> fetch PMP (`i_pmp_data_if`, 12 cells) -> I-cache miss (5 cells) -> event selector of `perf_counters` (2 cells). Other starts: `aes_valid_q` (6), `itlb_tags_q` (4) | 37 |
+| P2: counter self-loop (`generic_counter_q[i][k]` -> `generic_counter_q[i][63]`) | 12 | −20 ps | 64-bit increment and write multiplexer | — |
+| P3: `mcycle` self-loop (`cycle_q[12]` -> `cycle_q[63:62]`) | 4 | −42 ps | 64-bit increment | — |
+| P4: PMU source sampling (`gen_pmu_source_pipe.reg_sample_*`, TP2) | 7 | −52 ps | Detailed below | 41 |
+
+P4 endpoints:
+- `ccu_evt_count[9]`, same-line lock stall, −52 ps. `lsu_valid_q` -> load unit -> store buffer forwarding check -> HPDcache request and `hpdcache_ctrl` -> tile line-lock compare (`m_vlsit_riscv_cache_line_locks`) -> OR over tiles (`m_vlsit_riscv_coh_tile_array.sv:170`) -> CCU count (`m_vlsit_riscv_coh_fabric.sv:1073`) -> PMU sample register.
+- `ccu_evt_count[10]`, bank-conflict stall, −51 ps, from the sharer directory.
+- `ccu_evt_count[11]`, replacement, −27 ps, from the fabric context FSM.
+- `cva6_evt[0]`, L1 I-cache miss of both harts, −36 / −23 ps.
+
+At 600 MHz SS (`tp2`, PIPE 0, 1.282 ns; Part A.13, `ep_groups_tp0_tp1_tp2.json`) [measured]:
+- 24 clock-gate enables of `generic_counter_q` miss by −0.481 ns, about 12 cells.
+- Their path is `icache vaddr_q` -> MMU -> event -> counter enable (S11 is not in PIPE 0).
+- Part A.13 also counts "PMU counters 6" at −0.470 ns.
+
+Reading of the evidence:
+- P2 and P3 are the 64-bit increment of the counter itself. G10 has the same loop for `minstret` (`instret_q + inc_q`).
+- P1 and P4 end at a register that already exists (S11, or the TP2 PMU sample register). Only the event logic after the source and the path to the PMU can still be removed.
+- The source paths cross the fetch PMP (G11F) and the LSU (G18). Those options are implemented but were not enabled in the 800 MHz run.
+
+#### C.28.3 G20: design (`PARA_TIMING_G20 = 1`)
+
+**G20a: split counters with an exact view.** Applies to `mcycle`, `mhpmcounter3..8`, and `minstret` when G10 = 1.
+
+Registered state of each counter:
+
+| State | Meaning |
+|---|---|
+| `lo_q` | low 32 bits |
+| `hi_q` | high 32 bits |
+| `c_q` | carry pending into the high half |
+| `i_q` | pending increment (`mhpmcounter` only); `minstret` keeps G10's `inc_q` |
+
+`view = {hi_q, lo_q} + (c_q << 32) + i_q` is the counter value as seen by software:
+- `view.lo = lo_q + i_q` (mod 2^32);
+- `view.hi = hi_q + (c_q | carry(lo_q + i_q))`. At most one of the two terms is 1: increments are at most 2 per clock (`minstret`; 1 for the others), so a low wrap leaves `lo_q` at most 1 and the next low sum cannot carry. The high half therefore needs a single increment.
+
+| Clock | Update |
+|---|---|
+| no write | `lo_n = lo_q + i_q`; `c_n` = carry of that sum; `hi_n = hi_q + c_q`; `i_n` = today's increment condition (event, not `we_i`, not debug, not inhibited) |
+| write of the low half | `lo_n = wdata`; `hi_n = view.hi`; `c_n = 0`; `i_n = 0` |
+| write of the high half | `hi_n = wdata`; `lo_n = view.lo`; `c_n = 0`; `i_n = 0` |
+
+Why `view(t)` equals today's counter register `R(t)` in every clock:
+- Without a write, `view(t+1) = view(t) + inc(t)`, the same recurrence as `R(t+1) = R(t) + inc(t)`.
+- In a write clock, today's `perf_counters` suppresses every increment (`!we_i`, `perf_counters.sv:187`), and the written half replaces the half of `R(t) = view(t)`. G20a reproduces both, so no read is delayed and every value read is identical.
+- `minstret` with G10: G10's `inc_q` (0 to 2) takes the place of `i_q`; G10's write rule (a CSR write clock applies the increment `k` directly) is kept, applied to the halves [checked by G20-EQ].
+- `mcycle` has `i = 1` unless inhibited and needs no `i_q`: `view.lo = lo_q`, `view.hi = hi_q + c_q`.
+
+Effect:
+- The self-loop becomes a 32-bit increment, about 6 to 7 cells instead of 10 to 12 [estimate].
+- The counter clock-gate enable comes from registers (`i_q | c_q | write`), so the 600 MHz enable path ends at `i_q`.
+- The read multiplexer of `perf_counters` and `csr_regfile` gets one view incrementer per counter, in parallel with the CSR address decode, as for G10 [to be confirmed by DC].
+
+**G20b: event selection after a source register (PIPE_FULL only).** Today S11 registers the selected event: `reg_events <= mux(raw, mhpmevent_q)`. G20b instead:
+- registers the 22 raw sources (`raw_q`) and the selectors (`sel_q <= mhpmevent_q`);
+- selects `events_cnt = mux(raw_q, sel_q)`.
+
+This is the same value in every clock (`mux(raw(t-1), sel(t-1))`). The 2 cells of the selector leave the P1 path, and `raw_q` is shared with G20c.
+
+**G20c: PMU source registers moved to the source (TP2 only).** With `PARA_TIMING_PROFILE = 2` the PMU samples every source one clock before use (`gen_pmu_source_pipe`). G20c moves that register for the CVA6 events and the CCU counts to their source, without changing the clock in which the PMU counts them:
+- `perf_event_o` is exported from `raw_q` (G20b).
+- `m_vlsit_riscv_coh_fabric` registers `o_ccu_evt_count` (12 x 3 bits).
+- The PMU uses these two inputs without its own sample register. The other inputs (hart active, HPDcache, LLC, configuration) keep the PMU sample register.
+
+Effect: the inter-module route from the tile and the fabric to the PMU leaves the P4 paths, about 2 to 4 cells [estimate]. PMU counts are unchanged in every clock.
+
+Simulation-only checks:
+- `G20-EQ`: shadow counters computed with today's equations from the same inputs are compared every clock with the views (`mcycle`, `minstret`, `mhpmcounter3..8`).
+- `G20B-EQ`: `events_cnt` is compared with the S11 register computed in parallel.
+
+#### C.28.4 G21: analysis
+
+Evidence [measured, 600 MHz SS `tp2`]: 48 endpoints `i_ptw_ptw_pptr_q` at −0.337 ns, about 8.3 cells. The detailed paths of these endpoints are not in the reports, which hold the 400 worst paths per run. At 800 MHz TT, `ptw_pptr_q` has no violating endpoint.
+
+Source of the path [read from RTL, consistent with the Part A classification, which assigned `ptw_pptr_q` to the PMP option G11]. Without G24, `cva6_ptw.sv:669-673` closes a loop: `ptw_pptr_q` -> PMP check of the walker (`i_pmp_ptw`, 25 to 27 cells, Part A) -> `allow_access` -> `if (!ptw_allow) ptw_pptr_n = ptw_pptr_q` -> `ptw_pptr_q`.
+
+The other inputs of `ptw_pptr_n` are short:
+
+| Input | Source |
+|---|---|
+| PTE data | `data_rdata_q`, registered (`:761`) |
+| level | `ptw_lvl_q` |
+| virtual address | `vaddr_q` |
+| start of walk (IDLE) | `shared_tlb_access_q` and `shared_tlb_vaddr_q`. With `UseSharedTlb = 0` the hit is the walker's own update, also registered |
+
+G24, implemented in C.24, already cuts this loop: `ptw_allow = g24_allow_q`, the PMP result registered one clock before `PTE_LOOKUP` uses it (`:305`). It costs nothing except a replay when a PMP CSR write meets a walk.
+
+What remains on `ptw_pptr_q` is `data_rdata_q` -> PTE decode (valid, leaf, A/D/U) -> next-address multiplexer, about 8 to 10 cells [estimate].
+
+Proposal for G21:
+- No new RTL and no new parameter. G21 is closed as "covered by G24".
+- The +1 clock per walk level estimated in Part D is not spent.
+- Confirmation: the next DC run with `TIMING_G24 = 1` must show no `ptw_pptr_q` endpoint at 1.282 ns SS (and at 0.9615 ns TT).
+- Only if DC still shows `ptw_pptr_q` endpoints, a separate plan registers the PTE decode.
+
+#### C.28.5 Parameters
+
+| Parameter | Values | Carried as | Range check (TOP) |
+|---|---|---|---|
+| `PARA_TIMING_G20` | 0 (default), 1 | `VlsitG20` through the CPU tiles and `cva6.sv` to `csr_regfile.sv` and `perf_counters.sv`; `VlsitG20Pmu = G20 & (PARA_TIMING_PROFILE == 2)` to `perf_counters.sv` (export), `m_vlsit_riscv_coh_fabric.sv` and `m_vlsit_riscv_pmu.sv` (new parameter `PARA_TIMING_G20`, default 0) | 0 or 1; 1 requires `PARA_TIMING_PIPE = 3`, so that S11 exists and G20b is exact against it (`gen_bad_g20`) |
+| G21 | none | — | — |
+
+The `minstret` part of G20a acts only with G10 = 1; with G10 = 0 `minstret` stays unchanged. `m_vlsit_riscv_pmu.sv` (common, also used by the 64-bit build) is unchanged when its new parameter is 0. The synthesis server script must also pass `TIMING_G20`.
+
+#### C.28.6 Impact
+
+| Item | G20 | G21 |
+|---|---|---|
+| Endpoints addressed | 800 MHz TT: P2 + P3 (16) fully; P1 and P4 (19) by about 2 to 4 cells, enough for the 2-cell deficit at TT [estimate]. 600 MHz SS: the 24 counter clock-gate enables | 48 at 600 MHz SS, through G24 |
+| Cycle behavior | identical in every clock: counter values, PMU counts and traces | identical (G24 is already cycle-exact except for the PMP-write replay) |
+| Performance | 0 | 0 (Part D estimated +0.1 % for the walk-level register; not needed) |
+| Area | per counter: 1 carry flip-flop, 1 increment flip-flop, a view incrementer; G20b: 22 + 30 flip-flops per hart; G20c: 36 flip-flops in the fabric, minus the PMU sample registers of the same signals. About 1,500 to 2,000 gates per hart [estimate] | 0 |
+| Files | `perf_counters.sv`, `csr_regfile.sv`, `cva6.sv` (pipeline copies), both CPU tiles, tile array, `m_vlsit_riscv_coh_fabric.sv`, `m_vlsit_riscv_coh_tile_array.sv` (parameter pass), cluster core, TOP, `m_vlsit_riscv_pmu.sv` (common) | none (report and HDS text only) |
+| Residual | P1 and P4 keep the source paths (fetch PMP, LSU forwarding, line-lock compare). These are shortened by G11F and G18, and by G23 for the directory side. If the next DC run with all options shows them, they belong to those families | — |
+
+#### C.28.7 Test plan
+
+| Test | Kind | Expected |
+|---|---|---|
+| `G20-EQ`, `G20B-EQ` (simulation only) | feature | 0 mismatches in every run |
+| HPM-RW (new). Program `mhpmevent3..8` with loads, stores, branches, integer instructions, calls and returns, and exceptions (counts known from the program), and I-cache accesses and pipeline bubbles. Read every counter at distances 0 to 9 after a write. Cover: low-half carry (low written to 0xFFFFFFF0 to 0xFFFFFFFF), high write with a wrapping low half, `mcountinhibit` set and clear, a write in a clock with a pending event, `mcycle` low/high across a carry, user aliases | feature | Program-determined counts are exact. Every value read is identical with G20 = 0 and 1 (committed traces compared) |
+| CNT-RW (existing) with G10 = 1 and G20 = 1 | regression | pass; `minstret` reads unchanged |
+| TC-11 (cluster PMU through AXI4-Lite) with TP2 | regression | PMU counts identical with G20 = 0 and 1 |
+| `suite_g.py` with G20 on top of all options; trace comparison (`g12_trace_cmp.py`); lint matrix (TEST-114 script) | regression | Traces identical for every test. 0 warnings, 0 errors |
+| G21 | DC only | no `ptw_pptr_q` endpoint with `TIMING_G24 = 1` |
+
+On this host only lint and 2-hart builds are run (memory: small jobs only). The 4-hart and full-option runs go to the user's machine.
+
+#### C.28.8 Specification update
+
+RV32 HDS Section 8.4:
+- parameter table and option summary for G20;
+- range check `gen_bad_g20`;
+- new Section 8.4.27 (G20) with Figure 8.4-AB: split counter with the view, event register before the selector, PMU source register at the source; before and after;
+- 8.4.18: G21 marked "covered by G24 (8.4.23)", with Figure 8.4-AC showing the `ptw_pptr_q` loop through the PMP before and after G24;
+- 8.4.17 change history.
+
+Report Part G: tables G.1.3 and G.2.
+
+#### C.28.9 Decisions requested
+
+| # | Question | Proposal |
+|---|---|---|
+| 1 | G21: close it as covered by G24 (no RTL, no parameter), confirmed by the next DC run | yes |
+| 2 | G20 requires `PARA_TIMING_PIPE = 3`, and its PMU part acts only with `PARA_TIMING_PROFILE = 2` | yes; these are the settings of the timing build |
+| 3 | G20 also splits `minstret` when G10 = 1 (its 64-bit loop is the same as `mcycle`'s) | yes |
+| 4 | G20c changes the common PMU file `m_vlsit_riscv_pmu.sv` behind a parameter (default 0, 64-bit build unchanged) | yes |
+
+Do you approve plan version 1 of these items (G20 as described, with its parameter, and G21 closed as covered by G24), including the listed RTL files, the proposed behavior, the tests, and the validation commands? Reply APPROVE, REVISE, or STOP.
+
+#### C.28.10 Approval
+
+The user approved plan version 1 on 2026-12-03 ("APPROVE"), with the proposals of C.28.9 (G21 closed as covered by G24; G20 requires PIPE 3, PMU part only with TP2; `minstret` split with G10; common PMU file changed behind a parameter).
+
 ## Phần D. Phân tích để đóng 100 % timing: 600 MHz có margin 30 % và 1 GHz có margin
 
 Ngày: 2026-12-01. Phạm vi: cluster 32-bit, build pipeline `rtl/pipe_profile` (đến commit `10cc62c`). Đây là phân tích và đề xuất, **chưa sửa RTL**; mỗi fix sẽ có plan riêng và cần APPROVE. Mọi số timing là **ước lượng từ path của lần chạy DC tp2** (HHGrace 40LP, M31 HSSC1200 LVT, SS 0,99 V 125 °C, 40,4 ps mỗi cell, clock-to-Q 92 ps); số CPI là **mô hình bậc một** (`timing_closure_2026-12-01/scripts/cpi_model.py`). Dữ liệu: `timing_analysis_rv32_2026-11-29/data/margin30_coverage_v2_tp2.log`, `deficit_tp2.log`.

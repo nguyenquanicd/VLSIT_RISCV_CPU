@@ -16,6 +16,8 @@
  *              Carry PARA_TIMING_G14A to the coherence fabric.
  * 2026-11-29 - Modified by Quan Nguyen and Codex - VLSI Technology page:
  *              Carry PARA_TIMING_G6 to the coherence fabric.
+ * 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              Carry PARA_TIMING_G20_PMU to the coherence fabric (report C.28).
  */
 `timescale 1ns/1ps
 
@@ -44,6 +46,11 @@ module m_vlsit_riscv_coh_tile_array #(
   // Parameter values: 0 through 3; default is 0.
   // Parameter unit: profile index.
   parameter logic [31:0] PARA_TIMING_PIPE = 32'd0,
+  // Parameter Description: G20 PMU part, derived in the cluster core (PARA_TIMING_G20 = 1 and PARA_TIMING_PROFILE = 2): the
+  // CCU event counts are registered at the fabric output; the PMU does not sample them again.
+  // Parameter values: 0 = off, 1 = on.
+  // Parameter unit: mode.
+  parameter logic [31:0] PARA_TIMING_G20_PMU = 32'd0,
   // Parameter Description: compile-time option G3, request stages for the directory update and cancel.
   // Parameter values: 0 = off, 1 = on (both operations are applied one clock after they are accepted).
   // Parameter unit: mode.
@@ -249,6 +256,7 @@ module m_vlsit_riscv_coh_tile_array #(
   m_vlsit_riscv_coh_fabric #(
     .PARA_DIR_SYNC_READ(PARA_DIR_SYNC_READ),
     .PARA_TIMING_PIPE(PARA_TIMING_PIPE),
+    .PARA_TIMING_G20_PMU(PARA_TIMING_G20_PMU),
     .PARA_TIMING_G3(PARA_TIMING_G3),
     .PARA_TIMING_G14A(PARA_TIMING_G14A),
     .PARA_TIMING_G6(PARA_TIMING_G6),

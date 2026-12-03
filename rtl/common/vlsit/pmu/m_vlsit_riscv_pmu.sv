@@ -10,6 +10,9 @@
  *              Add optional event/counter pipeline and drain-aware snapshot timing.
  * History      : Quan Nguyen and Codex - VLSI Technology page.
  *                DEC-045: Add optional cluster boundary timing profile support.
+ * 2026-12-03 - Modified by Quan Nguyen and Claude - VLSI Technology page:
+ *              PARA_TIMING_G20 (pipeline build, report C.28): with the boundary profile, the CVA6 events and the CCU
+ *              event counts arrive registered at their source and are used without a second sample register.
  */
 `timescale 1ns/1ps
 
@@ -30,6 +33,10 @@ module m_vlsit_riscv_pmu #(
   // Parameter values: 0 = baseline, 1 = selected events, 2 = source and overflow.
   // Parameter unit: profile index
   parameter logic [31:0] PARA_TIMING_PROFILE = 32'd0,
+  // Parameter Description: G20 PMU part; 1 only with PARA_TIMING_PROFILE = 2 (sources registered at the source).
+  // Parameter values: 0 = off, 1 = on; default is 0.
+  // Parameter unit: mode
+  parameter logic [31:0] PARA_TIMING_G20 = 32'd0,
   localparam logic [31:0] LPARA_TIMING_TILE = 32'd1,
   localparam logic [31:0] LPARA_TIMING_PROFILE_BOUNDARY = 32'd2,
   localparam logic [31:0] LPARA_CVA6_EVT_NUM = 32'd22,
@@ -135,10 +142,11 @@ module m_vlsit_riscv_pmu #(
     end
 
     assign w_sample_hart_active = reg_sample_hart_active;
-    assign w_sample_cva6_evt = reg_sample_cva6_evt;
+    // G20: the CVA6 events and the CCU counts are already registered at the source (same clock as this register)
+    assign w_sample_cva6_evt = (PARA_TIMING_G20 != 32'd0) ? i_cva6_evt : reg_sample_cva6_evt;
     assign w_sample_hpdcache_evt = reg_sample_hpdcache_evt;
     assign w_sample_llc_evt = reg_sample_llc_evt;
-    assign w_sample_ccu_evt_count = reg_sample_ccu_evt_count;
+    assign w_sample_ccu_evt_count = (PARA_TIMING_G20 != 32'd0) ? i_ccu_evt_count : reg_sample_ccu_evt_count;
     assign w_sample_pmu_evt_event_id = reg_sample_pmu_evt_event_id;
     assign w_sample_pmu_evt_scope = reg_sample_pmu_evt_scope;
     assign w_sample_pmu_evt_en = reg_sample_pmu_evt_en;
@@ -153,6 +161,11 @@ module m_vlsit_riscv_pmu #(
     assign w_sample_pmu_evt_scope = i_pmu_evt_scope;
     assign w_sample_pmu_evt_en = i_pmu_evt_en;
     assign w_irq_ovf = w_pmu_cnt_ovf;
+  end
+
+  if ((PARA_TIMING_G20 > 32'd1) || ((PARA_TIMING_G20 != 32'd0) && (PARA_TIMING_PROFILE != LPARA_TIMING_PROFILE_BOUNDARY)))
+  begin : gen_bad_g20
+    $error("PARA_TIMING_G20 must be 0 or 1 and requires PARA_TIMING_PROFILE = 2");
   end
 
   // Pack native CVA6 and HPDcache event taps in the workbook's per-hart order.
