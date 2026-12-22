@@ -1,0 +1,35 @@
+== debug_mode: connect 7, decl 1, read 3
+  cva6.sv:555  read    assign                   assign debug_mode_o = debug_mode;
+  cva6.sv:800  decl    always_ff                logic debug_mode;
+  cva6.sv:936  connect atomic_inflight_ff       .debug_mode_i       (debug_mode),
+  cva6.sv:988  connect atomic_inflight_ff       .debug_mode_i           (debug_mode),
+  cva6.sv:1233  connect assign                   .debug_mode_i(debug_mode),
+  cva6.sv:1549  connect assign                   .debug_mode_o                       (debug_mode),
+  cva6.sv:1625  connect assign                   .debug_mode_i  (debug_mode),
+  cva6.sv:2236  connect assign                   .debug_mode(debug_mode),
+  cva6.sv:2257  read    always_ff                if (CVA6Cfg.DebugEn && debug_mode) mode = "D";
+  cva6.sv:2275  read    always_ff                if (CVA6Cfg.DebugEn && debug_mode) begin
+  cva6.sv:2340  connect assign                   .debug_mode_i(debug_mode),
+  NOTE: no assignment found; debug_mode is an input or driven elsewhere
+== dcache_flush_ack_cache_ctrl: connect 4, decl 1, read 2
+  cva6.sv:709  read    assign                   assign commit_cmo_done = (commit_cmo_op == 2'd3) ? (fence_scan_active && dcache_flush_ack_
+  cva6.sv:721  read    always_ff                if (fence_scan_active && dcache_flush_ack_cache_ctrl) fence_scan_active <= 1'b0;
+  cva6.sv:865  decl    always_ff                logic dcache_flush_ack_cache_ctrl;
+  cva6.sv:1680  connect assign                   .flush_dcache_ack_i    (dcache_flush_ack_cache_ctrl),
+  cva6.sv:1777  connect assign                   .dcache_flush_ack_o(dcache_flush_ack_cache_ctrl),
+  cva6.sv:1876  connect assign                   .dcache_flush_ack_o   (dcache_flush_ack_cache_ctrl),
+  cva6.sv:1990  connect assign                   .dcache_flush_ack_o(dcache_flush_ack_cache_ctrl),
+  NOTE: no assignment found; dcache_flush_ack_cache_ctrl is an input or driven elsewhere
+== w_va_q: assign 2, decl 1, read 3
+  cva6_mmu.sv:956  read    assign                   ((lsu_va_a_i[CVA6Cfg.VLEN-1:2] | lsu_va_b_i[CVA6Cfg.VLEN-1:2]) & ~w_va_q);
+  cva6_mmu.sv:957  read    assign                   assign g18_w_match = ((lsu_va_a_i[CVA6Cfg.VLEN-1:2] ^ lsu_va_b_i[CVA6Cfg.VLEN-1:2] ^ w_va_
+  cva6_mmu.sv:963  read    assign                   assign g18_w_match = (w_va_q == lsu_vaddr_i[CVA6Cfg.VLEN-1:2]);
+  cva6_mmu.sv:980  decl    p_pc_lookup              logic [CVA6Cfg.VLEN-3:0] w_va_q;
+  cva6_mmu.sv:1324  assign  p_ff_w                   w_va_q    <= '0;
+  cva6_mmu.sv:1334  assign  p_ff_w                   w_va_q    <= x_va_q;
+== parameter branches in csr_regfile.sv: lines 3453
+== parameter branches in cva6_ptw.sv: lines 195
+== parameter branches in cva6_tlb.sv: lines 159
+== parameter branches in ex_stage.sv: lines 570, 911
+== parameter branches in issue_read_operands.sv: lines 1108
+RESULT: 24 references in 13 files

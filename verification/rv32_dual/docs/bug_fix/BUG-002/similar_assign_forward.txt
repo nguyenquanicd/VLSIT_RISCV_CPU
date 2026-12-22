@@ -1,0 +1,3 @@
+== rtl\common\modified\cva6\core\cva6.sv (1)
+  497: assign debug_mode_o = debug_mode;
+RESULT: 1 hits in 85 files

@@ -931,6 +931,7 @@ module cva6_mmu
     logic [SubPtrW-1:0] sub_rr_q;
     logic pc_hit;
     logic [2:0] pc_sum;
+    logic [CVA6Cfg.VLEN-3:0] w_va_q;
 
     // G18: page and word compares on the address, or sum-addressed on its two addends
     logic [NPc-1:0] g18_pc_match;
@@ -977,7 +978,6 @@ module cva6_mmu
 
     // ---- exact-access entry (one word of a non-uniform 4 KiB page)
     logic w_v_q, w_st_q, w_tr_q, w_cls_q, w_allow_q;
-    logic [CVA6Cfg.VLEN-3:0] w_va_q;
     logic [AW-1:0] w_asid_q;
     logic w_hit;
     assign w_hit = w_v_q && g18_w_match && (w_st_q == lsu_is_store_i) &&

@@ -266,6 +266,7 @@ module axi_demux_simple #(
     //--------------------------------------
     logic [cf_math_pkg::idx_width(NoMstPorts)-1:0] b_idx;
 
+    logic selected_b_valid;
     // Arbitration of the different B responses
     rr_arb_tree #(
       .NumIn    ( NoMstPorts ),
@@ -286,7 +287,6 @@ module axi_demux_simple #(
       .idx_o  ( b_idx              )
     );
 
-    logic selected_b_valid;
     assign slv_resp_o.b_valid = selected_b_valid;
     always_comb begin
       if (selected_b_valid) begin
@@ -387,6 +387,7 @@ module axi_demux_simple #(
 
     logic [cf_math_pkg::idx_width(NoMstPorts)-1:0] r_idx;
 
+    logic selected_r_valid;
     // Arbitration of the different r responses
     rr_arb_tree #(
       .NumIn    ( NoMstPorts ),
@@ -407,7 +408,6 @@ module axi_demux_simple #(
       .idx_o  ( r_idx              )
     );
 
-    logic selected_r_valid;
     assign slv_resp_o.r_valid = selected_r_valid;
     always_comb begin
       if (selected_r_valid) begin

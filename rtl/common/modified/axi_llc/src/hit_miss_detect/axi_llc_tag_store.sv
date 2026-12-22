@@ -193,6 +193,12 @@ module axi_llc_tag_store #(
   assign pending_full = pending_valid_q[pending_write_q];
   assign pending_push = busy_q && req_q.mode == axi_llc_pkg::Lookup
                         && res_valid && res_ready && !res.hit;
+  logic maint_pending_q, maint_result_q, maint_error_q;
+  index_t maint_index_q;
+  way_ind_t maint_way_q;
+  tag_data_t maint_tag_q;
+  logic [1:0] maint_op_q;
+  logic maint_finish;
   // A full-table miss must not prevent the SRAM commit that frees its slot.
   // During this stall there is no outgoing lookup response or new SRAM read.
   assign pending_pop = (!busy_q || (req_q.mode == axi_llc_pkg::Lookup && pending_full &&
@@ -309,12 +315,6 @@ module axi_llc_tag_store #(
     end
   end
 
-  logic maint_pending_q, maint_result_q, maint_error_q;
-  index_t maint_index_q;
-  way_ind_t maint_way_q;
-  tag_data_t maint_tag_q;
-  logic [1:0] maint_op_q;
-  logic maint_finish;
   assign maint_finish = maint_pending_q && maint_result_q && !busy_q;
   assign maint_done_o = maint_finish;
   assign maint_error_o = maint_error_q;

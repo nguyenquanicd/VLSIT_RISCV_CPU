@@ -1,0 +1,151 @@
+== st2_flush_alloc_nline_q: assign 2, read 4
+  hpdcache_ctrl.sv:415  read    ordinary_flush_completion_ff (flush_ack_nline_i == st2_flush_alloc_nline_q)) begin
+  hpdcache_ctrl.sv:426  read    ordinary_flush_completion_ff hpdcache_nline_t         st2_flush_alloc_nline_q;
+  hpdcache_ctrl.sv:1238  assign  always_ff                st2_flush_alloc_nline_q <= '0;
+  hpdcache_ctrl.sv:1264  assign  always_ff                st2_flush_alloc_nline_q <= st1_dir_hit ? st1_req_nline   : st1_victim_nline;
+  hpdcache_ctrl.sv:1327  read    p_com_probe_pipeline_busy ((st2_flush_alloc_nline_q == coh_probe_query_nline_i) ||
+  hpdcache_ctrl.sv:2091  read    assign                   assign flush_alloc_nline_o = st2_flush_alloc_nline_q;
+== selected_b_valid: connect 1, decl 1, read 2
+  axi_demux_simple.sv:284  connect assign                   .req_o  ( selected_b_valid ),
+  axi_demux_simple.sv:289  decl    assign                   logic selected_b_valid;
+  axi_demux_simple.sv:290  read    assign                   assign slv_resp_o.b_valid = selected_b_valid;
+  axi_demux_simple.sv:292  read    always_comb              if (selected_b_valid) begin
+  NOTE: no assignment found; selected_b_valid is an input or driven elsewhere
+== selected_r_valid: connect 1, decl 1, read 2
+  axi_demux_simple.sv:405  connect assign                   .req_o  ( selected_r_valid   ),
+  axi_demux_simple.sv:410  decl    assign                   logic selected_r_valid;
+  axi_demux_simple.sv:411  read    assign                   assign slv_resp_o.r_valid = selected_r_valid;
+  axi_demux_simple.sv:413  read    always_comb              if (selected_r_valid) begin
+  NOTE: no assignment found; selected_r_valid is an input or driven elsewhere
+== amo_op_q: assign 2, connect 1, read 4
+  store_unit.sv:143  read    assign                   assign result_o = (CVA6Cfg.RVA && (amo_op_q != AMO_NONE))
+  store_unit.sv:165  read    assign                   amo_t amo_op_d, amo_op_q;
+  store_unit.sv:357  read    assign                   assign store_buffer_valid = st_valid & (!CVA6Cfg.RVA || (amo_op_q == AMO_NONE));
+  store_unit.sv:358  read    assign                   assign amo_buffer_valid = st_valid & (CVA6Cfg.RVA && (amo_op_q != AMO_NONE));
+  store_unit.sv:415  connect assign                   .amo_op_i          (amo_op_q),
+  store_unit.sv:439  assign  always_ff                amo_op_q       <= AMO_NONE;
+  store_unit.sv:448  assign  always_ff                amo_op_q       <= amo_op_d;
+== st_vaddr_q: assign 2, connect 1, decl 1, read 1
+  store_unit.sv:144  read    assign                   ? CVA6Cfg.XLEN'($signed(st_vaddr_q)) : lsu_ctrl_i.data;
+  store_unit.sv:162  decl    assign                   logic [CVA6Cfg.VLEN-1:0] st_vaddr_q;
+  store_unit.sv:391  connect assign                   .vaddr_i              (st_vaddr_q),
+  store_unit.sv:436  assign  always_ff                st_vaddr_q     <= '0;
+  store_unit.sv:445  assign  always_ff                st_vaddr_q     <= lsu_ctrl_i.vaddr;
+== maint_finish: assign 1, decl 1, read 4
+  axi_llc_tag_store.sv:200  read    assign                   && !maint_finish && pending_valid_q[pending_read_q]
+  axi_llc_tag_store.sv:317  decl    always_ff                logic maint_finish;
+  axi_llc_tag_store.sv:318  assign  assign                   assign maint_finish = maint_pending_q && maint_result_q && !busy_q;
+  axi_llc_tag_store.sv:319  read    assign                   assign maint_done_o = maint_finish;
+  axi_llc_tag_store.sv:344  read    always_ff                if (maint_finish) begin
+  axi_llc_tag_store.sv:499  read    proc_macro_ctrl          if (maint_finish) begin
+== maint_pending_q: assign 5, decl 2, read 14
+  axi_llc_top.sv:450  decl    always_comb              logic maint_pending_q, maint_busy_q;
+  axi_llc_top.sv:454  read    assign                   assign ax_desc[axi_llc_pkg::ConfigUnit] = maint_pending_q ? maint_desc_q : config_desc;
+  axi_llc_top.sv:455  read    assign                   assign ax_desc_valid[axi_llc_pkg::ConfigUnit] = maint_pending_q || config_desc_valid;
+  axi_llc_top.sv:456  read    assign                   assign config_desc_ready = !maint_pending_q && ax_desc_ready[axi_llc_pkg::ConfigUnit];
+  axi_llc_top.sv:459  assign  always_ff                maint_pending_q <= 1'b0;
+  axi_llc_top.sv:464  assign  always_ff                maint_pending_q <= 1'b1;
+  axi_llc_top.sv:471  read    always_ff                if (maint_pending_q && ax_desc_ready[axi_llc_pkg::ConfigUnit]) maint_pending_q <= 1'b0;
+  axi_llc_tag_store.sv:207  read    always_comb              if (maint_pending_q && req_i.index == maint_index_q)
+  axi_llc_tag_store.sv:209  read    always_comb              if (maint_pending_q && maint_result_q) request_blocked_req = 1'b1;
+  axi_llc_tag_store.sv:210  read    always_comb              if (req_i.mode == axi_llc_pkg::Bist && ((|pending_valid_q) || maint_pending_q))
+  axi_llc_tag_store.sv:223  read    always_comb              if (maint_pending_q && lookahead_index_i == maint_index_q)
+  axi_llc_tag_store.sv:225  read    always_comb              if (maint_pending_q && maint_result_q) request_blocked_la = 1'b1;
+  axi_llc_tag_store.sv:226  read    always_comb              if (lookahead_bist_i && ((|pending_valid_q) || maint_pending_q))
+  axi_llc_tag_store.sv:312  decl    always_ff                logic maint_pending_q, maint_result_q, maint_error_q;
+  axi_llc_tag_store.sv:318  read    assign                   assign maint_finish = maint_pending_q && maint_result_q && !busy_q;
+  axi_llc_tag_store.sv:323  assign  always_ff                maint_pending_q <= 1'b0;
+  axi_llc_tag_store.sv:332  assign  always_ff                maint_pending_q <= 1'b1;
+  axi_llc_tag_store.sv:340  read    always_ff                if (maint_pending_q && maint_wb_done_i) begin
+  axi_llc_tag_store.sv:345  assign  always_ff                maint_pending_q <= 1'b0;
+  axi_llc_tag_store.sv:436  read    proc_macro_ctrl          if ((|ram_rvalid) | (|ram_rvalid_q)) res_valid = !maint_pending_q;
+  axi_llc_tag_store.sv:539  read    p_c23_llc_sva            maint_pending_q, flush_wait_q, req_i.index);
+== maint_index_q: assign 2, read 4
+  axi_llc_tag_store.sv:207  read    always_comb              if (maint_pending_q && req_i.index == maint_index_q)
+  axi_llc_tag_store.sv:223  read    always_comb              if (maint_pending_q && lookahead_index_i == maint_index_q)
+  axi_llc_tag_store.sv:313  read    always_ff                index_t maint_index_q;
+  axi_llc_tag_store.sv:326  assign  always_ff                maint_index_q <= '0;
+  axi_llc_tag_store.sv:335  assign  always_ff                maint_index_q <= req_q.index;
+  axi_llc_tag_store.sv:506  read    proc_macro_ctrl          ram_index = maint_index_q;
+== maint_result_q: assign 4, decl 1, read 3
+  axi_llc_tag_store.sv:209  read    always_comb              if (maint_pending_q && maint_result_q) request_blocked_req = 1'b1;
+  axi_llc_tag_store.sv:225  read    always_comb              if (maint_pending_q && maint_result_q) request_blocked_la = 1'b1;
+  axi_llc_tag_store.sv:312  decl    always_ff                logic maint_pending_q, maint_result_q, maint_error_q;
+  axi_llc_tag_store.sv:318  read    assign                   assign maint_finish = maint_pending_q && maint_result_q && !busy_q;
+  axi_llc_tag_store.sv:324  assign  always_ff                maint_result_q <= 1'b0;
+  axi_llc_tag_store.sv:333  assign  always_ff                maint_result_q <= 1'b0;
+  axi_llc_tag_store.sv:341  assign  always_ff                maint_result_q <= 1'b1;
+  axi_llc_tag_store.sv:346  assign  always_ff                maint_result_q <= 1'b0;
+== cmo_complete_q: assign 3, decl 1, read 7
+  commit_stage.sv:173  read    assign                   assign fence_icache_req_o = fence_sync_o && cmo_complete_q && !cmo_error_q && !fence_icach
+  commit_stage.sv:183  decl    always_ff                logic cmo_busy_q, cmo_complete_q, cmo_error_q, cmo_offer_q;
+  commit_stage.sv:193  read    assign                   assign cmo_active_o = cmo_offer_q || cmo_busy_q || cmo_complete_q;
+  commit_stage.sv:211  assign  always_ff                cmo_complete_q <= 1'b0;
+  commit_stage.sv:229  assign  always_ff                cmo_complete_q <= 1'b1;
+  commit_stage.sv:233  read    always_ff                if (cmo_complete_q && cmo_head && !halt_i && (cmo_error_q || !fence_sync_o || fence_icache
+  commit_stage.sv:234  assign  always_ff                cmo_complete_q <= 1'b0;
+  commit_stage.sv:265  read    csr_payload_head_eligibility ? (cmo_complete_q && !cmo_error_q && !commit_drop_i[0]) : commit_lsu_ready_i;
+  commit_stage.sv:359  read    commit                   commit_ack_o[0] = cmo_complete_q && !cmo_error_q && !commit_drop_i[0];
+  commit_stage.sv:535  read    commit                   if (cmo_complete_q && !cmo_error_q && fence_icache_complete_q && !halt_i && !commit_drop_i
+  commit_stage.sv:646  read    exception_handling       if (cmo_complete_q && cmo_error_q && cmo_head && !halt_i) begin
+== cmo_error_q: assign 3, decl 1, read 6
+  commit_stage.sv:173  read    assign                   assign fence_icache_req_o = fence_sync_o && cmo_complete_q && !cmo_error_q && !fence_icach
+  commit_stage.sv:183  decl    always_ff                logic cmo_busy_q, cmo_complete_q, cmo_error_q, cmo_offer_q;
+  commit_stage.sv:212  assign  always_ff                cmo_error_q <= 1'b0;
+  commit_stage.sv:230  assign  always_ff                cmo_error_q <= cmo_error_i;
+  commit_stage.sv:233  read    always_ff                if (cmo_complete_q && cmo_head && !halt_i && (cmo_error_q || !fence_sync_o || fence_icache
+  commit_stage.sv:235  assign  always_ff                cmo_error_q <= 1'b0;
+  commit_stage.sv:265  read    csr_payload_head_eligibility ? (cmo_complete_q && !cmo_error_q && !commit_drop_i[0]) : commit_lsu_ready_i;
+  commit_stage.sv:359  read    commit                   commit_ack_o[0] = cmo_complete_q && !cmo_error_q && !commit_drop_i[0];
+  commit_stage.sv:535  read    commit                   if (cmo_complete_q && !cmo_error_q && fence_icache_complete_q && !halt_i && !commit_drop_i
+  commit_stage.sv:646  read    exception_handling       if (cmo_complete_q && cmo_error_q && cmo_head && !halt_i) begin
+== cmo_eligible: assign 1, decl 1, read 2
+  commit_stage.sv:177  read    always_ff                if (cmo_eligible) begin fence_icache_issued_q <= 0; fence_icache_complete_q <= 0; end
+  commit_stage.sv:184  decl    always_ff                logic cmo_eligible;
+  commit_stage.sv:194  assign  assign                   assign cmo_eligible = cmo_head && !cmo_active_o && !halt_i
+  commit_stage.sv:215  read    always_ff                if (cmo_eligible) begin
+== wb_tag_commit: connect 2, decl 1
+  axi_llc_top.sv:700  connect assign                   .wb_commit_i(wb_tag_commit),
+  axi_llc_top.sv:735  decl    assign                   logic wb_tag_commit;
+  axi_llc_top.sv:772  connect assign                   .wb_commit_o(wb_tag_commit),
+  NOTE: no assignment found; wb_tag_commit is an input or driven elsewhere
+== wb_tag_error: connect 2, decl 1
+  axi_llc_top.sv:701  connect assign                   .wb_error_i(wb_tag_error),
+  axi_llc_top.sv:736  decl    assign                   logic wb_tag_error;
+  axi_llc_top.sv:773  connect assign                   .wb_error_o(wb_tag_error),
+  NOTE: no assignment found; wb_tag_error is an input or driven elsewhere
+== debug_mode: connect 7, decl 1, read 3
+  cva6.sv:497  read    assign                   assign debug_mode_o = debug_mode;
+  cva6.sv:742  decl    always_ff                logic debug_mode;
+  cva6.sv:873  connect atomic_inflight_ff       .debug_mode_i       (debug_mode),
+  cva6.sv:925  connect atomic_inflight_ff       .debug_mode_i           (debug_mode),
+  cva6.sv:1152  connect assign                   .debug_mode_i(debug_mode),
+  cva6.sv:1457  connect assign                   .debug_mode_o                       (debug_mode),
+  cva6.sv:1525  connect assign                   .debug_mode_i  (debug_mode),
+  cva6.sv:2133  connect assign                   .debug_mode(debug_mode),
+  cva6.sv:2154  read    always_ff                if (CVA6Cfg.DebugEn && debug_mode) mode = "D";
+  cva6.sv:2172  read    always_ff                if (CVA6Cfg.DebugEn && debug_mode) begin
+  cva6.sv:2237  connect assign                   .debug_mode_i(debug_mode),
+  NOTE: no assignment found; debug_mode is an input or driven elsewhere
+== dcache_flush_ack_cache_ctrl: connect 4, decl 1, read 2
+  cva6.sv:651  read    assign                   assign commit_cmo_done = (commit_cmo_op == 2'd3) ? (fence_scan_active && dcache_flush_ack_
+  cva6.sv:663  read    always_ff                if (fence_scan_active && dcache_flush_ack_cache_ctrl) fence_scan_active <= 1'b0;
+  cva6.sv:802  decl    always_ff                logic dcache_flush_ack_cache_ctrl;
+  cva6.sv:1580  connect assign                   .flush_dcache_ack_i    (dcache_flush_ack_cache_ctrl),
+  cva6.sv:1677  connect assign                   .dcache_flush_ack_o(dcache_flush_ack_cache_ctrl),
+  cva6.sv:1773  connect assign                   .dcache_flush_ack_o   (dcache_flush_ack_cache_ctrl),
+  cva6.sv:1887  connect assign                   .dcache_flush_ack_o(dcache_flush_ack_cache_ctrl),
+  NOTE: no assignment found; dcache_flush_ack_cache_ctrl is an input or driven elsewhere
+== parameter branches in alu.sv: lines 72, 188
+== parameter branches in cva6_hpdcache_if_adapter.sv: lines 86
+== parameter branches in cva6_hpdcache_subsystem_axi_arbiter.sv: lines 172
+== parameter branches in cva6_hpdcache_wrapper.sv: lines 254, 352
+== parameter branches in csr_regfile.sv: lines 3118
+== parameter branches in cva6_shared_tlb.sv: lines 223, 251, 735
+== parameter branches in cva6_tlb.sv: lines 110
+== parameter branches in ex_stage.sv: lines 473, 796
+== parameter branches in issue_read_operands.sv: lines 974
+== parameter branches in load_unit.sv: lines 145
+== parameter branches in hpdcache_memctrl.sv: lines 460
+== parameter branches in hpdcache_mem_resp_demux.sv: lines 102
+RESULT: 116 references in 85 files

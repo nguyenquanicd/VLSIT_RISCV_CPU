@@ -685,6 +685,8 @@ module axi_llc_top #(
     .data_o  ( spill_desc    )
   );
 
+  logic wb_tag_commit;
+  logic wb_tag_error;
   axi_llc_hit_miss #(
     .Cfg             ( Cfg             ),
     .AxiCfg          ( AxiCfg          ),
@@ -732,8 +734,6 @@ module axi_llc_top #(
     .bist_valid_o   ( bist_valid   )
   );
 
-  logic wb_tag_commit;
-  logic wb_tag_error;
 
   axi_llc_evict_unit #(
     .Cfg       ( Cfg           ),

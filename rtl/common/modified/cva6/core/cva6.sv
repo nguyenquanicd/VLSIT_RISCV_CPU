@@ -491,6 +491,7 @@ module cva6
   logic [CVA6Cfg.NrCommitPorts-1:0] commit_macro_ack;
   logic mbe;  // determines the data endian-ness of the processor
   logic [21:0] perf_event_vlsit;
+  logic debug_mode;
 
   // Route the raw source event vector to the tile boundary.
   assign perf_event_o = perf_event_vlsit;
@@ -646,6 +647,7 @@ module cva6
   logic fence_line_valid,fence_error;
   logic [CVA6Cfg.PLEN-5:0] fence_line,fence_error_line;
   logic [CVA6Cfg.PLEN-1:0] fence_fault_paddr;
+  logic dcache_flush_ack_cache_ctrl;
   assign fence_fault_paddr = {fence_error_line,4'b0};
   assign commit_cmo_ready = (commit_cmo_op == 2'd3) ? (!fence_scan_active && no_st_pending_commit) : cmo_ready_i;
   assign commit_cmo_done = (commit_cmo_op == 2'd3) ? (fence_scan_active && dcache_flush_ack_cache_ctrl) : cmo_done_i;
@@ -739,7 +741,6 @@ module cva6
   logic csr_write_fflags_commit_cs;
   logic icache_en_csr;
   logic acc_cons_en_csr;
-  logic debug_mode;
   logic single_step_csr_commit;
   riscv::pmpcfg_t [avoid_neg(CVA6Cfg.NrPMPEntries-1):0] pmpcfg;
   logic [avoid_neg(CVA6Cfg.NrPMPEntries-1):0][CVA6Cfg.PLEN-3:0] pmpaddr;
@@ -799,7 +800,6 @@ module cva6
   logic halt_frontend;
   logic halt_csr_ctrl;
   logic dcache_flush_ctrl_cache;
-  logic dcache_flush_ack_cache_ctrl;
   logic set_debug_pc;
   logic flush_commit;
   logic flush_acc;

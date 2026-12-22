@@ -137,11 +137,6 @@ module store_unit
     return data_tmp[CVA6Cfg.XLEN-1:0];
   endfunction
 
-  // it doesn't matter what we are writing back as stores don't return anything
-  // AMO architectural data comes later from amo_resp, leaving the scoreboard
-  // result available to retain the original VA for a precise late fault.
-  assign result_o = (CVA6Cfg.RVA && (amo_op_q != AMO_NONE))
-                    ? CVA6Cfg.XLEN'($signed(st_vaddr_q)) : lsu_ctrl_i.data;
 
   enum logic [1:0] {
     IDLE,
@@ -164,6 +159,11 @@ module store_unit
   logic [1:0] st_data_size_n, st_data_size_q;
   amo_t amo_op_d, amo_op_q;
   cbo_t cbo_op_d, cbo_op_q;
+  // it doesn't matter what we are writing back as stores don't return anything
+  // AMO architectural data comes later from amo_resp, leaving the scoreboard
+  // result available to retain the original VA for a precise late fault.
+  assign result_o = (CVA6Cfg.RVA && (amo_op_q != AMO_NONE))
+                    ? CVA6Cfg.XLEN'($signed(st_vaddr_q)) : lsu_ctrl_i.data;
 
   logic [CVA6Cfg.TRANS_ID_BITS-1:0] trans_id_n, trans_id_q;
 

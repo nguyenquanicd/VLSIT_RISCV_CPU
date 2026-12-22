@@ -1,0 +1,133 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "elab_before_rv32",
+      "test": "elab_strict",
+      "config": "rv32",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_before_rv64",
+      "test": "elab_strict",
+      "config": "rv64",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_before_pipe64",
+      "test": "elab_strict",
+      "config": "pipe64",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_before_pipe32",
+      "test": "elab_strict",
+      "config": "pipe32",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_after_rv32",
+      "test": "elab_strict",
+      "config": "rv32",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "elab_after_rv64",
+      "test": "elab_strict",
+      "config": "rv64",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "elab_after_pipe64",
+      "test": "elab_strict",
+      "config": "pipe64",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "elab_after_pipe32",
+      "test": "elab_strict",
+      "config": "pipe32",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "pilot_build_p0_attempt1",
+      "test": "rv32_build_strict",
+      "config": "CFG-RV32-2-P0",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "build_p0_after_bug002",
+      "test": "rv32_build_strict",
+      "config": "CFG-RV32-2-P0",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_040608_p0",
+      "test": "t_rv32d_smoke",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_bug002_after",
+      "test": "t_rv32d_smoke",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_smoke_p0",
+      "test": "t_rv32d_boot_identity",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_smoke_p0_r2",
+      "test": "t_rv32d_elab_port_audit",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_bug002_after/t_rv32d_boot_identity",
+      "test": "t_rv32d_boot_identity",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261223_bug002_after/t_rv32d_elab_port_audit",
+      "test": "t_rv32d_elab_port_audit",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

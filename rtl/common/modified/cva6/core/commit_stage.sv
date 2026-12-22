@@ -169,6 +169,8 @@ module commit_stage
 
   exception_t ex_next_instr_d, ex_next_instr_q;
 
+  logic cmo_busy_q, cmo_complete_q, cmo_error_q, cmo_offer_q;
+  logic cmo_eligible;
   logic fence_icache_issued_q, fence_icache_complete_q;
   assign fence_icache_req_o = fence_sync_o && cmo_complete_q && !cmo_error_q && !fence_icache_issued_q;
   always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -180,8 +182,6 @@ module commit_stage
     end
   end
   logic cmo_head;
-  logic cmo_busy_q, cmo_complete_q, cmo_error_q, cmo_offer_q;
-  logic cmo_eligible;
   logic [1:0] cmo_op_q;
   logic [CVA6Cfg.PLEN-5:0] cmo_line_q;
   logic [CVA6Cfg.VLEN-1:0] cmo_pc_q;
