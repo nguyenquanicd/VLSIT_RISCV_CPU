@@ -25,7 +25,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
 | BUG-001 | AXI4-Lite manager BFM uses `pc` before its declaration | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-002 | Design RTL references 24 signals before their declaration; fatal under Verilator 5.055 | Medium | Tool or flow issue | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-002 | Design RTL references 24 signals before their declaration; fatal under Verilator 5.055 | Medium | Tool or flow issue | Fix RTL | Fix RTL | Closed |
 | BUG-006 | coherence_fix RTL variants keep the BUG-002 forward reference in hpdcache_ctrl.sv | Low | RTL defect | Fix RTL | Pending | Open |
 | BUG-003 | Static runner treated Verilator exit code as the only elaboration rejection (false CK-ELB-05 fail) | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
 | BUG-004 | RTL lint is not clean under -Wall on any of the six configurations | Medium | Specification ambiguity | Update document | Update document | Open |
@@ -42,7 +42,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 4 |
 | Pending confirmation | 3 |
 | Engineer confirmed | 3 |
-| Closed | 0 |
+| Closed | 1 |
 
 ---
 
@@ -99,8 +99,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-23 |
-| Resolution | Recorded by the AI agent from the owner's Fix RTL decision, for engineer confirmation: 11 declaration moves in 9 files (7 in `rtl/common/modified`, plus the pipe fork `rtl/pipe_profile/common/modified/cva6/core/cva6.sv` and `cva6_mmu/cva6_mmu.sv` found by the similar-bug sweep); every hunk is a pure move. Fail-before/pass-after pair: elab_before_rv32 FAIL -> elab_after_rv32 PASS (same for rv64, pipe64, pipe32); pilot_build_p0_attempt1 FAIL -> build_p0_after_bug002 PASS. `scripts/run_dut.py` no longer demotes USEBEFOREDECL. Same pattern in the coherence_fix variants: BUG-006. Commit: not yet made (awaiting the owner's approval) |
-| Status | Fixed - awaiting regression |
+| Resolution | Recorded by the AI agent from the owner's Fix RTL decision, for engineer confirmation: 11 declaration moves in 9 files (7 in `rtl/common/modified`, plus the pipe fork `rtl/pipe_profile/common/modified/cva6/core/cva6.sv` and `cva6_mmu/cva6_mmu.sv` found by the similar-bug sweep); every hunk is a pure move. Fail-before/pass-after pair: elab_before_rv32 FAIL -> elab_after_rv32 PASS (same for rv64, pipe64, pipe32); pilot_build_p0_attempt1 FAIL -> build_p0_after_bug002 PASS. `scripts/run_dut.py` no longer demotes USEBEFOREDECL. Same pattern in the coherence_fix variants: BUG-006. Commit: 9f5f346 on branch fix/BUG-002 (not pushed) |
+| Status | Closed |
 
 ---
 
