@@ -829,7 +829,7 @@ Each test lists at least five distinct specification-linked checks; the IDs are 
 
 | Check ID | Requirement / clause | Trigger | Expected observation | Checker / assertion | Deadline | Failure condition |
 |---|---|---|---|---|---|---|
-| CK-LNT-01 | REQ-XL-014 | P0 2 harts | elaboration + lint clean (approved waivers only) | chk_lint | build | error |
+| CK-LNT-01 | REQ-XL-014 | P0 2 harts | elaboration + lint clean (approved waivers only); lint rule set `verilator --lint-only -Wall -Wno-style` (owner decision 2026-12-23, BUG-004) | chk_lint | build | error |
 | CK-LNT-02 | REQ-XL-014 | P1 2 harts | clean | chk_lint | build | error |
 | CK-LNT-03 | REQ-XL-014 | P2 2 harts | clean | chk_lint | build | error |
 | CK-LNT-04 | REQ-XL-014 | P0/P1/P2 4 harts | clean | chk_lint | build | error |

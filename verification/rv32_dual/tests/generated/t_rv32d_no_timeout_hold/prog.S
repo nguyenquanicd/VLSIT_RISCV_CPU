@@ -197,6 +197,11 @@ trap_s_ret:
         sret
 
 hart0_main:
+        la t5, warm
+        li t6, 1
+wait_flag_1:
+        lw t4, 0(t5)
+        bne t4, t6, wait_flag_1
         li t6, 0x80
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -211,11 +216,18 @@ hart0_main:
         li a0, 0xBAD0
         j test_end
 hart1_main:
-        li t6, 200
-delay_1:
+        li s2, 2
+        li s3, 10
+        li s5, 0x7e
+        li s6, 0
+        li s7, 0x7f
+warm_pass_2:
+        mv t6, s3
+warm_delay_3:
         addi t6, t6, -1
-        bnez t6, delay_1
+        bnez t6, warm_delay_3
         la t0, own1
+        sw zero, 0(t0)
         li s1, 1000
 inc_loop:
         lw t1, 0(t0)
@@ -223,13 +235,24 @@ inc_loop:
         sw t1, 0(t0)
         addi s1, s1, -1
         bnez s1, inc_loop
+        lui t5, 0x10000
+        sw s5, 0x200(t5)
+warm_wait_4:
+        lw t4, 0x600(t5)
+        bltu t4, s6, warm_wait_4
+        la t5, warm
+        li t6, 1
+        sw t6, 0(t5)
+        li s3, 2000
+        li s5, 0x81
+        li s6, 0
+        li s7, 0x0
+        addi s2, s2, -1
+        bnez s2, warm_pass_2
         sw t1, 0(s11)
         la t0, hy
         lw t2, 0(t0)
         sw t2, 4(s11)
-        li t6, 0x81
-        lui t5, 0x10000
-        sw t6, 0x200(t5)
         li a0, 1
         j test_end
         li a0, 0xBAD0
@@ -247,3 +270,6 @@ hy:
 .align 6
 own1:
 .word 0x0, 0x0, 0x0, 0x0
+.align 4
+warm:
+.word 0x0

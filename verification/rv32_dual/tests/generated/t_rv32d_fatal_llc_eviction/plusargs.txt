@@ -18,7 +18,7 @@
 +SEED=1
 +SVA_LOG=sva.ndjson
 +TEST=t_rv32d_fatal_llc_eviction
-+TIMEOUT_CYCLES=30000000
++TIMEOUT_CYCLES=4000000
 +WAVE=wave.vcd
 +WAVE_SCOPE=ports
 +WD_LOG=watchdog.ndjson

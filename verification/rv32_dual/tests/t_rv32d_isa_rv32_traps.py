@@ -62,9 +62,9 @@ def build(p):
     amo64 = ["amoadd_d", "lr_d", "sc_d"]
     dd = ["fadd_d", "fld", "fsd", "fcvt_d_s"]
     tr = lambda names: [{"kind": "exception", "code": 2, "epc": L("ill_%s" % n), "tval": None} for n in names]
-    p.check("CK-I32-01", REQS["CK-I32-01"], "traps", hart=0, subset=True, expected=tr(rv64))
-    p.check("CK-I32-02", REQS["CK-I32-02"], "traps", hart=0, subset=True, expected=tr(amo64))
-    p.check("CK-I32-03", REQS["CK-I32-03"], "traps", hart=0, subset=True, expected=tr(dd))
+    p.check("CK-I32-01", REQS["CK-I32-01"], "traps", hart=0, match="epc", expected=tr(rv64))
+    p.check("CK-I32-02", REQS["CK-I32-02"], "traps", hart=0, match="epc", expected=tr(amo64))
+    p.check("CK-I32-03", REQS["CK-I32-03"], "traps", hart=0, match="epc", expected=tr(dd))
     p.check("CK-I32-04", REQS["CK-I32-04"], "traps", hart=0, subset=True, expected=[{"kind": "exception", "code": 2, "epc": L("ill_%s" % n), "tval": w} for n, w in enc.items()])
     # misa: MXL (31:30)=01; extension bits I(8) M(12) A(0) F(5) C(2) S(18) U(20) set, D(3) clear
     want = (1 << 30) | (1 << 8) | (1 << 12) | (1 << 0) | (1 << 5) | (1 << 2) | (1 << 18) | (1 << 20)

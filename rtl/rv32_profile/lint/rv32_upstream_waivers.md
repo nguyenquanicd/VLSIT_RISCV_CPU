@@ -6,7 +6,7 @@ Generated 2026-11-25 from `rv32_2h_p0.log` after a line-by-line review (RV32 cha
 |---|---|---|---|---|
 | 1 | WIDTHTRUNC | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv | 631 | 32-bit AMO and SC results are {2{word}} (prepare_amo_data_result); keeping the low 32 bits is exact. |
 | 2 | WIDTHTRUNC | modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv | 824 | 32-bit AMO and SC results are {2{word}} (prepare_amo_data_result); keeping the low 32 bits is exact. |
-| 3 | WIDTHEXPAND | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv | 834 | Refill word index compare of a 1-bit select with a 32-bit counter; value range fits. |
+| 3 | WIDTHEXPAND | modified/hpdcache/rtl/src/hpdcache_miss_handler.sv | 841 | Refill word index compare of a 1-bit select with a 32-bit counter; value range fits. |
 | 4 | SELRANGE | third_party/cva6/core/cva6_mmu/cva6_ptw.sv | 536 | Sv39/hypervisor index slices in branches disabled for Sv32 (upstream). |
 | 5 | SELRANGE | third_party/cva6/core/cva6_mmu/cva6_ptw.sv | 598 | Sv39/hypervisor index slices in branches disabled for Sv32 (upstream). |
 | 6 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 246 | Same Sv39-only indices as cva6_tlb (upstream). |
@@ -72,3 +72,15 @@ Generated 2026-11-25 from `rv32_2h_p0.log` after a line-by-line review (RV32 cha
 | 66 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 250 | Sv39 third-level VPN and page-size indices in loops sized for Sv32; guarded by PtLevels/IS_XLEN64 (upstream). |
 | 67 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 316 | Sv39 third-level VPN and page-size indices in loops sized for Sv32; guarded by PtLevels/IS_XLEN64 (upstream). |
 | 68 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 327 | Sv39 third-level VPN and page-size indices in loops sized for Sv32; guarded by PtLevels/IS_XLEN64 (upstream). |
+| 69 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 229 | First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23. |
+| 70 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 231 | First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23. |
+| 71 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 232 | First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23. |
+| 72 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 233 | First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23. |
+| 73 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 161 | First-level term replaced by the constant 1 when x_gen==0 (upstream). Added for BUG-004, 2026-12-23. |
+| 74 | SELRANGE | third_party/cva6/core/frontend/instr_queue.sv | 393 | Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23. |
+| 75 | SELRANGE | third_party/cva6/core/frontend/instr_queue.sv | 458 | Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23. |
+| 76 | SELRANGE | modified/cva6/core/ex_stage.sv | 338 | Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23. |
+| 77 | SELRANGE | modified/cva6/core/ex_stage.sv | 339 | Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23. |
+| 78 | SELRANGE | modified/cva6/core/ex_stage.sv | 554 | Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23. |
+| 79 | MISINDENT | modified/cvfpu/src/fpnew_pkg.sv | 484 | Indentation only: the return after the for loop is the intended default (upstream). Added for BUG-004, 2026-12-23. |
+| 80 | MISINDENT | modified/cvfpu/src/fpnew_pkg.sv | 502 | Indentation only: the return after the for loop is the intended default (upstream). Added for BUG-004, 2026-12-23. |

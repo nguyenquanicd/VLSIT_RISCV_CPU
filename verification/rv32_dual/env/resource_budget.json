@@ -2,29 +2,33 @@
   "schema_version": 1,
   "status": "pending_review",
   "campaign_id": "rv32_dual_cfg_rv32_2",
-  "measured_at": "2026-11-27T19:30:15+07:00",
+  "measured_at": "2026-12-23T03:50:29+07:00",
   "host": {
-    "os": "Windows 11 Home Single Language 10.0.26300",
-    "ram_total_bytes": 16353058816,
-    "ram_available_bytes": 1202590105,
+    "os": "Microsoft Windows 11 Home Single Language 10.0.22631",
+    "ram_total_bytes": 33652277248,
+    "ram_available_bytes": 6315257856,
     "ram_status": "measured",
-    "ram_measurement_reason": "Available RAM is low because other Claude sessions run simulations on the same host at measurement time.",
+    "ram_measurement_reason": "Measured on the host of the 2026-12-22 clone (C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU). This is a different host from the 2026-11-27 measurement (16 GB RAM, Windows 10.0.26300), so the earlier values are kept only as history.",
     "disk_path_or_volume": "C:",
-    "disk_free_bytes": 2072321474,
-    "disk_free_history": "0.84 GiB at 2026-11-27T19:30:15+07:00; 1.93 GiB at 2026-11-27T19:52:37+07:00 after the user-approved deletion of verification/rv32_profile/build and verification/coherence_fix/build (regenerable build outputs, untracked)",
+    "disk_free_bytes": 707631693824,
+    "disk_free_history": "0.84 GiB at 2026-11-27T19:30:15+07:00 and 1.93 GiB at 2026-11-27T19:52:37+07:00 (previous host); 659 GiB at 2026-12-23T03:50:29+07:00 (current host)",
     "disk_status": "measured",
     "disk_measurement_reason": "",
-    "measurement_method": "PowerShell Get-CimInstance Win32_OperatingSystem (TotalVisibleMemorySize, FreePhysicalMemory) and Get-PSDrive C"
+    "measurement_method": "PowerShell Get-CimInstance Win32_OperatingSystem (TotalVisibleMemorySize, FreePhysicalMemory) and Get-PSDrive C",
+    "logical_cpus": 12
   },
   "limits": {
     "reserved_host_ram_bytes": 4294967296,
     "simulation_ram_budget_bytes": null,
-    "simulation_ram_budget_reason": "Peak RAM of one CFG-RV32-2 build/simulation not yet measured in this workspace; first run is a bounded serial pilot.",
+    "simulation_ram_budget_reason": "Peak RAM of one CFG-RV32-2 build/simulation not yet measured in this workspace; the first run is a bounded serial pilot that records peak working set of the compiler and simulator processes.",
     "max_concurrent_jobs": 1,
+    "pilot_compile_jobs": 2,
+    "pilot_compile_jobs_reason": "Two parallel g++ processes inside the single admitted build job until the pilot measures per-process peak RAM; available RAM minus the 4 GiB reserve was about 1.9 GiB at measurement.",
     "disk_stop_free_bytes": 2147483648,
     "expected_max_run_output_bytes": null,
-    "output_estimation_method": "Not measured in this workspace. Reference only (legacy verification/rv32_profile, not a measurement of this campaign): one 2-hart Verilator build folder held several hundred MB. A bounded pilot must measure it before the campaign.",
-    "admission_note": "Free disk (1.93 GiB at the last measurement) is still below the proposed 2 GiB stop threshold: no build or simulation may start until more space is available or the threshold is reviewed, and the budget is re-measured."
+    "pilot_output_limit_bytes": 5368709120,
+    "output_estimation_method": "Not measured in this workspace. Reference only (legacy verification/rv32_profile, not a measurement of this campaign): one 2-hart Verilator build folder held several hundred MB. The pilot is admitted with a 5 GiB output limit and measures the actual build and run size.",
+    "admission_note": "Disk free (659 GiB) is above the approved 2 GiB stop threshold. One job at a time; the pilot build is admitted under the 5 GiB output limit and must record peak RAM and output size in its resource_usage.json before any second job or higher concurrency is considered."
   },
   "waveform_policy": {
     "default_capture": "only_when_required_by_test_or_review",
@@ -38,7 +42,7 @@
   },
   "review": {
     "reviewer": "Project owner (user)",
-    "decision": "partially approved: disk stop threshold 2 GiB approved on 2026-11-27; RAM budget, concurrency and output estimate pending the bounded pilot",
-    "record": "docs/00_plan/question_log.md, section \"G0 confirmations\""
+    "decision": "partially approved: disk stop threshold 2 GiB approved on 2026-11-27; on 2026-12-23 the user agreed in chat to re-measure the budget and run one bounded pilot build (\"Đồng ý, làm tiếp\"). RAM budget, concurrency and output estimate stay pending the pilot measurement and a reviewed update of this file.",
+    "record": "docs/00_plan/question_log.md, section \"G0 confirmations\"; chat decision of 2026-12-23"
   }
 }

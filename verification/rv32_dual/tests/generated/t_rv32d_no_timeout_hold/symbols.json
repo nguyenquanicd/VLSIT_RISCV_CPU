@@ -1,15 +1,14 @@
 {
  "_start": "0x80000000",
- "delay_1": "0x80000308",
  "end_flush_sig": "0x80000090",
  "end_flush_trap": "0x800000b0",
  "end_park": "0x800000d4",
  "hart0_main": "0x800002c8",
- "hart1_main": "0x80000304",
+ "hart1_main": "0x80000318",
  "hy": "0x80040040",
  "hz": "0x80040000",
- "inc_loop": "0x8000031c",
- "irq_index_map": "0x80000364",
+ "inc_loop": "0x80000348",
+ "irq_index_map": "0x800003bc",
  "own1": "0x80040080",
  "park": "0x8000007c",
  "test_end": "0x80000084",
@@ -23,5 +22,10 @@
  "trap_s_irq": "0x80000280",
  "trap_s_resume": "0x80000270",
  "trap_s_ret": "0x800002b0",
- "trap_s_skip2": "0x80000264"
+ "trap_s_skip2": "0x80000264",
+ "wait_flag_1": "0x800002d4",
+ "warm": "0x80040090",
+ "warm_delay_3": "0x80000330",
+ "warm_pass_2": "0x8000032c",
+ "warm_wait_4": "0x80000364"
 }

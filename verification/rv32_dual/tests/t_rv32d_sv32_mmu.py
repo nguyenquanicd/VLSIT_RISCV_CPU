@@ -62,12 +62,12 @@ def _to_s(p, h, label):
 
 
 def build(p):
+    p.word("go", 0)                                # inside the identity megapage of the S-mode hart
     p.data.append(".align 12"); p.data.append("pt_root:"); p.data.append(".space 4096")
     p.data.append("pt_l0:"); p.data.append(".space 4096")
     for nm, v in (("pgA", 0xAAAA0001), ("pgB", 0xBBBB0002), ("pgC", 0xCCCC0003), ("pgD", 0xDDDD0004), ("pgA2", 0xA2A20005)):
         p.data.append(".align 12"); p.data.append("%s:" % nm); p.data.append(".word 0x%x" % v); p.data.append(".space 4092")
     p.data.append(".org 0x80400000"); p.data.append("mega:"); p.data.append(".word 0x4D454741")
-    p.word("go", 0)
     def pte4k(slot, label, flags):
         return ["la t3, %s" % label, "srli t3, t3, 12", "slli t3, t3, 10", "ori t3, t3, 0x%x" % flags, "la t4, pt_l0", "sw t3, %d(t4)" % (4 * slot)]
     extra = ["la t3, pt_l0", "srli t3, t3, 12", "slli t3, t3, 10", "ori t3, t3, 1", "la t4, pt_root", "sw t3, 4(t4)",

@@ -24,13 +24,13 @@ module bfm_axil_mgr (
   output logic        done,
   output logic [31:0] ops_done        // operations completed (read by programs through MMIO 0x10000600)
 );
-  assign ops_done = 32'(pc);
   typedef enum logic [2:0] {OP_W, OP_R, OP_WAIT, OP_WAITCK, OP_END} op_e;
   op_e         ops  [256];
   logic [31:0] a_v  [256], d_v [256];
   logic [3:0]  s_v  [256];
   int          k_v  [256];
   int n_ops, pc, wait_cnt, skew_cnt, seed, rdy_pct;
+  assign ops_done = 32'(pc);  // after the declaration of pc (IEEE 1800-2023 6.5; BUG-001)
   logic aw_done, w_done, b_pend, r_pend;
   logic [31:0] lfsr;
 

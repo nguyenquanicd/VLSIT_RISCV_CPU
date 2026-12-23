@@ -45,6 +45,18 @@
         ]
       ],
       "pass": true
+    },
+    {
+      "name": "AtomicLoad: R data on the AW ID accepted, not counted as a read",
+      "expected": [
+        [],
+        "0x1"
+      ],
+      "observed": [
+        [],
+        "0x1"
+      ],
+      "pass": true
     }
   ]
 }

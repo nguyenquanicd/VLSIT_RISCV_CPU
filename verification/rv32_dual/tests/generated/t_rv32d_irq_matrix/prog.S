@@ -201,35 +201,35 @@ hart0_main:
         csrs mie, t0
         li t0, 0x8
         csrs mstatus, t0
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10000
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_1:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_1
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10001
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_2:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_2
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10002
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_3:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_3
         li t0, 0x8
         csrc mstatus, t0
@@ -293,15 +293,15 @@ delay_7:
         csrs mstatus, t0
         mret
 s_irq:
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10005
         lui t5, 0x10000
         sw t6, 0x100(t5)
 ws_15:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, ws_15
         ecall
         li a0, 1
@@ -313,35 +313,35 @@ hart1_main:
         csrs mie, t0
         li t0, 0x8
         csrs mstatus, t0
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10100
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_8:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_8
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10101
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_9:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_9
-        slli t5, s10, 10
+        slli s6, s10, 10
         li t6, 0x80090000
-        add t5, t5, t6
-        lw s5, 0(t5)
+        add s6, s6, t6
+        lw s5, 0(s6)
         li t6, 0x10102
         lui t5, 0x10000
         sw t6, 0x100(t5)
 wt_10:
-        lw t4, 0(t5)
+        lw t4, 0(s6)
         beq t4, s5, wt_10
         li t0, 0x8
         csrc mstatus, t0

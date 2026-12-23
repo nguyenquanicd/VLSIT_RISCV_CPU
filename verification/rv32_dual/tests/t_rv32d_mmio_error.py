@@ -52,7 +52,7 @@ def build(p):
     p.asm(0, "li t0, 0x10000920", "li t2, 0x4242", "sw t2, 0(t0)", "lw t3, 0(t0)")
     p.store_slot(0, "t3", "after")
     p.end(0); p.end(1)
-    p.check("CK-MER-01", REQS["CK-MER-01"], "traps", hart=0, subset=True, expected=[{"kind": "exception", "code": 5, "epc": L("ld_err_site"), "tval": 0x10000900}])
+    p.check("CK-MER-01", REQS["CK-MER-01"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 5, "epc": L("ld_err_site"), "tval": 0x10000900}])
     p.check("CK-MER-02", REQS["CK-MER-02"], "trap_cause", hart=0, cause=7, present=True)
     p.check("CK-MER-03", REQS["CK-MER-03"], "slot", addr=SLOT(p, 0, "sentinel"), expect=0x5E5E5E5E)
     p.check("CK-MER-04", REQS["CK-MER-04"], "axi_mmio", rules=[{"kind": "structural", "window": [None, None]}])

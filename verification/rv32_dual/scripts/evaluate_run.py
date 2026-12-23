@@ -77,7 +77,10 @@ def run_check(run, exp, c):
             return ["trap area of hart %d not published" % p["hart"]]
         exp_l = [T.expected_trap(p["hart"], e["kind"], e["code"], e["epc"], e.get("tval"), e.get("from", "M"),
                                  e.get("medeleg", 0), e.get("mideleg", 0)) for e in p["expected"]]
-        if p.get("subset"):
+        if p.get("match") == "epc":           # records taken at the listed sites, whatever their cause
+            sites = {x["epc"] for x in exp_l}
+            obs = [o for o in obs if (o.get("mepc") if o["level"] == "M" else o.get("sepc")) in sites]
+        elif p.get("subset"):
             obs = [o for o in obs if (o.get("mcause") if o["level"] == "M" else o.get("scause")) in {x["cause"] for x in exp_l}]
         return T.compare(exp_l, obs)
     if k == "counter":
@@ -230,9 +233,11 @@ def run_check(run, exp, c):
     if k == "no_retry_after_err":
         from axi_sb_core import rebuild
         writes, _, _ = rebuild(run.log("axi_mem"), "mem")
-        errs = []
-        for e in [e for e in run.log("bfm_" + p["port"]) if e.get("event") == "err_b"]:
-            a = int(e["addr"], 0) & ~0xF
+        # one clock base only: the failed write and its successors both come from the port monitor log
+        failed = [w for w in writes if w["resp"] in (2, 3)]
+        errs = [] if failed else ["no failed writeback observed on the memory port"]
+        for e in failed:
+            a = e["addr"] & ~0xF
             later = [w for w in writes if w["cycle"] > e["cycle"] and (w["addr"] & ~0xF) == a]
             if later:
                 errs.append("failed writeback line 0x%x written again at cycle %d (automatic retry)" % (a, later[0]["cycle"]))

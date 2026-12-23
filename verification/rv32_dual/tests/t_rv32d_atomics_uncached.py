@@ -51,7 +51,9 @@ def build(p):
     p.ckpt(0, 0xE0)
     for a, v in init.items():
         p.asm(0, "li t0, 0x%x" % a, "li t1, 0x%x" % v, "sw t1, 0(t0)")
-    p.asm(0, "li t0, 0x40000200", "sw zero, 0(t0)", "lr.w t1, (t0)", "addi t1, t1, 1", "sc.w t2, t1, (t0)")
+    p.asm(0, "li t0, 0x40000200", "sw zero, 0(t0)", "fence rw, rw", "lw t1, 0(t0)")
+    p.ckpt(0, 0xE2)                                # exclusive pair only: the plain init store is outside this window
+    p.asm(0, "li t0, 0x40000200", "lr.w t1, (t0)", "addi t1, t1, 1", "sc.w t2, t1, (t0)")
     p.store_slot(0, "t2", "sc0")
     for i, (op, r) in enumerate(zip(ops, rs2)):
         p.asm(0, "li t0, 0x%x" % (0x40000210 + 4 * i), "li t1, 0x%x" % r, "%s t2, t1, (t0)" % op, "lw t3, 0(t0)")
@@ -68,8 +70,8 @@ def build(p):
         a = 0x40000210 + 4 * i
         vals[str(SLOT(p, 0, "old%d" % i))] = init[a]
         vals[str(SLOT(p, 0, "new%d" % i))] = M.amo(op, init[a], r)
-    p.check("CK-UAT-01", REQS["CK-UAT-01"], "axi_mem", rules=[{"kind": "lock", "dir": "r", "lo": 0x40000200, "hi": 0x40000203, "window": [0xE0, 0xE1]},
-                                                             {"kind": "lock", "dir": "w", "lo": 0x40000200, "hi": 0x40000203, "window": [0xE0, 0xE1]}])
+    p.check("CK-UAT-01", REQS["CK-UAT-01"], "axi_mem", rules=[{"kind": "lock", "dir": "r", "lo": 0x40000200, "hi": 0x40000203, "window": [0xE2, 0xE1]},
+                                                             {"kind": "lock", "dir": "w", "lo": 0x40000200, "hi": 0x40000203, "window": [0xE2, 0xE1]}])
     p.check("CK-UAT-01b", REQS["CK-UAT-01"], "slots", values={str(SLOT(p, 0, "sc0")): 0, str(SLOT(p, 1, "sc1")): 1})
     p.check("CK-UAT-02", REQS["CK-UAT-02"], "sva", id="a_awatop_legal")
     p.check("CK-UAT-02b", REQS["CK-UAT-02"], "axi_mem", rules=[{"kind": "atop", "lo": 0x40000210, "hi": 0x40000233, "window": [0xE0, 0xE1], "min": 9}])

@@ -229,6 +229,12 @@ hart0_main:
         sw t1, 0(t0)
         li t0, 0x40000200
         sw zero, 0(t0)
+        fence rw, rw
+        lw t1, 0(t0)
+        li t6, 0xe2
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        li t0, 0x40000200
         lr.w t1, (t0)
         addi t1, t1, 1
         sc.w t2, t1, (t0)

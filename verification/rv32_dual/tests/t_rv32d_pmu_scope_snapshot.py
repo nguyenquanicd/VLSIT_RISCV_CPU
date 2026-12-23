@@ -56,7 +56,7 @@ def build(p):
         for _ in range(n):
             p.asm(h, "ecall")
     p.flag_set(1, "go", 2); p.flag_wait(0, "go", 2)
-    ops = p.pmu_snapshot_ops(list(range(11)))
+    ops = p.pmu_snapshot_ops(list(range(12)))
     ops += [p.axr(0x2000 + 4 * k) for k in range(11)] + [p.axw(0x0, 0x1), "WAIT 40", p.axr(0x0)]
     p.axil_block(0, 0x111, ops)
     p.end(0); p.end(1)

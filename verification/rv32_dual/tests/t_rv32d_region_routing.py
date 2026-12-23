@@ -70,13 +70,13 @@ def build(p):
     p.asm(1, "s_main:", "li t0, 0x00400ffc", "li t1, 0x3c3c3c3c", "sw t1, 0(t0)", "lw t2, 0(t0)", "ecall")
     p.store_slot(1, "t2", "top")
     p.end(1)
-    p.check("CK-REG-01", REQS["CK-REG-01"], "traps", hart=0, subset=True, expected=[{"kind": "exception", "code": 5, "epc": L("unm_ld"), "tval": 0x20000000}])
+    p.check("CK-REG-01", REQS["CK-REG-01"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 5, "epc": L("unm_ld"), "tval": 0x20000000}])
     p.check("CK-REG-02", REQS["CK-REG-02"], "axi_mem", rules=[{"kind": "no_read", "lo": 0x20000000, "hi": 0x20000003, "window": [0xD0, 0xD1]},
                                                              {"kind": "no_write", "lo": 0x20000000, "hi": 0x20000003, "window": [0xD0, 0xD1]}])
     p.check("CK-REG-02b", REQS["CK-REG-02"], "axi_mmio", rules=[{"kind": "no_write", "lo": 0x10000A00, "hi": 0x10000A03, "window": [0xD0, 0xD1]},
                                                                {"kind": "no_read", "lo": 0x20000000, "hi": 0x20000003, "window": [0xD0, 0xD1]}])
-    p.check("CK-REG-03", REQS["CK-REG-03"], "traps", hart=0, subset=True, expected=[{"kind": "exception", "code": 7, "epc": L("unm_st"), "tval": 0x20000000}])
-    p.check("CK-REG-04", REQS["CK-REG-04"], "traps", hart=0, subset=True, expected=[{"kind": "exception", "code": 7, "epc": L("mmio_amo"), "tval": 0x10000A00}])
+    p.check("CK-REG-03", REQS["CK-REG-03"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 7, "epc": L("unm_st"), "tval": 0x20000000}])
+    p.check("CK-REG-04", REQS["CK-REG-04"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 7, "epc": L("mmio_amo"), "tval": 0x10000A00}])
     p.check("CK-REG-05", REQS["CK-REG-05"], "axi_mem", rules=[{"kind": "read_present", "lo": 0x40000100, "hi": 0x40000103, "window": [0xD0, 0xD1]}])
     p.check("CK-REG-05b", REQS["CK-REG-05"], "slot", addr=SLOT(p, 0, "unc"), expect=0x77)
     p.check("CK-REG-06", REQS["CK-REG-06"], "slot", addr=SLOT(p, 1, "top"), expect=0x3c3c3c3c)

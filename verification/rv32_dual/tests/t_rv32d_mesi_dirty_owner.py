@@ -57,8 +57,9 @@ def build(p):
     p.flag_wait(1, "turn", 1)
     p.axil_block(1, 0x40, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, 5)) for k, e in enumerate((0x0303, 0x0304, 0x0307))])
     p.asm(1, "la t0, lineL", "lw t1, 4(t0)", "lw t2, 8(t0)", "lw t3, 12(t0)")
-    p.store_slot(1, "t1", "w1"); p.store_slot(1, "t2", "w2"); p.store_slot(1, "t3", "w3")
     p.axil_block(1, 0x41, p.pmu_snapshot_ops([0, 1, 2]))
+    # after the snapshot: a signature store misses and would add its own CCU grant
+    p.store_slot(1, "t1", "w1"); p.store_slot(1, "t2", "w2"); p.store_slot(1, "t3", "w3")
     # ping-pong on word 0: hart 0 increments on turn==2, hart 1 on turn==3; 4 rounds each
     p.flag_set(1, "turn", 2)
     for h in (0, 1):

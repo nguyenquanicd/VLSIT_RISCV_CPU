@@ -34,7 +34,7 @@ def rebuild(records, port):
     errs = []
     aw_wait_w, writes, b_wait = [], [], {}
     reads, r_wait = [], {}
-    w_beats = []
+    w_beats, atomics = [], []
     for r in records:
         if r.get("type") != "axi" or r.get("port") != port:
             continue
@@ -47,6 +47,10 @@ def rebuild(records, port):
                  "lock": r.get("lock", 0), "atop": r.get("atop", 0), "cycle": r["cycle"], "beats": [], "resp": None}
             aw_wait_w.append(t)
             writes.append(t)
+            if t["atop"] & 0x20:              # AtomicLoad/Swap/Compare: R beats return on the AW ID (AtomicStore: none)
+                q = {"id": t["id"], "addr": t["addr"], "len": t["len"], "cycle": t["cycle"], "beats": [], "resp": None}
+                atomics.append(q)
+                r_wait.setdefault(r["id"], []).append(q)
         elif ch == "W":
             w_beats.append((h(r["data"]), r["strb"], r["last"], r["cycle"]))
         elif ch == "B":
@@ -84,6 +88,8 @@ def rebuild(records, port):
                     errs.append("%s write addr 0x%x: WLAST on beat %d, expected beat %d (A3.4)" % (port, t["addr"], len(t["beats"]), t["len"] + 1))
                 aw_wait_w.pop(0)
                 b_wait.setdefault(t["id"], []).append(t)
+    for t in writes:
+        t["atomic_r"] = next((q for q in atomics if q["cycle"] == t["cycle"] and q["id"] == t["id"]), None)
     for t in writes + reads:
         if t["addr"] >> 34:
             errs.append("%s addr 0x%x has bits 63:34 set (REQ-XL-006)" % (port, t["addr"]))
@@ -202,6 +208,9 @@ def check_rules(records, port, rules):
             incomplete = [t for t in writes if t["resp"] is None and len(t["beats"]) == t["len"] + 1] if r.get("complete") else []
             if incomplete:
                 e.append("%d write(s) without B response at end of run" % len(incomplete))
+            lost = [t for t in writes if t["atomic_r"] and t["atomic_r"]["resp"] is None] if r.get("complete") else []
+            if lost:
+                e.append("%d atomic(s) without R data at end of run" % len(lost))
         else:
             e.append("unknown rule kind %r" % k)
         results.append((i, e))

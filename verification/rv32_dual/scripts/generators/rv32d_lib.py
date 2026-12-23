@@ -89,6 +89,24 @@ class Prog:
         """Checkpoint marker (MMIO write) used for AXI windows and AXI4-Lite sync."""
         self.asm(h, "li t6, 0x%x" % value, "lui t5, 0x10000", "sw t6, 0x200(t5)")
 
+    def warmed_ckpts(self, h, warm_flag, first, n_ops=0, second=None, delay=2000, work=None):
+        """Raise checkpoint 'first', wait for n_ops AXI4-Lite script lines, raise 'second' - without any external
+        refill: the same code runs twice. Pass 1 (checkpoint value 0x7E/0x7F, no wait, short delay) loads the caches
+        and then sets warm_flag; the peer hart waits for that flag before it blocks the memory port. External refills
+        share one AXI ID, so a held refill also holds every later one (AXI A6; REQ-MEM-013 grants progress only to
+        requests with independent resources)."""
+        a, d, w = self.label("warm_pass"), self.label("warm_delay"), self.label("warm_wait")
+        self.asm(h, "li s2, 2", "li s3, 10", "li s5, 0x7e", "li s6, 0", "li s7, 0x7f", "%s:" % a,
+                 "mv t6, s3", "%s:" % d, "addi t6, t6, -1", "bnez t6, %s" % d)
+        if work:
+            work()
+        self.asm(h, "lui t5, 0x10000", "sw s5, 0x200(t5)", "%s:" % w, "lw t4, 0x600(t5)", "bltu t4, s6, %s" % w)
+        if second is not None:
+            self.asm(h, "sw s7, 0x200(t5)")
+        self.asm(h, "la t5, %s" % warm_flag, "li t6, 1", "sw t6, 0(t5)",
+                 "li s3, %d" % delay, "li s5, 0x%x" % first, "li s6, %d" % n_ops, "li s7, 0x%x" % (second or 0),
+                 "addi s2, s2, -1", "bnez s2, %s" % a)
+
     def irq(self, h, target_hart, name, level):
         v = IRQ_INDEX[name] | (target_hart << 8) | ((1 if level else 0) << 16)
         self.asm(h, "li t6, 0x%x" % v, "lui t5, 0x10000", "sw t6, 0x100(t5)")
@@ -412,7 +430,7 @@ trap_s_ret:
         files["mem_rules.txt"] = "\n".join(_sub(r, syms) for r in self.mem_rules) + ("\n" if self.mem_rules else "")
         files["mmio_rules.txt"] = "\n".join(_sub(r, syms) for r in self.mmio_rules) + ("\n" if self.mmio_rules else "")
         files["axil_script.txt"] = "\n".join(self.axil + ["END"]) + "\n"
-        files["dump_ranges.txt"] = "\n".join("%x %x" % r for r in self.dump) + "\n"
+        files["dump_ranges.txt"] = "\n".join("%x %x" % tuple(syms[v[0]] + v[1] if isinstance(v, tuple) else v for v in r) for r in self.dump) + "\n"
         pa = dict(self.plusargs)
         pa.update({"TEST": self.test, "SEED": self.seed, "MEM_IMAGE": "prog.memh", "MMIO_ROM": "../../../env/generated/debug_rom.memh",
                    "MEM_ERR": "mem_rules.txt", "MMIO_ERR": "mmio_rules.txt", "AXIL_SCRIPT": "axil_script.txt",

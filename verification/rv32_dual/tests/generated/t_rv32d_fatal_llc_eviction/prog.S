@@ -205,23 +205,17 @@ hart0_main:
         sw t1, 0(t0)
         cbo.flush (t0)
         fence rw, rw
+        la t5, warm
+        li t6, 1
+wait_flag_1:
+        lw t4, 0(t5)
+        bne t4, t6, wait_flag_1
         li t0, 0x80100000
         li t1, 0x8014b000
 sweep:
         sw t0, 0(t0)
         addi t0, t0, 16
         bltu t0, t1, sweep
-        li t6, 0x70
-        lui t5, 0x10000
-        sw t6, 0x200(t5)
-        lui t5, 0x10000
-        li t6, 10
-wait_axil_1:
-        lw t4, 0x600(t5)
-        bltu t4, t6, wait_axil_1
-        li t6, 0x72
-        lui t5, 0x10000
-        sw t6, 0x200(t5)
 park72:
         j park72
 phase1_h0:
@@ -230,9 +224,9 @@ phase1_h0:
         sw t6, 0x200(t5)
         lui t5, 0x10000
         li t6, 15
-wait_axil_2:
+wait_axil_5:
         lw t4, 0x600(t5)
-        bltu t4, t6, wait_axil_2
+        bltu t4, t6, wait_axil_5
         li a0, 1
         j test_end
         li a0, 0xBAD0
@@ -241,6 +235,31 @@ hart1_main:
         la t0, phase
         lw t1, 0(t0)
         bnez t1, phase1_h1
+        li s2, 2
+        li s3, 10
+        li s5, 0x7e
+        li s6, 0
+        li s7, 0x7f
+warm_pass_2:
+        mv t6, s3
+warm_delay_3:
+        addi t6, t6, -1
+        bnez t6, warm_delay_3
+        lui t5, 0x10000
+        sw s5, 0x200(t5)
+warm_wait_4:
+        lw t4, 0x600(t5)
+        bltu t4, s6, warm_wait_4
+        sw s7, 0x200(t5)
+        la t5, warm
+        li t6, 1
+        sw t6, 0(t5)
+        li s3, 300000
+        li s5, 0x70
+        li s6, 10
+        li s7, 0x72
+        addi s2, s2, -1
+        bnez s2, warm_pass_2
 park_h1:
         j park_h1
 phase1_h1:
@@ -255,3 +274,6 @@ irq_index_map:      # mcause code -> testbench IRQ index (level 0 clears)
 .align 6
 phase:
 .word 0x0, 0x0, 0x0, 0x0
+.align 4
+warm:
+.word 0x0

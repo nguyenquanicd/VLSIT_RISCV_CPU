@@ -4,7 +4,7 @@
   "sources": [
     {
       "path": "env/scoreboards/axi_sb_core.py",
-      "sha256": "b6c4899124e01db43a3cefa6e65098244e47412890e82341eaa5f7be5c9d7d2b"
+      "sha256": "376ca22934201b43f785cee53d7bd8357d6b9778a90bf995a47b2af15f319be8"
     },
     {
       "path": "env/scoreboards/chk_axi_mmio_sb.py",
@@ -12,7 +12,7 @@
     },
     {
       "path": "env/qual/qual_env.py",
-      "sha256": "35ba890359fca3406fcc14f956d22a0f7af6c5138d4463c7a93c776ae259c691"
+      "sha256": "59ec8d4596b0dc20df2e7892b8c11f4ea720dcbad52a89327d69a5540b048737"
     }
   ],
   "correlated_error_note": "Synthetic logs and the checker were written by the same AI author from models/README.md; faults injected are hand-chosen defect classes, not an exhaustive mutation set."

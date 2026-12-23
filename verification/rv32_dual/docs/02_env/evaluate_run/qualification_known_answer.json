@@ -15,6 +15,18 @@
         "0x6"
       ],
       "pass": true
+    },
+    {
+      "name": "no_retry_after_err: one failed writeback, other lines written later",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "traps match=epc: listed site checked, other sites ignored",
+      "expected": [],
+      "observed": [],
+      "pass": true
     }
   ]
 }

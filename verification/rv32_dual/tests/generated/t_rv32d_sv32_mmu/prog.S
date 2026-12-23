@@ -321,6 +321,9 @@ wait_flag_1:
 irq_index_map:      # mcause code -> testbench IRQ index (level 0 clears)
 .word 0, 3, 0, 0, 0, 4, 0, 1, 0, 5, 0, 2
 .org 0x80040000
+.align 4
+go:
+.word 0x0
 .align 12
 pt_root:
 .space 4096
@@ -349,6 +352,3 @@ pgA2:
 .org 0x80400000
 mega:
 .word 0x4D454741
-.align 4
-go:
-.word 0x0

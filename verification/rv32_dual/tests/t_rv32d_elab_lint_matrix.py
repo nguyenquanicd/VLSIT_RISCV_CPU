@@ -9,7 +9,7 @@ Authored from the specification baseline only (RV32 HDS rev 0.4, REF-001 rev 0.3
 | Purpose | Elaborate and lint profiles 0/1/2 for 2 and 4 harts with the RV32 filelist (REQ-XL-014, TEST-114). |
 | Requirements and features | REQ-XL-014; features: elab_config; functions: elab_config (single) |
 | DUT configuration and preconditions | CFG-RV32-2-P0/P1/P2 and CFG-RV32-4-P0/P1/P2; Verilator 5.053 --lint-only on the RV32 RTL filelist (execution phase). Plan configuration column: CFG-RV32-2-P0;CFG-RV32-2-P1;CFG-RV32-2-P2;CFG-RV32-4-P0;CFG-RV32-4-P1;CFG-RV32-4-P2. Campaign region table bound through tb/generated/region_params.svh (REF-001 rev 0.40 14.4.20, Q-G3-01 answered) |
-| Software flow | N/A (static lint): for each of the six configurations run verilator --lint-only -Wall with the approved waiver file and record the log |
+| Software flow | N/A (static lint): for each of the six configurations run verilator --lint-only -Wall -Wno-style (owner decision 2026-12-23, BUG-004) with the approved waiver file and record the log |
 | Stimulus | Six elaborations (REQ-XL-014, TEST-114) |
 | Functional checkpoints and assertions | See the check table below (5 planned checks; R-286 requires >= 5). Every check runs through scripts/evaluate_run.py with the oracle/scoreboard named; deadline = test cycle budget unless stated; failure condition as listed |
 | Expected outcome | Six clean lint runs; every waiver reviewed with an owner |

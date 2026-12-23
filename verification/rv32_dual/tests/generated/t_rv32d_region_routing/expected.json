@@ -15,7 +15,7 @@
    "kind": "traps",
    "params": {
     "hart": 0,
-    "subset": true,
+    "match": "epc",
     "expected": [
      {
       "kind": "exception",
@@ -86,7 +86,7 @@
    "kind": "traps",
    "params": {
     "hart": 0,
-    "subset": true,
+    "match": "epc",
     "expected": [
      {
       "kind": "exception",
@@ -103,7 +103,7 @@
    "kind": "traps",
    "params": {
     "hart": 0,
-    "subset": true,
+    "match": "epc",
     "expected": [
      {
       "kind": "exception",

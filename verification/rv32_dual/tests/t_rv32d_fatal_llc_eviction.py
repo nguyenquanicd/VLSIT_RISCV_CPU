@@ -8,8 +8,8 @@ Authored from the specification baseline only (RV32 HDS rev 0.4, REF-001 rev 0.3
 | Priority and rationale | high; rank 6 of the plan 6.3 risk-ranked list: Reset-only fatal record and sticky IRQ |
 | Purpose | Proves the reset-only first-fatal record and sticky o_int_fault for a non-maintenance LLC writeback error. |
 | Requirements and features | PROTO-AXI4-A6, REQ-ERR-003, REQ-IF-008, REQ-RST-001; features: axi_protocol, axil_csr, fatal_fault_record, reset_recovery; functions: fatal_fault_record+axil_csr+reset_recovery+axi_protocol |
-| DUT configuration and preconditions | CFG-RV32-2-P0; default LLC 256 KiB (Q-G0-15); memory BFM rules: SLVERR on the 1st and DECERR on the 5th external write in the sweep range; +RESET_AT_CKPT=72. Plan configuration column: CFG-RV32-2-P0. Campaign region table bound through tb/generated/region_params.svh (REF-001 rev 0.40 14.4.20, Q-G3-01 answered) |
-| Software flow | 1 boot; 2 hart 0 stores one word per 16-byte line over 300 KiB (0x80100000-0x8014AFFF) so that dirty LLC lines are evicted (non-maintenance writebacks); 3 checkpoint 0x70: AXI4-Lite reads cpucl_fault_sts/info/lo/hi, W1C cpucl_coh.fault, reads again; 4 checkpoint 0x72 triggers a coordinated reset; 5 after reboot (phase word) checkpoint 0x73: AXI4-Lite reads the fault record again; 6 TOHOST |
+| DUT configuration and preconditions | CFG-RV32-2-P0; default LLC 256 KiB (Q-G0-15); memory BFM rules: SLVERR on the 400th and DECERR on every later external write in the sweep range; +RESET_AT_CKPT=72. Plan configuration column: CFG-RV32-2-P0. Campaign region table bound through tb/generated/region_params.svh (REF-001 rev 0.40 14.4.20, Q-G3-01 answered) |
+| Software flow | 1 boot; 2 hart 0 stores one word per 16-byte line over 300 KiB (0x80100000-0x8014AFFF) so that dirty LLC lines are evicted (non-maintenance writebacks); 3 hart 1, running from its warmed caches, raises checkpoint 0x70: AXI4-Lite reads cpucl_fault_sts/info/lo/hi, W1C cpucl_coh.fault, reads again; 4 checkpoint 0x72 triggers a coordinated reset; 5 after reboot (phase word) checkpoint 0x73: AXI4-Lite reads the fault record again; 6 TOHOST |
 | Stimulus | External B errors (SLVERR then DECERR) on LLC dirty-eviction writebacks |
 | Functional checkpoints and assertions | See the check table below (6 planned checks; R-286 requires >= 5). Every check runs through scripts/evaluate_run.py with the oracle/scoreboard named; deadline = test cycle budget unless stated; failure condition as listed |
 | Expected outcome | o_int_fault rises and stays high until reset; record = first error (source LLC, hart_valid 0, SLVERR, victim line base) with multiple=1; W1C changes nothing; reset clears the record; no retry write |
@@ -47,18 +47,23 @@ from rv32d_lib import L, SLOT  # noqa: E402
 
 def build(p):
     p.waveform = True
-    p.plusargs.update({"TIMEOUT_CYCLES": 30000000, "RESET_AT_CKPT": "72", "RESET_HOLD": 32})
+    p.plusargs.update({"TIMEOUT_CYCLES": 4000000, "RESET_AT_CKPT": "72", "RESET_HOLD": 32})
     p.line("phase", [0, 0, 0, 0])
-    p.mem_rules.append("ERR B 80100000 8014afff 1 1 2")
-    p.mem_rules.append("ERR B 80100000 8014afff 5 1 3")
+    # after the first failure the LLC accepts only the misses already admitted: fail in steady state, where every miss evicts.
+    # Only a few irregular evictions occur before the sweep passes the 256 KiB capacity (about 16 on P0/P2, more on P1), so the 400th write is past it
+    p.mem_rules.append("ERR B 80100000 8014afff 400 1 2")
+    p.mem_rules.append("ERR B 80100000 8014afff 401 100000 3")
     for h in (0, 1):
         p.asm(h, "la t0, phase", "lw t1, 0(t0)", "bnez t1, phase1_h%d" % h)
     p.asm(0, "la t0, phase", "li t1, 1", "sw t1, 0(t0)", "cbo.flush (t0)", "fence rw, rw")
+    p.word("warm", 0)
+    p.flag_wait(0, "warm", 1)
     p.asm(0, "li t0, 0x80100000", "li t1, 0x8014b000", "sweep:", "sw t0, 0(t0)", "addi t0, t0, 16", "bltu t0, t1, sweep")
     fault_regs = [0x4000, 0x4004, 0x4008, 0x400C]
-    p.axil_block(0, 0x70, [p.axr(a) for a in fault_regs] + [p.axw(0x10, 0x1)] + [p.axr(a) for a in fault_regs])
-    p.ckpt(0, 0x72)
     p.asm(0, "park72:", "j park72")
+    # REQ-ERR-003 keeps the failed line locked until reset, so hart 0 may never leave the sweep: hart 1 drives the checkpoints
+    p.axil += ["WAITCK 70"] + [p.axr(a) for a in fault_regs] + [p.axw(0x10, 0x1)] + [p.axr(a) for a in fault_regs]
+    p.warmed_ckpts(1, "warm", 0x70, n_ops=len(p.axil), second=0x72, delay=300000)
     p.asm(1, "park_h1:", "j park_h1")
     p.asm(0, "phase1_h0:")
     p.axil_block(0, 0x73, [p.axr(a) for a in fault_regs])

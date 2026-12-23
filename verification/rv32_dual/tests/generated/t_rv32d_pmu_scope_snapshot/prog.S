@@ -221,7 +221,7 @@ wait_flag_3:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 54
+        li t6, 56
 wait_axil_4:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_4

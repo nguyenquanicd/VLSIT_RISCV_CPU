@@ -86,6 +86,16 @@ def suite_axi_mem():
         "expected read missing": ck(0x11, 10) + line_write(0x80001000, WORDS, 20) + ck(0x12, 50),
         "error response where OKAY expected": ck(0x11, 10) + line_write(0x80001000, WORDS, 20, resp=2) + line_read(0x80003000, 30) + ck(0x12, 50),
     }
+    def amo(atop, r_id=8, r=True):
+        out = [{"type": "axi", "port": "mem", "ch": "AW", "cycle": 70, "id": 8, "addr": "0x40000210", "len": 0, "size": 2, "burst": 1, "lock": 0, "atop": atop},
+               {"type": "axi", "port": "mem", "ch": "W", "cycle": 71, "data": "0x5", "strb": 15, "last": 1},
+               {"type": "axi", "port": "mem", "ch": "B", "cycle": 74, "id": 8, "resp": 0}]
+        return out + ([{"type": "axi", "port": "mem", "ch": "R", "cycle": 73, "id": r_id, "data": "0xa", "resp": 0, "last": 1}] if r else [])
+    s.eq("known_answer", "AtomicLoad: R data on the AW ID accepted, not counted as a read", ([], 1),
+         (errs(MEMSB.check(base_log() + amo(0x20), RULES)), len(axi_sb_core.rebuild(base_log() + amo(0x20), "mem")[1])))
+    s.eq("boundary", "AtomicStore has no R data", [], errs(MEMSB.check(base_log() + amo(0x10, r=False), RULES)))
+    faults.update({"AtomicStore followed by an R beat": base_log() + amo(0x10), "atomic R data on a wrong ID": base_log() + amo(0x20, r_id=9),
+                   "atomic R data lost": base_log() + amo(0x20, r=False)})
     for name, log in faults.items():
         s.detected(name, errs(MEMSB.check(log, RULES)))
     return s
@@ -229,6 +239,29 @@ def suite_eval():
     s.eq("negative", "missing log -> check not_run and verdict FAIL (never pass)", ("FAIL", "not_run"),
          (res2["verdict"], [c["status"] for c in res2["checks"] if c["id"] == "CK-SMK-03"][0]))
     s.not_applicable("reset", "each evaluation starts from the run directory only")
+    def traps(recs):
+        """run_check 'traps' with match=epc for one expected cause-5 trap at site 0x80000100."""
+        import evaluate_run
+        w = {0x80090000: len(recs)}
+        for i, (c, epc) in enumerate(recs):
+            w.update({0x80090010 + 16 * i: c, 0x80090014 + 16 * i: epc, 0x80090018 + 16 * i: 0, 0x8009001C + 16 * i: 3})
+        run_ = evaluate_run.Run(".")
+        run_.cache["mem"] = dump(w)
+        return evaluate_run.run_check(run_, {"trap_base": "0x80090000"}, {"kind": "traps", "params": {
+            "hart": 0, "match": "epc", "expected": [{"kind": "exception", "code": 5, "epc": 0x80000100}]}})
+    def retry(log):
+        import evaluate_run
+        run_ = evaluate_run.Run(".")
+        run_.cache["axi_mem"] = log
+        return evaluate_run.run_check(run_, {}, {"kind": "no_retry_after_err", "params": {"port": "mem"}})
+    bad = line_write(0x80001000, WORDS, 20, resp=2)
+    s.eq("known_answer", "no_retry_after_err: one failed writeback, other lines written later", [], retry(bad + line_write(0x80002000, WORDS, 40)))
+    s.detected("no_retry_after_err: failed line written again", retry(bad + line_write(0x80001000, WORDS, 40)))
+    s.detected("no_retry_after_err: no failed writeback in the run (vacuous)", retry(line_write(0x80001000, WORDS, 20)))
+    s.eq("known_answer", "traps match=epc: listed site checked, other sites ignored", [], traps([(2, 0x80000050), (5, 0x80000100), (5, 0x80000200)]))
+    s.detected("traps match=epc: wrong cause at the site", traps([(19, 0x80000100)]))
+    s.detected("traps match=epc: trap missing at the site", traps([(5, 0x80000200)]))
+    s.detected("traps match=epc: trap taken twice at the site", traps([(5, 0x80000100), (5, 0x80000100)]))
     def m_sva(l): l["sva.ndjson"][0]["fails"] = 2
     def m_vac(l): l["sva.ndjson"][1]["covers"] = 0
     def m_slot(l): l["mem_dump.ndjson"] = dump({int(json.load(open(os.path.join(ROOT, "tests", "generated", "t_rv32d_smoke", "expected.json")))["slots"]["1:peer"], 0): 0})

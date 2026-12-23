@@ -54,10 +54,11 @@ def build(p):
     p.mem_rules.append("HOLD R {hz} {hz+15} 100000")
     for h in (0, 1):
         p.asm(h, "la t0, phase", "lw t1, 0(t0)", "bnez t1, phase1_h%d" % h)
+    p.word("warm", 0)
+    p.flag_wait(0, "warm", 1)                      # hart 1 caches are loaded before the memory port is held
     p.asm(0, "la t0, phase", "li t1, 1", "sw t1, 0(t0)", "cbo.flush (t0)", "fence rw, rw", "la t0, hz", "lw t2, 0(t0)", "hold_park:", "j hold_park")
-    p.delay(1, 2000)
-    p.axil_block(1, 0x60, [p.axr(a) for a in (0x0, 0x4, 0x8, 0xC, 0x10)])
-    p.ckpt(1, 0x61)
+    p.axil += ["WAITCK 60"] + [p.axr(a) for a in (0x0, 0x4, 0x8, 0xC, 0x10)]
+    p.warmed_ckpts(1, "warm", 0x60, n_ops=len(p.axil), second=0x61, delay=2000)
     p.asm(1, "reset_park:", "j reset_park")
     for h in (0, 1):
         p.asm(h, "phase1_h%d:" % h, "csrr t1, mhartid")

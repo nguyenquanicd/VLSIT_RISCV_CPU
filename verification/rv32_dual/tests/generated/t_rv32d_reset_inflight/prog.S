@@ -200,6 +200,11 @@ hart0_main:
         la t0, phase
         lw t1, 0(t0)
         bnez t1, phase1_h0
+        la t5, warm
+        li t6, 1
+wait_flag_1:
+        lw t4, 0(t5)
+        bne t4, t6, wait_flag_1
         la t0, phase
         li t1, 1
         sw t1, 0(t0)
@@ -223,21 +228,31 @@ hart1_main:
         la t0, phase
         lw t1, 0(t0)
         bnez t1, phase1_h1
-        li t6, 2000
-delay_1:
+        li s2, 2
+        li s3, 10
+        li s5, 0x7e
+        li s6, 0
+        li s7, 0x7f
+warm_pass_2:
+        mv t6, s3
+warm_delay_3:
         addi t6, t6, -1
-        bnez t6, delay_1
-        li t6, 0x60
+        bnez t6, warm_delay_3
         lui t5, 0x10000
-        sw t6, 0x200(t5)
-        lui t5, 0x10000
-        li t6, 6
-wait_axil_2:
+        sw s5, 0x200(t5)
+warm_wait_4:
         lw t4, 0x600(t5)
-        bltu t4, t6, wait_axil_2
-        li t6, 0x61
-        lui t5, 0x10000
-        sw t6, 0x200(t5)
+        bltu t4, s6, warm_wait_4
+        sw s7, 0x200(t5)
+        la t5, warm
+        li t6, 1
+        sw t6, 0(t5)
+        li s3, 2000
+        li s5, 0x60
+        li s6, 6
+        li s7, 0x61
+        addi s2, s2, -1
+        bnez s2, warm_pass_2
 reset_park:
         j reset_park
 phase1_h1:
@@ -248,9 +263,9 @@ phase1_h1:
         sw t6, 0x200(t5)
         lui t5, 0x10000
         li t6, 64
-wait_axil_3:
+wait_axil_5:
         lw t4, 0x600(t5)
-        bltu t4, t6, wait_axil_3
+        bltu t4, t6, wait_axil_5
         li a0, 1
         j test_end
         li a0, 0xBAD0
@@ -268,3 +283,6 @@ keep:
 .align 6
 hz:
 .word 0x77, 0x0, 0x0, 0x0
+.align 4
+warm:
+.word 0x0

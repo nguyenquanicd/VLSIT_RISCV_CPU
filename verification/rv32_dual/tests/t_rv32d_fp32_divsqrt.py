@@ -75,5 +75,6 @@ def build(p):
         p.check("CK-FP-02" if h == 0 else "CK-FP-02h1", REQS["CK-FP-02"], "slots", values={str(SLOT(p, h, "f%d" % i)): exp[i][1] for i in range(len(vec))})
     p.check("CK-FP-03", REQS["CK-FP-03"], "slots", values={str(SLOT(p, 0, "r%d" % i)): exp[i][0] for i in (6, 7, 8, 11)})
     p.check("CK-FP-04", REQS["CK-FP-04"], "slots", values={str(SLOT(p, 0, "r%d" % i)): exp[i][0] for i in (1, 2, 3, 4, 5)})
-    p.check("CK-FP-05", REQS["CK-FP-05"], "pmu_relation", sum_of=[0, 1], total=2, max_each=len(vec) * 2, min_each=1)
+    p.check("CK-FP-05", REQS["CK-FP-05"], "pmu_relation", sum_of=[0, 1], total=2, min_each=1,
+            max_each=sum(2 + sum(x is not None for x in v[1:4]) for v in vec))   # Event_Map 0x0015 = committed FP operation: operand moves, op, result move
     p.check("CK-FP-06", "REQ-XL-004", "slots", values={str(SLOT(p, 0, "r%d" % i)): exp[i][0] for i in (13, 14, 15, 16)})

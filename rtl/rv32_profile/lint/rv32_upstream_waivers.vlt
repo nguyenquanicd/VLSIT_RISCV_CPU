@@ -67,3 +67,15 @@ lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 234
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 250
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 316
 lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 327
+lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 229
+lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 231
+lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 232
+lint_off -rule SELRANGE -file "*cva6_shared_tlb.sv" -lines 233
+lint_off -rule SELRANGE -file "*cva6_tlb.sv" -lines 161
+lint_off -rule SELRANGE -file "*instr_queue.sv" -lines 393
+lint_off -rule SELRANGE -file "*instr_queue.sv" -lines 458
+lint_off -rule SELRANGE -file "*ex_stage.sv" -lines 338
+lint_off -rule SELRANGE -file "*ex_stage.sv" -lines 339
+lint_off -rule SELRANGE -file "*ex_stage.sv" -lines 554
+lint_off -rule MISINDENT -file "*fpnew_pkg.sv" -lines 484
+lint_off -rule MISINDENT -file "*fpnew_pkg.sv" -lines 502

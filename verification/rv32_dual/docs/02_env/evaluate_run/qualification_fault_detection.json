@@ -3,6 +3,36 @@
   "kind": "fault_detection",
   "cases": [
     {
+      "name": "no_retry_after_err: failed line written again",
+      "expected": "detected",
+      "observed": "detected: failed writeback line 0x80001000 written again at cycle 40 (automatic retry)",
+      "pass": true
+    },
+    {
+      "name": "no_retry_after_err: no failed writeback in the run (vacuous)",
+      "expected": "detected",
+      "observed": "detected: no failed writeback observed on the memory port",
+      "pass": true
+    },
+    {
+      "name": "traps match=epc: wrong cause at the site",
+      "expected": "detected",
+      "observed": "detected: hart 0 trap #0: cause 19 expected 5",
+      "pass": true
+    },
+    {
+      "name": "traps match=epc: trap missing at the site",
+      "expected": "detected",
+      "observed": "detected: hart 0: missing trap #0 (cause 0x5)",
+      "pass": true
+    },
+    {
+      "name": "traps match=epc: trap taken twice at the site",
+      "expected": "detected",
+      "observed": "detected: hart 0: unexpected trap #1 (cause 0x5)",
+      "pass": true
+    },
+    {
       "name": "assertion failure",
       "expected": "detected",
       "observed": "detected: verdict FAIL",

@@ -1,7 +1,7 @@
 {
   "checker_id": "chk_sig",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "b0ae3d1a2eaed9759aff821ed638c825942cc4286f88a4cebcebe8c6ed3a1a41",
+  "build_manifest_sha256": "2260bdf1e457b1ca7541348ff73c94b36508f2ba029f6c332070dd4e29c4088d",
   "review": {
     "decision": "pending",
     "approver": "pending",

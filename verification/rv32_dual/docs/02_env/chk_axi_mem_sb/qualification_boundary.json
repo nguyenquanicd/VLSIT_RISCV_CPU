@@ -19,6 +19,12 @@
       "expected": [],
       "observed": [],
       "pass": true
+    },
+    {
+      "name": "AtomicStore has no R data",
+      "expected": [],
+      "observed": [],
+      "pass": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "checker_id": "chk_axi_mem_sb",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "ba609fe7775a4a6ba465b4411debbb8db5109ddfc2c5b9903db2f13c131294bf",
+  "build_manifest_sha256": "624d49c35920a488e7a6f532b9b6097b28afeb1d7465c08e5847e9f6443c9189",
   "review": {
     "decision": "pending",
     "approver": "pending",
@@ -14,10 +14,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "detected",
-      "observed": "9/9",
+      "observed": "12/12",
       "evidence": {
         "path": "docs/02_env/chk_axi_mem_sb/qualification_fault_detection.json",
-        "sha256": "b0847a2a8016b4bdb4d0e93daacc12c3bedb83737313764bb9a64948cda36dce"
+        "sha256": "a806b73e7a8a0134564e3c1fb737118afcf3e62d6e2f163aa4137cfd4dcb1479"
       }
     },
     {
@@ -26,10 +26,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "match",
-      "observed": "3/3",
+      "observed": "4/4",
       "evidence": {
         "path": "docs/02_env/chk_axi_mem_sb/qualification_known_answer.json",
-        "sha256": "40e000505bced998429b46ad16868146b534d67607c63446f7e81b6f6d1279f2"
+        "sha256": "fe0a0db229d57bda935459b1f943ac2e423abc7ac4bf61587d30de3b6eb940fb"
       }
     },
     {
@@ -38,10 +38,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "match",
-      "observed": "3/3",
+      "observed": "4/4",
       "evidence": {
         "path": "docs/02_env/chk_axi_mem_sb/qualification_boundary.json",
-        "sha256": "ee55d6059d202b02d4339340bf18b7f04f02c7d98a6f5f1d6da98bcaa3905bc2"
+        "sha256": "c95a1dad701ddab9cbff8482abfd10902ce0ece2c96a09b20e9d723993ec0d26"
       }
     },
     {

@@ -260,9 +260,6 @@ wait_axil_2:
         lw t1, 4(t0)
         lw t2, 8(t0)
         lw t3, 12(t0)
-        sw t1, 0(s11)
-        sw t2, 4(s11)
-        sw t3, 8(s11)
         li t6, 0x41
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -271,6 +268,9 @@ wait_axil_2:
 wait_axil_3:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_3
+        sw t1, 0(s11)
+        sw t2, 4(s11)
+        sw t3, 8(s11)
         la t5, turn
         li t6, 2
         sw t6, 0(t5)

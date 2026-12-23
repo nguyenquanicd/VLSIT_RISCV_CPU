@@ -49,6 +49,7 @@ def build(p):
     p.waveform = True
     p.line("fa", [0xFA000000, 0xFA000001, 0xFA000002, 0xFA000003])
     p.line("fb", [0xFB000000, 0xFB000001, 0xFB000002, 0xFB000003])
+    p.dump.append((("fa", 0), ("fa", 15)))
     p.word("marker", 0)
     p.data.append(".align 12")
     p.data.append("pt_root:")

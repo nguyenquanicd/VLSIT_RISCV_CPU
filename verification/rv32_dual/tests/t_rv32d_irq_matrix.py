@@ -48,9 +48,9 @@ def build(p):
         p.asm(h, "li t0, 0xAAA", "csrs mie, t0", "li t0, 0x8", "csrs mstatus, t0")
         for s in ("msip", "mtip", "meip"):
             l = p.label("wt")
-            p.asm(h, "slli t5, s10, 10", "li t6, 0x80090000", "add t5, t5, t6", "lw s5, 0(t5)")
-            p.irq(h, h, s, 1)
-            p.asm(h, "%s:" % l, "lw t4, 0(t5)", "beq t4, s5, %s" % l)
+            p.asm(h, "slli s6, s10, 10", "li t6, 0x80090000", "add s6, s6, t6", "lw s5, 0(s6)")
+            p.irq(h, h, s, 1)                      # clobbers t5 and t6
+            p.asm(h, "%s:" % l, "lw t4, 0(s6)", "beq t4, s5, %s" % l)
         p.asm(h, "li t0, 0x8", "csrc mstatus, t0")
         p.irq(h, h, "ssip", 1)
         p.delay(h, 50)
@@ -70,9 +70,9 @@ def build(p):
           "li t0, -1", "csrw pmpaddr0, t0", "li t0, 0x1f", "csrw pmpcfg0, t0", "li t0, 0x40", "csrs menvcfg, t0",
           "la t0, s_irq", "csrw mepc, t0", "li t0, 0x1800", "csrc mstatus, t0", "li t0, 0x800", "csrs mstatus, t0", "mret", "s_irq:")
     l = p.label("ws")
-    p.asm(0, "slli t5, s10, 10", "li t6, 0x80090000", "add t5, t5, t6", "lw s5, 0(t5)")
+    p.asm(0, "slli s6, s10, 10", "li t6, 0x80090000", "add s6, s6, t6", "lw s5, 0(s6)")
     p.irq(0, 0, "seip", 1)
-    p.asm(0, "%s:" % l, "lw t4, 0(t5)", "beq t4, s5, %s" % l, "ecall")
+    p.asm(0, "%s:" % l, "lw t4, 0(s6)", "beq t4, s5, %s" % l, "ecall")
     p.end(0); p.end(1)
     for h in (0, 1):
         for c in (0x80000003, 0x80000007, 0x8000000B):

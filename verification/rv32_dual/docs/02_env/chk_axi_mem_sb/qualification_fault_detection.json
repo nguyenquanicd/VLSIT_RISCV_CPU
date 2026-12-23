@@ -55,6 +55,24 @@
       "expected": "detected",
       "observed": "detected: line 0x80001000 B resp 2 expected 0",
       "pass": true
+    },
+    {
+      "name": "AtomicStore followed by an R beat",
+      "expected": "detected",
+      "observed": "detected: mem R id 8 cycle 73 has no outstanding read (ID association, A5)",
+      "pass": true
+    },
+    {
+      "name": "atomic R data on a wrong ID",
+      "expected": "detected",
+      "observed": "detected: mem R id 9 cycle 73 has no outstanding read (ID association, A5)",
+      "pass": true
+    },
+    {
+      "name": "atomic R data lost",
+      "expected": "detected",
+      "observed": "detected: 1 atomic(s) without R data at end of run",
+      "pass": true
     }
   ]
 }

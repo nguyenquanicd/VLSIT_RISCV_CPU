@@ -208,8 +208,8 @@
      1
     ],
     "total": 2,
-    "max_each": 34,
-    "min_each": 1
+    "min_each": 1,
+    "max_each": 65
    }
   },
   {
