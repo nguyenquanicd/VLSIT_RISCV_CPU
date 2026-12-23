@@ -14,11 +14,12 @@ from the REF-001 port tables). No build and no simulation: free disk is below th
 simulation is now bound to the REF-001 rev 0.40 14.4.20 region parameters (Q-G3-01 answered); only the disk threshold blocks a first build.
 Hiện trạng (2026-11-28): đã duyệt G0, G1. Đã có môi trường (env/, tb/), generator, 34 testcase và testlist. Mới chạy
 Verilator lint-only trên mã kiểm chứng. Bảng vùng địa chỉ đã gắn theo REF-001 rev 0.40 mục 14.4.20 (Q-G3-01 đã trả lời); chỉ còn chờ đủ dung lượng ổ đĩa để build.
+Update / Cập nhật (2026-12-23): 28 simulation tests pass on profiles 0, 1 and 2; see `docs/bug_report.md`. / 28 test mô phỏng đạt trên profile 0, 1 và 2; xem `docs/bug_report.md`.
 
 | Tool | Version | Status / Trạng thái |
 |---|---|---|
 | Python | 3.12 (`python --version`), standard library only | used / đã dùng |
-| Verilator | 5.053 (`C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe`, `VERILATOR_ROOT=C:/Users/PC/Tools/oss-cad-suite/share/verilator`) | lint-only used; build/simulation not run |
+| Verilator | 5.055 devel rev v5.054-681-gd0b4a4a45 (`C:/Tools/oss-cad-suite`), baseline since 2026-12-23 (BUG-001); 5.053 before | lint, build and simulation used / đã dùng. `scripts/lint_env.sh` needs `VERILATOR_BIN` and `VERILATOR_ROOT` when the tool is elsewhere |
 | Icarus Verilog | installed version to be recorded at first use | planned (BFM self-tests) |
 | SymbiYosys + Boolector/Bitwuzla | to be recorded at first use | planned (component formal) |
 | RISC-V GCC toolchain | not used; replaced by `models/asm_rv32` (RISK-04, G1) | n/a |

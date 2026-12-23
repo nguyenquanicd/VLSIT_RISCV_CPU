@@ -4,7 +4,7 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 11 |
+| Version | 13 |
 | Date | 2026-12-23 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
@@ -24,40 +24,41 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
-| BUG-001 | AXI4-Lite manager BFM uses `pc` before its declaration | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
+| BUG-001 | AXI4-Lite manager BFM uses `pc` before its declaration | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-002 | Design RTL references 24 signals before their declaration; fatal under Verilator 5.055 | Medium | Tool or flow issue | Fix RTL | Fix RTL | Closed |
-| BUG-006 | coherence_fix RTL variants keep the BUG-002 forward reference in hpdcache_ctrl.sv | Low | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-007 | coherence_fix flows do not elaborate: the shared HPDcache wrapper passes three parameters the older hpdcache.sv does not have | Low | Tool or flow issue | Update document | Pending | Fixed - awaiting regression |
-| BUG-003 | Static runner treated Verilator exit code as the only elaboration rejection (false CK-ELB-05 fail) | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
+| BUG-006 | coherence_fix RTL variants keep the BUG-002 forward reference in hpdcache_ctrl.sv | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-007 | coherence_fix flows do not elaborate: the shared HPDcache wrapper passes three parameters the older hpdcache.sv does not have | Low | Tool or flow issue | Update document | Update document | Closed |
+| BUG-003 | Static runner treated Verilator exit code as the only elaboration rejection (false CK-ELB-05 fail) | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-004 | RTL lint is not clean under -Wall on any of the six configurations | Medium | Specification ambiguity | Update document | Update document | Closed |
 | BUG-005 | Lint waiver file and its justification table disagree; no recorded review of the 68 waivers | Low | Specification defect | Update document | Update document | Open |
 | BUG-008 | After a store or AMO miss, every later load miss requests M ownership | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-009 | A load that receives an AXI error traps with cause 19 instead of 5 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-010 | The error response of an uncached or unmapped store is lost | High | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-011 | Exclusive-access rule and AXI scoreboard mishandle legal uncached atomic traffic | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-012 | Fault test reads a data line that is not in the memory dump | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-013 | FP event bound leaves out operand and result moves | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-014 | Interrupt wait loop polls the wrong address | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-015 | Trap subset filter mixes sites that share one cause | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-016 | PMU window of the dirty-owner test contains an unrelated store miss | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-017 | Counter 11 is checked but never read | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-018 | Held-refill tests need hart 1 instruction fetches that the held port cannot serve | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-019 | Fatal-eviction test relies on the blocked hart and compares two clock bases | Medium | Testbench defect | Update document | Pending | Fixed - awaiting regression |
-| BUG-020 | MMU test flag lies outside the page mapped for hart 0 | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
+| BUG-011 | Exclusive-access rule and AXI scoreboard mishandle legal uncached atomic traffic | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-012 | Fault test reads a data line that is not in the memory dump | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-013 | FP event bound leaves out operand and result moves | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-014 | Interrupt wait loop polls the wrong address | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-015 | Trap subset filter mixes sites that share one cause | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-016 | PMU window of the dirty-owner test contains an unrelated store miss | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-017 | Counter 11 is checked but never read | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-018 | Held-refill tests need hart 1 instruction fetches that the held port cannot serve | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-019 | Fatal-eviction test relies on the blocked hart and compares two clock bases | Medium | Testbench defect | Update document | Update document | Closed |
+| BUG-020 | MMU test flag lies outside the page mapped for hart 0 | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-021 | Deadlock when two harts store to the same Shared line | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-022 | TC-09 no longer stalls an MMIO read after the BUG-010 fix | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 21 |
+| Bugs | 22 |
 | Critical | 1 |
 | High | 2 |
 | Medium | 4 |
-| Low | 14 |
-| Pending confirmation | 13 |
-| Engineer confirmed | 8 |
-| Closed | 6 |
+| Low | 15 |
+| Pending confirmation | 1 |
+| Engineer confirmed | 21 |
+| Closed | 20 |
 
 ---
 
@@ -84,11 +85,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: blocks the build with Verilator 5.055; no change of BFM behaviour, so no earlier evidence is affected (no simulation had run) |
 | Proposed action | Update document: keep the one-line testbench reorder already applied in `env/bfm/bfm_axil_mgr.sv` (assignment moved after the declaration, comment `BUG-001`), and record Verilator 5.055 as the campaign tool baseline in `README.md` and `docs/02_env/`. Fail before / pass after: `scripts/lint_env.sh` part 1, exit 1 before, exit 0 after. The engineer may choose another resolution |
 | Conclusion | A declaration-order error in the AXI4-Lite manager BFM became fatal with Verilator 5.055. The author reordered one line; the engineer is asked to confirm the change and the tool-version update |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. The reorder in `env/bfm/bfm_axil_mgr.sv` is kept (commit `8816ed1`). Verilator 5.055 is recorded as the tool baseline in `README.md`, `env/README.md` and `docs/00_plan/verification_plan.md` (5.2). Rerun of `scripts/lint_env.sh`, 2026-12-23: 0 errors, 0 warnings, all parts exit 0 |
+| Status | Closed |
 
 ### BUG-002 Design RTL references 24 signals before their declaration
 
@@ -140,11 +141,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false fail, caught before reporting; no false pass |
 | Proposed action | Update document: keep the fixed checker; the engineer reviews `chk_static.py` and the self-test. Fail before / pass after: CK-ELB-05 in `runs/20261223_smoke_p0/t_rv32d_elab_port_audit` (fail) and `runs/20261223_smoke_p0_r2` (pass) |
 | Conclusion | An author defect in the new runner, not in the RTL. The RTL rejects both illegal configurations as the plan requires |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. The fixed checker is kept: `env/scoreboards/chk_static.py` and `scripts/static/elab_port_audit.py`, commit `8816ed1`. Fail before: `runs/20261223_smoke_p0`; pass after: `runs/20261223_smoke_p0_r2`. Rerun of `scripts/static/selftest_static.py`: 37 cases, 0 wrong |
+| Status | Closed |
 
 ---
 
@@ -230,8 +231,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-23 |
-| Resolution | Recorded by the AI agent from the owner's Fix RTL decision and plan approval (2026-12-23): declaration moved above its first use in both files (one moved line each, `docs/bug_fix/BUG-006/apply_fix.py`); `pre_merge_sha256.txt` updated from 4589e227... to d92f0cda...; `rtl/coherence_fix/README.md` records the difference and the original hash. With the BUG-007 change in place both flows elaborate: ledger pairs `elab_before_cf_*` FAIL and `elab_after7_cf_*` PASS. `runs check` still reports FAIL because the ledger keeps the two intermediate runs `elab_after_cf_*` (BUG-006 fixed, BUG-007 not yet); they are kept on purpose. Commit `40ef4dc` |
-| Status | Fixed - awaiting regression |
+| Resolution | Recorded by the AI agent from the owner's Fix RTL decision and plan approval (2026-12-23): declaration moved above its first use in both files (one moved line each, `docs/bug_fix/BUG-006/apply_fix.py`); `pre_merge_sha256.txt` updated from 4589e227... to d92f0cda...; `rtl/coherence_fix/README.md` records the difference and the original hash. With the BUG-007 change in place both flows elaborate: ledger pairs `elab_before_cf_*` FAIL and `elab_after7_cf_*` PASS. `runs check` still reports FAIL because the ledger keeps the two intermediate runs `elab_after_cf_*` (BUG-006 fixed, BUG-007 not yet); they are kept on purpose. Commit `40ef4dc`. Final check on RTL `e9b025f`, which also holds the later BUG-009 and BUG-010 changes: strict elaboration `elab_before_cf_fix` and `elab_before_cf_pre` FAIL -> `elab_after_head_cf_fix` and `elab_after_head_cf_pre` PASS; ledger `docs/bug_fix/BUG-006/runs_final.json` (`runs check` PASS), made for the closing pair because `runs.json` keeps the two intermediate FAIL runs. Simulation, 64-bit cluster, 4 harts, profile 0 (`docs/bug_fix/BUG-006/sim_results.txt`, script `sim_flows.py`): cf_fix passes TC-04, 05, 06, 07, 09 and 10, and TC-07 with 2 and 3 harts; TC-09 needed the test change of BUG-022. cf_pre still hangs in TC-07 with 4 harts (5 checks pass, 7 fail, as recorded before the change) and passes with 2 and 3 harts. Not run: 2-hart builds, profiles 1 and 2, the suites of `verification/coherence_fix` |
+| Status | Closed |
 
 ---
 
@@ -255,12 +256,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Confidence | FACT: elaboration of both flows; commit attribution from `git log -S` |
 | Severity | Low: record and reproduction flows only, not needed to build either cluster (`rtl/coherence_fix/README.md`) |
 | Proposed action | Update document: confirm the change already applied under the request to fix all bugs - `rtl/coherence_fix/frozen_ca3f3e5/` holds 8 files byte for byte from commit ca3f3e5 (with `frozen_sha256.txt`) and the 6 coherence_fix filelists use them (`docs/bug_fix/BUG-006/apply_fix_bug007.py`); `rtl/common` is not changed. Fail before / pass after: elab_strict cf_fix and cf_pre. The alternative is to retire the flows |
-| Conclusion | The flows elaborate again. Not shown yet: that a simulation of filelist_pre.f still reproduces the TC-07 hang; its LLC, PMU and address-decode files are the current versions |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Conclusion | The flows elaborate again, and a simulation of filelist_pre.f still reproduces the TC-07 hang; its LLC, PMU and address-decode files are the current versions |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. The frozen files and the 6 filelists are kept: `rtl/coherence_fix/README.md`, commit `40ef4dc`. Fail before / pass after: `docs/bug_fix/BUG-007/runs.json`. Simulated on 2026-12-23: cf_fix passes and `filelist_pre.f` still reproduces the TC-07 hang (`docs/bug_fix/BUG-006/sim_results.txt`) |
+| Status | Closed |
 
 ---
 
@@ -372,11 +373,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - checkpoint 0xE2 starts the window after the init store; the scoreboard tracks atomic R data (`env/scoreboards/axi_sb_core.py:50`). Fail before / pass after: t_rv32d_atomics_uncached, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_atomics_uncached, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -401,11 +402,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - line fa added to the dump ranges (`tests/t_rv32d_cbo_fault_llc.py:52`). Fail before / pass after: t_rv32d_cbo_fault_llc, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_cbo_fault_llc, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -430,11 +431,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - limit computed from the vector list (65). Fail before / pass after: t_rv32d_fp32_divsqrt, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_fp32_divsqrt, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -459,11 +460,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - the poll address is kept in s6 (`tests/t_rv32d_irq_matrix.py:51`, `:73`). Fail before / pass after: t_rv32d_irq_matrix, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_irq_matrix, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -488,11 +489,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - opt-in `match=epc` selects records by program site, whatever their cause (`scripts/evaluate_run.py:80`); also used by t_rv32d_mmio_error and t_rv32d_region_routing. Fail before / pass after: t_rv32d_isa_rv32_traps, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_isa_rv32_traps, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -517,11 +518,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - the signature stores moved after the snapshot (`tests/t_rv32d_mesi_dirty_owner.py:61`). Fail before / pass after: t_rv32d_mesi_dirty_owner, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_mesi_dirty_owner, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -546,11 +547,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - the snapshot reads 12 counters (`tests/t_rv32d_pmu_scope_snapshot.py:59`). Fail before / pass after: t_rv32d_pmu_scope_snapshot, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_pmu_scope_snapshot, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -575,11 +576,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - hart 1 runs its code once to fill its caches before the port is held (`scripts/generators/rv32d_lib.py:92`); t_rv32d_reset_inflight also passes in 20261223_tbfix1. Fail before / pass after: t_rv32d_no_timeout_hold, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_no_timeout_hold, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -604,11 +605,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Medium: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - hart 1 drives the checkpoints from warm caches, errors start at the 400th writeback, and the retry check uses the monitor log only and fails when no error occurs (`scripts/evaluate_run.py:237`). Fail before / pass after: t_rv32d_fatal_llc_eviction, runs 20261223_full_p1 and 20261223_bug008_after_p1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Test and evaluator change: commit `8816ed1`. Fail before: `runs/20261223_full_p1`; pass after: `runs/20261223_bug008_after_p1` (t_rv32d_fatal_llc_eviction, P1, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -633,11 +634,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure of the check; no RTL effect |
 | Proposed action | Update document: confirm the applied testbench change - the flag is defined before that section (`tests/t_rv32d_sv32_mmu.py:65`). Fail before / pass after: t_rv32d_sv32_mmu, runs 20261223_full_p0 and 20261223_tbfix1 |
 | Conclusion | The testbench, not the RTL, caused the failure; the change is applied and awaits confirmation |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Testbench change: commit `8816ed1`. Fail before: `runs/20261223_full_p0`; pass after: `runs/20261223_tbfix1` (t_rv32d_sv32_mmu, P0, seed 1). Regression on the final RTL: PASS on P0, P1 and P2 (`runs/20261223_bug010_after_p0_a1`, `..._p1_a1`, `..._p2_a1`). |
+| Status | Closed |
 
 ---
 
@@ -667,6 +668,35 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-23 |
 | Resolution | Recorded by the AI agent from the owner's approval of `docs/bug_fix/BUG-021/fix_plan.md`: one line changed in `hpdcache_miss_handler.sv:680`. Fail before: t_rv32d_mesi_random_litmus on P1, seed 1, `runs/20261223_bug008_after_p1`; pass after: the same test and seed, `runs/20261223_bug021_r3_p1_a1` (`docs/bug_fix/BUG-021/runs.json`). Full regression with the fixes of BUG-008, BUG-009 and BUG-021: 26 of 28 tests PASS on each of P0, P1 and P2 (`runs/20261223_bug021_r3_p0_a1`, `..._p1_a1`, `..._p2_a1`); t_rv32d_mmio_error and t_rv32d_region_routing fail only on the BUG-010 checks. Litmus with 24 seeds on each profile: 72 of 72 PASS (`docs/bug_fix/BUG-021/seed_sweep_after.txt`). Elaboration of the rv32, rv64, pipe64 and pipe32 branches: 0 errors, 0 new lint warnings. Runs `20261223_bug021_after_p0` and `20261223_bug021_r2_p0` are not evidence: the runner stopped 10 and 12 of their tests because host RAM was low. Not covered: 4 harts, 64-bit and pipe simulation, and a proof that no probe can pass after a grant. Later regression with the BUG-010 fix: 28 of 28 on each profile and 72 of 72 litmus runs (`docs/bug_fix/BUG-010/seed_sweep_after.txt`). Commit `514147f` |
 | Status | Closed |
+
+---
+
+### BUG-022 TC-09 no longer stalls an MMIO read after the BUG-010 fix
+
+| Field | Value |
+|---|---|
+| ID | BUG-022 |
+| Title | The NOPs of TC-09 no longer move the MMIO reads to the other clock parity, so the required assertion MMIO-03 is never exercised |
+| Level | block |
+| Found by | Simulation of the coherence_fix flows for BUG-006 |
+| Testcase | TC-09 of `verification/rv32_profile` (`tests.py`), 64-bit cluster, 4 harts, profile 0 |
+| Seed | not random |
+| Log | `docs/bug_fix/BUG-006/sim_results.txt:9` (TC-09 with the test before `f3fa7b0`) |
+| Reproduction | With `verification/rv32_profile/tests.py` of commit `e9b025f`, from `verification/rv32_dual`: `python docs/bug_fix/BUG-006/sim_flows.py build now64`, then `... run now64 TC-09` |
+| Symptom | 11 of 11 value and order checks pass, 0 assertion failures, but MMIO-03 (AR stable while ARREADY is low) has 0 hits and the test reports FAIL |
+| Expected | At least one MMIO read waits for ARREADY, so that MMIO-03 is exercised (test plan of TC-09) |
+| Root-cause analysis | `verification/rv32_profile/tests.py:596` placed 0 to 3 NOPs before four reads to change their clock parity. Since the BUG-010 fix an MMIO store retires only after its response; the NOPs fit in the 8-entry scoreboard and finish while the store waits. Waveform: all six reads of hart 0 start exactly 10 cycles after the response of the store before them, always on a cycle with ARREADY high |
+| Evidence | Control build that differs only in the three RTL files of BUG-010: the old test passes with 7 hits; with the BUG-010 files it has 0 hits on cf_fix and on the current 64-bit cluster. The new test passes on all three with 5, 2 and 2 hits, and on the current RV32 cluster (4 harts) |
+| Classification | Testbench defect |
+| Confidence | FACT: control build, waveform and trial agree |
+| Severity | Low: false failure; no RTL effect. The `rv32_profile` tests were not run before BUG-010 was pushed, so `main` had this failure from `514147f` until `f3fa7b0` |
+| Proposed action | Update document: confirm the applied test change - 8 more NOPs before each of the four reads; checks and expected values unchanged. Fail before / pass after: TC-09 on now64 and cf_fix |
+| Conclusion | The RTL behaves as intended; the test stimulus depended on the old store timing. The change was made on the owner's request in chat and is in commit `f3fa7b0` |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
 
 ---
 

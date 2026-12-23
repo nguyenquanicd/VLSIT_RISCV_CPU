@@ -1,0 +1,37 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "elab_before_cf_fix",
+      "test": "elab_strict",
+      "config": "cf_fix",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_before_cf_pre",
+      "test": "elab_strict",
+      "config": "cf_pre",
+      "seed": "0",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "elab_after_head_cf_fix",
+      "test": "elab_strict",
+      "config": "cf_fix",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "elab_after_head_cf_pre",
+      "test": "elab_strict",
+      "config": "cf_pre",
+      "seed": "0",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

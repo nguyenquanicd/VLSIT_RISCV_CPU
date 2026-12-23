@@ -64,4 +64,4 @@ Each self-test is a small top that instantiates only the component and a scripte
 
 ## Lint (no build output) / Kiểm tra lint
 
-`bash scripts/lint_env.sh` - Verilator 5.053 `--lint-only -Wall` on tb_top + every SV component against lint-only stubs generated from the REF-001 port tables (`tb/generated/`), plus the formal harnesses. Last result: `docs/02_env/lint_env.log` (0 warnings, 0 errors; waivers documented in the sources and the script).
+`bash scripts/lint_env.sh` - Verilator 5.055 `--lint-only -Wall` on tb_top + every SV component against lint-only stubs generated from the REF-001 port tables (`tb/generated/`), plus the formal harnesses. Last result: `docs/02_env/lint_env.log` (0 warnings, 0 errors; waivers documented in the sources and the script).
