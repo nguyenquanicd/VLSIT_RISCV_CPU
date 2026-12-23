@@ -238,6 +238,29 @@ module commit_stage
   end
 
   logic instr_0_is_amo;
+  // BUG-010: an uncached store retires after its memory response. commit_lsu_o starts it, commit_lsu_ready_i
+  // reports success; an error arrives as amo_error_i without amo_resp_i.ack and becomes a precise cause 7.
+  localparam bit PreciseUcStore = CVA6Cfg.DCacheType inside {
+      config_pkg::HPDCACHE_WT, config_pkg::HPDCACHE_WB, config_pkg::HPDCACHE_WT_WB};
+  logic ucst_head, ucst_fault, ucst_busy_q, ucst_err_q;
+  assign ucst_head = PreciseUcStore && commit_instr_i[0].valid && (commit_instr_i[0].fu == STORE)
+      && !(CVA6Cfg.RVA && instr_0_is_amo) && !cmo_head
+      && !(commit_instr_i[0].op inside {CBO_CLEAN, CBO_FLUSH, CBO_INVAL})
+      && !config_pkg::is_inside_cacheable_regions(CVA6Cfg, 64'({
+          cmo_entry_paddr_i[CVA6Cfg.PLEN-1:CVA6Cfg.DCACHE_INDEX_WIDTH], {CVA6Cfg.DCACHE_INDEX_WIDTH{1'b0}}}));
+  assign ucst_fault = ucst_err_q && ucst_head && !halt_i;
+  always_ff @(posedge clk_i or negedge rst_ni) begin : uc_store_ff
+    if (!rst_ni) begin
+      ucst_busy_q <= 1'b0;
+      ucst_err_q  <= 1'b0;
+    end else if (ucst_fault || (ucst_busy_q && commit_ack_o[0])) begin
+      ucst_busy_q <= 1'b0;
+      ucst_err_q  <= 1'b0;
+    end else begin
+      if (ucst_head && commit_lsu_o) ucst_busy_q <= 1'b1;
+      if (ucst_busy_q && amo_error_i && !amo_resp_i.ack) ucst_err_q <= 1'b1;
+    end
+  end
   logic [CVA6Cfg.NrCommitPorts-1:0] commit_macro_ack;
   assign instr_0_is_amo = is_amo(commit_instr_i[0].op);
   // -------------------
@@ -360,6 +383,9 @@ module commit_stage
             commit_lsu_o = commit_ack_o[0];
             we_gpr_o[0] = 1'b0;
             we_fpr_o[0] = 1'b0;
+          end else if (ucst_head && !commit_lsu_ready_i) begin
+            commit_ack_o[0] = 1'b0;
+            commit_lsu_o = no_st_pending_i && !ucst_err_q;
           end else if (commit_lsu_ready_i) begin
             commit_lsu_o = 1'b1;
             // stall in case the store buffer is not able to accept anymore instructions
@@ -638,6 +664,14 @@ module commit_stage
                           ? CVA6Cfg.XLEN'(5) : CVA6Cfg.XLEN'(7);
       // Store-unit AMO completion retained the original virtual address.
       exception_o.tval = commit_instr_i[0].result;
+    end
+    // BUG-010: an issued uncached store cannot be flushed before its response either.
+    if (ucst_busy_q) exception_o.valid = 1'b0;
+    if (ucst_fault) begin
+      exception_o = '0;
+      exception_o.valid = 1'b1;
+      exception_o.cause = riscv::ST_ACCESS_FAULT;
+      exception_o.tval = (CVA6Cfg.TvalEn) ? CVA6Cfg.XLEN'($signed(cmo_entry_vaddr_i)) : '0;
     end
     // Policy A: once accepted, the maintenance instruction cannot be preempted
     // by an interrupt/debug exception. Its terminal writeback fault takes priority.

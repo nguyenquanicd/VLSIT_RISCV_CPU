@@ -677,7 +677,7 @@ import hpdcache_pkg::*;
     // the returned words and directory entry into the cache arrays.
     assign probe_line_busy_o = probe_check_valid_i &&
                                ((mshr_probe_hit &&
-                                 !(mshr_alloc_probe_shared_q &&
+                                 !(  // BUG-021: any request that has no grant yet, not only an atomic upgrade
                                    (probe_check_nline_i == mshr_alloc_nline_q) &&
                                    (miss_req_fsm_q inside {MISS_REQ_OWN_REQ,MISS_REQ_OWN_WAIT}))) ||
                                 (refill_busy_o && (refill_nline_o == probe_check_nline_i)));

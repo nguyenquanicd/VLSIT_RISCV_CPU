@@ -98,6 +98,37 @@ module store_buffer
   logic [$clog2(DEPTH_COMMIT)-1:0] commit_read_pointer_n, commit_read_pointer_q;
   logic [$clog2(DEPTH_COMMIT)-1:0] commit_write_pointer_n, commit_write_pointer_q;
 
+  // BUG-010: an uncached store stays in the speculative queue until the memory answers, so that an
+  // error is a precise trap. commit_i starts it, commit_ready_o reports its error-free completion.
+  localparam bit PreciseUcStore = CVA6Cfg.DCacheType inside {
+      config_pkg::HPDCACHE_WT, config_pkg::HPDCACHE_WB, config_pkg::HPDCACHE_WT_WB};
+  typedef enum logic [2:0] {UC_IDLE, UC_REQ, UC_WAIT, UC_OK, UC_ERR} uc_state_t;
+  uc_state_t uc_state_q, uc_state_d;
+  logic head_uncached, spec_pop;
+  assign head_uncached = PreciseUcStore && speculative_queue_q[speculative_read_pointer_q].valid
+                         && (speculative_queue_q[speculative_read_pointer_q].cbo_op == CBO_NONE)
+                         && !config_pkg::is_inside_cacheable_regions(CVA6Cfg, 64'({
+      speculative_queue_q[speculative_read_pointer_q].address[CVA6Cfg.PLEN-1:CVA6Cfg.DCACHE_INDEX_WIDTH],
+      {CVA6Cfg.DCACHE_INDEX_WIDTH{1'b0}}}));
+  assign spec_pop = commit_i && (!head_uncached || (uc_state_q == UC_OK));
+
+  always_comb begin : uc_store_fsm
+    uc_state_d = uc_state_q;
+    unique case (uc_state_q)
+      UC_IDLE: if (commit_i && head_uncached) uc_state_d = UC_REQ;
+      UC_REQ:  if (req_port_o.data_req && req_port_i.data_gnt) uc_state_d = UC_WAIT;
+      UC_WAIT: if (req_port_i.data_rvalid) uc_state_d = req_port_i.data_error ? UC_ERR : UC_OK;
+      UC_OK:   if (commit_i) uc_state_d = UC_IDLE;
+      UC_ERR:  if (flush_i) uc_state_d = UC_IDLE;  // the store access fault flushes the queue
+      default: uc_state_d = UC_IDLE;
+    endcase
+  end
+
+  always_ff @(posedge clk_i or negedge rst_ni) begin : uc_store_ff
+    if (!rst_ni) uc_state_q <= UC_IDLE;
+    else uc_state_q <= uc_state_d;
+  end
+
   assign store_buffer_empty_o = (speculative_status_cnt_q == 0) & no_st_pending_o;
   // Expose the oldest speculative CBO entry without consuming it. The commit
   // stage uses this metadata while the instruction remains at the retirement head.
@@ -135,7 +166,7 @@ module store_buffer
 
     // evict the current entry out of this queue, the commit queue will thankfully take it and commit it
     // to the memory hierarchy
-    if (commit_i) begin
+    if (spec_pop) begin
       // invalidate
       speculative_queue_n[speculative_read_pointer_q].valid = 1'b0;
       // advance the read pointer
@@ -156,7 +187,7 @@ module store_buffer
     end
 
     // we are ready if the speculative and the commit queue have a space left
-    ready_o = (speculative_status_cnt_n < (DEPTH_SPEC)) || commit_i;
+    ready_o = (speculative_status_cnt_n < (DEPTH_SPEC)) || spec_pop;
   end
 
   // ----------------------------------------
@@ -171,16 +202,22 @@ module store_buffer
 
   // we do not require an acknowledgement for writes, thus we do not need to identify uniquely the responses
   assign req_port_o.data_id = '0;
+  // BUG-010: an uncached store is sent from the speculative queue; the commit queue is empty then
+  logic uc_req;
+  logic [CVA6Cfg.PLEN-1:0] req_address;
+  assign uc_req = (uc_state_q == UC_REQ);
+  assign req_address = uc_req ? speculative_queue_q[speculative_read_pointer_q].address
+                              : commit_queue_q[commit_read_pointer_q].address;
   // those signals can directly be output to the memory
-  assign req_port_o.address_index = commit_queue_q[commit_read_pointer_q].address[CVA6Cfg.DCACHE_INDEX_WIDTH-1:0];
+  assign req_port_o.address_index = req_address[CVA6Cfg.DCACHE_INDEX_WIDTH-1:0];
   // if we got a new request we already saved the tag from the previous cycle
-  assign req_port_o.address_tag   = commit_queue_q[commit_read_pointer_q].address[CVA6Cfg.DCACHE_TAG_WIDTH     +
+  assign req_port_o.address_tag   = req_address[CVA6Cfg.DCACHE_TAG_WIDTH     +
                                                                                     CVA6Cfg.DCACHE_INDEX_WIDTH-1 :
                                                                                     CVA6Cfg.DCACHE_INDEX_WIDTH];
-  assign req_port_o.data_wdata = commit_queue_q[commit_read_pointer_q].data;
+  assign req_port_o.data_wdata = uc_req ? speculative_queue_q[speculative_read_pointer_q].data : commit_queue_q[commit_read_pointer_q].data;
   assign req_port_o.data_wuser = '0;
-  assign req_port_o.data_be = commit_queue_q[commit_read_pointer_q].be;
-  assign req_port_o.data_size = commit_queue_q[commit_read_pointer_q].data_size;
+  assign req_port_o.data_be = uc_req ? speculative_queue_q[speculative_read_pointer_q].be : commit_queue_q[commit_read_pointer_q].be;
+  assign req_port_o.data_size = uc_req ? speculative_queue_q[speculative_read_pointer_q].data_size : commit_queue_q[commit_read_pointer_q].data_size;
 
   assign rvfi_mem_paddr_o = speculative_queue_q[speculative_read_pointer_q].address;
 
@@ -188,7 +225,7 @@ module store_buffer
     automatic logic [$clog2(DEPTH_COMMIT):0] commit_status_cnt;
     commit_status_cnt      = commit_status_cnt_q;
 
-    commit_ready_o         = (commit_status_cnt_q < DEPTH_COMMIT);
+    commit_ready_o         = head_uncached ? (uc_state_q == UC_OK) : (commit_status_cnt_q < DEPTH_COMMIT);
     // no store is pending if we don't have any element in the commit queue e.g.: it is empty
     no_st_pending_o        = (commit_status_cnt_q == 0);
     // default assignments
@@ -197,8 +234,8 @@ module store_buffer
 
     commit_queue_n         = commit_queue_q;
 
-    req_port_o.data_req    = 1'b0;
-    req_port_o.cbo_op      = commit_queue_q[commit_read_pointer_q].cbo_op;
+    req_port_o.data_req    = uc_req && !stall_st_pending_i;
+    req_port_o.cbo_op      = uc_req ? CBO_NONE : commit_queue_q[commit_read_pointer_q].cbo_op;
 
     // there should be no commit when we are flushing
     // if the entry in the commit queue is valid and not speculative anymore we can issue this instruction
@@ -236,7 +273,7 @@ module store_buffer
     // happened if we got a grant
 
     // shift the store request from the speculative buffer to the non-speculative
-    if (commit_i && (!ExternalCmo ||
+    if (commit_i && !head_uncached && (!ExternalCmo ||
         speculative_queue_q[speculative_read_pointer_q].cbo_op == CBO_NONE)) begin
       commit_queue_n[commit_write_pointer_q] = speculative_queue_q[speculative_read_pointer_q];
       commit_write_pointer_n = commit_write_pointer_n + 1'b1;
@@ -327,6 +364,14 @@ module store_buffer
   commit_and_flush :
   assert property (@(posedge clk_i) rst_ni && flush_i && !(ExternalCmo && cmo_entry_valid_o) |-> !commit_i)
   else $error("[Commit Queue] You are trying to commit and flush in the same cycle");
+
+  uc_store_not_flushed :
+  assert property (@(posedge clk_i) disable iff (!rst_ni) (uc_state_q inside {UC_REQ, UC_WAIT, UC_OK}) |-> !flush_i)
+  else $error("[Speculative Queue] An issued uncached store is flushed before it retires");
+
+  uc_store_after_commit_queue :
+  assert property (@(posedge clk_i) disable iff (!rst_ni) (uc_state_q != UC_IDLE) |-> (commit_status_cnt_q == 0))
+  else $error("[Speculative Queue] An uncached store is issued before older stores");
 
   speculative_buffer_overflow :
   assert property (@(posedge clk_i) rst_ni && (speculative_status_cnt_q == DEPTH_SPEC) |-> !valid_i)

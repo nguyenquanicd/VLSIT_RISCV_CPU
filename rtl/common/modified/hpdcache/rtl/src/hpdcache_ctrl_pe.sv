@@ -931,6 +931,7 @@ import hpdcache_pkg::*;
                                 st2_mshr_alloc_wback_o = (st1_req_wr_auto_i & cfg_default_wb_i) |
                                                           st1_req_wr_wb_i;
                                 st2_mshr_alloc_dirty_o = 1'b0;
+                                st2_mshr_alloc_exclusive_o = 1'b0;
                                 if (st1_req_is_amo_i) begin
                                     // The refill is preparatory, not the AMO result.
                                     st2_mshr_alloc_exclusive_o = 1'b1;  // C.23 F2a: LR included

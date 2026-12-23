@@ -497,7 +497,7 @@ module load_unit
       if ((ldbuf_last_id_q != ldbuf_rindex) || !req_port_o.kill_req) begin
         valid_o = 1'b1;
         ex_o.valid = req_port_i.data_error;
-        ex_o.cause = riscv::HARDWARE_ERROR;
+        ex_o.cause = riscv::LD_ACCESS_FAULT;
         if (CVA6Cfg.TvalEn) begin
           ex_o.tval = ldbuf_rdata.vaddr;
         end
@@ -508,7 +508,7 @@ module load_unit
       if ((state_q == SEND_TAG) && (ex_i.valid || req_port_i.data_error)) begin
         valid_o    = 1'b1;
         ex_o.valid = 1'b1;
-        ex_o.cause = req_port_i.data_error ? riscv::HARDWARE_ERROR : ex_i.cause;
+        ex_o.cause = req_port_i.data_error ? riscv::LD_ACCESS_FAULT : ex_i.cause;
         if (CVA6Cfg.TvalEn && req_port_i.data_error) begin
           ex_o.tval = ldbuf_rdata.vaddr;
         end

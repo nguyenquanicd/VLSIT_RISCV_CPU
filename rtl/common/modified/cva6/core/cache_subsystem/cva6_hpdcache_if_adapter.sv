@@ -284,10 +284,10 @@ module cva6_hpdcache_if_adapter
               size: $bits(hpdcache_req.size)'(cva6_req_i.data_size),
               sid: hpdcache_req_sid_i,
               tid: '0,
-              need_rsp:
-              store_op
-              !=
-              hpdcache_pkg::HPDCACHE_REQ_STORE,  // CMO requests need a response
+              need_rsp:  // CMO requests need a response; BUG-010: uncached stores too, for a precise error
+              hpdcache_req_is_uncacheable ||
+              store_op !=
+              hpdcache_pkg::HPDCACHE_REQ_STORE,
               phys_indexed: 1'b1,
               addr_tag: cva6_req_i.address_tag,
               pma: '{
@@ -350,7 +350,7 @@ module cva6_hpdcache_if_adapter
       assign cva6_req_o.data_rdata = hpdcache_rsp_i.rdata;
       assign cva6_req_o.data_rid = hpdcache_rsp_i.tid;
       assign cva6_req_o.data_gnt = hpdcache_req_ready_i;
-
+      assign cva6_req_o.data_error = hpdcache_rsp_i.error;  // BUG-010
       assign cva6_amo_resp.ack = hpdcache_rsp_valid_i && (hpdcache_rsp_i.tid == '1);
       assign cva6_amo_resp.result = amo_is_word ? {{32{amo_resp_word[31]}}, amo_resp_word}
                                                 : hpdcache_rsp_i.rdata[0];
@@ -372,6 +372,8 @@ module cva6_hpdcache_if_adapter
           end else if (cva6_amo_resp.ack) begin
             cva6_amo_resp_o <= cva6_amo_resp;
             cva6_amo_error_o <= hpdcache_rsp_i.error;
+          end else begin  // BUG-010: error of an uncached store, reported without ack
+            cva6_amo_error_o <= hpdcache_rsp_valid_i && (hpdcache_rsp_i.tid != '1) && hpdcache_rsp_i.error;
           end
         end
       end
