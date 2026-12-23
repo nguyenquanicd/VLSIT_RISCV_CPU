@@ -714,7 +714,7 @@ Each test lists at least five distinct specification-linked checks; the IDs are 
 |---|---|---|---|---|---|---|
 | CK-CNT-01 | REQ-XL-013 | hi-lo-hi read across carry | consistent 64-bit value (hi increments by 1 across the carry) | chk_sig | test end | torn value |
 | CK-CNT-02 | REQ-XL-013 | write mcycleh/minstreth | read-back value | chk_sig | test end | mismatch |
-| CK-CNT-03 | REQ-XL-013 | mhpmcounterN/Nh | write/read-back of both halves and carry from a written 0xFFFF_FFFF low half (Q-G0-16) | chk_sig | test end | mismatch |
+| CK-CNT-03 | REQ-XL-013 | mhpmcounterN/Nh | write/read-back of both halves and carry from a written 0xFFFF_FFFF low half (Q-G0-16); the user shadow hpmcounter3h returns the same high half (BUG-023) | chk_sig | test end | mismatch |
 | CK-CNT-04 | REQ-PMU-007 | snapshot after K ecalls per hart | 0x0007 count = K (scope 0/1), 0x0008 = K | chk_pmu_model | after snapshot | mismatch |
 | CK-CNT-05 | REQ-PMU-003 | snapshot | lo/hi words of one snapshot consistent | chk_pmu_model | after snapshot | torn |
 

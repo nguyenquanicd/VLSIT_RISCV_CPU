@@ -1,0 +1,45 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261224_bug023_before_p0",
+      "test": "t_rv32d_counters_pmu",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261224_bug023_after_p0",
+      "test": "t_rv32d_counters_pmu",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261224_bug023_after_p0/t_rv32d_smoke",
+      "test": "t_rv32d_smoke",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261224_bug023_after_p0/t_rv32d_boot_identity",
+      "test": "t_rv32d_boot_identity",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261224_bug023_after_p0/t_rv32d_pmu_scope_snapshot",
+      "test": "t_rv32d_pmu_scope_snapshot",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

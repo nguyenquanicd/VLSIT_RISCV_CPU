@@ -426,7 +426,7 @@
   {
    "test": "t_rv32d_counters_pmu",
    "source": "tests/t_rv32d_counters_pmu.py",
-   "source_sha256": "6337f7801005fd0945f8ab77423b822521834283359728e51eb0c6431d065008",
+   "source_sha256": "4ed23f54e527829a9dad74affc3956ed7175f150698b56754b8ddb989e9647a2",
    "reqs": [
     "REQ-PMU-003",
     "REQ-PMU-007",
@@ -452,7 +452,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_counters_pmu/expected.json",
-     "sha256": "3d2b483ab6b5684dea46cb7f5ab0df5ec4c423fcff54368fb3acf175a1c1fff8"
+     "sha256": "22d019b80e0346ebfcbafc30be6a2ba1403694b781e50dba39dcdc3b49095108"
     },
     {
      "path": "tests/generated/t_rv32d_counters_pmu/mem_rules.txt",
@@ -468,15 +468,15 @@
     },
     {
      "path": "tests/generated/t_rv32d_counters_pmu/prog.S",
-     "sha256": "249eafaa9d3e2390c3d01b66d70f1974b6ad35ab264716a473aa7b312dbe1ca8"
+     "sha256": "616fd2cbf80b1d7089d21e9b93bc0a20f736d7a40114f251170de388dcefc988"
     },
     {
      "path": "tests/generated/t_rv32d_counters_pmu/prog.memh",
-     "sha256": "3f1f6adea92b3e20aa9d8127f07ab8a658aad39abeaad1b40d3704129d044e59"
+     "sha256": "3955b83204673efe7f661f4c7088a31925bd0d777d5c9eee610f1ff0117bb447"
     },
     {
      "path": "tests/generated/t_rv32d_counters_pmu/symbols.json",
-     "sha256": "4ed622a5a5bb37999ee5b7f027f8168764259b831107449f9424c633faab58f5"
+     "sha256": "c4f8e7b6f29348d70d1adf11f4929029314626028e43f0844e6868ea47e080aa"
     }
    ]
   },
@@ -574,7 +574,7 @@
   {
    "test": "t_rv32d_fatal_llc_eviction",
    "source": "tests/t_rv32d_fatal_llc_eviction.py",
-   "source_sha256": "41c71f7c7020bf86da3ad9254d32efd8af8e46ab64efd0a260ca383a4d18d8c5",
+   "source_sha256": "2fb5fb23531043a9c601893c3c32801ea7236babbbf7b7c761b46b3b984b5b5e",
    "reqs": [
     "REQ-ERR-003",
     "REQ-RST-001"
@@ -605,7 +605,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_fatal_llc_eviction/mem_rules.txt",
-     "sha256": "05c627bb0752541e5a48c8354846ede785af15dadb138b967d38b2144e422894"
+     "sha256": "7a6d67f09f0181edc6982a7070e4e201f31627e6b4d19676ff562ed9c183b328"
     },
     {
      "path": "tests/generated/t_rv32d_fatal_llc_eviction/mmio_rules.txt",

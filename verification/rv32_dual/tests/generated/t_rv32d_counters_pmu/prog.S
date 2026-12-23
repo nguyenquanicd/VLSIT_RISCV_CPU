@@ -253,8 +253,10 @@ hlh:
         csrw mhpmcounter3, t0
         csrr t1, mhpmcounter3h
         csrr t2, mhpmcounter3
+        csrr t3, hpmcounter3h
         sw t1, 16(s11)
         sw t2, 20(s11)
+        sw t3, 24(s11)
         li t6, 0x101
         lui t5, 0x10000
         sw t6, 0x200(t5)

@@ -5,9 +5,9 @@
  "end_park": "0x800000d4",
  "go": "0x80040000",
  "hart0_main": "0x800002c8",
- "hart1_main": "0x800003e4",
+ "hart1_main": "0x800003ec",
  "hlh": "0x80000354",
- "irq_index_map": "0x80000428",
+ "irq_index_map": "0x80000430",
  "park": "0x8000007c",
  "test_end": "0x80000084",
  "trap_m": "0x800000dc",
@@ -22,7 +22,7 @@
  "trap_s_ret": "0x800002b0",
  "trap_s_skip2": "0x80000264",
  "wait_axil_1": "0x800002dc",
- "wait_axil_4": "0x800003c8",
- "wait_flag_2": "0x800003f0",
+ "wait_axil_4": "0x800003d0",
+ "wait_flag_2": "0x800003f8",
  "wait_flag_3": "0x80000314"
 }

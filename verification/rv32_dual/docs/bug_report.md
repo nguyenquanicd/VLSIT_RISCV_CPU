@@ -4,7 +4,7 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 13 |
+| Version | 16 |
 | Date | 2026-12-23 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
@@ -30,7 +30,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | coherence_fix flows do not elaborate: the shared HPDcache wrapper passes three parameters the older hpdcache.sv does not have | Low | Tool or flow issue | Update document | Update document | Closed |
 | BUG-003 | Static runner treated Verilator exit code as the only elaboration rejection (false CK-ELB-05 fail) | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-004 | RTL lint is not clean under -Wall on any of the six configurations | Medium | Specification ambiguity | Update document | Update document | Closed |
-| BUG-005 | Lint waiver file and its justification table disagree; no recorded review of the 68 waivers | Low | Specification defect | Update document | Update document | Open |
+| BUG-005 | Lint waiver file and its justification table disagree; no recorded review of the 80 waivers | Low | Specification defect | Update document | Update document | Open |
 | BUG-008 | After a store or AMO miss, every later load miss requests M ownership | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-009 | A load that receives an AXI error traps with cause 19 instead of 5 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-010 | The error response of an uncached or unmapped store is lost | High | RTL defect | Fix RTL | Fix RTL | Closed |
@@ -45,20 +45,21 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-019 | Fatal-eviction test relies on the blocked hart and compares two clock bases | Medium | Testbench defect | Update document | Update document | Closed |
 | BUG-020 | MMU test flag lies outside the page mapped for hart 0 | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-021 | Deadlock when two harts store to the same Shared line | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-022 | TC-09 no longer stalls an MMIO read after the BUG-010 fix | Low | Testbench defect | Update document | Pending | Fixed - awaiting regression |
+| BUG-022 | TC-09 no longer stalls an MMIO read after the BUG-010 fix | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-023 | `hpmcounter3h` always reads 0 on RV32; the other high shadows use an index out of range | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 22 |
+| Bugs | 23 |
 | Critical | 1 |
 | High | 2 |
-| Medium | 4 |
+| Medium | 5 |
 | Low | 15 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 21 |
-| Closed | 20 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 23 |
+| Closed | 21 |
 
 ---
 
@@ -202,7 +203,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Update document |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-23 |
-| Resolution | Recorded by the AI agent from the owner's decision: row 3 of `rtl/rv32_profile/lint/rv32_upstream_waivers.md` corrected from line 834 to 841 (one-line diff, CRLF kept). Rerun (`runs/20261223_bug002_after/t_rv32d_elab_lint_matrix/results.json`): the justification mismatch is gone; CK-LNT-05 now reports only the missing human review record (`docs/02_env/waiver_review.json`: reviewer, date, waiver indices), which only the reviewing engineer can write. With the 12 lines of BUG-004 there are now 80 waivers to review. Row 3 and the new rows: commit `8816ed1` |
+| Resolution | Recorded by the AI agent from the owner's decision: row 3 of `rtl/rv32_profile/lint/rv32_upstream_waivers.md` corrected from line 834 to 841 (one-line diff, CRLF kept). Rerun (`runs/20261223_bug002_after/t_rv32d_elab_lint_matrix/results.json`): the justification mismatch is gone; CK-LNT-05 now reports only the missing human review record (`docs/02_env/waiver_review.json`: reviewer, date, waiver indices), which only the reviewing engineer can write. With the 12 lines of BUG-004 there are now 80 waivers to review. Row 3 and the new rows: commit `8816ed1`. 2026-12-23, preparation by the AI agent: lint without the waivers on six configurations shows 79 waivers that each match their warning and one, 23, that hides nothing now; 16 reasons that did not describe the waived line were corrected in the `.md`; advisory verdicts for the reviewer are in `docs/bug_fix/BUG-005/waiver_review_sheet.md`. The human review is still open |
 | Status | Open |
 
 ---
@@ -692,10 +693,39 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: false failure; no RTL effect. The `rv32_profile` tests were not run before BUG-010 was pushed, so `main` had this failure from `514147f` until `f3fa7b0` |
 | Proposed action | Update document: confirm the applied test change - 8 more NOPs before each of the four reads; checks and expected values unchanged. Fail before / pass after: TC-09 on now64 and cf_fix |
 | Conclusion | The RTL behaves as intended; the test stimulus depended on the old store timing. The change was made on the owner's request in chat and is in commit `f3fa7b0` |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-23 |
+| Resolution | Confirmed by the owner in chat, 2026-12-23, recorded by the AI agent. Test change: commit `f3fa7b0`. TC-09, 4 harts, profile 0: fail before and pass after on cf_fix and on the current 64-bit cluster; pass after on the current RV32 cluster (`docs/bug_fix/BUG-006/sim_results.txt`). The other tests run on these clusters also pass. Not run: 2 harts, profiles 1 and 2 |
+| Status | Closed |
+
+---
+
+### BUG-023 hpmcounter3h always reads 0 on RV32
+
+| Field | Value |
+|---|---|
+| ID | BUG-023 |
+| Title | The read-only shadow `hpmcounter3h` (0xC83) returns 0 instead of the high half of counter 3; `hpmcounter4h` to `8h` use an array index out of range |
+| Level | block |
+| Found by | Source review of the 80 lint waivers for BUG-005 |
+| Testcase | `docs/bug_fix/BUG-023/hpm_shadow.py` (new), RV32 cluster, profile 0 |
+| Seed | not random |
+| Log | `runs/bug023_before_4h/sim.log:11` (first failing check: hart 1, check 3, `uhi3`) |
+| Reproduction | From `verification/rv32_dual`: `python docs/bug_fix/BUG-023/hpm_shadow.py ../rv32_profile/build/rv32_4h_p0_now32/Vtb_rv32_cluster.exe runs/bug023_before_4h 4` |
+| Symptom | After 0xA0000003 is written to `mhpmcounter3h`, `mhpmcounter3h` reads it back but `hpmcounter3h` reads 0; same on all four harts (92 checks pass, 4 fail) |
+| Expected | REQ-XL-013 and FEAT-102 (Zihpm) of the RV32 HDS; RISC-V privileged specification: `hpmcounterNh` is the read-only shadow of `mhpmcounterNh` |
+| Root-cause analysis | `rtl/common/modified/cva6/core/perf_counters.sv:211` compares with `>` where the other ranges use `>=`, so 0xC83 matches no branch. Line 213 subtracts the base 0xB83 instead of 0xC83: the index becomes 0x102 to 0x106 for a 6-entry array. Verilator drops the upper bits and returns the right counter; a simulator may return X. Same code in `rtl/pipe_profile/common/modified/cva6/core/perf_counters.sv:227` and `:229`, and in the CVA6 upstream reference copy |
+| Evidence | Log above. Trial fix on copied sources, RV32 cluster, 2 harts: `runs/bug023_rv32_trial/sim.log` 48 of 48 checks pass, TC-01 to TC-10 pass. RV32 pipe cluster (PIPE = 3, optional timing groups off, 2 harts, profile 0): current RTL `runs/bug023_pipe32_before/sim.log` 2 of 48 checks fail (`uhi3` on both harts), trial fix `runs/bug023_pipe32_trial/sim.log` 48 of 48 pass; TC-01 to TC-10 pass on both. t_rv32d_counters_pmu does not read the user shadows, so the campaign did not see the defect |
+| Classification | RTL defect |
+| Confidence | FACT: simulated on the RV32 and the RV32 pipe cluster; the wrong index is found by source reading |
+| Severity | Medium: user software reads a wrong 64-bit value of counter 3 once its high half is not 0; no effect on the 64-bit clusters, which have no high-half CSRs |
+| Proposed action | Fix RTL: two lines in each of the two files (`docs/bug_fix/BUG-023/fix_plan.md`). Fail before / pass after: `hpm_shadow.py`; also read `hpmcounter3h` in t_rv32d_counters_pmu |
+| Conclusion | Real defect inherited from upstream; the fix is small and local |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-24 |
+| Resolution | Plan approved by the owner in chat, 2026-12-24, recorded by the AI agent. Two lines changed in each of the two `perf_counters.sv` files. t_rv32d_counters_pmu, extended with a read of `hpmcounter3h`, 2 harts, profile 0: `20261224_bug023_before_p0` FAIL (CK-CNT-03 only), `20261224_bug023_after_p0` PASS; t_rv32d_smoke, t_rv32d_boot_identity and t_rv32d_pmu_scope_snapshot PASS. The fixed files are byte-identical to the trial copies, so the trial results above apply to both clusters. Lint: no new message on the rv32, rv64, pipe32 and pipe64 branches; lint matrix 0 errors, 0 warnings on six configurations. Not run: 4 harts and profiles 1 and 2 after the fix, 64-bit simulation. Commit: not yet made |
 | Status | Fixed - awaiting regression |
 
 ---

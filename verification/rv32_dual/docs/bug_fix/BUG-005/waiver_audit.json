@@ -1,0 +1,1680 @@
+{
+ "waivers": [
+  {
+   "n": 1,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+   "line": 631,
+   "reason": "32-bit AMO and SC results are {2{word}} (prepare_amo_data_result); keeping the low 32 bits is exact.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'amo_write_data' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "assign data_amo_write_data = amo_write_data;"
+  },
+  {
+   "n": 2,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+   "line": 824,
+   "reason": "32-bit AMO and SC results are {2{word}} (prepare_amo_data_result); keeping the low 32 bits is exact.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'sc_rdata_dword' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "assign sc_rdata = sc_rdata_dword;"
+  },
+  {
+   "n": 3,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+   "line": 841,
+   "reason": "Refill word index compare of a 1-bit select with a 32-bit counter; value range fits.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator EQ expects 32 bits on the RHS, but RHS's SEL generates 1 bits."
+   ],
+   "other_files": [],
+   "source": "v_current_rsp == refill_core_rsp_word[$clog2(REFILL_REQ_RATIO)-1:0];"
+  },
+  {
+   "n": 4,
+   "rule": "SELRANGE",
+   "file": "third_party/cva6/core/cva6_mmu/cva6_ptw.sv",
+   "line": 536,
+   "reason": "Sv39/hypervisor index slices in branches disabled for Sv32 (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 22:21 outside 21:0",
+    "[21:22] Slice range has ascending bit ordering, perhaps you wanted [22:21]"
+   ],
+   "other_files": [],
+   "source": "if (((v_i && is_instr_ptw_q) || (ld_st_v_i && !is_instr_ptw_q)) && ptw_stage_q == S_STAGE && !((|pte.ppn[CVA6Cfg.PPNW-1:CVA6Cfg.GPPNW]) == 1'b0)) begin"
+  },
+  {
+   "n": 5,
+   "rule": "SELRANGE",
+   "file": "third_party/cva6/core/cva6_mmu/cva6_ptw.sv",
+   "line": 598,
+   "reason": "Sv39/hypervisor index slices in branches disabled for Sv32 (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 22:21 outside 21:0",
+    "[21:22] Slice range has ascending bit ordering, perhaps you wanted [22:21]"
+   ],
+   "other_files": [],
+   "source": "if (((v_i && is_instr_ptw_q) || (ld_st_v_i && !is_instr_ptw_q)) && ptw_stage_q == S_STAGE && !((|pte.ppn[CVA6Cfg.PPNW-1:CVA6Cfg.GPPNW]) == 1'b0)) begin"
+  },
+  {
+   "n": 6,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 246,
+   "reason": "Svnapot term (64 KiB pages, third VPN level); SvnapotEn = 0 in this configuration, so it is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 2:2 outside 1:0"
+   ],
+   "other_files": [],
+   "source": "(vpn_match[i_gen][2] && vpn_match[i_gen][1] && vpn0_napot_match[i_gen]) : 1'b0;"
+  },
+  {
+   "n": 7,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 171,
+   "reason": "Svnapot term (64 KiB pages, third VPN level); SvnapotEn = 0 in this configuration, so it is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 2:2 outside 1:0"
+   ],
+   "other_files": [],
+   "source": "assign napot_tag_match[i_gen] = (CVA6Cfg.SvnapotEn && tags_q[i_gen].is_napot_64k) ? vpn_match[i_gen][2] && vpn_match[i_gen][1] && vpn0_napot_match[i_gen] : 1'b0;"
+  },
+  {
+   "n": 8,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 327,
+   "reason": "Svnapot term (64 KiB pages, third VPN level); SvnapotEn = 0 in this configuration, so it is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 20 bits on the Assign RHS, but Assign RHS's REPLICATE generates 30 bits."
+   ],
+   "other_files": [],
+   "source": "temp_stored_vpn = {tags_q[i].vpn[2], tags_q[i].vpn[1], tags_q[i].vpn[0]};"
+  },
+  {
+   "n": 9,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+   "line": 257,
+   "reason": "RV32 AMO path: operand_b is carried in a 64-bit field with zero upper half; low 32 bits and 4-bit byte enable are the intended word (upstream, used by CVA6 cv32a65x).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 64 bits on the Assign RHS, but Assign RHS's REPLICATE generates 96 bits."
+   ],
+   "other_files": [],
+   "source": "assign amo_data    = {32'b0, cva6_amo_req_i.operand_b};"
+  },
+  {
+   "n": 10,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+   "line": 263,
+   "reason": "RV32 AMO path: operand_b is carried in a 64-bit field with zero upper half; low 32 bits and 4-bit byte enable are the intended word (upstream, used by CVA6 cv32a65x).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator PATTERNITEM expects 32 bits on the Pattern value, but Pattern value's VARREF 'amo_data' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "wdata: amo_data,"
+  },
+  {
+   "n": 11,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+   "line": 265,
+   "reason": "RV32 AMO path: operand_b is carried in a 64-bit field with zero upper half; low 32 bits and 4-bit byte enable are the intended word (upstream, used by CVA6 cv32a65x).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator PATTERNITEM expects 4 bits on the Pattern value, but Pattern value's VARREF 'amo_data_be' generates 8 bits."
+   ],
+   "other_files": [],
+   "source": "be: amo_data_be,"
+  },
+  {
+   "n": 12,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+   "line": 355,
+   "reason": "RV32 AMO path: operand_b is carried in a 64-bit field with zero upper half; low 32 bits and 4-bit byte enable are the intended word (upstream, used by CVA6 cv32a65x).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's SEL generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "assign cva6_amo_resp.result = amo_is_word ? {{32{amo_resp_word[31]}}, amo_resp_word}"
+  },
+  {
+   "n": 13,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/load_unit.sv",
+   "line": 686,
+   "reason": "Assertion-side compare of the 2-bit RV32 alignment field with a 32-bit constant.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator LT expects 32 or 3 bits on the LHS, but LHS's SEL generates 2 bits."
+   ],
+   "other_files": [],
+   "source": "|-> ldbuf_wdata.vaddr[CVA6Cfg.XLEN_ALIGN_BYTES-1:0] < 5)"
+  },
+  {
+   "n": 14,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/load_unit.sv",
+   "line": 691,
+   "reason": "Assertion-side compare of the 2-bit RV32 alignment field with a 32-bit constant.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator LT expects 32 or 3 bits on the LHS, but LHS's SEL generates 2 bits."
+   ],
+   "other_files": [],
+   "source": "|-> ldbuf_wdata.vaddr[CVA6Cfg.XLEN_ALIGN_BYTES-1:0] < 7)"
+  },
+  {
+   "n": 15,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_mmu.sv",
+   "line": 408,
+   "reason": "G-stage translation term guarded by IS_XLEN64 and RVH=0 (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 34:31 outside 31:0",
+    "[31:34] Slice range has ascending bit ordering, perhaps you wanted [34:31]"
+   ],
+   "other_files": [],
+   "source": "|| (enable_g_translation_i && !enable_translation_i && CVA6Cfg.IS_XLEN64 && (|icache_areq_i.fetch_vaddr[CVA6Cfg.VLEN-1:CVA6Cfg.GPLEN] != 1'b0))) begin"
+  },
+  {
+   "n": 16,
+   "rule": "WIDTHTRUNC",
+   "file": "third_party/cva6/core/multiplier.sv",
+   "line": 132,
+   "reason": "MULW branch guarded by IS_XLEN64 (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's FUNCREF 'sext32to64' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "if (operator_q == MULW && CVA6Cfg.IS_XLEN64) result_o = sext32to64(mult_result_q[31:0]);"
+  },
+  {
+   "n": 17,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 287,
+   "reason": "xperm4 nibble index: the 6-bit expression is wider than the 5-bit select of a 32-bit operand; the compare with XLEN/4 limits it to 28, so no used bit is lost. Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Bit extraction of var[31:0] requires 5 bit index, not 6 bits."
+   ],
+   "other_files": [],
+   "source": "assign xperm4_result[q << 2 +: 4] = (int'(operand_b[q << 2 +: 4]) < (CVA6Cfg.XLEN / 4)) ? operand_a[{2'b0, operand_b[q << 2 +: 4]} << 2 +: 4] : 4'b0;"
+  },
+  {
+   "n": 18,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 401,
+   "reason": "Constant IS_XLEN32/IS_XLEN64 selection; the unselected 64-bit arm is wider than XLEN.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional True, but Conditional True's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "result_o = CVA6Cfg.IS_XLEN32 ? CVA6Cfg.XLEN'({operand_b[15:0], operand_a[15:0]}) : ({operand_b[31:0], operand_a[31:0]});"
+  },
+  {
+   "n": 19,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 401,
+   "reason": "Constant IS_XLEN32/IS_XLEN64 selection; the unselected 64-bit arm is wider than XLEN.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "result_o = CVA6Cfg.IS_XLEN32 ? CVA6Cfg.XLEN'({operand_b[15:0], operand_a[15:0]}) : ({operand_b[31:0], operand_a[31:0]});"
+  },
+  {
+   "n": 20,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 403,
+   "reason": "Constant IS_XLEN32/IS_XLEN64 selection; the unselected 64-bit arm is wider than XLEN.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional True, but Conditional True's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "result_o = CVA6Cfg.IS_XLEN32 ? CVA6Cfg.XLEN'({16'b0, operand_b[7:0], operand_a[7:0]}) : ({48'b0, operand_b[7:0], operand_a[7:0]});"
+  },
+  {
+   "n": 21,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 403,
+   "reason": "Constant IS_XLEN32/IS_XLEN64 selection; the unselected 64-bit arm is wider than XLEN.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "result_o = CVA6Cfg.IS_XLEN32 ? CVA6Cfg.XLEN'({16'b0, operand_b[7:0], operand_a[7:0]}) : ({48'b0, operand_b[7:0], operand_a[7:0]});"
+  },
+  {
+   "n": 22,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/alu.sv",
+   "line": 410,
+   "reason": "Constant IS_XLEN32/IS_XLEN64 selection; the unselected 64-bit arm is wider than XLEN.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "result_o = {{32{operand_b[15]}}, {operand_b[15:0]}, {operand_a[15:0]}};"
+  },
+  {
+   "n": 23,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/cache_subsystem/cva6_icache.sv",
+   "line": 167,
+   "reason": "Line-offset computation: 32-bit virtual address shifted in a 64-bit expression; result cast to the offset width.",
+   "table_match": true,
+   "configs": [],
+   "messages": [],
+   "other_files": [],
+   "source": "assign cl_offset_d = $bits(cl_offset_d)'(( dreq_o.ready & dreq_i.req)      ? (dreq_i.vaddr >> CVA6Cfg.FETCH_ALIGN_BITS) << CVA6Cfg.FETCH_ALIGN_BITS :"
+  },
+  {
+   "n": 24,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 77,
+   "reason": "aes32 byte select, active when XLEN=32: operand_b shifted right by 0, 8, 16 or 24; the assignment to the 8-bit sbox_in keeps the wanted byte. Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 8 bits on the Assign RHS, but Assign RHS's SHIFTR generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "assign sbox_in = fu_data_i.operand_b >> {orig_instr_aes[5:4], 3'b000};"
+  },
+  {
+   "n": 25,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 216,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64es_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64ES: result_o = aes64es_gen;"
+  },
+  {
+   "n": 26,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 217,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64esm_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64ESM: result_o = aes64esm_gen;"
+  },
+  {
+   "n": 27,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 218,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64ds_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64DS: result_o = aes64ds_gen;"
+  },
+  {
+   "n": 28,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 219,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64dsm_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64DSM: result_o = aes64dsm_gen;"
+  },
+  {
+   "n": 29,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 220,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64im_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64IM: result_o = aes64im_gen;"
+  },
+  {
+   "n": 30,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 221,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64ks1i_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64KS1I: result_o = aes64ks1i_gen;"
+  },
+  {
+   "n": 31,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 222,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'aes64ks2_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "AES64KS2: result_o = aes64ks2_gen;"
+  },
+  {
+   "n": 32,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 223,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA256SIG0: result_o = {{32{sha256sig0_gen[31]}}, sha256sig0_gen};"
+  },
+  {
+   "n": 33,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 224,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA256SIG1: result_o = {{32{sha256sig1_gen[31]}}, sha256sig1_gen};"
+  },
+  {
+   "n": 34,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 225,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA256SUM0: result_o = {{32{sha256sum0_gen[31]}}, sha256sum0_gen};"
+  },
+  {
+   "n": 35,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 226,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA256SUM1: result_o = {{32{sha256sum1_gen[31]}}, sha256sum1_gen};"
+  },
+  {
+   "n": 36,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 227,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'sha512sig0_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA512SIG0: result_o = sha512sig0_gen;"
+  },
+  {
+   "n": 37,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 228,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'sha512sig1_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA512SIG1: result_o = sha512sig1_gen;"
+  },
+  {
+   "n": 38,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 229,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'sha512sum0_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA512SUM0: result_o = sha512sum0_gen;"
+  },
+  {
+   "n": 39,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/aes.sv",
+   "line": 230,
+   "reason": "Zkn: RV64-only AES64/SHA512 case arms and the shared S-box shift are elaborated but not selected when XLEN=32 (CVA6 upstream code).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's VARREF 'sha512sum1_gen' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "SHA512SUM1: result_o = sha512sum1_gen;"
+  },
+  {
+   "n": 40,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 410,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's VARREF 'operand_c_i' generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "fpnew_pkg::FP32: operand_c_d = CVA6Cfg.RVD ? {2{operand_c_i[31:0]}} : operand_c_i;"
+  },
+  {
+   "n": 41,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 410,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "fpnew_pkg::FP32: operand_c_d = CVA6Cfg.RVD ? {2{operand_c_i[31:0]}} : operand_c_i;"
+  },
+  {
+   "n": 42,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 412,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "operand_c_d = CVA6Cfg.RVD ? {4{operand_c_i[15:0]}} : CVA6Cfg.FLen'({2{operand_c_i[15:0]}});"
+  },
+  {
+   "n": 43,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 412,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_c_d = CVA6Cfg.RVD ? {4{operand_c_i[15:0]}} : CVA6Cfg.FLen'({2{operand_c_i[15:0]}});"
+  },
+  {
+   "n": 44,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 414,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "operand_c_d = CVA6Cfg.RVD ? {8{operand_c_i[7:0]}} : CVA6Cfg.FLen'({4{operand_c_i[7:0]}});"
+  },
+  {
+   "n": 45,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 414,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_c_d = CVA6Cfg.RVD ? {8{operand_c_i[7:0]}} : CVA6Cfg.FLen'({4{operand_c_i[7:0]}});"
+  },
+  {
+   "n": 46,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 419,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's VARREF 'operand_b_i' generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "fpnew_pkg::FP32: operand_b_d = CVA6Cfg.RVD ? {2{operand_b_i[31:0]}} : operand_b_i;"
+  },
+  {
+   "n": 47,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 419,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "fpnew_pkg::FP32: operand_b_d = CVA6Cfg.RVD ? {2{operand_b_i[31:0]}} : operand_b_i;"
+  },
+  {
+   "n": 48,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 421,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "operand_b_d = CVA6Cfg.RVD ? {4{operand_b_i[15:0]}} : CVA6Cfg.FLen'({2{operand_b_i[15:0]}});"
+  },
+  {
+   "n": 49,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 421,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_b_d = CVA6Cfg.RVD ? {4{operand_b_i[15:0]}} : CVA6Cfg.FLen'({2{operand_b_i[15:0]}});"
+  },
+  {
+   "n": 50,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 423,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's REPLICATE generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "operand_b_d = CVA6Cfg.RVD ? {8{operand_b_i[7:0]}} : CVA6Cfg.FLen'({4{operand_b_i[7:0]}});"
+  },
+  {
+   "n": 51,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 423,
+   "reason": "FP operand replication: constant RVD/FLEN ternary; the unselected RVD=1 arm is 64-bit (upstream pattern, lint-cleaned copy).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_b_d = CVA6Cfg.RVD ? {8{operand_b_i[7:0]}} : CVA6Cfg.FLen'({4{operand_b_i[7:0]}});"
+  },
+  {
+   "n": 52,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/fpu_wrap.sv",
+   "line": 570,
+   "reason": "FP status flags in the 64-bit pattern {59 zeros, 5 flags} assigned to the 32-bit cause; only zero bits are dropped. Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "assign fpu_exception_o.cause = {59'h0, fpu_status};"
+  },
+  {
+   "n": 53,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/mult.sv",
+   "line": 108,
+   "reason": "Constant IS_XLEN64 selection of the RV64 word-op sign extension; not selected when XLEN=32.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's FUNCREF 'sext32to64' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_a = sext32to64(fu_data_i.operand_a[31:0]);"
+  },
+  {
+   "n": 54,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/mult.sv",
+   "line": 109,
+   "reason": "Constant IS_XLEN64 selection of the RV64 word-op sign extension; not selected when XLEN=32.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's FUNCREF 'sext32to64' generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "operand_b = sext32to64(fu_data_i.operand_b[31:0]);"
+  },
+  {
+   "n": 55,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/mult.sv",
+   "line": 150,
+   "reason": "Constant IS_XLEN64 selection of the RV64 word-op sign extension; not selected when XLEN=32.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional False, but Conditional False's VARREF 'result' generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "assign div_result = (CVA6Cfg.IS_XLEN64 && word_op_q) ? sext32to64(result[31:0]) : result;"
+  },
+  {
+   "n": 56,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/mult.sv",
+   "line": 150,
+   "reason": "Constant IS_XLEN64 selection of the RV64 word-op sign extension; not selected when XLEN=32.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "assign div_result = (CVA6Cfg.IS_XLEN64 && word_op_q) ? sext32to64(result[31:0]) : result;"
+  },
+  {
+   "n": 57,
+   "rule": "WIDTHTRUNC",
+   "file": "third_party/cva6/core/frontend/instr_queue.sv",
+   "line": 382,
+   "reason": "tval padding to 64 bits with VLEN=32 (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's REPLICATE generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "fetch_entry_o[NID].ex.tval = {{64 - CVA6Cfg.VLEN{1'b0}}, instr_data_out[i].ex_vaddr};"
+  },
+  {
+   "n": 58,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/perf_counters.sv",
+   "line": 225,
+   "reason": "64-bit counter written from a 32-bit CSR word; RV32 writes low/high halves separately (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGN expects 64 bits on the Assign RHS, but Assign RHS's VARREF 'data_i' generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "generic_counter_d[addr_i-riscv::CSR_MHPM_COUNTER_3+1] = data_i;"
+  },
+  {
+   "n": 59,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/csr_regfile.sv",
+   "line": 421,
+   "reason": "mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator COND expects 64 bits on the Conditional True, but Conditional True's SEL generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "assign mstatus_extended = CVA6Cfg.IS_XLEN64 ? mstatus_q[CVA6Cfg.XLEN-1:0] : 64'({mstatus_q.sd, mstatus_q.wpri3[7:0], mstatus_q[22:0]});"
+  },
+  {
+   "n": 60,
+   "rule": "WIDTHTRUNC",
+   "file": "modified/cva6/core/csr_regfile.sv",
+   "line": 421,
+   "reason": "mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator ASSIGNW expects 32 bits on the Assign RHS, but Assign RHS's COND generates 64 bits."
+   ],
+   "other_files": [],
+   "source": "assign mstatus_extended = CVA6Cfg.IS_XLEN64 ? mstatus_q[CVA6Cfg.XLEN-1:0] : 64'({mstatus_q.sd, mstatus_q.wpri3[7:0], mstatus_q[22:0]});"
+  },
+  {
+   "n": 61,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/csr_regfile.sv",
+   "line": 1676,
+   "reason": "mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator AND expects 64 bits on the LHS, but LHS's VARREF 'csr_wdata' generates 32 bits."
+   ],
+   "other_files": [],
+   "source": "mstatus_d.mbe = ((csr_wdata & riscv::MSTATUSH_MBE) != 0);"
+  },
+  {
+   "n": 62,
+   "rule": "WIDTHCONCAT",
+   "file": "third_party/cva6/core/frontend/frontend.sv",
+   "line": 377,
+   "reason": "Unsized constant in a fetch-address concatenation (upstream).",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Unsized numbers/parameters not allowed in concatenations.",
+    "Unsized numbers/parameters not allowed in replications."
+   ],
+   "other_files": [],
+   "source": "fetch_address[CVA6Cfg.VLEN-1:CVA6Cfg.FETCH_ALIGN_BITS] + 1, {CVA6Cfg.FETCH_ALIGN_BITS{1'b0}}"
+  },
+  {
+   "n": 63,
+   "rule": "WIDTHEXPAND",
+   "file": "modified/cva6/core/cva6.sv",
+   "line": 1394,
+   "reason": "CMO maintenance-fault cause compared with 64-bit constant 24; exception cause is XLEN wide; zero extension is correct.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Operator EQ expects 64 bits on the LHS, but LHS's SEL generates 32 bits."
+   ],
+   "other_files": [],
+   "source": ".maintenance_fault_i(cmo_active && ex_commit.valid && ex_commit.cause == 64'd24),"
+  },
+  {
+   "n": 64,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 670,
+   "reason": "Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "if (shared_tag_rd[i].is_page[1][0]) gppn_i[VPN_SEG_W-1:0] = shared_tag_rd[i].vpn[0];"
+  },
+  {
+   "n": 65,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 234,
+   "reason": "Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "if (tags_q[i].is_page[1][0])"
+  },
+  {
+   "n": 66,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 250,
+   "reason": "Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "if (tags_q[i].is_page[1][HYP_EXT])"
+  },
+  {
+   "n": 67,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 316,
+   "reason": "Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "if (tags_q[i].is_page[1][0])"
+  },
+  {
+   "n": 68,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 327,
+   "reason": "Svnapot term (64 KiB pages, third VPN level); SvnapotEn = 0 in this configuration, so it is not selected (upstream). Reason corrected for BUG-005, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 2:2 outside 1:0"
+   ],
+   "other_files": [],
+   "source": "temp_stored_vpn = {tags_q[i].vpn[2], tags_q[i].vpn[1], tags_q[i].vpn[0]};"
+  },
+  {
+   "n": 69,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 229,
+   "reason": "First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "&(shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen] | (~v_st_enbl[i_req_q][HYP_EXT:0])):"
+  },
+  {
+   "n": 70,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 231,
+   "reason": "First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "((shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][0] && (shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-2-x_gen][HYP_EXT] || shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][HYP_EXT]))"
+  },
+  {
+   "n": 71,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 232,
+   "reason": "First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "|| (shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][HYP_EXT] && (shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-2-x_gen][0] || shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][0]))):"
+  },
+  {
+   "n": 72,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+   "line": 233,
+   "reason": "First-level or hypervisor arm of the page match; constants (x_gen==0, HYP_EXT==0) do not select it (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][0] && v_st_enbl[i_req_q][0] || shared_tag_rd[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][HYP_EXT] && v_st_enbl[i_req_q][HYP_EXT]));"
+  },
+  {
+   "n": 73,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+   "line": 161,
+   "reason": "First-level term replaced by the constant 1 when x_gen==0 (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "assign vpage_match      [i_gen][z_gen][x_gen] = x_gen == 0 ? 1 : tags_q[i_gen].is_page[CVA6Cfg.PtLevels-1-x_gen][z_gen];"
+  },
+  {
+   "n": 74,
+   "rule": "SELRANGE",
+   "file": "third_party/cva6/core/frontend/instr_queue.sv",
+   "line": 393,
+   "reason": "Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 2:2 outside 1:0"
+   ],
+   "other_files": [],
+   "source": "idx_ds_d = fetch_entry_fire[NID] ? idx_ds[2] : idx_ds[1];"
+  },
+  {
+   "n": 75,
+   "rule": "SELRANGE",
+   "file": "third_party/cva6/core/frontend/instr_queue.sv",
+   "line": 458,
+   "reason": "Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 2:2 outside 1:0"
+   ],
+   "other_files": [],
+   "source": "pc_d = pc_j[2];"
+  },
+  {
+   "n": 76,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/ex_stage.sv",
+   "line": 338,
+   "reason": "Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "rs1_forwarding = rs1_forwarding_i[1];"
+  },
+  {
+   "n": 77,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/ex_stage.sv",
+   "line": 339,
+   "reason": "Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "rs2_forwarding = rs2_forwarding_i[1];"
+  },
+  {
+   "n": 78,
+   "rule": "SELRANGE",
+   "file": "modified/cva6/core/ex_stage.sv",
+   "line": 554,
+   "reason": "Inside if (SuperscalarEn); this configuration sets SuperscalarEn = 0, so the branch is not selected (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Selection index out of range: 1:1 outside 0:0"
+   ],
+   "other_files": [],
+   "source": "lsu_tinst = tinst_i[1];"
+  },
+  {
+   "n": 79,
+   "rule": "MISINDENT",
+   "file": "modified/cvfpu/src/fpnew_pkg.sv",
+   "line": 484,
+   "reason": "Indentation only: the return after the for loop is the intended default (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Misleading indentation"
+   ],
+   "other_files": [],
+   "source": "return 1'b0;"
+  },
+  {
+   "n": 80,
+   "rule": "MISINDENT",
+   "file": "modified/cvfpu/src/fpnew_pkg.sv",
+   "line": 502,
+   "reason": "Indentation only: the return after the for loop is the intended default (upstream). Added for BUG-004, 2026-12-23.",
+   "table_match": true,
+   "configs": [
+    "CFG-RV32-2-P0",
+    "CFG-RV32-2-P1",
+    "CFG-RV32-2-P2",
+    "CFG-RV32-4-P0",
+    "CFG-RV32-4-P1",
+    "CFG-RV32-4-P2"
+   ],
+   "messages": [
+    "Misleading indentation"
+   ],
+   "other_files": [],
+   "source": "return fp_format_e'(0);"
+  }
+ ],
+ "warnings_without_waiver": []
+}
