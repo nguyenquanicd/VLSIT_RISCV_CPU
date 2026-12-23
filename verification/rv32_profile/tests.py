@@ -571,10 +571,11 @@ def tc09(p, harts):
     Sequence: hart 0 writes four device registers, reads two back and publishes a cached flag; hart 1 waits
     and reads register 0.
     Method: device-model write log against the program order; read-back values from this oracle; MMIO-19..23
-    on every access. Four more hart-0 reads of registers 0..3, separated by 0, 1, 2 and 3 NOPs, put the read
+    on every access. Four more hart-0 reads of registers 0..3, separated by 8, 9, 10 and 11 NOPs, put the read
     address requests on both clock parities, so the device model (ARREADY on even clocks) stalls at least one of
     them and MMIO-03 is exercised whatever the pipeline timing (2026-11-30, timing option G11d moved the two
-    reads above onto even clocks). Failure mode: reordered or lost MMIO store, MMIO routed to memory. Checks: 4
+    reads above onto even clocks). An MMIO store retires only after its response (BUG-010, 2026-12-23), so NOPs that
+    fit in the 8-entry scoreboard finish behind the check store and do not move the read; 8 more NOPs do. Failure mode: reordered or lost MMIO store, MMIO routed to memory. Checks: 4
     write-order entries, 6 hart-0 reads, 1 hart-1 read."""
     prologue(p, harts)
     REGS = MMIO_BASE + 0x800
@@ -592,7 +593,7 @@ def tc09(p, harts):
             p.lw('a0', 'a1', 4); p.check(0, 'mmio.read1', 'a0', vals[1])
             p.lw('a0', 'a1', 12); p.check(0, 'mmio.read3', 'a0', vals[3])
             for k, v in enumerate(vals):          # both clock parities of the read address request
-                for _ in range(k):
+                for _ in range(8 + k):            # more than the 8 scoreboard entries
                     p.addi('zero', 'zero', 0)
                 p.lw('a0', 'a1', 4 * k); p.check(0, f'mmio.reread{k}', 'a0', v)
             p.li('a2', FLAG); p.li('a0', 1); p.fence(); p.sw('a0', 'a2', 0)
