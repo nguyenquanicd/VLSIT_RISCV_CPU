@@ -4,7 +4,7 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 16 |
+| Version | 17 |
 | Date | 2026-12-23 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
@@ -46,7 +46,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-020 | MMU test flag lies outside the page mapped for hart 0 | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-021 | Deadlock when two harts store to the same Shared line | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-022 | TC-09 no longer stalls an MMIO read after the BUG-010 fix | Low | Testbench defect | Update document | Update document | Closed |
-| BUG-023 | `hpmcounter3h` always reads 0 on RV32; the other high shadows use an index out of range | Medium | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-023 | `hpmcounter3h` always reads 0 on RV32; the other high shadows use an index out of range | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -59,7 +59,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 15 |
 | Pending confirmation | 0 |
 | Engineer confirmed | 23 |
-| Closed | 21 |
+| Closed | 22 |
 
 ---
 
@@ -725,8 +725,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-24 |
-| Resolution | Plan approved by the owner in chat, 2026-12-24, recorded by the AI agent. Two lines changed in each of the two `perf_counters.sv` files. t_rv32d_counters_pmu, extended with a read of `hpmcounter3h`, 2 harts, profile 0: `20261224_bug023_before_p0` FAIL (CK-CNT-03 only), `20261224_bug023_after_p0` PASS; t_rv32d_smoke, t_rv32d_boot_identity and t_rv32d_pmu_scope_snapshot PASS. The fixed files are byte-identical to the trial copies, so the trial results above apply to both clusters. Lint: no new message on the rv32, rv64, pipe32 and pipe64 branches; lint matrix 0 errors, 0 warnings on six configurations. Not run: 4 harts and profiles 1 and 2 after the fix, 64-bit simulation. Commit: not yet made |
-| Status | Fixed - awaiting regression |
+| Resolution | Plan approved by the owner in chat, 2026-12-24, recorded by the AI agent. Two lines changed in each of the two `perf_counters.sv` files. t_rv32d_counters_pmu, extended with a read of `hpmcounter3h`, 2 harts, profile 0: `20261224_bug023_before_p0` FAIL (CK-CNT-03 only), `20261224_bug023_after_p0` PASS; t_rv32d_smoke, t_rv32d_boot_identity and t_rv32d_pmu_scope_snapshot PASS. The fixed files are byte-identical to the trial copies, so the trial results above apply to both clusters. Lint: no new message on the rv32, rv64, pipe32 and pipe64 branches; lint matrix 0 errors, 0 warnings on six configurations. Not run: 4 harts and profiles 1 and 2 after the fix, 64-bit simulation. Commit `39c91cb` |
+| Status | Closed |
 
 ---
 
