@@ -1,0 +1,2 @@
+FIXED   Warning-USEBEFOREDECL hpdcache_ctrl.sv: Reference to signal 'stN_flush_alloc_nline_q' before its declaration (IEEE N-N N.N) (x1)
+RESULT: PASS baseline=866 new=865 added=0 fixed=1

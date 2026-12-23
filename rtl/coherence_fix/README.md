@@ -9,6 +9,7 @@ Thư mục làm việc của ba bản sửa deadlock coherence (DEC-046, DEC-047
 | Path | Content / Nội dung |
 |---|---|
 | `pre_merge/` | Files before the fix: `hpdcache.sv`, `hpdcache_ctrl.sv`, `hpdcache_rtab.sv`, `m_vlsit_riscv_coh_fabric.sv`, with SHA-256 |
+| `frozen_ca3f3e5/` | 8 shared HPDcache files as of commit `ca3f3e5`, with SHA-256; the filelists here use them because the older `hpdcache.sv` does not match the current shared wrapper (BUG-007) / 8 file HPDcache dùng chung tại commit `ca3f3e5`; các filelist ở đây dùng chúng vì `hpdcache.sv` cũ không khớp wrapper hiện tại (BUG-007) |
 | `filelists/pre_merge/filelist_pre.f` | 64-bit cluster built from the pre-fix files; used by `verification/rv32_profile/run.py --base-64` to reproduce the TC-07 hang |
 | `filelists/negative_v1/` | RV32 build with fixes 1-2 only (original fabric); shows that testbench assertion SVA-104 detects defect 3 |
 | `hpdcache/`, `coherence/` | Verified fixed copies, byte-identical to the merged files in `rtl/common/` |
@@ -31,4 +32,5 @@ Why each fix was needed: [64-bit HDS Section 14.7](../../doc/specification/VLSIT
 ## Notes / Lưu ý
 
 - Do not add `pre_merge/` files to a product filelist: they contain the deadlock defects. / Không đưa file `pre_merge/` vào filelist sản phẩm.
+- `pre_merge/hpdcache/hpdcache_ctrl.sv` differs from the original snapshot by one moved line: the declaration of `st2_flush_alloc_nline_q` is now above its first use (BUG-006, 2026-12-23; no logic change). Original SHA-256: `4589e227c8fc05e3fbf7e4300a576a7975bd23c0b29267afb6220c5c8945e8bf`. / File này khác snapshot gốc đúng một dòng được dời: khai báo `st2_flush_alloc_nline_q` nay nằm trước chỗ dùng đầu tiên (BUG-006, không đổi logic).
 - The folder can be removed once the pre-fix reproduction is no longer needed; `run.py --base-64` and `negative_v1` then stop working.

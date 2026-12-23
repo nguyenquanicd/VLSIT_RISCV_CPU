@@ -1,0 +1,8 @@
+FIXED   Warning-PROCASSINIT hpdcache_ctrl.sv: Procedural assignment to declaration with initial value: 'gN_eq_errors' (x1)
+FIXED   Warning-PROCASSINIT hpdcache_ctrl.sv: Procedural assignment to declaration with initial value: 'gN_late_acks' (x1)
+FIXED   Warning-PROCASSINIT hpdcache_ctrl.sv: Procedural assignment to declaration with initial value: 'gNb_adm_clocks' (x1)
+FIXED   Warning-PROCASSINIT hpdcache_ctrl.sv: Procedural assignment to declaration with initial value: 'gNb_eq_errors' (x1)
+FIXED   Warning-PROCASSINIT hpdcache_rtab.sv: Procedural assignment to declaration with initial value: 'gN_late_releases' (x1)
+FIXED   Warning-SYNCASYNCNET m_vlsit_riscv_cpu_tile.sv: Signal flopped as both synchronous and async: 'm_vlsit_riscv_cluster_axi_top.u_vlsit_riscv_cluster_core.u_vlsit_riscv_cpu_tile_array.gen_tile[N].gen_active_tile.u_vlsit_riscv_cpu_tile.i_rst_n_tile' (x1)
+FIXED   Warning-UNUSEDSIGNAL hpdcache_ctrl_pe.sv: Signal is not used: 'stN_req_is_pamo' (x1)
+RESULT: PASS baseline=1478 new=1471 added=0 fixed=7

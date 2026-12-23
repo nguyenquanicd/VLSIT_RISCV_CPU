@@ -1,0 +1,20 @@
+{
+ "strict": {
+  "exit": 1,
+  "usebeforedecl": 1,
+  "sites": [
+   "rtl/coherence_fix/hpdcache/hpdcache_ctrl.sv:393 st2_flush_alloc_nline_q"
+  ],
+  "errors": 4,
+  "seconds": 3.6
+ },
+ "lint": {
+  "exit": 1,
+  "usebeforedecl": 1,
+  "sites": [
+   "rtl/coherence_fix/hpdcache/hpdcache_ctrl.sv:393 st2_flush_alloc_nline_q"
+  ],
+  "errors": 3,
+  "seconds": 3.2
+ }
+}

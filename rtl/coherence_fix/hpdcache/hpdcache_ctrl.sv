@@ -378,6 +378,7 @@ import hpdcache_pkg::*;
 
     logic                    st2_flush_alloc_q, st2_flush_alloc_d;
     // DEC-036/A-03: retain the resident victim and original miss until B succeeds.
+    hpdcache_nline_t         st2_flush_alloc_nline_q;
     logic ordinary_flush_sent_q, ordinary_flush_done_q, ordinary_flush_failed_q;
     logic ordinary_flush_hold;
     assign ordinary_flush_hold = st2_flush_alloc_q && !ordinary_flush_done_q;
@@ -401,7 +402,6 @@ import hpdcache_pkg::*;
             end
         end
     end
-    hpdcache_nline_t         st2_flush_alloc_nline_q;
     hpdcache_way_vector_t    st2_flush_alloc_way_q;
 
     logic                    st2_dir_updt_q, st2_dir_updt_d;
