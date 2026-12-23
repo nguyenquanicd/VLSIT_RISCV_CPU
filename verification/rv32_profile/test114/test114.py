@@ -19,6 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 sys.path.insert(0, str(ROOT / 'scripts'))
 import flat_filelist  # noqa: E402  (report C.26 A9)
 VROOT = os.environ.get('VERILATOR_ROOT', 'C:/Users/PC/Tools/oss-cad-suite/share/verilator')

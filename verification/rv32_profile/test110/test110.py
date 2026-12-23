@@ -27,7 +27,7 @@ RV32 = {'taskstart': 'rtl/rv32_profile/filelist_rv32.f', 'pipeline': 'rtl/pipe_p
 
 def norm(p):
     p = p.strip().replace('\\', '/')
-    for pre in ('C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/', str(ROOT).replace('\\', '/') + '/'):
+    for pre in ('${VLSIT_RISCV_ROOT}/', 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/', str(ROOT).replace('\\', '/') + '/'):
         if p.startswith(pre):
             p = p[len(pre):]
     return p
