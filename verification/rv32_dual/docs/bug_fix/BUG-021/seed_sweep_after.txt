@@ -1,0 +1,3 @@
+final P0 t_rv32d_mesi_random_litmus     {'PASS': 24} []
+final P1 t_rv32d_mesi_random_litmus     {'PASS': 24} []
+final P2 t_rv32d_mesi_random_litmus     {'PASS': 24} []

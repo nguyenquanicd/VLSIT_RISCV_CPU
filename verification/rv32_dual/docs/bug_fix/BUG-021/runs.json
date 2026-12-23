@@ -1,0 +1,21 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261223_bug008_after_p1",
+      "test": "t_rv32d_mesi_random_litmus",
+      "config": "CFG-RV32-2-P1",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261223_bug021_r3_p1_a1",
+      "test": "t_rv32d_mesi_random_litmus",
+      "config": "CFG-RV32-2-P1",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

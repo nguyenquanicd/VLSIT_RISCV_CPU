@@ -1,0 +1,16 @@
+C23-TRC t=435085000 hart0 probe req tag=0 line=0000008004000 phase=0 target=1 wb=1
+C23-TRC t=435205000 hart1 probe req tag=1 line=0000008004004 phase=0 target=0 wb=1
+C23-TRC t=435245000 hart0 probe rsp tag=0 line=0000008004000 phase=0 state=3 err=0 wbdone=1
+C23-TRC t=435295000 hart0 probe req tag=0 line=0000008004000 phase=1 target=1 wb=0
+C23-TRC t=435315000 hart0 probe rsp tag=0 line=0000008004000 phase=1 state=1 err=0 wbdone=1
+C23-TRC t=435365000 hart1 probe rsp tag=1 line=0000008004004 phase=0 state=3 err=0 wbdone=1
+C23-TRC t=435415000 hart1 probe req tag=1 line=0000008004004 phase=1 target=0 wb=0
+C23-TRC t=435445000 hart1 probe rsp tag=1 line=0000008004004 phase=1 state=0 err=0 wbdone=1
+C23-TRC t=435535000 hart0 probe req tag=0 line=0000008004018 phase=0 target=0 wb=1
+C23-TRC t=435575000 hart0 probe rsp tag=0 line=0000008004018 phase=0 state=1 err=0 wbdone=0
+C23-TRC t=435625000 hart0 probe req tag=0 line=0000008004018 phase=1 target=0 wb=0
+C23-TRC t=435645000 hart0 probe rsp tag=0 line=0000008004018 phase=1 state=0 err=0 wbdone=0
+C23-MON t=445775000 hart1 probe nline 08004000 busy: mshr=1 pipeline=0 uc_atomic=0
+C23-MON t=446015000 PREPARE held for 1024 clocks
+C23-MON t=446015000 hart1 probe pending tag=1 line=0000008004000 phase=0 allow=0 cache_ready=1
+C23-MON t=485775000 hart1 probe pending tag=1 line=0000008004000 phase=0 allow=0 cache_ready=1

@@ -1,0 +1,21 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261223_bug021_r3_p0_a1",
+      "test": "t_rv32d_mmio_error",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261223_bug010_after_p0_a1",
+      "test": "t_rv32d_mmio_error",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

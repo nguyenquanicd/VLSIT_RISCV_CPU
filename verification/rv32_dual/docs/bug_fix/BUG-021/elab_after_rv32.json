@@ -1,0 +1,16 @@
+{
+ "strict": {
+  "exit": 0,
+  "usebeforedecl": 0,
+  "sites": [],
+  "errors": 0,
+  "seconds": 40.5
+ },
+ "lint": {
+  "exit": 1,
+  "usebeforedecl": 0,
+  "sites": [],
+  "errors": 0,
+  "seconds": 38.6
+ }
+}
