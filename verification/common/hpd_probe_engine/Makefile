@@ -1,5 +1,7 @@
 VERILATOR ?= C:/Tools/oss-cad-suite/bin/verilator_bin.exe
 VERILATOR_ROOT ?= C:/Tools/oss-cad-suite/share/verilator
+# filelist.f names paths as $${VLSIT_RISCV_ROOT}/...; Verilator expands it from the environment.
+export VLSIT_RISCV_ROOT ?= $(abspath ../../..)
 MAKE ?= C:/Users/PC/Tools/msys64/usr/bin/make.exe
 TOP ?= tb_m_vlsit_riscv_hpd_probe_engine
 BUILD_DIR ?= C:/HQuan/.test_tmp/riscv_hpd_probe_engine

@@ -59,7 +59,7 @@ python verification/non_coherence_cluster/fault_record_a06/run_unit.py --harts 2
 python scripts/reorganize_cluster_layout.py check
 ```
 
-The integrated regression command list remains in [the Makefile](../verification/non_coherence_cluster/cmo_end_to_end/Makefile). Production entry filelist: [AXI filelist](../rtl/non_coherence_cluster/filelist.f). Filelists currently contain absolute project paths; regenerate paths after relocating the entire repository to another machine.
+The integrated regression command list remains in [the Makefile](../verification/non_coherence_cluster/cmo_end_to_end/Makefile). Production entry filelist: [AXI filelist](../rtl/non_coherence_cluster/filelist.f). Filelists name paths as `${VLSIT_RISCV_ROOT}/...`, so the repository can move to another folder or machine unchanged; set `VLSIT_RISCV_ROOT` to the repository root before calling Verilator.
 
 Danh sách lệnh regression tích hợp nằm trong Makefile trên. Filelist production thuộc profile AXI. Filelist hiện dùng đường dẫn tuyệt đối; cần cập nhật khi chuyển toàn bộ repository sang máy hoặc vị trí khác.
 

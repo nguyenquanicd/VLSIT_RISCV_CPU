@@ -18,6 +18,10 @@ def rewrite_source_paths(text):
         if not target_path.is_absolute():
             target_path=ROOT/target_path
         text = text.replace(source_path.as_posix(), target_path.as_posix())
+        # Filelists name repository paths as ${VLSIT_RISCV_ROOT}/...; rewrite that form too.
+        if source_path.is_relative_to(ROOT) and target_path.is_relative_to(ROOT):
+            text = text.replace('${VLSIT_RISCV_ROOT}/' + source_path.relative_to(ROOT).as_posix(),
+                                '${VLSIT_RISCV_ROOT}/' + target_path.relative_to(ROOT).as_posix())
     return text
 
 def apply_overrides():

@@ -9,6 +9,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 sys.path.insert(0, str(ROOT / 'scripts'))
 from run_cluster_top_lint import INCLUDE_DIRS, REPORT_DIR
 from lint_source_overrides import apply_overrides
@@ -44,8 +45,8 @@ def main():
                    '--top-module',top,f'-GHARTS={args.harts}',
                    '--output-split','10000','--Mdir',str(build)]
         command += [f'+incdir+{x.as_posix()}' for x in INCLUDE_DIRS]
-        command += ['-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/coherence_fix/filelists/cva6_fix.Flist',
-                    '-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f','-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/coherence_fix/filelists/filelist_vlsit_cluster_fix.f',
+        command += ['-f',(ROOT / 'rtl/coherence_fix/filelists/cva6_fix.Flist').as_posix(),
+                    '-f',(ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f').as_posix(),'-f',(ROOT / 'rtl/coherence_fix/filelists/filelist_vlsit_cluster_fix.f').as_posix(),
                     str(Path(__file__).with_name('tb_cmo_end_to_end.sv'))]
         model_log = report / f'model_{args.harts}h.log'
         print(f'Generating {args.harts}-hart instruction model: {model_log}', flush=True)

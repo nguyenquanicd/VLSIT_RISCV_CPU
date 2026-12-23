@@ -1,8 +1,8 @@
 """Flat, checkout-independent filelist generator (report C.26 A9, option b).
 
-The repository filelists name sources with the absolute paths of one workstation and are shared by many flows, so
-they are not rewritten. This tool reads a top filelist, follows every nested `-f`/`-F`, rewrites each path that starts
-with a known workstation root (default `C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU`, more with --old-root or the
+The repository filelists name sources as `${VLSIT_RISCV_ROOT}/...` (the repository root). This tool reads a top
+filelist, follows every nested `-f`/`-F`, rewrites each path that starts with `${VLSIT_RISCV_ROOT}` or with a known
+workstation root of older filelists (default `C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU`, more with --old-root or the
 environment variable VLSIT_OLD_ROOTS separated by ';') to the current checkout, and writes:
   - one flat filelist with the absolute paths of the current checkout, read with Verilator `-f`; it is regenerated
     for every build, so no hand-maintained path depends on a workstation;
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OLD_ROOTS = ['C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU']
+DEFAULT_OLD_ROOTS = ['${VLSIT_RISCV_ROOT}', '$VLSIT_RISCV_ROOT', 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU']
 
 
 def _old_roots(extra):

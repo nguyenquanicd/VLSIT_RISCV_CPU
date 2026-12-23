@@ -26,7 +26,7 @@ The 32-bit version uses the same TOP through `rtl/rv32_profile/filelist_rv32.f`.
 
 ## Notes / Lưu ý
 
-- Most filelists use absolute paths (`C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/...`) so that tools can run from any folder. On another machine or checkout path, rewrite the prefix first. / Hầu hết filelist dùng đường dẫn tuyệt đối; đổi tiền tố khi chuyển máy hoặc thư mục.
+- Filelists name paths as `${VLSIT_RISCV_ROOT}/...` so that tools can run from any folder and any checkout path; set `VLSIT_RISCV_ROOT` to the repository root before calling Verilator (the Python runners set it themselves). / Filelist ghi đường dẫn dạng `${VLSIT_RISCV_ROOT}/...`; đặt biến `VLSIT_RISCV_ROOT` trỏ về gốc repo trước khi gọi Verilator.
 - Specification: [Cluster HDS](../../doc/specification/VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS.md) (port list Section 6.2, parameters Section 8).
 - `PARA_CPU_NUM` and `PARA_TIMING_PROFILE` are elaboration-time choices; there is no run-time profile switch. / Chọn lúc elaboration, không đổi lúc chạy.
 - Status: lint clean, directed simulation PASS, no synthesis/STA signoff. See the [root README](../../README.md#project-status--trạng-thái-dự-án).

@@ -27,7 +27,7 @@ def clean(text):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     manifests = [ROOT / 'rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
-                 BASE / 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f', BASE / 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f']
+                 ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f', ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f']
     sources = {}
     seen_manifests = set()
     def read_manifest(manifest):
@@ -36,7 +36,7 @@ def main():
             return
         seen_manifests.add(manifest)
         for raw in manifest.read_text(encoding='utf-8').splitlines():
-            line = raw.split('//')[0].strip()
+            line = raw.split('//')[0].strip().replace('${VLSIT_RISCV_ROOT}', ROOT.as_posix())
             if not line or line.startswith('+'):
                 continue
             if line.startswith(('-f ', '-F ')):

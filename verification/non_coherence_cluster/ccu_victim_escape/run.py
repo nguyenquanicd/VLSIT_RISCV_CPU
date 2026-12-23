@@ -11,6 +11,7 @@ import json
 import hashlib
 
 ROOT = Path(__file__).resolve().parents[3]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 sys.path.insert(0, str(ROOT / 'scripts'))
 from run_cluster_top_lint import INCLUDE_DIRS, REPORT_DIR
 from lint_source_overrides import apply_overrides
@@ -64,12 +65,12 @@ def main():
                    '--top-module',top,f'-GHARTS={args.harts}',f'-GSLOTS={args.slots}',
                    '--output-split','10000','--Mdir',str(build)]
         command += [f'+incdir+{x.as_posix()}' for x in INCLUDE_DIRS]
-        flist=(REPORT_DIR/'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f').read_text()
+        flist=(ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f').read_text()
         flist='\n'.join(line for line in flist.splitlines() if not line.endswith('/m_vlsit_axi_llc.sv'))
         shim_flist=build/'filelist_atomic_shim.f'
         shim_flist.write_text(flist+'\n'+str(Path(__file__).with_name('m_vlsit_axi_llc_native.sv')).replace('\\','/')+'\n'+str(Path(__file__).with_name('m_vlsit_axi_llc.sv')).replace('\\','/')+'\n')
-        command += ['-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
-                    '-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f','-f',str(shim_flist),
+        command += ['-f',(ROOT / 'rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist').as_posix(),
+                    '-f',(ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f').as_posix(),'-f',str(shim_flist),
                     str(Path(__file__).with_name('tb_victim_escape_cpu.sv'))]
         command += [f'+incdir+{Path(__file__).parent.as_posix()}']
         model_log = report / f'model_{args.harts}h_{args.slots}slots.log'

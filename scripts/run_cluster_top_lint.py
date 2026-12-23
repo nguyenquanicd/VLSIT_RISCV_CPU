@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from lint_source_overrides import apply_overrides
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = PROJECT_ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 REPORT_DIR = PROJECT_ROOT / 'lint/non_coherence_cluster/full_integration'
 TOP = "m_vlsit_riscv_cluster_axi_top"
 INCLUDE_DIRS = [
@@ -42,11 +44,11 @@ def make_arguments(verilator: str, hart_count: int) -> list[str]:
     args.extend(
         [
             "-f",
-            "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist",
+            (PROJECT_ROOT / 'rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist').as_posix(),
             "-f",
-            "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f",
+            (PROJECT_ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f').as_posix(),
             "-f",
-            "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f",
+            (PROJECT_ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f').as_posix(),
         ]
     )
     return args

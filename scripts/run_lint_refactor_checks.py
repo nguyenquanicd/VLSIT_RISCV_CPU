@@ -7,6 +7,7 @@ import sys
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 OUT=ROOT / 'verification/common/reports/lint_cleanup'
 TB=ROOT / 'verification/common/cmo_metadata'
 TOOL=Path('C:/Users/PC/Tools/oss-cad-suite')

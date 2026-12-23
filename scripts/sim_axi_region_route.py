@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 OUT = ROOT / 'verification/common/reports/axi_region_route'
 TB = ROOT / 'verification/common/axi_region_route/tb_m_vlsit_riscv_axi_route_region.sv'
 ADDR_DECODER = ROOT / 'rtl/common/vlsit/address_map/m_vlsit_riscv_addr_decode.sv'

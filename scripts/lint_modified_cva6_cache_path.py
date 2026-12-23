@@ -1,6 +1,7 @@
 """Lint the configured HPDcache query path or CVA6 subsystem with licensed integration copies."""
 
 from pathlib import Path
+import os
 import argparse
 import json
 import subprocess
@@ -9,6 +10,7 @@ from lint_source_overrides import rewrite_source_paths
 
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 CVA6 = ROOT / 'rtl/common/third_party/cva6'
 HPDCACHE = ROOT / 'rtl/common/third_party/hpdcache_cva6_pinned'
 CVFPU = ROOT / 'rtl/common/third_party/cvfpu'

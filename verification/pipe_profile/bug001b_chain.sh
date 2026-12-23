@@ -12,6 +12,8 @@ export VERILATOR_ROOT="C:/Users/PC/Tools/oss-cad-suite/share/verilator"
 V="C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe"
 INC="+incdir+rtl/common/third_party/axi_llc_locked/common_cells/include +incdir+rtl/common/third_party/axi_llc_locked/axi/include +incdir+rtl/common/third_party/apb/include +incdir+rtl/common/third_party/register_interface/include +incdir+rtl/common/third_party/tech_cells_generic/include +incdir+rtl/common/third_party/axi_llc/include"
 P=verification/pipe_profile
+# Filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it. Windows form (C:/...) for the native Verilator.
+export VLSIT_RISCV_ROOT="$(pwd -W 2>/dev/null || pwd)"
 TCS="TC-01 TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 PMP-NAPOT ASID-SW FP-LAT MUL-LAT CVT-LAT LD-LAT"
 rm -f $P/bug001b_chain.done
 
@@ -28,7 +30,7 @@ ASID_NONGLOBAL=1 VLSIT_PIPE_TAG=prefix "$PY" $P/run.py run ASID-SW ASID-BACK --p
 ASID_NONGLOBAL=1 "$PY" $P/run.py run ASID-SW ASID-BACK --pipe -1 > $P/nonglobal_after_b.log 2>&1
 
 # 3. diagnostic probe build of the fixed RTL: the probe must stay silent
-VLSIT_PIPE_TAG=diagb VLSIT_PIPE_EXTRA_SV="C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/$P/diag_bug001b/probe.sv" "$PY" $P/run.py build --pipe -1 --jobs 3 > $P/build_diag_b.log 2>&1
+VLSIT_PIPE_TAG=diagb VLSIT_PIPE_EXTRA_SV="$VLSIT_RISCV_ROOT/$P/diag_bug001b/probe.sv" "$PY" $P/run.py build --pipe -1 --jobs 3 > $P/build_diag_b.log 2>&1
 ASID_NONGLOBAL=1 VLSIT_PIPE_TAG=diagb "$PY" $P/run.py run ASID-BACK --pipe -1 > $P/nonglobal_diag_b.log 2>&1
 grep -h "PROBE" $P/runs/ASID-BACK_rv32_2h_tp0_pipebase_diagb/sim.log > $P/evidence/bug001b_probe_after_fix.log 2>&1
 

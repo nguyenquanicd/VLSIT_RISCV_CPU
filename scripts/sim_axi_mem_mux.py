@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 OUT = ROOT / 'verification/common/reports/axi_mem_mux'
 TB = ROOT / 'verification/common/axi_mem_mux/tb_m_vlsit_riscv_axi_mem_mux.sv'
 VERILATOR = Path("C:/Tools/oss-cad-suite/bin/verilator_bin.exe")

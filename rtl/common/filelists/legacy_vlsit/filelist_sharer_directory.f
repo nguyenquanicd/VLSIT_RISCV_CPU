@@ -1,1 +1,1 @@
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv
+${VLSIT_RISCV_ROOT}/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv

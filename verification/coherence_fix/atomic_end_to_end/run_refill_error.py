@@ -9,6 +9,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[3]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 sys.path.insert(0, str(ROOT / 'scripts'))
 from run_cluster_top_lint import INCLUDE_DIRS, REPORT_DIR
 from lint_source_overrides import apply_overrides
@@ -43,8 +44,8 @@ def main():
                    '--top-module',top,
                    '--output-split','10000','--Mdir',str(build)]
         command += [f'+incdir+{x.as_posix()}' for x in INCLUDE_DIRS]
-        command += ['-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
-                    '-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f',
+        command += ['-f',(ROOT / 'rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist').as_posix(),
+                    '-f',(ROOT / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f').as_posix(),
                     str(Path(__file__).with_name('tb_llc_refill_error.sv'))]
         model_log = report / f'model_{args.harts}h.log'
         print(f'Generating focused unit model ({args.harts} cache ports): {model_log}', flush=True)

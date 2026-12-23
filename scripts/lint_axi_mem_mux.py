@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import shutil
 import subprocess
@@ -11,6 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 OUT = ROOT / 'lint/common/axi_mem_mux'
 COMMON_PIN = "db42769334b4589b4b3fc671b34513bdb98be565"
 AXI_PIN = "d436bd4936ba1c49cd87521df54580c5159114d3"

@@ -7,10 +7,10 @@
 -DHPDCACHE_ASSERT_OFF
 -DSYNTHESIS
 -DYOSYS
--F C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache/rtl/hpdcache.Flist
+-F ${VLSIT_RISCV_ROOT}/rtl/common/third_party/hpdcache/rtl/hpdcache.Flist
 ${YOSYS_TOP_MODULE}.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/fakeram45_64x64.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_fakeram45_1rw.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_wmask_fakeram45_1rw.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_wbyteenable_fakeram45_1rw.sv
+${VLSIT_RISCV_ROOT}/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/fakeram45_64x64.sv
+${VLSIT_RISCV_ROOT}/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_fakeram45_1rw.sv
+${VLSIT_RISCV_ROOT}/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_wmask_fakeram45_1rw.sv
+${VLSIT_RISCV_ROOT}/rtl/common/third_party/hpdcache/rtl/syn/srams/fakeram45/hpdcache_sram_wbyteenable_fakeram45_1rw.sv
 -top ${YOSYS_TOP_MODULE}

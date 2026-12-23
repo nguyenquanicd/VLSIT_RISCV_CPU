@@ -1,5 +1,6 @@
 """Lint the AXI MMIO wrapper against its real, pinned upstream dependencies."""
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 PIN = "db42769334b4589b4b3fc671b34513bdb98be565"
 SOURCES = [
     "rtl/common/third_party/common_cells/src/cc_pkg.sv",

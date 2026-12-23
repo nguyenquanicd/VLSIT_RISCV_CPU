@@ -1,6 +1,6 @@
 #!/bin/bash
 # Plan v2 (F1+F2+F3) full regression: builds, RV32/64-bit testbench, negative run, existing suites.
-cd /c/HQuan/102_MyGithub/VLSIT_RISCV_CPU/verification/rv32_profile
+cd "$(dirname "$0")/../rv32_profile"
 OUT=../coherence_fix/v2_summary.txt; : > $OUT
 R='"tc": "[^"]*".*"verdict": "[A-Z]*", "passed": [0-9]*, "failed": [0-9-]*'
 for c in "2 32" "4 32" "2 64" "4 64"; do set -- $c; python run.py build --harts $1 --xlen $2 --jobs 3 > build_fix3_rv$2_$1h.log 2>&1; echo "BUILD rv$2 $1h: $(tail -n1 build_fix3_rv$2_$1h.log)" >> $OUT; done

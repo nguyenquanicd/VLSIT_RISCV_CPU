@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 HPDCACHE = ROOT / 'rtl/common/third_party/hpdcache_cva6_pinned'
 OUT = ROOT / 'verification/common/reports/hpdcache_ownership_sim'
 TB_SOURCE = ROOT / 'verification/common/hpdcache_ownership/tb_m_vlsit_riscv_hpd_ownership.sv'

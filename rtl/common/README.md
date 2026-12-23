@@ -44,4 +44,4 @@ Toàn bộ RTL dùng chung cho các phiên bản cluster, chia theo nguồn gố
 - `m_vlsit_riscv_coh_fabric.sv` still has 19 pre-existing VLSIT rule findings (COM-09, logical operators in value expressions, lines 321-343); they are not functional defects.
 - CSR RTL in `vlsit/csr/RTL/` is generated: change the workbook [VLSIT_RISCV_CPU_Cluster_CSR.xlsx](../../doc/specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx) and regenerate.
 - A restrictive vendored `lzc` header remains in the TOP filelist (HDS OPEN-LIC). Licenses: [project_support/licenses/third_party](../../project_support/licenses/third_party/); provenance: [THIRD_PARTY_SOURCES.md](../../doc/specification/references/THIRD_PARTY_SOURCES.md).
-- Filelists use absolute paths (`C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/...`); rewrite the prefix on another machine.
+- Filelists name paths as `${VLSIT_RISCV_ROOT}/...`; set `VLSIT_RISCV_ROOT` to the repository root before calling Verilator.

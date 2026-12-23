@@ -1,3 +1,3 @@
--f C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/rv32_profile/filelists/cva6_rv32.Flist
--f C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f
--f C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/rv32_profile/filelists/filelist_vlsit_cluster_rv32.f
+-f ${VLSIT_RISCV_ROOT}/rtl/rv32_profile/filelists/cva6_rv32.Flist
+-f ${VLSIT_RISCV_ROOT}/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f
+-f ${VLSIT_RISCV_ROOT}/rtl/rv32_profile/filelists/filelist_vlsit_cluster_rv32.f

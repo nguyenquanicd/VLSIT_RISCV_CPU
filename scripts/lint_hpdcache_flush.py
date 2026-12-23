@@ -1,11 +1,13 @@
 """Lint the modified real HPDcache flush engine with its native types and modules."""
 from pathlib import Path
+import os
 import argparse
 import json
 import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 
 
 def main():
