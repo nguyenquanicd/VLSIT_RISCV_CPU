@@ -20,6 +20,8 @@
 
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // Size load-buffer indices and alignment assertions explicitly.
+// 2026-12-25 - VLSI Technology: report a load-address trigger on the load that matched it
+// (030_RISCV_Debug BUG-014), see the signals sdtrig_*_q.
 module load_unit
   import ariane_pkg::*;
 #(
@@ -138,6 +140,48 @@ module load_unit
 
   assign ldbuf_full = &ldbuf_valid_q;
 
+  // Load-address trigger (Sdtrig). The trigger module raises sdtrig_load_cancel_i one cycle after
+  // the issue cycle of the matching load. If that load was granted and popped in its issue cycle,
+  // lsu_ctrl_i no longer holds it: its identifier and address are read from the last written entry
+  // of the load buffer. Otherwise the load is still presented by lsu_ctrl_i and is popped with the
+  // report, so that it does not run again before the flush. The report waits while the response of
+  // an older load uses the write-back port.
+  logic                    ldbuf_w_q;        // a request was granted in the previous cycle
+  logic                    sdtrig_popped_q;  // the load was popped in the previous cycle
+  logic                    sdtrig_pend_q;    // the report waits for the write-back port
+  logic [CVA6Cfg.XLEN-1:0] sdtrig_action_q;
+  logic [CVA6Cfg.XLEN-1:0] sdtrig_action;
+  logic                    sdtrig_cancel;
+  logic                    sdtrig_report;
+
+  assign sdtrig_cancel = (sdtrig_load_cancel_i || sdtrig_pend_q) && (state_q != WAIT_FLUSH);
+  assign sdtrig_report = sdtrig_cancel && (!req_port_i.data_rvalid ||
+                         (sdtrig_popped_q && (ldbuf_rindex == ldbuf_last_id_q)));
+  assign sdtrig_action = sdtrig_pend_q ? sdtrig_action_q : sdtrig_load_action_i;
+
+  generate
+    if (CVA6Cfg.Sdtrig) begin : gen_sdtrig_cancel
+      always_ff @(posedge clk_i or negedge rst_ni) begin : sdtrig_cancel_ff
+        if (!rst_ni) begin
+          ldbuf_w_q       <= 1'b0;
+          sdtrig_popped_q <= 1'b0;
+          sdtrig_pend_q   <= 1'b0;
+          sdtrig_action_q <= '0;
+        end else begin
+          ldbuf_w_q       <= ldbuf_w;
+          sdtrig_pend_q   <= sdtrig_cancel && !sdtrig_report && !flush_i;
+          sdtrig_action_q <= sdtrig_action;
+          if (!sdtrig_cancel) sdtrig_popped_q <= pop_ld_o;
+        end
+      end
+    end else begin : gen_no_sdtrig_cancel
+      assign ldbuf_w_q       = 1'b0;
+      assign sdtrig_popped_q = 1'b0;
+      assign sdtrig_pend_q   = 1'b0;
+      assign sdtrig_action_q = '0;
+    end
+  endgenerate
+
   //
   //  buffer of outstanding loads
 
@@ -172,6 +216,10 @@ module load_unit
     if (ldbuf_w) begin
       ldbuf_flushed_d[ldbuf_windex] = 1'b0;
       ldbuf_valid_d[ldbuf_windex]   = 1'b1;
+    end
+    //  The response of a request killed by a load-address trigger is not a result
+    if (sdtrig_cancel && ldbuf_w_q) begin
+      ldbuf_flushed_d[ldbuf_last_id_q] = 1'b1;
     end
     //  In case of flush, raise the flushed flag in all slots, including any
     //  slot just allocated by ldbuf_w in the same cycle.  This branch must
@@ -259,13 +307,15 @@ module load_unit
     // when the load buffer is not full or if there is a response and the
     // load buffer is in fall-through mode
     accept_req           = (valid_i && (!ldbuf_full || (LDBUF_FALLTHROUGH && ldbuf_r)));
-    if (sdtrig_load_cancel_i) begin
+    if (sdtrig_cancel) begin
       //cancel any possible memory access
       req_port_o.data_req = 1'b0;
       req_port_o.tag_valid = 1'b0;
-      req_port_o.kill_req = 1'b1;
+      // only a request granted in the previous cycle can be killed
+      req_port_o.kill_req = ldbuf_w_q;
       translation_req_o = 1'b0;
-      pop_ld_o = 1'b0;
+      // remove the load if it is still presented by lsu_ctrl_i
+      pop_ld_o = sdtrig_report && !sdtrig_popped_q;
       //stall load unit
       state_d = IDLE;
     end else begin
@@ -519,10 +569,21 @@ module load_unit
     // exceptions can retire out-of-order -> but we need to give priority to non-excepting load and stores
     // so we simply check if we got an rvalid if so we prioritize it by not retiring the exception - we simply go for another
     // round in the load FSM
-    if (sdtrig_load_cancel_i || (CVA6Cfg.MmuPresent || CVA6Cfg.NonIdemPotenceEn) && (state_q == WAIT_TRANSLATION) && !req_port_i.data_rvalid && ex_i.valid && valid_i) begin
+    if (!sdtrig_cancel && (CVA6Cfg.MmuPresent || CVA6Cfg.NonIdemPotenceEn) && (state_q == WAIT_TRANSLATION) && !req_port_i.data_rvalid && ex_i.valid && valid_i) begin
       trans_id_o = lsu_ctrl_i.trans_id;
       valid_o = 1'b1;
       ex_o.valid = 1'b1;
+    end
+
+    // a load-address trigger matched: report it on the matching load
+    if (sdtrig_report) begin
+      trans_id_o = sdtrig_popped_q ? ldbuf_q[ldbuf_last_id_q].trans_id : lsu_ctrl_i.trans_id;
+      valid_o = 1'b1;
+      ex_o.valid = 1'b1;
+      ex_o.cause = (sdtrig_action != '0) ? sdtrig_action : ex_i.cause;
+      if (CVA6Cfg.TvalEn) begin
+        ex_o.tval = sdtrig_popped_q ? ldbuf_q[ldbuf_last_id_q].vaddr : lsu_ctrl_i.vaddr;
+      end
     end
 
     // raise valid when removing a misspredicted speculative load
