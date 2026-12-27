@@ -48,6 +48,7 @@ module hpdcache_fxarb
     //  {{{
     logic [N-1:0]       gnt_q, gnt;
     logic               wait_q;
+    logic               hold;
     //  }}}
 
     //  Compute the grant vector
@@ -59,7 +60,10 @@ module hpdcache_fxarb
     //  {{{
     // BUG-001b: a held grant is dropped when its requester has withdrawn the request (a flush cancelled the
     // load before the cache accepted it); otherwise the controller accepts the idle payload as a request.
-    assign gnt_o = wait_q ? (gnt_q & req_i) : gnt;
+    // BUG-034: the arbiter then chooses again. ready_i can depend on a granted request, so waiting for ready_i
+    // without a grant never ends (FENCE.I masks the waiting load and needs the grant for its own request).
+    assign hold  = wait_q & (|(gnt_q & req_i));
+    assign gnt_o = hold ? gnt_q : gnt;
     //  }}}
 
     //  Setting of internal state
@@ -70,8 +74,8 @@ module hpdcache_fxarb
             wait_q <= 1'b0;
             gnt_q  <= '0;
         end else begin
-            wait_q <= ~ready_i & (wait_q | (|req_i));
-            if (!ready_i && !wait_q && (|req_i)) begin
+            wait_q <= ~ready_i & (|req_i);
+            if (!ready_i && !hold && (|req_i)) begin
                 gnt_q <= gnt;
             end
         end

@@ -517,6 +517,7 @@ module cva6_mmu
   logic hlvx_inst_n, hlvx_inst_q;
   logic g_load_exec_as_read_ok;
   logic g_load_access_ok;
+  logic load_access_ok;  // the page is readable: R, or X with MXR
   pte_cva6_t dtlb_pte_n, dtlb_pte_q;
   pte_cva6_t dtlb_gpte_n, dtlb_gpte_q;
   logic lsu_req_n, lsu_req_q;
@@ -559,6 +560,10 @@ module cva6_mmu
     daccess_err = en_ld_st_translation_i &&
               ((ld_st_priv_lvl_i == riscv::PRIV_LVL_S && (ld_st_v_i ? !vs_sum_i : !sum_i ) && dtlb_pte_q.u) || // SUM is not set and we are trying to access a user page in supervisor mode
     (ld_st_priv_lvl_i == riscv::PRIV_LVL_U && !dtlb_pte_q.u));
+
+    // BUG-031: MXR takes effect at once, so a TLB hit repeats the read check of the page table walk
+    load_access_ok = (dtlb_pte_q.r && !(CVA6Cfg.RVH && hlvx_inst_q)) ||
+                     (dtlb_pte_q.x && (mxr_i || (CVA6Cfg.RVH && (hlvx_inst_q || (vmxr_i && ld_st_v_i)))));
 
     if (CVA6Cfg.RVH) begin
       lsu_tinst_n = lsu_tinst_i;
@@ -667,7 +672,7 @@ module cva6_mmu
               lsu_exception_o.gva = ld_st_v_i;
             end
             // check for sufficient access privileges - throw a page fault if necessary
-          end else if (daccess_err || canonical_addr_check) begin
+          end else if (daccess_err || canonical_addr_check || (en_ld_st_translation_i && !load_access_ok)) begin
             lsu_exception_o.cause = riscv::LOAD_PAGE_FAULT;
             lsu_exception_o.valid = 1'b1;
             if (CVA6Cfg.TvalEn)

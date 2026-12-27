@@ -419,6 +419,9 @@ module csr_regfile
   // CSR Read logic
   // ----------------
   assign mstatus_extended = CVA6Cfg.IS_XLEN64 ? mstatus_q[CVA6Cfg.XLEN-1:0] : 64'({mstatus_q.sd, mstatus_q.wpri3[7:0], mstatus_q[22:0]});
+  logic ebreak_to_debug;  // the breakpoint enters Debug Mode, no trap is taken
+  logic trap_taken;  // a trap is taken in this clock
+  logic step_done;  // the stepped instruction retired or trapped
   assign mstatush = {24'h0, mstatus_q.mpv, mstatus_q.gva, mstatus_q.mbe, mstatus_q.sbe, 4'h0};
   if (CVA6Cfg.RVH) begin
     if (CVA6Cfg.IS_XLEN64) begin : gen_vsstatus_64read
@@ -1015,10 +1018,10 @@ module csr_regfile
           automatic logic [11:0] index = csr_addr.address[11:0] - riscv::CSR_PMPADDR0;
           // Important: we only support granularity 8 bytes (G=1)
           // -> last bit of pmpaddr must be set 0/1 based on the mode:
-          // NA4, NAPOT: 1
+          // NA4, NAPOT: the stored bit (BUG-026: read-only ones start at G = 2)
           // TOR, OFF:   0
           if (pmpcfg_q[index].addr_mode[1] == 1'b1)
-            csr_rdata = CVA6Cfg.XLEN'({pmpaddr_q[index][CVA6Cfg.PLEN-3:1], 1'b1});
+            csr_rdata = CVA6Cfg.XLEN'(pmpaddr_q[index]);
           else csr_rdata = CVA6Cfg.XLEN'({pmpaddr_q[index][CVA6Cfg.PLEN-3:1], 1'b0});
         end
         default: read_access_exception = 1'b1;
@@ -1665,6 +1668,8 @@ module csr_regfile
           mstatus_d.wpri1 = 1'b0;
           mstatus_d.wpri2 = 1'b0;
           mstatus_d.wpri0 = 1'b0;
+          // BUG-025: big-endian data accesses are not supported (AMOs compute in memory order): MBE is read-only 0
+          mstatus_d.mbe   = 1'b0;
           // Mirror MBE
           mstatus_d.sbe   = mstatus_d.mbe;
           mstatus_d.ube   = mstatus_d.mbe;
@@ -1673,7 +1678,7 @@ module csr_regfile
         end
         riscv::CSR_MSTATUSH: begin
           if (CVA6Cfg.IS_XLEN32) begin
-            mstatus_d.mbe = ((csr_wdata & riscv::MSTATUSH_MBE) != 0);
+            mstatus_d.mbe = 1'b0;  // BUG-025: read-only 0
             // Mirror MBE
             mstatus_d.sbe = mstatus_d.mbe;
             mstatus_d.ube = mstatus_d.mbe;
@@ -2127,9 +2132,21 @@ module csr_regfile
     // we got an exception update cause, pc and stval register
     trap_to_priv_lvl = riscv::PRIV_LVL_M;
     trap_to_v = 1'b0;
+    step_done = 1'b0;
+    ebreak_to_debug = 1'b0;
+    if (CVA6Cfg.DebugEn && !debug_mode_q && ex_i.valid && ex_i.cause == riscv::BREAKPOINT) begin
+      unique case (priv_lvl_o)
+        riscv::PRIV_LVL_M: ebreak_to_debug = dcsr_q.ebreakm;
+        riscv::PRIV_LVL_S: ebreak_to_debug = CVA6Cfg.RVS && ((CVA6Cfg.RVH && v_q) ? dcsr_q.ebreakvs : dcsr_q.ebreaks);
+        riscv::PRIV_LVL_U: ebreak_to_debug = CVA6Cfg.RVU && ((CVA6Cfg.RVH && v_q) ? dcsr_q.ebreakvu : dcsr_q.ebreaku);
+        default: ;
+      endcase
+    end
+    trap_taken = ex_i.valid && !ebreak_to_debug &&
+                 (!CVA6Cfg.DebugEn || (!debug_mode_q && (ex_i.cause != riscv::DEBUG_REQUEST || maintenance_fault_i)));
     // Exception is taken and we are not in debug mode
     // exceptions in debug mode don't update any fields
-    if ((CVA6Cfg.DebugEn && !debug_mode_q && (ex_i.cause != riscv::DEBUG_REQUEST || maintenance_fault_i) && ex_i.valid) || (!CVA6Cfg.DebugEn && ex_i.valid)) begin
+    if (trap_taken) begin
       // do not flush, flush is reserved for CSR writes with side effects
       flush_o = 1'b0;
       // figure out where to trap to
@@ -2327,23 +2344,24 @@ module csr_regfile
         dcsr_d.cause = ariane_pkg::CauseRequest;
       end
 
-      // single step enable and we just retired an instruction
-      if (dcsr_q.step && commit_ack_i[0]) begin
+      // single step enable and we just retired an instruction or took its trap (BUG-029)
+      if (dcsr_q.step && (commit_ack_i[0] || trap_taken)) begin
+        step_done = 1'b1;
         dcsr_d.prv = priv_lvl_o;
         dcsr_d.v   = (!CVA6Cfg.RVH) ? 1'b0 : v_q;
-        // valid CTRL flow change
-        if (commit_instr_i.fu == CTRL_FLOW) begin
+        // exception valid
+        if (trap_taken) begin
+          dpc_d = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{trap_vector_base_o[CVA6Cfg.VLEN-1]}}, trap_vector_base_o};
+          // valid CTRL flow change
+        end else if (commit_instr_i.fu == CTRL_FLOW) begin
           // we saved the correct target address during execute
           dpc_d = {
             {CVA6Cfg.XLEN - CVA6Cfg.VLEN{commit_instr_i.bp.predict_address[CVA6Cfg.VLEN-1]}},
             commit_instr_i.bp.predict_address
           };
-          // exception valid
-        end else if (ex_i.valid) begin
-          dpc_d = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{1'b0}}, trap_vector_base_o};
           // return from environment
-        end else if (eret_o) begin
-          dpc_d = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{1'b0}}, epc_o};
+        end else if (mret || sret) begin  // BUG-033: eret_o is assigned further below
+          dpc_d = {{CVA6Cfg.XLEN - CVA6Cfg.VLEN{epc_o[CVA6Cfg.VLEN-1]}}, epc_o};
           // consecutive PC
         end else begin
           dpc_d = {
@@ -2474,6 +2492,12 @@ module csr_regfile
         // set spie to 1
         vsstatus_d.spie = 1'b1;
       end
+    end
+
+    // BUG-029: a step over a trap or an xRET stops in the new mode
+    if (step_done) begin
+      dcsr_d.prv = priv_lvl_d;
+      dcsr_d.v   = (!CVA6Cfg.RVH) ? 1'b0 : v_d;
     end
 
     // return from debug mode

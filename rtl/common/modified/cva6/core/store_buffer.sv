@@ -359,14 +359,17 @@ module store_buffer
   ///////////////////////////////////////////////////////
 
   //pragma translate_off
-  // assert that commit is never set when we are flushing this would be counter intuitive
-  // as flush and commit is decided in the same stage
+  // A flush in the clock of a commit is legal only for the Debug Mode entry after a single-stepped store (BUG-028).
+  // The committed store must then be in the commit queue, or be a completed uncached store.
   commit_and_flush :
-  assert property (@(posedge clk_i) rst_ni && flush_i && !(ExternalCmo && cmo_entry_valid_o) |-> !commit_i)
-  else $error("[Commit Queue] You are trying to commit and flush in the same cycle");
+  assert property (@(posedge clk_i) disable iff (!rst_ni)
+                   flush_i && commit_i && !(ExternalCmo && cmo_entry_valid_o) |->
+                   spec_pop && (head_uncached || commit_queue_n[commit_write_pointer_q].valid))
+  else $error("[Commit Queue] A store committed in the clock of a flush is lost");
 
   uc_store_not_flushed :
-  assert property (@(posedge clk_i) disable iff (!rst_ni) (uc_state_q inside {UC_REQ, UC_WAIT, UC_OK}) |-> !flush_i)
+  assert property (@(posedge clk_i) disable iff (!rst_ni) (uc_state_q inside {UC_REQ, UC_WAIT, UC_OK}) |->
+                   !flush_i || (uc_state_q == UC_OK && commit_i))
   else $error("[Speculative Queue] An issued uncached store is flushed before it retires");
 
   uc_store_after_commit_queue :

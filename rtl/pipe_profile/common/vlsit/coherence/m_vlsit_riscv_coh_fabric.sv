@@ -1363,7 +1363,9 @@ module m_vlsit_riscv_coh_fabric #(
                 & ~(|(w_dir_lookup_holders[bank_idx]
                       & ~(PARA_CPU_NUM'(1) << reg_ctx_hart[w_dir_lookup_rsp_tag[bank_idx]])))) begin
               reg_ctx_probe_holders[w_dir_lookup_rsp_tag[bank_idx]] <= '0;
-              reg_ctx_gnt_state[w_dir_lookup_rsp_tag[bank_idx]] <= w_dir_lookup_state[bank_idx];
+              // BUG-030: the requester missed, so its recorded M copy was evicted and the LLC is current; grant E
+              reg_ctx_gnt_state[w_dir_lookup_rsp_tag[bank_idx]] <=
+                (w_dir_lookup_state[bank_idx] == 2'(LPARA_MESI_M)) ? 2'(LPARA_MESI_E) : w_dir_lookup_state[bank_idx];
               reg_ctx_new_holders[w_dir_lookup_rsp_tag[bank_idx]] <= w_dir_lookup_holders[bank_idx];
               reg_ctx_new_owner[w_dir_lookup_rsp_tag[bank_idx]] <= w_dir_lookup_owner[bank_idx];
             end else if (w_dir_lookup_hit[bank_idx]
