@@ -11,6 +11,22 @@ W 1020 80500 f 0
 W 1024 d0206 f 0
 W 1028 d0308 f 0
 W 102c 40007 f 0
+W 103c 7 f 0
+R 103c
+R 203c
+R 303c
+W 1040 ffffffff f 0
+R 1040
+W 107c ffffffff f 0
+R 107c
+W 2040 ffffffff f 0
+R 2040
+W 207c ffffffff f 0
+R 207c
+W 3040 ffffffff f 0
+R 3040
+W 307c ffffffff f 0
+R 307c
 WAITCK 111
 W 0 2 f 0
 W 0 1 f 0

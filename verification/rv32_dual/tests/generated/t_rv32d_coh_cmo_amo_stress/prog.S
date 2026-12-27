@@ -231,6 +231,12 @@ cmo_loop:
         sw t6, 0x200(t5)
         addi s1, s1, -1
         bnez s1, cmo_loop
+        la t0, p2
+        lw t2, 0(t0)
+        la t0, p1
+        lw t3, 0(t0)
+        sw t2, 0(s11)
+        sw t3, 4(s11)
         la t0, patch_site
         li t1, 0x5500593
         sw t1, 0(t0)
@@ -244,7 +250,7 @@ cmo_loop:
 patch_site:
         addi a1, zero, 0
         nop
-        sw a1, 0(s11)
+        sw a1, 8(s11)
         la t0, xline
         li t1, 0xA5A5
         sw t1, 0(t0)
@@ -261,6 +267,9 @@ wait_flag_4:
         li a0, 0xBAD0
         j test_end
 hart1_main:
+        li t6, 0x17
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
         la t0, sh
         li t1, 1
         li s1, 64
@@ -268,6 +277,9 @@ amo_loop:
         amoadd.w zero, t1, (t0)
         addi s1, s1, -1
         bnez s1, amo_loop
+        li t6, 0x18
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
         li s1, 16
 ld_loop:
         lw t2, 0(t0)

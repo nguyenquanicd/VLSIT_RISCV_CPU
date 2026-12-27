@@ -19,7 +19,7 @@
       "sha256": "59872e8809ee51a0a380b4642ec94230ba6ed097c4a62d38f2366e01e60ccec1"
     }
   ],
-  "python": "3.12.10",
+  "python": "3.11.18",
   "semantics": "Workbook AXIL_QUEUED/Address_Map; OKAY/SLVERR/DECERR per REF-001 11.4; WSTRB; RO ignored; W1C; wo reads 0; 16 counters; LLC window not modelled (Q-G0-04); outside the aperture unspecified.",
   "correlated_error_note": "Shares common/xlsx_min.py with chk_pmu_model; register count and reset values are re-derived from the workbook rows."
 }

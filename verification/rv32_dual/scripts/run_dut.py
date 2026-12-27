@@ -14,6 +14,7 @@
 #   python scripts/run_dut.py run <test> [<test> ...] [--profile 0] [--seed N] [--wave] [--timeout-s 3600]
 # Tools: VLSIT_TOOLS (default C:/Tools) holding oss-cad-suite/; VLSIT_GXX (default
 # C:/msys64/ucrt64/bin/g++.exe). VLSIT_RISCV_ROOT is set to the repository root.
+# Code coverage (line, toggle, expression): set VLSIT_COV=1 for build and run.
 # Outputs: build/p<profile>/ (Verilator objects, executable, build.json, ignored by
 # git) and runs/<run_id>/<test>/ (inputs copied from tests/generated/<test>,
 # command.json, sim.log, NDJSON logs, results.json, resource_usage.json).
@@ -52,6 +53,8 @@ ENV_SOURCES = ['env/bfm/bfm_axi_sub.sv', 'env/bfm/bfm_axil_mgr.sv', 'env/bfm/drv
                'env/scoreboards/chk_watchdog.sv', 'tb/tb_top.sv']
 BUDGET = json.loads((HERE / 'env/resource_budget.json').read_text(encoding='utf-8'))
 DISK_STOP = BUDGET['limits']['disk_stop_free_bytes']
+COV = os.environ.get('VLSIT_COV') == '1'     # code coverage model: build/p<profile>_cov, coverage.dat in the run folder
+COV_OFF = HERE / 'env/coverage/code_cov_scope.vlt'
 RAM_FLOOR = 1 << 30            # stop a stage when host available RAM falls below 1 GiB
 
 
@@ -146,7 +149,7 @@ def versions(env):
 
 
 def build_dir(profile):
-    return HERE / 'build' / ('p%d' % profile)
+    return HERE / 'build' / ('p%d%s' % (profile, '_cov' if COV else ''))
 
 
 def runtime_sources(mdir):
@@ -185,6 +188,8 @@ def build(profile, jobs, resume=False):
     cmd = [str(VERILATOR), '--cc', '--exe', '--main', '--timing', '--assert', '--trace', '--trace-depth', '1',
            '--timescale', '1ns/1ps', '--top-module', 'tb_top', '+define+RV32D_PROFILE=%d' % profile,
            '-Wno-fatal', '--output-split', '10000', '--Mdir', str(mdir), str(WAIVERS)]
+    if COV:
+        cmd += ['--coverage-line', '--coverage-toggle', '--coverage-expr', str(COV_OFF)]
     # BUG-002 fixed in the RTL (declarations moved, 2026-12-23): no rule is demoted, so a new forward reference fails the build.
     cmd += ['+incdir+' + p.as_posix() for p in RTL_INCDIRS] + ['+incdir+tb', '+incdir+tb/generated']
     cmd += ['-f', '${VLSIT_RISCV_ROOT}/rtl/rv32_profile/filelist_rv32.f'] + ENV_SOURCES

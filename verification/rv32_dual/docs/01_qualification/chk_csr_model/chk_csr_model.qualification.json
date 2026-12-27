@@ -1,7 +1,7 @@
 {
   "model_id": "chk_csr_model",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "c5f599ae701fe57bbcd365ab1c0bdcde5a6dbab08f499fc78d8c3e5bd6ff5d15",
+  "build_manifest_sha256": "072444b2344526c91cea4b146324f5b389cfdf945470942ab78ba3da96839567",
   "review": {
     "decision": "pending",
     "approver": "pending",

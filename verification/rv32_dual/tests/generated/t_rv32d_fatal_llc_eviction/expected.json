@@ -42,6 +42,63 @@
    }
   },
   {
+   "id": "CK-FAT-07",
+   "req": "REQ-IF-008",
+   "kind": "fault",
+   "params": {
+    "which": "third_block",
+    "min_events": 2
+   }
+  },
+  {
+   "id": "CK-FAT-07b",
+   "req": "REQ-IF-008",
+   "kind": "axil_resps",
+   "params": {
+    "values": {
+     "16384": [
+      "OKAY",
+      5
+     ],
+     "16388": [
+      "OKAY",
+      5
+     ],
+     "16392": [
+      "OKAY",
+      5
+     ],
+     "16396": [
+      "OKAY",
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "CK-FAT-08",
+   "req": "PROTO-AXI4-A6",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "drained",
+      "window": [
+       null,
+       112
+      ]
+     },
+     {
+      "kind": "structural",
+      "window": [
+       null,
+       null
+      ]
+     }
+    ]
+   }
+  },
+  {
    "id": "CK-FAT-04",
    "req": "REQ-ERR-003",
    "kind": "axil_reads_stable",

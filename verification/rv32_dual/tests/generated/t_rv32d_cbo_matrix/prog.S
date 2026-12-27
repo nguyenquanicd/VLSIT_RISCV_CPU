@@ -217,6 +217,14 @@ hart0_main:
 wait_flag_1:
         lw t4, 0(t5)
         bne t4, t6, wait_flag_1
+        li t6, 0x8e
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 3
+wait_axil_2:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_2
         li t6, 0x90
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -253,6 +261,14 @@ wait_flag_1:
         li t6, 0x95
         lui t5, 0x10000
         sw t6, 0x200(t5)
+        li t6, 0x8f
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 12
+wait_axil_3:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_3
         la t5, go
         li t6, 2
         sw t6, 0(t5)
@@ -272,9 +288,9 @@ hart1_main:
         sw t6, 0(t5)
         la t5, go
         li t6, 2
-wait_flag_2:
+wait_flag_4:
         lw t4, 0(t5)
-        bne t4, t6, wait_flag_2
+        bne t4, t6, wait_flag_4
         li t6, 0x9a
         lui t5, 0x10000
         sw t6, 0x200(t5)

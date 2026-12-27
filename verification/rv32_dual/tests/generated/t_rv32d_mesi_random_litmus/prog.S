@@ -39,7 +39,7 @@ park:
 test_end:
         mv    s9, a0
         mv    t0, s11
-        li    t1, 9
+        li    t1, 11
 end_flush_sig:
         cbo.flush (t0)
         addi  t0, t0, 16
@@ -2106,16 +2106,45 @@ lrsc_108:
         li t6, 1000
         sw t6, 0(t5)
         la t5, go
-        li t6, 1001
+        li t6, 1002
 wait_flag_154:
         lw t4, 0(t5)
         bne t4, t6, wait_flag_154
         la t0, r0
+        lw t1, 8(t0)
+        sw t1, 132(s11)
+        la t0, r1
+        lw t1, 8(t0)
+        sw t1, 136(s11)
+        la t0, r2
+        lw t1, 8(t0)
+        sw t1, 140(s11)
+        la t0, r3
+        lw t1, 8(t0)
+        sw t1, 144(s11)
+        la t0, r4
+        lw t1, 8(t0)
+        sw t1, 148(s11)
+        la t0, r5
+        lw t1, 8(t0)
+        sw t1, 152(s11)
+        la t0, r6
+        lw t1, 8(t0)
+        sw t1, 156(s11)
+        la t0, r7
+        lw t1, 8(t0)
+        sw t1, 160(s11)
+        la t5, go
+        li t6, 1001
+wait_flag_155:
+        lw t4, 0(t5)
+        bne t4, t6, wait_flag_155
+        la t0, r0
         lw t1, 0(t0)
         la t0, r7
         lw t2, 12(t0)
-        sw t1, 132(s11)
-        sw t2, 136(s11)
+        sw t1, 164(s11)
+        sw t2, 168(s11)
         li a0, 1
         j test_end
         li a0, 0xBAD0
@@ -3851,6 +3880,33 @@ lrsc_152:
 wait_flag_153:
         lw t4, 0(t5)
         bne t4, t6, wait_flag_153
+        la t0, r0
+        lw t1, 4(t0)
+        sw t1, 132(s11)
+        la t0, r1
+        lw t1, 4(t0)
+        sw t1, 136(s11)
+        la t0, r2
+        lw t1, 4(t0)
+        sw t1, 140(s11)
+        la t0, r3
+        lw t1, 4(t0)
+        sw t1, 144(s11)
+        la t0, r4
+        lw t1, 4(t0)
+        sw t1, 148(s11)
+        la t0, r5
+        lw t1, 4(t0)
+        sw t1, 152(s11)
+        la t0, r6
+        lw t1, 4(t0)
+        sw t1, 156(s11)
+        la t0, r7
+        lw t1, 4(t0)
+        sw t1, 160(s11)
+        la t5, go
+        li t6, 1002
+        sw t6, 0(t5)
         la t5, go
         li t6, 1001
         sw t6, 0(t5)

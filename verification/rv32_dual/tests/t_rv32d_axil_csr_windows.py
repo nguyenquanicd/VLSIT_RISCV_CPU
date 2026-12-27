@@ -60,6 +60,7 @@ def build(p):
     p.check("CK-AXL-01", REQS["CK-AXL-01"], "axil", csr_model=True)
     p.check("CK-AXL-02", REQS["CK-AXL-02"], "axil_resp", addr=0x6, resp="SLVERR", count=2)
     p.check("CK-AXL-03", REQS["CK-AXL-03"], "axil_reads_eq", which="last", values={"4": 0xDEADBBAA})
+    p.check("CK-AXL-08", "REQ-IF-001", "axil_reads_eq", which="first", values={"4": 0xDEADBEEF, str(0x103C): 0x000D0303})
     p.check("CK-AXL-04", REQS["CK-AXL-04"], "axil", csr_model=False)
     p.check("CK-AXL-05", REQS["CK-AXL-05"], "sva", id="a_axil_stable")
     p.check("CK-AXL-06", REQS["CK-AXL-06"], "axil_reads_eq", which="last", values={"16384": 0, "20": 0})

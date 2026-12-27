@@ -51,6 +51,12 @@ def build(p):
     p.both("jal ra, patch_site")
     p.store_slot(0, "a1", "old0"); p.store_slot(1, "a1", "old1")
     p.asm(1, "li t0, 0x8", "csrs mie, t0", "li t0, 0x8", "csrs mstatus, t0")
+    # OB-026: a line of mixed 16/32-bit instructions rewritten with halfword stores
+    w, c0, c1 = p.encode("addi a2, zero, 0x2a5"), p.encode("c.li a3, 21"), p.encode("c.addi a3, 1")
+    p.asm(0, "jal ra, patch_mix")
+    p.store_slot(0, "a2", "mixw_old"); p.store_slot(0, "a3", "mixc_old")
+    p.asm(0, "la t0, patch_mix", "li t1, 0x%x" % c0, "sh t1, 0(t0)", "li t1, 0x%x" % c1, "sh t1, 2(t0)",
+          "li t1, 0x%x" % (w & 0xFFFF), "sh t1, 4(t0)", "li t1, 0x%x" % (w >> 16), "sh t1, 6(t0)")
     p.asm(0, "la t0, patch_site", "li t1, 0x%x" % new_insn, "sw t1, 0(t0)")
     p.ckpt(0, 0x51)
     p.asm(0, "csrr t3, minstret", "fence.i", "csrr t4, minstret", "sub t4, t4, t3")
@@ -58,6 +64,8 @@ def build(p):
     p.store_slot(0, "t4", "dinstret")
     p.asm(0, "jal ra, patch_site")
     p.store_slot(0, "a1", "new0")
+    p.asm(0, "jal ra, patch_mix")
+    p.store_slot(0, "a2", "mixw_new"); p.store_slot(0, "a3", "mixc_new")
     p.irq(0, 1, "msip", 1)
     l = "wait_irq"
     p.asm(1, "slli t5, s10, 10", "li t6, 0x80090000", "add t5, t5, t6", "%s:" % l, "lw t4, 0(t5)", "beqz t4, %s" % l)
@@ -67,6 +75,7 @@ def build(p):
     p.store_slot(1, "a1", "post1")
     p.end(0); p.end(1)
     p.asm(0, "patch_site:", "addi a1, zero, 1", "ret")
+    p.asm(0, ".align 4", "patch_mix:", "c.li a3, 1", "c.nop", "addi a2, zero, 1", "ret")
     p.check("CK-SMC-01", REQS["CK-SMC-01"], "slot", addr=SLOT(p, 0, "new0"), expect=2)
     p.check("CK-SMC-01b", REQS["CK-SMC-01"], "slot", addr=SLOT(p, 0, "old0"), expect=1)
     p.check("CK-SMC-02", REQS["CK-SMC-02"], "axi_mem", rules=[{"kind": "no_write", "lo": 0x80000000, "hi": 0xBFFFFFFF, "window": [0x51, 0x52]}])
@@ -74,4 +83,6 @@ def build(p):
     p.check("CK-SMC-04", REQS["CK-SMC-04"], "trap_cause", hart=1, cause=0x80000003, present=True)
     p.check("CK-SMC-04b", REQS["CK-SMC-04"], "trap_cause", hart=0, cause=0x80000003, present=False)
     p.check("CK-SMC-05", REQS["CK-SMC-05"], "slot", addr=SLOT(p, 1, "pre1"), allowed=[1, 2])
+    p.check("CK-SMC-07", "REQ-XL-012", "slots", values={str(SLOT(p, 0, "mixw_old")): 1, str(SLOT(p, 0, "mixc_old")): 1,
+                                                       str(SLOT(p, 0, "mixw_new")): 0x2A5, str(SLOT(p, 0, "mixc_new")): 22})
     p.check("CK-SMC-06", REQS["CK-SMC-06"], "slot", addr=SLOT(p, 0, "dinstret"), expect=2)

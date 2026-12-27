@@ -3,7 +3,9 @@
  "seed": 1,
  "configuration": "CFG-RV32-2-P0",
  "slots": {
-  "0:patch": "0x80080000",
+  "0:p1_after_flush": "0x80080004",
+  "0:p2_after_inval": "0x80080000",
+  "0:patch": "0x80080008",
   "1:sh_seen": "0x80081000",
   "1:x_seen": "0x80081004"
  },
@@ -71,7 +73,7 @@
    "req": "REQ-MEM-018",
    "kind": "slot",
    "params": {
-    "addr": 2148007936,
+    "addr": 2148007944,
     "expect": 85
    }
   },
@@ -160,6 +162,73 @@
    "params": {
     "addr": 2148012036,
     "expect": 42405
+   }
+  },
+  {
+   "id": "CK-STR-09",
+   "req": "REQ-XL-009",
+   "kind": "ckpt_overlap",
+   "params": {
+    "a": [
+     17,
+     20
+    ],
+    "b": [
+     23,
+     24
+    ],
+    "min_cycles": 200
+   }
+  },
+  {
+   "id": "CK-STR-09b",
+   "req": "REQ-XL-009",
+   "kind": "mem_word",
+   "params": {
+    "addr": 2147746048,
+    "expect": 64
+   }
+  },
+  {
+   "id": "CK-STR-10",
+   "req": "REQ-XL-012",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "write_line",
+      "addr": 2147745792,
+      "window": [
+       17,
+       18
+      ],
+      "beats": 2,
+      "strobe_full": true,
+      "data": "08000000080000000200111103001111"
+     },
+     {
+      "kind": "write_line",
+      "addr": 2147745856,
+      "window": [
+       17,
+       18
+      ],
+      "beats": 2,
+      "strobe_full": true,
+      "data": "08010000080100000201111103011111"
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-STR-11",
+   "req": "PROTO-RISCV-ZICBOM",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007936": 286327296,
+     "2148007940": 257
+    }
    }
   }
  ],

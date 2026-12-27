@@ -53,7 +53,7 @@ def build(p):
         p.asm(h, "li t0, 0x%x" % base, "li t1, 0x%x" % (0xA5 + h), "sb t1, 1(t0)", "li t1, 0x%x" % (0xBEEF + h), "sh t1, 2(t0)",
               "li t1, 0x%x" % (0x12345678 + h), "sw t1, 4(t0)", "li t1, 0x3f800000", "fmv.w.x ft0, t1", "fsw ft0, 8(t0)")
         p.ckpt(h, 0xC2 + h)
-        p.asm(h, "li t0, 0x%x" % base, "lbu t1, 1(t0)", "lhu t2, 2(t0)", "lw t3, 4(t0)", "flw ft1, 8(t0)", "fmv.x.w t4, ft1")
+        p.asm(h, "li t0, 0x%x" % base, "lbu t1, 1(t0)", "lhu t2, 2(t0)", "lw t3, 4(t0)", "flw ft1, 8(t0)", "fmv.x.w t4, ft1", "lw t5, 4(t0)")
         p.store_slot(h, "t1", "b"); p.store_slot(h, "t2", "hw"); p.store_slot(h, "t3", "w"); p.store_slot(h, "t4", "fw")
         p.end(h)
     p.check("CK-MIO-01", REQS["CK-MIO-01"], "axi_mmio", rules=[{"kind": "write_present", "lo": 0x10000804, "hi": 0x10000807, "window": [0xC0, 0xC2], "data32": 0x12345678}])
@@ -62,5 +62,9 @@ def build(p):
     p.check("CK-MIO-03", REQS["CK-MIO-03"], "sva", id="a_axi_addr_hi_zero")
     p.check("CK-MIO-04", REQS["CK-MIO-04"], "sva", id="a_axi_mmio_stable")
     p.check("CK-MIO-05", REQS["CK-MIO-05"], "axi_mmio", rules=[{"kind": "structural", "window": [None, None]}])
+    # OB-069: no cached copy: the second load of the same word reaches the MMIO port again, and nothing goes to the LLC side
+    p.check("CK-MIO-07", "REQ-IF-011", "axi_mmio", rules=[
+        {"kind": "count", "dir": d, "lo": 0x10000804 + 0x100 * h, "hi": 0x10000807 + 0x100 * h, "window": [None, None], "n": n} for h in (0, 1) for d, n in (("r", 2), ("w", 1))])
+    p.check("CK-MIO-07b", "REQ-IF-011", "axi_mem", rules=[{"kind": "count", "dir": d, "lo": 0x10000000, "hi": 0x1FFFFFFF, "window": [None, None], "n": 0} for d in "rw"])
     p.check("CK-MIO-06", REQS["CK-MIO-06"], "axi_mem", rules=[{"kind": "no_write", "lo": 0x10000000, "hi": 0x1FFFFFFF, "window": [None, None]},
                                                              {"kind": "no_read", "lo": 0x10000000, "hi": 0x1FFFFFFF, "window": [None, None]}])

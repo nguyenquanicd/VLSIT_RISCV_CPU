@@ -1,0 +1,98 @@
+{
+ "test": "t_rv32d_cvl_fencei_storm",
+ "seed": 1,
+ "configuration": "CFG-RV32-2-P0",
+ "slots": {
+  "0:code": "0x80080000",
+  "0:n": "0x8008000c",
+  "0:old": "0x80080004",
+  "0:peer": "0x80080014",
+  "0:w": "0x80080010",
+  "0:young": "0x80080008",
+  "1:code": "0x80081000",
+  "1:n": "0x8008100c",
+  "1:old": "0x80081004",
+  "1:peer": "0x80081014",
+  "1:w": "0x80081010",
+  "1:young": "0x80081008"
+ },
+ "trap_base": "0x80090000",
+ "sig_base": "0x80080000",
+ "checks": [
+  {
+   "id": "CK-FIS-01",
+   "req": "PROTO-RISCV-ZIFENCEI",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007936": 0,
+     "2148012032": 0
+    }
+   }
+  },
+  {
+   "id": "CK-FIS-02",
+   "req": "REQ-MEM-018",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007940": 0,
+     "2148012036": 0
+    }
+   }
+  },
+  {
+   "id": "CK-FIS-03",
+   "req": "REQ-MEM-018",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007944": 0,
+     "2148012040": 0
+    }
+   }
+  },
+  {
+   "id": "CK-FIS-04",
+   "req": "REQ-MEM-006",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007948": 80,
+     "2148012044": 80,
+     "2148007952": 1640,
+     "2148012048": 1640
+    }
+   }
+  },
+  {
+   "id": "CK-FIS-05",
+   "req": "REQ-MEM-001",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007956": 0,
+     "2148012052": 0
+    }
+   }
+  },
+  {
+   "id": "CK-FIS-06",
+   "req": "REQ-MEM-020",
+   "kind": "tohost",
+   "params": {
+    "code": 1
+   }
+  },
+  {
+   "id": "CK-FIS-07",
+   "req": "PROTO-AXI4-A3.2",
+   "kind": "sva",
+   "params": {
+    "id": "a_axi_mem_stable"
+   }
+  }
+ ],
+ "blocked_checks": [],
+ "extra": {}
+}

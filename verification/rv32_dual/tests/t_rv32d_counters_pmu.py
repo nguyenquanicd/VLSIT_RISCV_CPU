@@ -45,7 +45,7 @@ from rv32d_lib import L, SLOT  # noqa: E402
 
 def build(p):
     cfg = [(0x0007, 0), (0x0007, 1), (0x0008, 0), (0x0008, 1)]
-    p.axil_block(0, 0x100, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, s)) for k, (e, s) in enumerate(cfg)])
+    p.axil_block(0, 0x100, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, s)) for k, (e, s) in enumerate(cfg)] + [p.axr(0x1000 + 4 * k) for k in range(4)])
     p.word("go", 0)
     p.flag_set(0, "go", 1); p.flag_wait(1, "go", 1)
     for h, n in ((0, 5), (1, 3)):
@@ -68,4 +68,5 @@ def build(p):
     occ = [{"cycle": c, "event_id": 0x0007, "hart": 0, "count": 1} for c in range(5)] + [{"cycle": c, "event_id": 0x0007, "hart": 1, "count": 1} for c in range(10, 13)] + \
           [{"cycle": c, "event_id": 0x0008, "hart": 0, "count": 1} for c in range(20, 25)] + [{"cycle": c, "event_id": 0x0008, "hart": 1, "count": 1} for c in range(30, 33)]
     p.check("CK-CNT-04", REQS["CK-CNT-04"], "pmu", config={str(k): [e, s, 1] for k, (e, s) in enumerate(cfg)}, occurrences=occ)
+    p.check("CK-CNT-06", "REQ-IF-007", "axil_reads_eq", which="last", values={str(0x1000 + 4 * k): p.pmu_evt_word(e, s) for k, (e, s) in enumerate(cfg)})
     p.check("CK-CNT-05", REQS["CK-CNT-05"], "axil", csr_model=False)

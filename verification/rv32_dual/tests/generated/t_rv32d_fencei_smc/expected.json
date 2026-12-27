@@ -3,8 +3,12 @@
  "seed": 1,
  "configuration": "CFG-RV32-2-P0",
  "slots": {
-  "0:dinstret": "0x80080004",
-  "0:new0": "0x80080008",
+  "0:dinstret": "0x8008000c",
+  "0:mixc_new": "0x80080018",
+  "0:mixc_old": "0x80080008",
+  "0:mixw_new": "0x80080014",
+  "0:mixw_old": "0x80080004",
+  "0:new0": "0x80080010",
   "0:old0": "0x80080000",
   "1:old1": "0x80081000",
   "1:post1": "0x80081008",
@@ -18,7 +22,7 @@
    "req": "REQ-MEM-018",
    "kind": "slot",
    "params": {
-    "addr": 2148007944,
+    "addr": 2148007952,
     "expect": 2
    }
   },
@@ -91,11 +95,24 @@
    }
   },
   {
+   "id": "CK-SMC-07",
+   "req": "REQ-XL-012",
+   "kind": "slots",
+   "params": {
+    "values": {
+     "2148007940": 1,
+     "2148007944": 1,
+     "2148007956": 677,
+     "2148007960": 22
+    }
+   }
+  },
+  {
    "id": "CK-SMC-06",
    "req": "PROTO-RISCV-ZIFENCEI",
    "kind": "slot",
    "params": {
-    "addr": 2148007940,
+    "addr": 2148007948,
     "expect": 2
    }
   }

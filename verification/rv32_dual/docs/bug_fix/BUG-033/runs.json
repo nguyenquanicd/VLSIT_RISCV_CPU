@@ -1,0 +1,21 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261226_cvc_p0_a1/t_rv32d_cvc_debug_xret",
+      "test": "t_rv32d_cvc_debug_xret",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261226_bug034_p0_a1/t_rv32d_cvc_debug_xret",
+      "test": "t_rv32d_cvc_debug_xret",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

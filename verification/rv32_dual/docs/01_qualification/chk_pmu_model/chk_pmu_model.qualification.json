@@ -1,7 +1,7 @@
 {
   "model_id": "chk_pmu_model",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "32f162b8264728939f54207d033ec4827806ff0fdbfb06cd9f6651b16cd3c42f",
+  "build_manifest_sha256": "2d63ecde365c62427a563ff4d789aea018fb18dfb0178a9bd34985947bdbf73e",
   "review": {
     "decision": "pending",
     "approver": "pending",

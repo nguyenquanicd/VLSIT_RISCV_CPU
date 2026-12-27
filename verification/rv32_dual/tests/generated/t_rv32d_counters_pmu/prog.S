@@ -201,7 +201,7 @@ hart0_main:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 5
+        li t6, 9
 wait_axil_1:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_1
@@ -261,7 +261,7 @@ hlh:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 18
+        li t6, 22
 wait_axil_4:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_4

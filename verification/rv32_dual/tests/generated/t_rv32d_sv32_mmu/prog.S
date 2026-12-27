@@ -290,9 +290,12 @@ wait_flag_2:
         la t4, pt_l0
         lw t2, 12(t4)
         lw t3, 16(t4)
-        sw t1, 12(s11)
-        sw t2, 16(s11)
-        sw t3, 20(s11)
+        li t0, 0x00405000
+        lw t5, 0(t0)
+        sw t5, 12(s11)
+        sw t1, 16(s11)
+        sw t2, 20(s11)
+        sw t3, 24(s11)
         ecall
         li a0, 1
         j test_end
@@ -310,6 +313,11 @@ wait_flag_1:
         ori t3, t3, 0xC7
         la t4, pt_l0
         sw t3, 4(t4)
+        la t3, pgB
+        srli t3, t3, 12
+        slli t3, t3, 10
+        ori t3, t3, 0xC7
+        sw t3, 20(t4)
         la t5, go
         li t6, 2
         sw t6, 0(t5)

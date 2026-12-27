@@ -230,6 +230,9 @@ wait_flag_4:
 wait_flag_6:
         lw t4, 0(t5)
         bne t4, t6, wait_flag_6
+        la t0, lineL
+        lw t1, 0(t0)
+        sw t1, 0(s11)
         li t6, 0x42
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -252,7 +255,7 @@ wait_flag_1:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 4
+        li t6, 8
 wait_axil_2:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_2
@@ -264,7 +267,7 @@ wait_axil_2:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 15
+        li t6, 27
 wait_axil_3:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_3

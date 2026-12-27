@@ -1,0 +1,2900 @@
+[
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_burst_cutter.sv",
+"line": 130,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_chan_splitter.sv",
+"line": 91,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_chan_splitter.sv",
+"line": 120,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_config.sv",
+"line": 365,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_config.sv",
+"line": 445,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_config.sv",
+"line": 526,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 202,
+"point": "if",
+"disposition": "F LLC scratchpad mode"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 207,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 207,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 212,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 212,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 214,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 214,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 217,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 217,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 224,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 224,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 246,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 273,
+"point": "if",
+"disposition": "F LLC scratchpad mode"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_hit_miss.sv",
+"line": 319,
+"point": "if",
+"disposition": "F LLC scratchpad mode"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_read_unit.sv",
+"line": 134,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_read_unit.sv",
+"line": 148,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_write_unit.sv",
+"line": 147,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_write_unit.sv",
+"line": 164,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/axi_llc_write_unit.sv",
+"line": 176,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_r_master.sv",
+"line": 154,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
+"line": 283,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 232,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 386,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 416,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 436,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 437,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv",
+"line": 535,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 125,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 145,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 152,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 158,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 162,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 175,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 177,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 177,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 183,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 183,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 185,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 185,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 197,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 200,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 200,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 201,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 201,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 209,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 211,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 211,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 229,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 245,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 295,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 305,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 327,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_atop_filter.sv",
+"line": 329,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_demux_simple.sv",
+"line": 172,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_demux_simple.sv",
+"line": 329,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 293,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 297,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 297,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 359,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 362,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc_locked/axi/src/axi_isolate.sv",
+"line": 362,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+"line": 188,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+"line": 194,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+"line": 207,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+"line": 208,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_hpdcache_if_adapter.sv",
+"line": 209,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 225,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 253,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 281,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 291,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 305,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 311,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cache_subsystem/cva6_icache.sv",
+"line": 360,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 289,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 290,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 293,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 296,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 358,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 368,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 401,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 416,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 433,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 476,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 488,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/commit_stage.sv",
+"line": 538,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/controller.sv",
+"line": 168,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/controller.sv",
+"line": 171,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/controller.sv",
+"line": 174,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 1418,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 1499,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 1823,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 2142,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 2326,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 2689,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
+"line": 2701,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2160,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2167,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2168,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2168,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2172,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6.sv",
+"line": 2172,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+"line": 546,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv",
+"line": 591,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/cva6_mmu/cva6_tlb.sv",
+"line": 257,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1456,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1604,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1836,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1913,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 157,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 164,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 166,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 167,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 167,
+"point": "else",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 171,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 220,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 224,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 225,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 226,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 231,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 239,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 243,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 244,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 245,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 250,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 258,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 261,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 262,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 263,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 264,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 270,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 271,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 272,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 273,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 274,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 314,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 319,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 324,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 329,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 334,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 339,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 344,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 350,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 355,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 361,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 366,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 372,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 379,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 386,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 393,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 404,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 407,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 408,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 408,
+"point": "else",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 410,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 411,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 413,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 415,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 419,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 420,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 422,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/fpu_wrap.sv",
+"line": 424,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 453,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 459,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 460,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 780,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 780,
+"point": "else",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 882,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/issue_read_operands.sv",
+"line": 1060,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 836,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 840,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 843,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 846,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 848,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 854,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 857,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 859,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_store_unit.sv",
+"line": 865,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 328,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 330,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 512,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 597,
+"point": "if",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 599,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 603,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 607,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 610,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 656,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 659,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/scoreboard.sv",
+"line": 205,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/scoreboard.sv",
+"line": 206,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/scoreboard.sv",
+"line": 206,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/scoreboard.sv",
+"line": 220,
+"point": "if",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/common/modified/cva6/core/scoreboard.sv",
+"line": 221,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/serdiv.sv",
+"line": 203,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/serdiv.sv",
+"line": 214,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/serdiv.sv",
+"line": 219,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 121,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 123,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 252,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 252,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 259,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 262,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_buffer.sv",
+"line": 262,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 126,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 127,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 265,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 299,
+"point": "if",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 301,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 302,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 304,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 306,
+"point": "case",
+"disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_cast_multi.sv",
+"line": 472,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_cast_multi.sv",
+"line": 476,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_cast_multi.sv",
+"line": 487,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_fma.sv",
+"line": 219,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_fma.sv",
+"line": 283,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_noncomp.sv",
+"line": 213,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_noncomp.sv",
+"line": 314,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv",
+"line": 227,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv",
+"line": 228,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv",
+"line": 527,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv",
+"line": 531,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cvfpu/src/fpnew_opgroup_multifmt_slice.sv",
+"line": 532,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl.sv",
+"line": 1032,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl.sv",
+"line": 2061,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 562,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 567,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 581,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 598,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 645,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 660,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 660,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 664,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 664,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 684,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 684,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 787,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 790,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 798,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 800,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 876,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 906,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 912,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 959,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1000,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1017,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1078,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1091,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1134,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1141,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1198,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1258,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1316,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1324,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1345,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1454,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_flush.sv",
+"line": 239,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 294,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 295,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 296,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 653,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 661,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 677,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_memctrl.sv",
+"line": 682,
+"point": "block",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 332,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 359,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 512,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 625,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 652,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 662,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_miss_handler.sv",
+"line": 888,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_rtab.sv",
+"line": 440,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_rtab.sv",
+"line": 502,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_rtab.sv",
+"line": 566,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_rtab.sv",
+"line": 800,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_rtab.sv",
+"line": 807,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv",
+"line": 153,
+"point": "block",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hwpf_stride_wrapper.sv",
+"line": 154,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/common/hpdcache_data_upsize.sv",
+"line": 115,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/common/hpdcache_data_upsize.sv",
+"line": 126,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 275,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 276,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 276,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 294,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 295,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 295,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 336,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 346,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 346,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 352,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 353,
+"point": "elsif",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 354,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 354,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 370,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 371,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 371,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 393,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 393,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 400,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 400,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 405,
+"point": "case",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 407,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 407,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 424,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 424,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 441,
+"point": "elsif",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 518,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 519,
+"point": "if",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_cmo.sv",
+"line": 519,
+"point": "else",
+"disposition": "C whole-cache maintenance"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 381,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 382,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 382,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 419,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 423,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 423,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 433,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 434,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 434,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 476,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 485,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 506,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 520,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 541,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 557,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hpdcache_uncached.sv",
+"line": 770,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 170,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 188,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 193,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 235,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 237,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 237,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 250,
+"point": "case",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 251,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 251,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 253,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 253,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 256,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 256,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 279,
+"point": "case",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 286,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 286,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 289,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 289,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 305,
+"point": "elsif",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 307,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 307,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 317,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 317,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 322,
+"point": "case",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 327,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 327,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 328,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 328,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 332,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 332,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 341,
+"point": "case",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 343,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 343,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 344,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 344,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 349,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 349,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 359,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 359,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 365,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 365,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 373,
+"point": "case",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 375,
+"point": "if",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/hwpf_stride/hwpf_stride.sv",
+"line": 375,
+"point": "else",
+"disposition": "B hardware prefetcher"
+},
+{
+"file": "/rtl/common/modified/hpdcache_cva6_pinned/rtl/src/utils/hpdcache_mem_to_axi_write.sv",
+"line": 102,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_cache_line_locks.sv",
+"line": 94,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_bank_arb.sv",
+"line": 65,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 588,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 602,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 611,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 619,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 720,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 940,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 984,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 998,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1003,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1049,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1058,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1078,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1093,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1102,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv",
+"line": 1110,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_probe_scheduler.sv",
+"line": 264,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_probe_scheduler.sv",
+"line": 286,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 373,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 396,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 402,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 407,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 421,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv",
+"line": 531,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv",
+"line": 222,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv",
+"line": 223,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv",
+"line": 226,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv",
+"line": 230,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/common/vlsit/coherence/m_vlsit_riscv_tile_coh_adapter.sv",
+"line": 263,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 227,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 228,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 245,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 248,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 298,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 300,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_axil_reg_bridge.sv",
+"line": 310,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 262,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 269,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 271,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 273,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 290,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 328,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 335,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/control/m_vlsit_riscv_axil_decode.sv",
+"line": 348,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv",
+"line": 381,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/csr/RTL/m_vlsit_cpucl_csr.sv",
+"line": 382,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
+"line": 61,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
+"line": 72,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/interconnect/m_vlsit_riscv_axi_route.sv",
+"line": 376,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/interconnect/m_vlsit_riscv_axi_route.sv",
+"line": 381,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/interconnect/m_vlsit_riscv_axi_route.sv",
+"line": 399,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/interconnect/m_vlsit_riscv_axi_route.sv",
+"line": 404,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv",
+"line": 177,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv",
+"line": 188,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv",
+"line": 189,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/maintenance/m_vlsit_riscv_cmo_controller.sv",
+"line": 202,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/pmu/m_vlsit_pmu_event_select.sv",
+"line": 107,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/common/vlsit/pmu/m_vlsit_pmu_irq.sv",
+"line": 39,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/pmu/m_vlsit_riscv_pmu.sv",
+"line": 230,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 186,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 203,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 215,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 236,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 241,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 252,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 255,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 258,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 268,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 271,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 272,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 272,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 275,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 276,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 276,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 279,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 328,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 358,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 414,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 420,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 429,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 442,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 444,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/coherence/m_vlsit_riscv_hpd_probe_engine.sv",
+"line": 446,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 312,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 317,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 319,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 320,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 320,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 322,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 322,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv",
+"line": 327,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 186,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 187,
+"point": "case",
+"disposition": "A formats, vector FP, CV-X-IF not configured"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 188,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 243,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 243,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 277,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 290,
+"point": "case",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 294,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 294,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 296,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 296,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 303,
+"point": "case",
+"disposition": "E default branch"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 389,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/cvfpu/fpnew_divsqrt_th_64_multi.sv",
+"line": 390,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/rv32_profile/hpdcache/hpdcache.sv",
+"line": 1094,
+"point": "if",
+"disposition": "D simulation-only monitor"
+},
+{
+"file": "/rtl/rv32_profile/hpdcache/hpdcache.sv",
+"line": 1644,
+"point": "case",
+"disposition": "reachable or not proven"
+}
+]

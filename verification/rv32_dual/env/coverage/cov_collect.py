@@ -4,7 +4,7 @@
 # cov_collect: functional coverage of plan Section 8 (vplan coverage_bin column).
 # A bin of vplan row R is HIT in a run when the run's test is R.test, the run's
 # configuration is in R.configuration, and at least one check of that test with
-# requirement R.req_id executed and passed (results.json). Bins of blocked rows
+# requirement R.req_id executed and passed and none failed or did not run (results.json). Bins of blocked rows
 # are reported as 'blocked', never hit. Runs are merged by set union on
 # (bin, configuration) identity; percentages are never averaged (R-202, R-206).
 # This is requirement-scenario coverage, not microarchitectural event coverage.
@@ -32,7 +32,8 @@ def collect(vplan_bins, runs):
     hit = set()
     contrib = {}
     for res, cfg in runs:
-        passed_reqs = {c["req"] for c in res["checks"] if c["status"] == "pass"}
+        failed_reqs = {c["req"] for c in res["checks"] if c["status"] in ("fail", "not_run")}
+        passed_reqs = {c["req"] for c in res["checks"] if c["status"] == "pass"} - failed_reqs
         for b in vplan_bins:
             if b["test"] == res["test"] and cfg in b["configs"] and b["req"] in passed_reqs and b["status"] != "blocked":
                 key = (b["bin"], cfg)
@@ -54,8 +55,17 @@ def main(argv=None):
     runs = []
     for d in a.runs:
         res = json.load(open(os.path.join(d, "results.json"), encoding="utf-8"))
-        exp = json.load(open(os.path.join(d, "expected.json"), encoding="utf-8"))
-        runs.append((res, exp.get("configuration", "CFG-RV32-2-P0")))
+        x = os.path.join(d, "expected.json")
+        if os.path.isfile(x):
+            cfgs = json.load(open(x, encoding="utf-8")).get("configuration", "CFG-RV32-2-P0").split(";")
+            if len(cfgs) > 1:                   # the program fits several profiles: take the profile of the simulator that ran
+                argv = json.load(open(os.path.join(d, "command.json"), encoding="utf-8"))["build"]["verilate_argv"]
+                prof = next(a.split("=")[1] for a in argv if a.startswith("+define+RV32D_PROFILE="))
+                cfgs = [c for c in cfgs if c.strip().endswith("-P" + prof)]
+            runs += [(res, c.strip()) for c in cfgs]
+        else:                                   # static run (lint, elaboration, formal): the configurations are the keys of its details
+            cfgs = [k for k in res.get("details", {}) if k.startswith("CFG-")] or ["CFG-RV32-2-P0"]
+            runs += [(res, c) for c in cfgs]
     cov = collect(vb, runs)
     print("FUNCTIONAL COVERAGE: %d/%d bins hit (%d blocked bins excluded from the denominator)" % (cov["hit"], cov["catalog_size"], cov["blocked"]))
     if a.out:

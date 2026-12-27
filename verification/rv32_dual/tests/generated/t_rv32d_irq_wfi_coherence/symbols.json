@@ -7,7 +7,7 @@
  "go": "0x80040010",
  "hart0_main": "0x800002c8",
  "hart1_main": "0x80000328",
- "irq_index_map": "0x8000037c",
+ "irq_index_map": "0x800003b4",
  "park": "0x8000007c",
  "test_end": "0x80000084",
  "trap_m": "0x800000dc",
@@ -21,6 +21,8 @@
  "trap_s_resume": "0x80000270",
  "trap_s_ret": "0x800002b0",
  "trap_s_skip2": "0x80000264",
+ "wait_axil_3": "0x8000035c",
+ "wait_axil_4": "0x80000384",
  "wait_flag_1": "0x80000334",
  "wl": "0x80040000"
 }

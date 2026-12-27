@@ -57,6 +57,24 @@
         "0x1"
       ],
       "pass": true
+    },
+    {
+      "name": "count: exactly one read",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "atomic_shape: one 4-byte beat",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "drained: error B on one of two IDs, every write answered",
+      "expected": [],
+      "observed": [],
+      "pass": true
     }
   ]
 }

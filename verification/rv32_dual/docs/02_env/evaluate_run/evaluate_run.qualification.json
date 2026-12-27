@@ -1,7 +1,7 @@
 {
   "checker_id": "evaluate_run",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "b89928a13d57d89232908cdfc8944e0bdd225c3ae2ab37321b199b85df78c925",
+  "build_manifest_sha256": "f2a7386b783453d8ac36f7eab1892611470cb7297f30886b59aef46cc089d09b",
   "review": {
     "decision": "pending",
     "approver": "pending",
@@ -14,10 +14,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "detected",
-      "observed": "11/11",
+      "observed": "18/18",
       "evidence": {
         "path": "docs/02_env/evaluate_run/qualification_fault_detection.json",
-        "sha256": "7ad61587d137bb9933052697785bf8a4672f73063d70d1a185f4365ed5cc9e75"
+        "sha256": "b47a78d41417bb1832e501f7c8a0cba4ca2ca945a63a7832aa365d7f60899fe9"
       }
     },
     {
@@ -26,10 +26,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "match",
-      "observed": "3/3",
+      "observed": "6/6",
       "evidence": {
         "path": "docs/02_env/evaluate_run/qualification_known_answer.json",
-        "sha256": "743882430c7243c283f8b2d10045e6a0805e269b0a58becad4242a5d9ca0a43b"
+        "sha256": "5f0a24301387da93fc2f4649403cb720cfa6086f0fcb62474c5751c05d1e5ac9"
       }
     },
     {
@@ -41,7 +41,7 @@
       "observed": "1/1",
       "evidence": {
         "path": "docs/02_env/evaluate_run/qualification_boundary.json",
-        "sha256": "5dc7c1f0ff10078abb3d6663d2d7f7d6d46461e0361ec107d47a51a785be2965"
+        "sha256": "71cb7c71afb0dce6170e2221f66dab11c6ec9c6641f441724e9fe039637d7071"
       }
     },
     {

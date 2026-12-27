@@ -1,0 +1,85 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261225_bug024_before2_p0_a1/t_rv32d_debug_step_mode",
+      "test": "t_rv32d_debug_step_mode",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug024r_p0_a1/t_rv32d_debug_step_mode",
+      "test": "t_rv32d_debug_step_mode",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug024_before2_p0_a1/t_rv32d_debug_step_store",
+      "test": "t_rv32d_debug_step_store",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug024r_p0_a1/t_rv32d_debug_step_store",
+      "test": "t_rv32d_debug_step_store",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug024_before2_p0_a1/t_rv32d_swp_csr",
+      "test": "t_rv32d_swp_csr",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug024r_p0_a1/t_rv32d_swp_csr",
+      "test": "t_rv32d_swp_csr",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug024_before2_p0_a1/t_rv32d_swp_debug",
+      "test": "t_rv32d_swp_debug",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug024r_p0_a1/t_rv32d_swp_debug",
+      "test": "t_rv32d_swp_debug",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug024_before2_p0_a3/t_rv32d_swp_illegal",
+      "test": "t_rv32d_swp_illegal",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug024r_p0_a1/t_rv32d_swp_illegal",
+      "test": "t_rv32d_swp_illegal",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

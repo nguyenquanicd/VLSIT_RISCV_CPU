@@ -4,11 +4,12 @@
  "configuration": "CFG-RV32-2-P0",
  "slots": {
   "0:mega": "0x80080004",
-  "0:pte_c": "0x80080010",
-  "0:pte_d": "0x80080014",
+  "0:pte_c": "0x80080014",
+  "0:pte_d": "0x80080018",
   "0:satp": "0x80080008",
   "0:va_a": "0x80080000",
-  "0:va_a2": "0x8008000c"
+  "0:va_a2": "0x80080010",
+  "0:va_new": "0x8008000c"
  },
  "trap_base": "0x80090000",
  "sig_base": "0x80080000",
@@ -58,8 +59,17 @@
    "req": "REQ-XL-005",
    "kind": "slot",
    "params": {
-    "addr": 2148007948,
+    "addr": 2148007952,
     "expect": 2728525829
+   }
+  },
+  {
+   "id": "CK-SV-07",
+   "req": "REQ-MEM-001",
+   "kind": "slot",
+   "params": {
+    "addr": 2148007948,
+    "expect": 3149594626
    }
   },
   {
@@ -77,7 +87,7 @@
    "req": "REQ-XL-005",
    "kind": "slot",
    "params": {
-    "addr": 2148007952,
+    "addr": 2148007956,
     "expect": 0,
     "mask": 64
    }
@@ -87,7 +97,7 @@
    "req": "REQ-XL-005",
    "kind": "slot",
    "params": {
-    "addr": 2148007956,
+    "addr": 2148007960,
     "expect": 0,
     "mask": 128
    }

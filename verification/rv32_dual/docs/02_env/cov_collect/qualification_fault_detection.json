@@ -31,6 +31,12 @@
       "expected": "detected",
       "observed": "detected: rejected: bin not credited",
       "pass": true
+    },
+    {
+      "name": "one failed check of the same requirement hidden by a passed one",
+      "expected": "detected",
+      "observed": "detected: rejected: bin not credited",
+      "pass": true
     }
   ]
 }

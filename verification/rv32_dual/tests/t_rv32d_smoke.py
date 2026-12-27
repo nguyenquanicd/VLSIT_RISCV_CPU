@@ -61,5 +61,6 @@ def build(p):
     p.check("CK-SMK-02", REQS["CK-SMK-02"], "slot", addr=SLOT(p, 1, "peer"), expect=0x5A0C0DE5)
     p.check("CK-SMK-03", REQS["CK-SMK-03"], "tohost", code=1)
     p.check("CK-SMK-04", REQS["CK-SMK-04"], "slots", values={str(SLOT(p, 0, "hid")): 0, str(SLOT(p, 1, "hid")): 1})
+    p.check("CK-SMK-07", "REQ-XL-014", "slots", values={str(SLOT(p, 0, "hid")): 0, str(SLOT(p, 1, "hid")): 1, str(SLOT(p, 1, "peer")): 0x5A0C0DE5})   # same signature on every profile
     p.check("CK-SMK-05", REQS["CK-SMK-05"], "sva", id="a_axi_mem_stable", need_cover=False)
     p.check("CK-SMK-06", REQS["CK-SMK-06"], "sva", id="a_axi_addr_hi_zero")

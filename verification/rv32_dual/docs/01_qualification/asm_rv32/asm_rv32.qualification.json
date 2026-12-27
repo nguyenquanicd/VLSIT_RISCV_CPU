@@ -1,7 +1,7 @@
 {
   "model_id": "asm_rv32",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "d9b28df85989252729854973859f1985e2e15e8de5c9cb53dc51b877ddcb78dc",
+  "build_manifest_sha256": "db33cd6036778c934fbbd02a68990bf3721fb319e415c0da33d44e87fcabc2a8",
   "review": {
     "decision": "pending",
     "approver": "pending",

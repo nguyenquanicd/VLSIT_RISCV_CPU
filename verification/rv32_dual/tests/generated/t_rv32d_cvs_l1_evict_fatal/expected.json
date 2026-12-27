@@ -1,0 +1,157 @@
+{
+ "test": "t_rv32d_cvs_l1_evict_fatal",
+ "seed": 1,
+ "configuration": "CFG-RV32-2-P0",
+ "slots": {},
+ "trap_base": "0x80090000",
+ "sig_base": "0x80080000",
+ "checks": [
+  {
+   "id": "CK-LEF-01",
+   "req": "REQ-ERR-003",
+   "kind": "pin",
+   "params": {
+    "name": "o_int_fault",
+    "rule": "rises"
+   }
+  },
+  {
+   "id": "CK-LEF-01b",
+   "req": "REQ-ERR-003",
+   "kind": "sva",
+   "params": {
+    "id": "a_fault_sticky"
+   }
+  },
+  {
+   "id": "CK-LEF-02",
+   "req": "REQ-ERR-003",
+   "kind": "axil_reads_eq",
+   "params": {
+    "which": "first",
+    "values": {
+     "16384": 29,
+     "16388": 33,
+     "16392": 2149580864,
+     "16396": 0
+    }
+   }
+  },
+  {
+   "id": "CK-LEF-03",
+   "req": "REQ-ERR-003",
+   "kind": "axil_reads_stable",
+   "params": {
+    "addrs": [
+     16384,
+     16388,
+     16392,
+     16396
+    ],
+    "between": [
+     368,
+     370
+    ]
+   }
+  },
+  {
+   "id": "CK-LEF-04",
+   "req": "REQ-RST-001",
+   "kind": "axil_reads_stable",
+   "params": {
+    "addrs": [
+     16384,
+     16388,
+     16392,
+     16396
+    ],
+    "between": [
+     371,
+     372
+    ]
+   }
+  },
+  {
+   "id": "CK-LEF-04b",
+   "req": "REQ-RST-001",
+   "kind": "axil_reads_eq",
+   "params": {
+    "which": "last",
+    "values": {
+     "16384": 29
+    }
+   }
+  },
+  {
+   "id": "CK-LEF-05",
+   "req": "REQ-ERR-003",
+   "kind": "axil_reads_eq",
+   "params": {
+    "which": "last",
+    "values": {
+     "16384": 29,
+     "16388": 305,
+     "16392": 2149581952,
+     "16396": 0
+    }
+   }
+  },
+  {
+   "id": "CK-LEF-06",
+   "req": "REQ-MEM-008",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "no_write",
+      "lo": 2149580864,
+      "hi": 2149580879,
+      "window": [
+       null,
+       null
+      ]
+     },
+     {
+      "kind": "no_write",
+      "lo": 2149581952,
+      "hi": 2149581967,
+      "window": [
+       null,
+       null
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-LEF-06b",
+   "req": "REQ-MEM-008",
+   "kind": "mem_word",
+   "params": {
+    "addr": 2149580864,
+    "expect": 30408704
+   }
+  },
+  {
+   "id": "CK-LEF-06c",
+   "req": "REQ-MEM-008",
+   "kind": "mem_word",
+   "params": {
+    "addr": 2149581952,
+    "expect": 30474240
+   }
+  },
+  {
+   "id": "CK-LEF-07",
+   "req": "REQ-ERR-003",
+   "kind": "bfm_event",
+   "params": {
+    "port": "mem",
+    "event": "err_r",
+    "min": 2
+   }
+  }
+ ],
+ "blocked_checks": [],
+ "extra": {}
+}

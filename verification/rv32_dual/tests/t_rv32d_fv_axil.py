@@ -28,6 +28,7 @@ Planned checks (from verification_plan.md Section 6.1, R-286):
 | CK-FAX-03 | REQ-IF-010 | AW/W any order | exactly one RegBus write after both captured | a_bridge_one_write | proof | cex |
 | CK-FAX-04 | REQ-IF-010 | RegBus response | AXI response matches the request | a_bridge_resp_match | proof | cex |
 | CK-FAX-05 | REQ-IF-001 | B/R stall | payload stable | a_axil_stable | proof | cex |
+| CK-FAX-07 | PROTO-AXI4L-B1 | B/R stall | VALID and payload hold until READY (plan row OB-152 names the same assertion) | a_axil_stable | proof | cex |
 """
 TEST = 't_rv32d_fv_axil'
 SEED = 1
@@ -38,6 +39,7 @@ REQS = {
     'CK-FAX-03': 'REQ-IF-010',
     'CK-FAX-04': 'REQ-IF-010',
     'CK-FAX-05': 'REQ-IF-001',
+    'CK-FAX-07': 'PROTO-AXI4L-B1',
 }
 
 STATIC = {
@@ -49,6 +51,7 @@ STATIC = {
         ("CK-FAX-03", "proven", {"property": ["a_bridge_after_aw_w", "a_bridge_one_write", "a_bridge_b_after_pair"]}),
         ("CK-FAX-04", "proven", {"property": ["a_bridge_resp_match", "a_bridge_req_stable"]}),
         ("CK-FAX-05", "proven", {"property": ["a_axil_stable_b", "a_axil_stable_r"]}),
-        ("CK-FAX-06", "covered", {"covers": ["c_axil_each_window", "c_axil_reserved", "c_axil_stall", "c_bridge_w_first", "c_bridge_aw_first", "c_bridge_err"]}),
+        ("CK-FAX-07", "proven", {"property": ["a_axil_stable_b", "a_axil_stable_r"]}),
+        ("CK-FAX-06", "covered", {"covers": ["c_axil_window_csr", "c_axil_window_llc", "c_axil_reserved", "c_axil_stall", "c_bridge_w_first", "c_bridge_aw_first", "c_bridge_err"]}),
     ],
 }

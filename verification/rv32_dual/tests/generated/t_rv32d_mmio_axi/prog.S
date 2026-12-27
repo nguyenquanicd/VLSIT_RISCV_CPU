@@ -219,6 +219,7 @@ hart0_main:
         lw t3, 4(t0)
         flw ft1, 8(t0)
         fmv.x.w t4, ft1
+        lw t5, 4(t0)
         sw t1, 0(s11)
         sw t2, 4(s11)
         sw t3, 8(s11)
@@ -250,6 +251,7 @@ hart1_main:
         lw t3, 4(t0)
         flw ft1, 8(t0)
         fmv.x.w t4, ft1
+        lw t5, 4(t0)
         sw t1, 0(s11)
         sw t2, 4(s11)
         sw t3, 8(s11)

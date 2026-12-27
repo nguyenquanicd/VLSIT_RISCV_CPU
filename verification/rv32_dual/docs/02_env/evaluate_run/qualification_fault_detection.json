@@ -15,6 +15,48 @@
       "pass": true
     },
     {
+      "name": "ckpt_overlap: phases one after the other",
+      "expected": "detected",
+      "observed": "detected: the two phases overlap for -10 cycles, expected >= 1",
+      "pass": true
+    },
+    {
+      "name": "ckpt_overlap: checkpoint missing",
+      "expected": "detected",
+      "observed": "detected: checkpoint(s) ['0x12', '0x17', '0x18'] missing",
+      "pass": true
+    },
+    {
+      "name": "axil_resps: OKAY where DECERR is required",
+      "expected": "detected",
+      "observed": "detected: 0x4: responses ['OKAY'], expected 1 x DECERR",
+      "pass": true
+    },
+    {
+      "name": "axil_window: response type not allowed",
+      "expected": "detected",
+      "observed": "detected: 0x14: response DECERR not allowed",
+      "pass": true
+    },
+    {
+      "name": "axil_window: access missing",
+      "expected": "detected",
+      "observed": "detected: 0x4: 1 responses, expected 2",
+      "pass": true
+    },
+    {
+      "name": "axil_window: DECERR read returns data",
+      "expected": "detected",
+      "observed": "detected: 0x14: DECERR read returned 0x00000001",
+      "pass": true
+    },
+    {
+      "name": "axil_resps: access missing",
+      "expected": "detected",
+      "observed": "detected: 0x18: responses [], expected 1 x OKAY",
+      "pass": true
+    },
+    {
       "name": "traps match=epc: wrong cause at the site",
       "expected": "detected",
       "observed": "detected: hart 0 trap #0: cause 19 expected 5",

@@ -1,0 +1,43 @@
+{
+ "test": "t_rv32d_debug_step_mode",
+ "seed": 1,
+ "verdict": "PASS",
+ "distinct_checks": 5,
+ "checks": [
+  {
+   "id": "CK-DSM-01",
+   "req": "REQ-DBG-001",
+   "kind": "slots",
+   "status": "pass",
+   "errors": []
+  },
+  {
+   "id": "CK-DSM-02",
+   "req": "REQ-DBG-001",
+   "kind": "slots",
+   "status": "pass",
+   "errors": []
+  },
+  {
+   "id": "CK-DSM-04",
+   "req": "REQ-DBG-001",
+   "kind": "slots",
+   "status": "pass",
+   "errors": []
+  },
+  {
+   "id": "CK-DSM-03",
+   "req": "REQ-DBG-001",
+   "kind": "slots",
+   "status": "pass",
+   "errors": []
+  },
+  {
+   "id": "CK-DSM-05",
+   "req": "REQ-DBG-001",
+   "kind": "slots",
+   "status": "pass",
+   "errors": []
+  }
+ ]
+}

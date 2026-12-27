@@ -190,6 +190,20 @@
    }
   },
   {
+   "id": "CK-CNT-06",
+   "req": "REQ-IF-007",
+   "kind": "axil_reads_eq",
+   "params": {
+    "which": "last",
+    "values": {
+     "4096": 524295,
+     "4100": 589831,
+     "4104": 524296,
+     "4108": 589832
+    }
+   }
+  },
+  {
    "id": "CK-CNT-05",
    "req": "REQ-PMU-003",
    "kind": "axil",

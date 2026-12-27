@@ -3,7 +3,8 @@
  "seed": 1,
  "configuration": "CFG-RV32-2-P0",
  "slots": {
-  "0:marker": "0x80080000"
+  "0:fa_kept": "0x80080000",
+  "0:marker": "0x80080004"
  },
  "trap_base": "0x80090000",
  "sig_base": "0x80080000",
@@ -25,7 +26,7 @@
      {
       "kind": "exception",
       "code": 7,
-      "epc": 2147484528,
+      "epc": 2147484604,
       "tval": 2147745792
      }
     ]
@@ -48,7 +49,7 @@
      {
       "kind": "exception",
       "code": 7,
-      "epc": 2147484528,
+      "epc": 2147484604,
       "tval": 2147745792
      }
     ]
@@ -59,7 +60,7 @@
    "req": "REQ-MEM-017",
    "kind": "slot",
    "params": {
-    "addr": 2148007936,
+    "addr": 2148007940,
     "expect": 0
    }
   },
@@ -114,12 +115,89 @@
      {
       "kind": "exception",
       "code": 7,
-      "epc": 2147484816,
+      "epc": 2147484892,
       "tval": 2147745859,
       "from": "S",
       "medeleg": 128
      }
     ]
+   }
+  },
+  {
+   "id": "CK-CBF-08",
+   "req": "REQ-MEM-012",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      257,
+      0,
+      1
+     ],
+     "1": [
+      256,
+      0,
+      1
+     ]
+    },
+    "occurrences": []
+   }
+  },
+  {
+   "id": "CK-CBF-08b",
+   "req": "REQ-MEM-012",
+   "kind": "slot",
+   "params": {
+    "addr": 2148007936,
+    "expect": 305419896
+   }
+  },
+  {
+   "id": "CK-CBF-09",
+   "req": "PROTO-AXI4-A3.2",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "count",
+      "dir": "w",
+      "lo": 2147745792,
+      "hi": 2147745807,
+      "window": [
+       49,
+       50
+      ],
+      "n": 1
+     },
+     {
+      "kind": "count",
+      "dir": "w",
+      "lo": 2147745856,
+      "hi": 2147745871,
+      "window": [
+       null,
+       null
+      ],
+      "n": 1
+     },
+     {
+      "kind": "structural",
+      "window": [
+       null,
+       null
+      ],
+      "complete": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-CBF-09b",
+   "req": "PROTO-AXI4-A3.2",
+   "kind": "sva",
+   "params": {
+    "id": "a_axi_mem_stable",
+    "need_cover": false
    }
   },
   {

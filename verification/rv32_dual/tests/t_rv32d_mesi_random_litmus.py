@@ -87,7 +87,7 @@ def build(p):
                 regs = {"r0": SLOT(p, h_r0, "r0_%d" % it), "r1": SLOT(p, 1, "r1_%d" % it)}
             p.check("CK-RND-02_%d" % it if it > 1 else "CK-RND-02", REQS["CK-RND-02"], "litmus", pattern=pat, fenced=fenced, regs=regs)
     # random phase
-    amo_counts, sc_lines = {0: 0, 1: 0}, {}
+    amo_counts, last = {0: 0, 1: 0}, {}             # last[(hart, line)] = final value of the word only that hart writes
     for h in (0, 1):
         p.asm(h, "li s2, 0")
         for i in range(400):
@@ -96,7 +96,8 @@ def build(p):
             if kind == "lw":
                 p.asm(h, "la t0, r%d" % n, "lw t1, %d(t0)" % (4 * (h + 1)))
             elif kind == "sw":
-                p.asm(h, "la t0, r%d" % n, "li t1, 0x%x" % rng.getrandbits(32), "sw t1, %d(t0)" % (4 * (h + 1)))
+                v = last[(h, n)] = rng.getrandbits(32)
+                p.asm(h, "la t0, r%d" % n, "li t1, 0x%x" % v, "sw t1, %d(t0)" % (4 * (h + 1)))
             elif kind == "amo":
                 p.asm(h, "la t0, r0", "li t1, 1", "amoadd.w zero, t1, (t0)")
                 amo_counts[h] += 1
@@ -106,11 +107,18 @@ def build(p):
                       "addi s2, s2, 1", "%s:" % l)
         p.store_slot(h, "s2", "sc_ok")
     p.flag_set(0, "go", 1000); p.flag_wait(1, "go", 1000)
+    for h in (1, 0):                                # each hart reads the final words of the other one
+        if h == 0:
+            p.flag_set(1, "go", 1002); p.flag_wait(0, "go", 1002)
+        for n in range(8):
+            p.asm(h, "la t0, r%d" % n, "lw t1, %d(t0)" % (4 * (2 - h)))
+            p.store_slot(h, "t1", "peer%d" % n)
     p.flag_set(1, "go", 1001); p.flag_wait(0, "go", 1001)
     p.asm(0, "la t0, r0", "lw t1, 0(t0)", "la t0, r7", "lw t2, 12(t0)")
     p.store_slot(0, "t1", "amo_total"); p.store_slot(0, "t2", "lrsc_total")
     p.end(0); p.end(1)
     p.check("CK-RND-01", REQS["CK-RND-01"], "slot_sum", addrs=[SLOT(p, 0, "sc_ok"), SLOT(p, 1, "sc_ok")], equals_addr=SLOT(p, 0, "lrsc_total"))
+    p.check("CK-RND-08", "REQ-XL-009", "slots", values={str(SLOT(p, 1 - h, "peer%d" % n)): last.get((h, n), 0) for h in (0, 1) for n in range(8)})
     p.check("CK-RND-03", REQS["CK-RND-03"], "slot", addr=SLOT(p, 0, "amo_total"), expect=amo_counts[0] + amo_counts[1])
     p.check("CK-RND-04", REQS["CK-RND-04"], "slot_sum", addrs=[SLOT(p, 0, "sc_ok"), SLOT(p, 1, "sc_ok")], equals_addr=SLOT(p, 0, "lrsc_total"))
     p.check("CK-RND-05", REQS["CK-RND-05"], "sva", id="a_axi_mem_stable")

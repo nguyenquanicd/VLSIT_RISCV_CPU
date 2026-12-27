@@ -1,0 +1,61 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "20261224_covF_p0_a1/t_rv32d_evicted_owner",
+      "test": "t_rv32d_evicted_owner",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug030_p0_a1/t_rv32d_evicted_owner",
+      "test": "t_rv32d_evicted_owner",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261224_covF_p0_a1/t_rv32d_swp_mmu",
+      "test": "t_rv32d_swp_mmu",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "20261225_bug030_p0_a1/t_rv32d_swp_mmu",
+      "test": "t_rv32d_swp_mmu",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug030_p0_a1/t_rv32d_dir_capacity",
+      "test": "t_rv32d_dir_capacity",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug030_p0_a1/t_rv32d_mesi_random_litmus",
+      "test": "t_rv32d_mesi_random_litmus",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "20261225_bug030_p0_a1/t_rv32d_coh_cmo_amo_stress",
+      "test": "t_rv32d_coh_cmo_amo_stress",
+      "config": "CFG-RV32-2-P0",
+      "seed": "1",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

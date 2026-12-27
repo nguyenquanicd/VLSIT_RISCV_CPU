@@ -36,6 +36,18 @@
    }
   },
   {
+   "id": "CK-AXL-08",
+   "req": "REQ-IF-001",
+   "kind": "axil_reads_eq",
+   "params": {
+    "which": "first",
+    "values": {
+     "4": 3735928559,
+     "4156": 852739
+    }
+   }
+  },
+  {
    "id": "CK-AXL-04",
    "req": "PROTO-AXI4L-B1",
    "kind": "axil",

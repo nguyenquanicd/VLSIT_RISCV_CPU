@@ -65,12 +65,16 @@ def build(p):
     p.ckpt(0, 0x11); p.cbo(0, "clean", "p0"); p.cbo(0, "flush", "p1"); p.ckpt(0, 0x12)
     p.ckpt(0, 0x13); p.cbo(0, "inval", "p2"); p.ckpt(0, 0x14)
     p.asm(0, "addi s1, s1, -1", "bnez s1, cmo_loop")
+    p.asm(0, "la t0, p2", "lw t2, 0(t0)", "la t0, p1", "lw t3, 0(t0)")
+    p.store_slot(0, "t2", "p2_after_inval"); p.store_slot(0, "t3", "p1_after_flush")
     p.asm(0, "la t0, patch_site", "li t1, 0x%x" % new_insn, "sw t1, 0(t0)")
     p.ckpt(0, 0x15); p.asm(0, "fence.i"); p.ckpt(0, 0x16)
     p.asm(0, "patch_site:", "addi a1, zero, 0", "nop")
     p.store_slot(0, "a1", "patch")
     # hart 1: AMO contention
+    p.ckpt(1, 0x17)
     p.asm(1, "la t0, sh", "li t1, 1", "li s1, 64", "amo_loop:", "amoadd.w zero, t1, (t0)", "addi s1, s1, -1", "bnez s1, amo_loop")
+    p.ckpt(1, 0x18)
     p.asm(1, "li s1, 16", "ld_loop:", "lw t2, 0(t0)", "addi s1, s1, -1", "bnez s1, ld_loop")
     p.store_slot(1, "t2", "sh_seen")
     # isolated dirty-owner window (Q-G0-11: exact counts, prefetcher assumed off - G0-CONF-01)
@@ -100,4 +104,13 @@ def build(p):
                          {"cycle": 3, "event_id": 0x0307, "hart": None, "count": 1}])
     p.check("CK-STR-07", REQS["CK-STR-07"], "sva", id="a_axi_mem_stable")
     p.check("CK-STR-08", "REQ-MEM-001", "slot", addr=SLOT(p, 1, "x_seen"), expect=0xA5A5)
+    # OB-001: the CMO loop of hart 0 and the AMO loop of hart 1 really run at the same time and lose no update
+    p.check("CK-STR-09", "REQ-XL-009", "ckpt_overlap", a=[0x11, 0x14], b=[0x17, 0x18], min_cycles=200)
+    p.check("CK-STR-09b", "REQ-XL-009", "mem_word", addr=L("sh"), expect=64)
+    # OB-007: first loop pass (s1 = 8) stores words 0 and 1; words 2 and 3 keep their initial value
+    p.check("CK-STR-10", "REQ-XL-012", "axi_mem", rules=[
+        {"kind": "write_line", "addr": L("p0"), "window": [0x11, 0x12], "beats": 2, "strobe_full": True, "data": "08000000" * 2 + "02001111" + "03001111"},
+        {"kind": "write_line", "addr": L("p1"), "window": [0x11, 0x12], "beats": 2, "strobe_full": True, "data": "08010000" * 2 + "02011111" + "03011111"}])
+    # OB-009: CLEAN and FLUSH publish the stores, INVAL (CBIE = invalidate in M-mode) drops them
+    p.check("CK-STR-11", "PROTO-RISCV-ZICBOM", "slots", values={str(SLOT(p, 0, "p2_after_inval")): 0x11110200, str(SLOT(p, 0, "p1_after_flush")): 0x101})
     p.block("SVA-104/105", "REQ-MEM-019", "sva_internal_bind blocked by Q-G0-13 (observation-point table not in the RV32 HDS)")

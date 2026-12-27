@@ -1,7 +1,7 @@
 {
   "checker_id": "chk_region_table",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "5740e24f50ebac3916f890792f436b9698e429d311e102bee2d1995e58934c44",
+  "build_manifest_sha256": "e0c8309ab88832a89f7c80128314f82f872d4615800a708c2f4c449ae1938ae2",
   "review": {
     "decision": "pending",
     "approver": "pending",

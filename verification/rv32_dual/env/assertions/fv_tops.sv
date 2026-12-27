@@ -21,6 +21,12 @@ module fv_top_pmu (
   logic [N-1:0][W-1:0] cnt_val; logic [N-1:0] cnt_ovf;
   logic [31:0] raw_wdata, pending; logic raw_we, int_pmu;
   logic [N-1:0][31:0] lo, hi; logic req_clear, done_wdata, done_we;
+  // Environment assumption of the proofs: the run starts in reset. The cover task (FV_ANY_START) starts from any
+  // register state instead: a 64-bit counter needs more than 2^61 cycles from reset to its first carry.
+`ifndef FV_ANY_START
+  logic past_valid = 1'b0;
+  always @(posedge i_clk_cluster) begin past_valid <= 1'b1; if (!past_valid) assume (!i_rst_n_cluster); end
+`endif
   m_vlsit_pmu_counter_bank #(.PARA_PMU_CNT_NUM(N), .PARA_PMU_CNT_W(W)) u_bank (
     .i_clk_cluster(i_clk_cluster), .i_rst_n_cluster(i_rst_n_cluster), .i_pmu_cnt_en(i_pmu_cnt_en), .i_evt_cnt(i_evt_cnt),
     .o_pmu_cnt_val(cnt_val), .o_pmu_cnt_ovf(cnt_ovf));
@@ -57,6 +63,20 @@ module fv_top_axil (
   logic awready, wready, bvalid, arready, rvalid; logic [1:0] bresp, rresp; logic [31:0] rdata;
   logic [1:0][31:0] t_awaddr, t_wdata, t_araddr; logic [1:0][2:0] t_awprot, t_arprot; logic [1:0][3:0] t_wstrb;
   logic [1:0] t_awvalid, t_wvalid, t_bready, t_arvalid, t_rready;
+  // Environment assumptions: the run starts in reset, and each target is an AXI4-Lite compliant subordinate
+  // (B/R valid and payload held while stalled, IHI 0022H B1). The decoder forwards a target response unregistered,
+  // so the stability of B/R at the port is proven under this contract of the targets (2026-12-24).
+  logic past_valid = 1'b0;
+  always @(posedge i_clk_cluster) begin
+    past_valid <= 1'b1;
+    if (!past_valid) assume (!i_rst_n_cluster);
+    if (past_valid && i_rst_n_cluster && $past(i_rst_n_cluster)) begin
+      if ($past(i_t_bvalid[0] && !t_bready[0])) assume (i_t_bvalid[0] && i_t_bresp[0] == $past(i_t_bresp[0]));
+      if ($past(i_t_bvalid[1] && !t_bready[1])) assume (i_t_bvalid[1] && i_t_bresp[1] == $past(i_t_bresp[1]));
+      if ($past(i_t_rvalid[0] && !t_rready[0])) assume (i_t_rvalid[0] && i_t_rresp[0] == $past(i_t_rresp[0]) && i_t_rdata[0] == $past(i_t_rdata[0]));
+      if ($past(i_t_rvalid[1] && !t_rready[1])) assume (i_t_rvalid[1] && i_t_rresp[1] == $past(i_t_rresp[1]) && i_t_rdata[1] == $past(i_t_rdata[1]));
+    end
+  end
   m_vlsit_riscv_axil_decode u_dec (
     .i_clk_cluster(i_clk_cluster), .i_rst_n_cluster(i_rst_n_cluster),
     .i_axil_awaddr(i_axil_awaddr), .i_axil_awprot(i_axil_awprot), .i_axil_awvalid(i_axil_awvalid), .o_axil_awready(awready),

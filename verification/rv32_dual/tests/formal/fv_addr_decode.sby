@@ -8,8 +8,9 @@ mode prove
 smtbmc boolector
 
 [script]
-read -formal m_vlsit_riscv_addr_decode.sv
-read -formal -sv fv_addr_decode_props.sv fv_tops.sv
+# read_slang: the built-in Yosys front end does not parse the unpacked array parameters and assignment patterns used here
+plugin -i slang
+read_slang --top fv_top_addr_decode m_vlsit_riscv_addr_decode.sv fv_addr_decode_props.sv fv_tops.sv
 prep -top fv_top_addr_decode
 
 [files]

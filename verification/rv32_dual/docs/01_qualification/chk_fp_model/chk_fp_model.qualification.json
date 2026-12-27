@@ -1,7 +1,7 @@
 {
   "model_id": "chk_fp_model",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "38887585f2867e448b7d5d8c3d626938b09bece54ee0471fea1c2ad01e226c4d",
+  "build_manifest_sha256": "de6c0fdf64b144568d7e7d75d75d4ec40c15cc8028c633fb18d88b0a1508aac0",
   "review": {
     "decision": "pending",
     "approver": "pending",

@@ -77,6 +77,12 @@ def build(p):
                                                                {"kind": "no_read", "lo": 0x20000000, "hi": 0x20000003, "window": [0xD0, 0xD1]}])
     p.check("CK-REG-03", REQS["CK-REG-03"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 7, "epc": L("unm_st"), "tval": 0x20000000}])
     p.check("CK-REG-04", REQS["CK-REG-04"], "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 7, "epc": L("mmio_amo"), "tval": 0x10000A00}])
+    amo = {"lo": 0x10000A00, "hi": 0x10000A03, "window": [0xD0, 0xD1], "n": 0, "kind": "count"}
+    p.check("CK-REG-07", "REQ-IF-009", "axi_mmio", rules=[dict(amo, dir="w"), dict(amo, dir="r")])
+    p.check("CK-REG-07b", "REQ-IF-009", "axi_mem", rules=[dict(amo, dir="w"), dict(amo, dir="r")])
+    p.check("CK-REG-07c", "REQ-IF-009", "traps", hart=0, match="epc", expected=[{"kind": "exception", "code": 7, "epc": L("mmio_amo"), "tval": 0x10000A00}])
+    p.check("CK-REG-08", "REQ-XL-006", "sva", id="a_axi_addr_hi_zero")
+    p.check("CK-REG-08b", "REQ-XL-006", "axi_mem", rules=[{"kind": "write_present", "lo": 0x40000100, "hi": 0x40000103, "window": [0xD0, 0xD1], "data32": 0x77}])
     p.check("CK-REG-05", REQS["CK-REG-05"], "axi_mem", rules=[{"kind": "read_present", "lo": 0x40000100, "hi": 0x40000103, "window": [0xD0, 0xD1]}])
     p.check("CK-REG-05b", REQS["CK-REG-05"], "slot", addr=SLOT(p, 0, "unc"), expect=0x77)
     p.check("CK-REG-06", REQS["CK-REG-06"], "slot", addr=SLOT(p, 1, "top"), expect=0x3c3c3c3c)

@@ -62,7 +62,7 @@ def build(p):
     fault_regs = [0x4000, 0x4004, 0x4008, 0x400C]
     p.asm(0, "park72:", "j park72")
     # REQ-ERR-003 keeps the failed line locked until reset, so hart 0 may never leave the sweep: hart 1 drives the checkpoints
-    p.axil += ["WAITCK 70"] + [p.axr(a) for a in fault_regs] + [p.axw(0x10, 0x1)] + [p.axr(a) for a in fault_regs]
+    p.axil += ["WAITCK 70"] + [p.axr(a) for a in fault_regs] + [p.axw(0x10, 0x1)] + [p.axr(a) for a in fault_regs] + [p.axw(a, 0xFFFFFFFF) for a in fault_regs] + [p.axr(a) for a in fault_regs]
     p.warmed_ckpts(1, "warm", 0x70, n_ops=len(p.axil), second=0x72, delay=300000)
     p.asm(1, "park_h1:", "j park_h1")
     p.asm(0, "phase1_h0:")
@@ -74,6 +74,9 @@ def build(p):
     p.check("CK-FAT-01b", REQS["CK-FAT-01"], "sva", id="a_fault_sticky")
     p.check("CK-FAT-02", REQS["CK-FAT-02"], "fault", which="first", min_events=2)
     p.check("CK-FAT-03", REQS["CK-FAT-03"], "fault", which="second_block", min_events=2)
+    p.check("CK-FAT-07", "REQ-IF-008", "fault", which="third_block", min_events=2)       # RO writes to the group are ignored
+    p.check("CK-FAT-07b", "REQ-IF-008", "axil_resps", values={str(a): ["OKAY", 5] for a in fault_regs})
+    p.check("CK-FAT-08", "PROTO-AXI4-A6", "axi_mem", rules=[{"kind": "drained", "window": [None, 0x70]}, {"kind": "structural", "window": [None, None]}])
     p.check("CK-FAT-04", REQS["CK-FAT-04"], "axil_reads_stable", addrs=fault_regs, between=[0x70, 0x72])
     p.check("CK-FAT-05", REQS["CK-FAT-05"], "axil_reads_eq", which="last", values={str(a): 0 for a in fault_regs})
     p.check("CK-FAT-05b", REQS["CK-FAT-05"], "pin", name="o_int_fault", rule="final", value=0)

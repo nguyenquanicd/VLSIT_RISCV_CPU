@@ -1,10 +1,10 @@
 {
  "generator": "scripts/generators/gen_env.py",
- "generator_sha256": "e456fb8ac5cf1713c964c6172810bf7855689afbcedb237ef72c1e8ca6437307",
+ "generator_sha256": "d440821619c10b53fddd1e25b4159b3d2d4ec7734d41b3b8c3cb71b160b1e884",
  "inputs": [
   {
    "path": "doc/specification/VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS.md",
-   "sha256": "1a3cade56c5819a01743d86ddfd2d4c6d944f0817ec19a450eac986c732364bc"
+   "sha256": "87ef898cb25049adeebe643c5b466ff6a8f6dd706ac17a5f0138b251e144f9a0"
   },
   {
    "path": "verification/rv32_dual/models/asm_rv32/asm_rv32.py",
@@ -15,11 +15,11 @@
  "outputs": [
   {
    "path": "env/generated/debug_rom.S",
-   "sha256": "dbc5e8f656509e94caa0d8bd2db99e5f7507cb3ead97f4098a2a4908d1c83742"
+   "sha256": "4dcf79aed9a1a5d159231d1ccfeca02a7558e9dbe07d84dbfd03641a7e969eac"
   },
   {
    "path": "env/generated/debug_rom.memh",
-   "sha256": "ceac21143579466c1c2e53ca42f7d72cfc04864682a634a4cfa501ea7b986aa2"
+   "sha256": "68a3530ac5ce767ddfde9bd937339fc4744292d0138ecd99772e46886659f381"
   },
   {
    "path": "tb/generated/dut_port_connect.svh",

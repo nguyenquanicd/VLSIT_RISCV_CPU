@@ -127,7 +127,7 @@ def run_check(run, exp, c):
         rec = FO.FaultRecord()
         evs = [e for e in run.log("bfm_mem") if e.get("event") == "err_b"]
         rec.events([{"cycle": e["cycle"], "source": "LLC", "hart": None, "bresp": e["resp"], "pa": int(e["addr"], 0)} for e in evs])
-        idx = {"first": 0, "second_block": 1}.get(p.get("which", "first"), 0)
+        idx = {"first": 0, "second_block": 1, "third_block": 2}.get(p.get("which", "first"), 0)
         reads = [r for r in run.log("axil") if r.get("type") == "axil" and r["op"] == "read"]
         def nth(a):
             rr = [int(r["rdata"], 0) for r in reads if int(r["addr"], 0) == a]
@@ -203,8 +203,36 @@ def run_check(run, exp, c):
             return [] if (p["level"], p["cause"]) in causes else ["no trap with cause 0x%x at level %s on hart %d (saw %s)" % (p["cause"], p["level"], p["hart"], causes)]
         present = any(c == p["cause"] for _, c in causes)
         return [] if present == p["present"] else ["cause 0x%x %s on hart %d (saw %s)" % (p["cause"], "missing" if p["present"] else "unexpected", p["hart"], causes)]
-    if k in ("axil_reads_eq", "axil_resp", "axil_reads_stable"):
+    if k == "ckpt_overlap":                      # intervals [a0, a1] and [b0, b1] of checkpoints overlap in time
+        cks = __import__("axi_sb_core").checkpoints(run.log("axi_mmio"))
+        first, last = {}, {}
+        for v, c in cks:
+            first.setdefault(v, c)
+            last[v] = c
+        (a0, a1), (b0, b1) = p["a"], p["b"]
+        miss = [hex(v) for v in (a0, a1, b0, b1) if v not in first]
+        if miss:
+            return ["checkpoint(s) %s missing" % miss]
+        n = min(last[a1], last[b1]) - max(first[a0], first[b0])
+        return [] if n >= p["min_cycles"] else ["the two phases overlap for %d cycles, expected >= %d" % (n, p["min_cycles"])]
+    if k in ("axil_reads_eq", "axil_resp", "axil_resps", "axil_reads_stable", "axil_window"):
         recs = [r for r in run.log("axil") if r.get("type") == "axil"]
+        if k == "axil_window":                   # exact number of accesses per address, allowed responses, DECERR reads zero
+            errs = []
+            for a, cnt in p["counts"].items():
+                rr = [r for r in recs if int(r["addr"], 0) == int(a)]
+                errs += [] if len(rr) == cnt else ["0x%x: %d responses, expected %d" % (int(a), len(rr), cnt)]
+                errs += ["0x%x: response %s not allowed" % (int(a), r["resp"]) for r in rr if r["resp"] not in p["resps"]]
+                if p["decerr_zero"]:
+                    errs += ["0x%x: DECERR read returned %s" % (int(a), r["rdata"]) for r in rr
+                             if r["op"] == "read" and r["resp"] == "DECERR" and int(r["rdata"], 0)]
+            return errs
+        if k == "axil_resps":                    # {address: [response, count of accesses]}
+            errs = []
+            for a, (resp, cnt) in p["values"].items():
+                got = [r["resp"] for r in recs if int(r["addr"], 0) == int(a)]
+                errs += [] if got == [resp] * cnt else ["0x%x: responses %s, expected %d x %s" % (int(a), got, cnt, resp)]
+            return errs
         if k == "axil_resp":
             n = sum(1 for r in recs if int(r["addr"], 0) == p["addr"] and r["resp"] == p["resp"])
             return [] if n == p["count"] else ["%d %s response(s) at 0x%x, expected %d" % (n, p["resp"], p["addr"], p["count"])]

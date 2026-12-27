@@ -47,10 +47,12 @@ def build(p):
     p.waveform = True
     for n in range(4):
         p.line("w%d" % n, [0, 0, 0, 0])
+    p.line("w4", [0xE0E1E2E3, 0xE4E5E6E7, 0xE8E9EAEB, 0xECEDEEEF])
     p.word("go", 0)
     p.asm(0, "la t0, w0")
     for i in range(16):
         p.asm(0, "li t1, 0x%x" % (0x10 + i), "sb t1, %d(t0)" % i)
+    p.asm(0, "la t0, w4", "li t1, 0x5A", "sb t1, 5(t0)", "li t1, 0x1234", "sh t1, 10(t0)")
     p.asm(0, "la t0, w1")
     for i in range(8):
         p.asm(0, "li t1, 0x%x" % (0x2000 + 0x101 * i), "sh t1, %d(t0)" % (2 * i))
@@ -73,6 +75,7 @@ def build(p):
     p.ckpt(0, 0xA1)
     for n in range(4):
         p.cbo(0, "clean", "w%d" % n)
+    p.cbo(0, "clean", "w4")
     p.ckpt(0, 0xA2)
     p.end(0); p.end(1)
     exp_w = {0: bytes(0x10 + i for i in range(16)),
@@ -82,6 +85,8 @@ def build(p):
     p.check("CK-W32-01", REQS["CK-W32-01"], "axi_mem", rules=[{"kind": "write_line", "addr": L("w%d" % n), "window": [0xA1, 0xA2], "beats": 2} for n in range(4)])
     p.check("CK-W32-02", REQS["CK-W32-02"], "axi_mem", rules=[{"kind": "write_line", "addr": L("w%d" % n), "window": [0xA1, 0xA2], "data": exp_w[n].hex()} for n in range(4)])
     p.check("CK-W32-03", REQS["CK-W32-03"], "axi_mem", rules=[{"kind": "write_line", "addr": L("w%d" % n), "window": [0xA1, 0xA2], "strobe_full": True} for n in range(4)])
+    p.check("CK-W32-06", "REQ-MEM-015", "axi_mem", rules=[{"kind": "write_line", "addr": L("w4"), "window": [0xA1, 0xA2], "beats": 2, "strobe_full": True,
+            "data": "e3e2e1e0" + "e75ae5e4" + "ebea3412" + "efeeedec"}])      # one byte and one halfword merged into the memory line
     p.check("CK-W32-04", REQS["CK-W32-04"], "slot", addr=SLOT(p, 1, "w0_1"), expect=int.from_bytes(exp_w[0][4:8], "little"))
     p.check("CK-W32-04b", REQS["CK-W32-04"], "slot", addr=SLOT(p, 1, "w1_3"), expect=int.from_bytes(exp_w[1][12:16], "little"))
     p.check("CK-W32-05", REQS["CK-W32-05"], "slot", addr=SLOT(p, 1, "w3_1"), expect=0xC0490FDB)

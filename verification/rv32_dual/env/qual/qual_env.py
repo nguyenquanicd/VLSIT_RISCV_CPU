@@ -98,6 +98,19 @@ def suite_axi_mem():
                    "atomic R data lost": base_log() + amo(0x20, r=False)})
     for name, log in faults.items():
         s.detected(name, errs(MEMSB.check(log, RULES)))
+    one = lambda log, **r: errs(MEMSB.check(log, [dict(r, window=[None, None])]))
+    rd = dict(kind="count", dir="r", lo=0x80003000, hi=0x8000300F)
+    s.eq("known_answer", "count: exactly one read", [], one(base_log(), n=1, **rd))
+    s.detected("count: a read missing", one(base_log(), n=2, **rd))
+    s.detected("count: a read repeated", one(base_log() + line_read(0x80003000, 80), n=1, **rd))
+    sh = dict(kind="atomic_shape", lo=0x40000200, hi=0x4000023F, min=1)
+    s.eq("known_answer", "atomic_shape: one 4-byte beat", [], one(base_log() + amo(0x20), **sh))
+    s.detected("atomic_shape: 8-byte atomic", one(base_log() + [dict(r, size=3) if r["ch"] == "AW" else r for r in amo(0x20)], **sh))
+    s.detected("atomic_shape: no atomic seen (vacuous)", one(base_log(), **sh))
+    bad = line_write(0x80004000, WORDS, 90, idv=7, resp=2)
+    s.eq("known_answer", "drained: error B on one of two IDs, every write answered", [], one(base_log() + bad, kind="drained", min_ids=2))
+    s.detected("drained: a B response lost", one(base_log() + bad + line_write(0x80005000, WORDS, 95)[:-1], kind="drained"))
+    s.detected("drained: no error response (vacuous)", one(base_log(), kind="drained"))
     return s
 
 
@@ -190,6 +203,7 @@ def suite_cov():
     s.detected("blocked bin credited", [] if COV.collect(vb, [({"test": "t2", "seed": 1, "checks": [{"req": "REQ-C", "status": "pass"}]}, "P0")])["hit"] != 0 else ["rejected: bin not credited"])
     s.detected("other test's pass credited to this bin", [] if COV.collect(vb, [({"test": "t9", "seed": 1, "checks": [{"req": "REQ-A", "status": "pass"}]}, "P0")])["hit"] != 0 else ["rejected: bin not credited"])
     s.detected("not_run check credited", [] if COV.collect(vb, [({"test": "t1", "seed": 1, "checks": [{"req": "REQ-A", "status": "not_run"}]}, "P0")])["hit"] != 0 else ["rejected: bin not credited"])
+    s.detected("one failed check of the same requirement hidden by a passed one", [] if COV.collect(vb, [({"test": "t1", "seed": 1, "checks": [{"req": "REQ-A", "status": "pass"}, {"req": "REQ-A", "status": "fail"}]}, "P0")])["hit"] != 0 else ["rejected: bin not credited"])
     # real vplan catalog loads
     s.eq("known_answer", "vplan bin catalog loads (non-empty)", True, len(COV.bins_from_vplan(os.path.join(ROOT, "docs", "00_plan", "vplan.csv"))) > 100)
     return s
@@ -233,8 +247,8 @@ def suite_eval():
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     rc, res = run()
-    s.eq("known_answer", "consistent synthetic smoke run -> PASS with 6 executed checks", (0, "PASS", 6), (rc, res["verdict"], res["distinct_checks"]))
-    s.eq("boundary", "every check status is pass", ["pass"] * 6, [c["status"] for c in res["checks"]])
+    s.eq("known_answer", "consistent synthetic smoke run -> PASS with 7 executed checks", (0, "PASS", 7), (rc, res["verdict"], res["distinct_checks"]))
+    s.eq("boundary", "every check status is pass", ["pass"] * 7, [c["status"] for c in res["checks"]])
     rc2, res2 = run(drop="watchdog.ndjson")
     s.eq("negative", "missing log -> check not_run and verdict FAIL (never pass)", ("FAIL", "not_run"),
          (res2["verdict"], [c["status"] for c in res2["checks"] if c["id"] == "CK-SMK-03"][0]))
@@ -258,6 +272,22 @@ def suite_eval():
     s.eq("known_answer", "no_retry_after_err: one failed writeback, other lines written later", [], retry(bad + line_write(0x80002000, WORDS, 40)))
     s.detected("no_retry_after_err: failed line written again", retry(bad + line_write(0x80001000, WORDS, 40)))
     s.detected("no_retry_after_err: no failed writeback in the run (vacuous)", retry(line_write(0x80001000, WORDS, 20)))
+    def kind(k, logs, **params):
+        import evaluate_run
+        run_ = evaluate_run.Run(".")
+        run_.cache.update(logs)
+        return evaluate_run.run_check(run_, {}, {"kind": k, "params": params})
+    lg = {"axi_mmio": ck(0x11, 10) + ck(0x17, 20) + ck(0x12, 100) + ck(0x18, 200)}
+    s.eq("known_answer", "ckpt_overlap: 80 common cycles", [], kind("ckpt_overlap", lg, a=[0x11, 0x12], b=[0x17, 0x18], min_cycles=80))
+    s.detected("ckpt_overlap: phases one after the other", kind("ckpt_overlap", {"axi_mmio": ck(0x11, 10) + ck(0x12, 20) + ck(0x17, 30) + ck(0x18, 40)}, a=[0x11, 0x12], b=[0x17, 0x18], min_cycles=1))
+    s.detected("ckpt_overlap: checkpoint missing", kind("ckpt_overlap", {"axi_mmio": ck(0x11, 10)}, a=[0x11, 0x12], b=[0x17, 0x18], min_cycles=1))
+    s.eq("known_answer", "axil_resps: one write OKAY, one read DECERR", [], kind("axil_resps", {"axil": axil_ok()}, values={"4": ["OKAY", 1], "20": ["DECERR", 1]}))
+    s.detected("axil_resps: OKAY where DECERR is required", kind("axil_resps", {"axil": axil_ok()}, values={"4": ["DECERR", 1]}))
+    s.eq("known_answer", "axil_window: two addresses, one access each", [], kind("axil_window", {"axil": axil_ok()}, counts={"4": 1, "20": 1}, resps=["OKAY", "DECERR"], decerr_zero=True))
+    s.detected("axil_window: response type not allowed", kind("axil_window", {"axil": axil_ok()}, counts={"20": 1}, resps=["OKAY"], decerr_zero=False))
+    s.detected("axil_window: access missing", kind("axil_window", {"axil": axil_ok()}, counts={"4": 2}, resps=["OKAY"], decerr_zero=False))
+    s.detected("axil_window: DECERR read returns data", kind("axil_window", {"axil": [dict(r, rdata="0x00000001") if r.get("resp") == "DECERR" else r for r in axil_ok()]}, counts={"20": 1}, resps=["DECERR"], decerr_zero=True))
+    s.detected("axil_resps: access missing", kind("axil_resps", {"axil": axil_ok()}, values={"24": ["OKAY", 1]}))
     s.eq("known_answer", "traps match=epc: listed site checked, other sites ignored", [], traps([(2, 0x80000050), (5, 0x80000100), (5, 0x80000200)]))
     s.detected("traps match=epc: wrong cause at the site", traps([(19, 0x80000100)]))
     s.detected("traps match=epc: trap missing at the site", traps([(5, 0x80000200)]))

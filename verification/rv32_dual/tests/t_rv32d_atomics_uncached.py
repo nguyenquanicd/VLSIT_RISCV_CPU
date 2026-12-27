@@ -77,4 +77,6 @@ def build(p):
     p.check("CK-UAT-02b", REQS["CK-UAT-02"], "axi_mem", rules=[{"kind": "atop", "lo": 0x40000210, "hi": 0x40000233, "window": [0xE0, 0xE1], "min": 9}])
     p.check("CK-UAT-03", REQS["CK-UAT-03"], "slots", values=vals)
     p.check("CK-UAT-04", REQS["CK-UAT-04"], "axi_mem", rules=[{"kind": "structural", "window": [None, None]}])
+    p.check("CK-UAT-06", "PROTO-AXI4-A3.4", "axi_mem", rules=[{"kind": "atomic_shape", "lo": 0x40000200, "hi": 0x4000023F, "window": [None, None], "min": 11}])
+    p.check("CK-UAT-06b", "PROTO-AXI4-A3.4", "sva", id="a_axi_burst_legal", need_cover=False)
     p.check("CK-UAT-05", REQS["CK-UAT-05"], "tohost", code=1)

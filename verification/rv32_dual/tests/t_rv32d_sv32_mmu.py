@@ -80,9 +80,12 @@ def build(p):
     p.asm(0, "csrr t5, satp")
     p.store_slot(0, "t1", "va_a"); p.store_slot(0, "t2", "mega"); p.store_slot(0, "t5", "satp")
     p.flag_set(0, "go", 1); p.flag_wait(1, "go", 1)
-    p.asm(1, "la t3, pgA2", "srli t3, t3, 12", "slli t3, t3, 10", "ori t3, t3, 0xC7", "la t4, pt_l0", "sw t3, 4(t4)")
+    p.asm(1, "la t3, pgA2", "srli t3, t3, 12", "slli t3, t3, 10", "ori t3, t3, 0xC7", "la t4, pt_l0", "sw t3, 4(t4)",
+          "la t3, pgB", "srli t3, t3, 12", "slli t3, t3, 10", "ori t3, t3, 0xC7", "sw t3, 20(t4)")   # slot 5 was invalid until now
     p.flag_set(1, "go", 2); p.flag_wait(0, "go", 2)
     p.asm(0, "sfence.vma", "li t0, 0x00401000", "lw t1, 0(t0)", "la t4, pt_l0", "lw t2, 12(t4)", "lw t3, 16(t4)")
+    p.asm(0, "li t0, 0x00405000", "lw t5, 0(t0)")
+    p.store_slot(0, "t5", "va_new")
     p.store_slot(0, "t1", "va_a2"); p.store_slot(0, "t2", "pte_c"); p.store_slot(0, "t3", "pte_d")
     p.asm(0, "ecall")
     p.end(0); p.end(1)
@@ -92,6 +95,7 @@ def build(p):
         {"kind": "exception", "code": 13, "epc": L("ld_na"), "tval": 0x00403000},
         {"kind": "exception", "code": 15, "epc": L("st_nd"), "tval": 0x00404000}])
     p.check("CK-SV-03", REQS["CK-SV-03"], "slot", addr=SLOT(p, 0, "va_a2"), expect=0xA2A20005)
+    p.check("CK-SV-07", "REQ-MEM-001", "slot", addr=SLOT(p, 0, "va_new"), expect=0xBBBB0002)   # the walk sees the dirty PTE of the peer L1
     p.check("CK-SV-04", REQS["CK-SV-04"], "slot", addr=SLOT(p, 0, "satp"), expect=0x80000000, mask=0x80000000)
     p.check("CK-SV-05", REQS["CK-SV-05"], "slot", addr=SLOT(p, 0, "pte_c"), expect=0, mask=0x40)
     p.check("CK-SV-05b", REQS["CK-SV-05"], "slot", addr=SLOT(p, 0, "pte_d"), expect=0, mask=0x80)

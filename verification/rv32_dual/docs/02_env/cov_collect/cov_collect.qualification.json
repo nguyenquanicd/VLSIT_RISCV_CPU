@@ -1,7 +1,7 @@
 {
   "checker_id": "cov_collect",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "e322b0ab84d6b1795b065ed01b03d5bd36e6beb45f07bca2ae69d276190d55f9",
+  "build_manifest_sha256": "d5c04f8356c810dd191c4fb1aa99367e8bc6ad790f6227f98eba8a554730df56",
   "review": {
     "decision": "pending",
     "approver": "pending",
@@ -14,10 +14,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "detected",
-      "observed": "5/5",
+      "observed": "6/6",
       "evidence": {
         "path": "docs/02_env/cov_collect/qualification_fault_detection.json",
-        "sha256": "a966253aa32a002c546fa253af7e6d1d4c02dbf8d8661d76200a756fde080b8d"
+        "sha256": "68c0ba2ab356cd772a8da607d54ba08b63fa3898af78208bde3d33e88708faf8"
       }
     },
     {

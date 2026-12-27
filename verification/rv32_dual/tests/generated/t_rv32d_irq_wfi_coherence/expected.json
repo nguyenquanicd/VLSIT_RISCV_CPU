@@ -48,6 +48,55 @@
    }
   },
   {
+   "id": "CK-WFI-07",
+   "req": "REQ-MEM-012",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      771,
+      5,
+      1
+     ],
+     "1": [
+      772,
+      5,
+      1
+     ],
+     "2": [
+      773,
+      5,
+      1
+     ],
+     "3": [
+      774,
+      5,
+      1
+     ]
+    },
+    "occurrences": [
+     {
+      "cycle": 1,
+      "event_id": 771,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 772,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 774,
+      "hart": null,
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
    "id": "CK-WFI-05",
    "req": "REQ-IRQ-001",
    "kind": "pin",

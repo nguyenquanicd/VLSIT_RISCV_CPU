@@ -1,7 +1,7 @@
 {
   "model_id": "chk_trap_oracle",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "8501b6d699bb1bb887bd55d351327fce2a929dcace4fc1e6dffa050163273645",
+  "build_manifest_sha256": "d429dda5951fc504eafffb4b96fe63a29b47c60746e4fc688db1dc4c5c92948d",
   "review": {
     "decision": "pending",
     "approver": "pending",

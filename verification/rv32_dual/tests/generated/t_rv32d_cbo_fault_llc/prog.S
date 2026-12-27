@@ -216,6 +216,26 @@ cbo_clean_site:
         li t3, 1
         sw t3, 0(t2)
 retry_clean:
+        li t6, 0x35
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 3
+wait_axil_1:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_1
+        la t0, fa
+        lw a2, 0(t0)
+        lw t2, 4(t0)
+        li t6, 0x36
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 12
+wait_axil_2:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_2
+        sw a2, 0(s11)
         li t6, 0x32
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -245,7 +265,7 @@ retry_flush:
         sw t6, 0x200(t5)
         la t2, marker
         lw t3, 0(t2)
-        sw t3, 0(s11)
+        sw t3, 4(s11)
         la t0, marker
         cbo.flush (t0)
         li a0, 1

@@ -19,7 +19,7 @@
       "sha256": "b1d9cf4d621abe31363c38e96e11aa2acdb0b674fa6a51178bfd7eab1f003813"
     }
   ],
-  "python": "3.12.10",
+  "python": "3.11.18",
   "semantics": "RV32 subset of plan 5.2 (RV32IMAFC, Zba/Zbb/Zbc/Zbs, Zbkb/Zbkc/Zbkx, Zkne/Zknd/Zknh RV32 forms, Zicond, Zcb, Zicbom, Zicsr, Zifencei, mret/sret/wfi/sfence.vma, dret); little-endian; no automatic compression; numeric branch/jump operand is a PC-relative offset; strict range checks; RV64/D mnemonics rejected (use .word).",
   "correlated_error_note": "The assembler tables and the KAT bit strings were written by the same author from the same ISA encoding tables; a shared misremembered field value would pass both. Mitigations: 25 anchor vectors cross-checked against widely published constants, independent field-by-field bit strings, model-mutation detection. Residual risk until the human review compares the KAT with the ISA manual."
 }

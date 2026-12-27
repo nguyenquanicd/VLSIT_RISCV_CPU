@@ -39,7 +39,7 @@ park:
 test_end:
         mv    s9, a0
         mv    t0, s11
-        li    t1, 1
+        li    t1, 2
 end_flush_sig:
         cbo.flush (t0)
         addi  t0, t0, 16
@@ -199,6 +199,18 @@ trap_s_ret:
 hart0_main:
         jal ra, patch_site
         sw a1, 0(s11)
+        jal ra, patch_mix
+        sw a2, 4(s11)
+        sw a3, 8(s11)
+        la t0, patch_mix
+        li t1, 0x46d5
+        sh t1, 0(t0)
+        li t1, 0x685
+        sh t1, 2(t0)
+        li t1, 0x613
+        sh t1, 4(t0)
+        li t1, 0x2a50
+        sh t1, 6(t0)
         la t0, patch_site
         li t1, 0x200593
         sw t1, 0(t0)
@@ -212,9 +224,12 @@ hart0_main:
         li t6, 0x52
         lui t5, 0x10000
         sw t6, 0x200(t5)
-        sw t4, 4(s11)
+        sw t4, 12(s11)
         jal ra, patch_site
-        sw a1, 8(s11)
+        sw a1, 16(s11)
+        jal ra, patch_mix
+        sw a2, 20(s11)
+        sw a3, 24(s11)
         li t6, 0x10100
         lui t5, 0x10000
         sw t6, 0x100(t5)
@@ -222,6 +237,12 @@ hart0_main:
         j test_end
 patch_site:
         addi a1, zero, 1
+        ret
+        .align 4
+patch_mix:
+        c.li a3, 1
+        c.nop
+        addi a2, zero, 1
         ret
         li a0, 0xBAD0
         j test_end

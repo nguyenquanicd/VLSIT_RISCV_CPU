@@ -230,6 +230,11 @@ hart0_main:
         sb t1, 14(t0)
         li t1, 0x1f
         sb t1, 15(t0)
+        la t0, w4
+        li t1, 0x5A
+        sb t1, 5(t0)
+        li t1, 0x1234
+        sh t1, 10(t0)
         la t0, w1
         li t1, 0x2000
         sh t1, 0(t0)
@@ -287,6 +292,8 @@ wait_flag_2:
         la t0, w2
         cbo.clean (t0)
         la t0, w3
+        cbo.clean (t0)
+        la t0, w4
         cbo.clean (t0)
         li t6, 0xa2
         lui t5, 0x10000
@@ -376,6 +383,9 @@ w2:
 .align 6
 w3:
 .word 0x0, 0x0, 0x0, 0x0
+.align 6
+w4:
+.word 0xe0e1e2e3, 0xe4e5e6e7, 0xe8e9eaeb, 0xecedeeef
 .align 4
 go:
 .word 0x0

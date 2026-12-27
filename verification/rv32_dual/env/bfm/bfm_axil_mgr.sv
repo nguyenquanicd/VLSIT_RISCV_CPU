@@ -25,10 +25,11 @@ module bfm_axil_mgr (
   output logic [31:0] ops_done        // operations completed (read by programs through MMIO 0x10000600)
 );
   typedef enum logic [2:0] {OP_W, OP_R, OP_WAIT, OP_WAITCK, OP_END} op_e;
-  op_e         ops  [256];
-  logic [31:0] a_v  [256], d_v [256];
-  logic [3:0]  s_v  [256];
-  int          k_v  [256];
+  localparam int N_OPS_MAX = 1024;    // script capacity; a longer script stops the run instead of being cut
+  op_e         ops  [N_OPS_MAX];
+  logic [31:0] a_v  [N_OPS_MAX], d_v [N_OPS_MAX];
+  logic [3:0]  s_v  [N_OPS_MAX];
+  int          k_v  [N_OPS_MAX];
   int n_ops, pc, wait_cnt, skew_cnt, seed, rdy_pct;
   assign ops_done = 32'(pc);  // after the declaration of pc (IEEE 1800-2023 6.5; BUG-001)
   logic aw_done, w_done, b_pend, r_pend;
@@ -44,7 +45,8 @@ module bfm_axil_mgr (
     if ($value$plusargs("AXIL_SCRIPT=%s", f)) begin
       fd = $fopen(f, "r");
       if (fd == 0) begin $display("AXIL BFM: cannot open %s", f); $fatal(1); end
-      while (!$feof(fd) && n_ops < 255) begin
+      while (!$feof(fd)) begin
+        if (n_ops >= N_OPS_MAX - 1) begin $display("AXIL BFM: script longer than %0d operations", N_OPS_MAX - 1); $fatal(1); end
         c = $fgets(line, fd);
         if (c <= 0) continue;
         if ($sscanf(line, "W %h %h %h %d", a, d, s, k) == 4) begin ops[n_ops] = OP_W; a_v[n_ops] = a; d_v[n_ops] = d; s_v[n_ops] = 4'(s); k_v[n_ops] = k; n_ops++; end

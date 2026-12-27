@@ -20,8 +20,8 @@ module fv_axil_decode_props (
   input logic [1:0][31:0] o_axil_target_araddr, input logic [1:0] o_axil_target_arvalid
 );
   logic past_valid = 1'b0;
-  logic rd_out_pending, rd_out, wr_pending, rd_pending;
-  initial begin rd_out_pending = 1'b0; wr_pending = 1'b0; rd_pending = 1'b0; end
+  logic rd_out_pending, rd_mis, wr_pending, rd_pending;
+  initial begin rd_out_pending = 1'b0; rd_mis = 1'b0; wr_pending = 1'b0; rd_pending = 1'b0; end
   always @(posedge i_clk_cluster) past_valid <= 1'b1;
   // ---- environment assumptions (manager side) ----
   always @(posedge i_clk_cluster) begin
@@ -32,7 +32,7 @@ module fv_axil_decode_props (
       if (past_valid && $past(i_axil_awvalid && !o_axil_awready)) assume (i_axil_awvalid && i_axil_awaddr == $past(i_axil_awaddr));
       if (rd_pending) assume (!i_axil_arvalid);
       if (wr_pending) assume (!i_axil_awvalid);
-      if (i_axil_arvalid && o_axil_arready) begin rd_pending <= 1'b1; rd_out_pending <= (i_axil_araddr >= 32'h6000); end
+      if (i_axil_arvalid && o_axil_arready) begin rd_pending <= 1'b1; rd_out_pending <= (i_axil_araddr >= 32'h6000); rd_mis <= (i_axil_araddr[1:0] != 2'b00); end
       if (o_axil_rvalid && i_axil_rready) rd_pending <= 1'b0;
       if (i_axil_awvalid && o_axil_awready) wr_pending <= 1'b1;
       if (o_axil_bvalid && i_axil_bready) wr_pending <= 1'b0;
@@ -49,12 +49,15 @@ module fv_axil_decode_props (
       if (o_axil_target_arvalid[1]) a_axil_llc_window_r: assert (o_axil_target_araddr[1] < 32'h1000);
       // a_axil_decerr: a read outside the aperture never reaches a target and returns DECERR with zero data
       if (rd_out_pending) a_axil_out_no_target: assert (o_axil_target_arvalid == 2'b00);
-      if (rd_out_pending && o_axil_rvalid) a_axil_decerr: assert (o_axil_rresp == 2'b11 && o_axil_rdata == 32'h0);
+      // REF-001 12.2: aligned unmapped = DECERR (REQ-IF-007), misaligned = SLVERR; the read data is zero for both
+      if (rd_out_pending && o_axil_rvalid && !rd_mis) a_axil_decerr: assert (o_axil_rresp == 2'b11 && o_axil_rdata == 32'h0);
+      if (rd_pending && rd_mis && o_axil_rvalid) a_axil_misaligned: assert (o_axil_rresp == 2'b10 && o_axil_rdata == 32'h0);
       // a_axil_stable: B and R hold while stalled (B1)
       if ($past(o_axil_bvalid && !i_axil_bready)) a_axil_stable_b: assert (o_axil_bvalid && o_axil_bresp == $past(o_axil_bresp));
       if ($past(o_axil_rvalid && !i_axil_rready)) a_axil_stable_r: assert (o_axil_rvalid && o_axil_rresp == $past(o_axil_rresp) && o_axil_rdata == $past(o_axil_rdata));
     end
-    c_axil_each_window: cover (o_axil_target_arvalid[0] || o_axil_target_arvalid[1]);
+    c_axil_window_csr: cover (o_axil_target_arvalid[0]);
+    c_axil_window_llc: cover (o_axil_target_arvalid[1]);
     c_axil_reserved: cover (rd_out_pending && o_axil_rvalid);
     c_axil_stall: cover (o_axil_rvalid && !i_axil_rready);
   end

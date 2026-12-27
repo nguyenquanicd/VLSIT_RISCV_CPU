@@ -223,7 +223,7 @@ phase1_h0:
         lui t5, 0x10000
         sw t6, 0x200(t5)
         lui t5, 0x10000
-        li t6, 15
+        li t6, 23
 wait_axil_5:
         lw t4, 0x600(t5)
         bltu t4, t6, wait_axil_5
@@ -256,7 +256,7 @@ warm_wait_4:
         sw t6, 0(t5)
         li s3, 300000
         li s5, 0x70
-        li s6, 10
+        li s6, 18
         li s7, 0x72
         addi s2, s2, -1
         bnez s2, warm_pass_2

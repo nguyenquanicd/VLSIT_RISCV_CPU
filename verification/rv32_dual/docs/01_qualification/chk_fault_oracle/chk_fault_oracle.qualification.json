@@ -1,7 +1,7 @@
 {
   "model_id": "chk_fault_oracle",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "2202e8e7aad32bf4b67ebba4b95aad413f737e15dadc48ba07e8bcbbb58c6da4",
+  "build_manifest_sha256": "15e0f21addf67133a6fff1dd0623c5710985bf91c75945bec3b16ffa65165af8",
   "review": {
     "decision": "pending",
     "approver": "pending",

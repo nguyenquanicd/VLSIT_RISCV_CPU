@@ -208,6 +208,12 @@ wait_flag_1:
         la t0, hz
         lw t1, 0(t0)
         sw t1, 0(s11)
+        la t0, hz
+        li t2, 0x5A5A0003
+        sw t2, 4(t0)
+        la t5, rel
+        li t6, 1
+        sw t6, 0(t5)
         li t6, 0x82
         lui t5, 0x10000
         sw t6, 0x200(t5)
@@ -253,6 +259,16 @@ warm_wait_4:
         la t0, hy
         lw t2, 0(t0)
         sw t2, 4(s11)
+        la t5, rel
+        li t6, 1
+wait_flag_5:
+        lw t4, 0(t5)
+        bne t4, t6, wait_flag_5
+        la t0, hz
+        lw t2, 0(t0)
+        lw t3, 4(t0)
+        sw t2, 8(s11)
+        sw t3, 12(s11)
         li a0, 1
         j test_end
         li a0, 0xBAD0
@@ -272,4 +288,7 @@ own1:
 .word 0x0, 0x0, 0x0, 0x0
 .align 4
 warm:
+.word 0x0
+.align 4
+rel:
 .word 0x0

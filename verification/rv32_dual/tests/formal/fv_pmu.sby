@@ -14,12 +14,16 @@ cover_w64: mode cover
 depth 24
 
 [engines]
-smtbmc boolector
+# abc pdr: unbounded proof that finds its own invariants (k-induction alone does not close)
+~cover_w64: abc pdr
+cover_w64: smtbmc boolector
 
 [script]
-prove_w32: read -define FV_W=32
-read -formal m_vlsit_pmu_counter_bank.sv m_vlsit_pmu_irq.sv m_vlsit_pmu_snapshot.sv
-read -formal -sv fv_pmu_props.sv fv_tops.sv
+# read_slang: the built-in Yosys front end does not parse the unpacked array parameters and assignment patterns used here
+plugin -i slang
+prove_w32: read_slang -D FV_W=32 --top fv_top_pmu m_vlsit_pmu_counter_bank.sv m_vlsit_pmu_irq.sv m_vlsit_pmu_snapshot.sv fv_pmu_props.sv fv_tops.sv
+prove_w64: read_slang --top fv_top_pmu m_vlsit_pmu_counter_bank.sv m_vlsit_pmu_irq.sv m_vlsit_pmu_snapshot.sv fv_pmu_props.sv fv_tops.sv
+cover_w64: read_slang -D FV_ANY_START=1 --top fv_top_pmu m_vlsit_pmu_counter_bank.sv m_vlsit_pmu_irq.sv m_vlsit_pmu_snapshot.sv fv_pmu_props.sv fv_tops.sv
 prep -top fv_top_pmu
 
 [files]

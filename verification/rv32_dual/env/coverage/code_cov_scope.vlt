@@ -1,0 +1,7 @@
+// AI-GENERATED (Claude Opus 5.6, 2026-12-24). Scope of code coverage (plan Section 9): project and modified licensed RTL.
+// Unchanged third-party RTL and the testbench are not instrumented.
+`verilator_config
+coverage_off -file "*/third_party/*"
+coverage_off -file "*/verification/*"
+coverage_off -file "tb/*"
+coverage_off -file "env/*"

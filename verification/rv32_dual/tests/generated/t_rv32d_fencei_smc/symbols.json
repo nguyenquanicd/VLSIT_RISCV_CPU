@@ -4,10 +4,11 @@
  "end_flush_trap": "0x800000b0",
  "end_park": "0x800000d4",
  "hart0_main": "0x800002c8",
- "hart1_main": "0x80000344",
- "irq_index_map": "0x80000398",
+ "hart1_main": "0x80000398",
+ "irq_index_map": "0x800003ec",
  "park": "0x8000007c",
- "patch_site": "0x80000330",
+ "patch_mix": "0x80000380",
+ "patch_site": "0x80000378",
  "test_end": "0x80000084",
  "trap_m": "0x800000dc",
  "trap_m_irq": "0x80000194",
@@ -20,5 +21,5 @@
  "trap_s_resume": "0x80000270",
  "trap_s_ret": "0x800002b0",
  "trap_s_skip2": "0x80000264",
- "wait_irq": "0x80000368"
+ "wait_irq": "0x800003bc"
 }

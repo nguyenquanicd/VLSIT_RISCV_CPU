@@ -203,6 +203,22 @@ def check_rules(records, port, rules):
             hits = [t for t in writes if in_w(t) and overlaps(t, r["lo"], r["hi"]) and t["atop"]]
             if len(hits) < r.get("min", 1):
                 e.append("expected >= %d AWATOP transaction(s) to 0x%x, saw %d" % (r.get("min", 1), r["lo"], len(hits)))
+        elif k == "count":                       # exact number of transactions (nothing merged, cached or repeated)
+            hits = [t for t in (writes if r["dir"] == "w" else reads) if in_w(t) and overlaps(t, r["lo"], r["hi"])]
+            if len(hits) != r["n"]:
+                e.append("%d %s transaction(s) to 0x%x-0x%x, expected %d" % (len(hits), r["dir"], r["lo"], r["hi"], r["n"]))
+        elif k == "atomic_shape":                # one 4-byte beat for every AWATOP/exclusive transaction (E1.1, A7.2, A3.4)
+            hits = [t for t in writes + reads if in_w(t) and overlaps(t, r["lo"], r["hi"]) and (t.get("atop") or t["lock"])]
+            if len(hits) < r["min"]:
+                e.append("only %d atomic/exclusive transaction(s), expected >= %d" % (len(hits), r["min"]))
+            e += ["0x%x: len %d size %d, expected len 0 size 2" % (t["addr"], t["len"], t["size"]) for t in hits if t["len"] != 0 or t["size"] != 2]
+        elif k == "drained":                     # every write issued in the window got its own B, and an error B was among them
+            hits = [t for t in writes if in_w(t)]
+            e += ["write 0x%x issued at cycle %d has no B response" % (t["addr"], t["cycle"]) for t in hits if t["resp"] is None][:5]
+            if not [t for t in hits if t["resp"] in (2, 3)]:
+                e.append("no error response in the window")
+            if len({t["id"] for t in hits}) < r.get("min_ids", 1):
+                e.append("writes use %d ID(s), expected >= %d" % (len({t["id"] for t in hits}), r["min_ids"]))
         elif k == "structural":
             e.extend(errs)
             incomplete = [t for t in writes if t["resp"] is None and len(t["beats"]) == t["len"] + 1] if r.get("complete") else []

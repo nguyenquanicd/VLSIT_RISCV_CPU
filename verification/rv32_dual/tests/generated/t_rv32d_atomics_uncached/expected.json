@@ -138,6 +138,34 @@
    }
   },
   {
+   "id": "CK-UAT-06",
+   "req": "PROTO-AXI4-A3.4",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "atomic_shape",
+      "lo": 1073742336,
+      "hi": 1073742399,
+      "window": [
+       null,
+       null
+      ],
+      "min": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-UAT-06b",
+   "req": "PROTO-AXI4-A3.4",
+   "kind": "sva",
+   "params": {
+    "id": "a_axi_burst_legal",
+    "need_cover": false
+   }
+  },
+  {
    "id": "CK-UAT-05",
    "req": "REQ-IF-003",
    "kind": "tohost",

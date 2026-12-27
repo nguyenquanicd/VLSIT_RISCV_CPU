@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 W = Path(__file__).resolve().parent
 MD = W.parents[4] / 'rtl/rv32_profile/lint/rv32_upstream_waivers.md'
+assert all(w['messages'] and len(w['configs']) == 6 for w in json.loads((W / 'waiver_audit.json').read_text(encoding='utf-8'))['waivers'])
 aud = {w['n']: w for w in json.loads((W / 'waiver_audit.json').read_text(encoding='utf-8'))['waivers']}
 rows = {}
 for ln in MD.read_text(encoding='utf-8').splitlines():
@@ -17,17 +18,17 @@ GROUPS = [
  ('B. Nhánh có chạy, bit bị cắt hoặc mở rộng không làm đổi giá trị', 'Cần đọc kỹ nhất', 'Chấp nhận',
   [1, 2, 3, 9, 10, 11, 12, 17, 24, 52, 59, 60, 61, 62, 63]),
  ('C. Chỉ là cách thụt dòng', 'Không ảnh hưởng chức năng', 'Chấp nhận', [79, 80]),
- ('D. Assertion luôn đúng trên RV32', 'Không ảnh hưởng RTL tổng hợp, nhưng hai assertion này không kiểm tra gì trên RV32', 'Chấp nhận, có ghi chú', [13, 14]),
- ('E. Waiver không còn che cảnh báo nào', 'Verilator 5.055 không báo ở dòng này trên cả 6 cấu hình', 'Đề xuất xóa', [23])]
-assert sorted(n for g in GROUPS for n in g[3]) == list(range(1, 81)) == sorted(rows)
-o = ['# BUG-005 - Bản review 80 waiver lint RV32', '',
- '**Đây là bản rà trước do AI (Claude Opus 5.6) lập ngày 2026-12-23, chỉ để tham khảo. Nó không phải là review của kỹ sư (R-113).**', '',
+ ('D. Assertion luôn đúng trên RV32', 'Không ảnh hưởng RTL tổng hợp, nhưng hai assertion này không kiểm tra gì trên RV32', 'Chấp nhận, có ghi chú', [13, 14])]
+GROUPS = [(a, b, c, [n - (n > 23) for n in ns]) for a, b, c, ns in GROUPS]      # numbers above are those before waiver 23 was removed
+assert sorted(n for g in GROUPS for n in g[3]) == list(range(1, 80)) == sorted(rows)
+o = ['# BUG-005 - Bản review 79 waiver lint RV32', '',
+ '**Đây là bản rà trước do AI (Claude Opus 5.6) lập ngày 2026-12-23, cập nhật 2026-12-24, chỉ để tham khảo. Nó không phải là review của kỹ sư (R-113).**', '',
  '| Mục | Giá trị |', '|---|---|',
  '| Waiver | `rtl/rv32_profile/lint/rv32_upstream_waivers.vlt` và `.md` |',
  '| Cách đối chiếu | Lint không dùng waiver trên 6 cấu hình (2 và 4 hart, profile 0, 1, 2), Verilator 5.055; kết quả ở `waiver_audit.json` |',
- '| Kết quả | 79 waiver khớp đúng một dòng có cảnh báo trên cả 6 cấu hình; 1 waiver (23) không còn cảnh báo; không cảnh báo nào thiếu waiver; không waiver nào che cảnh báo ở file khác |',
- '| Lý do đã sửa | 6, 7, 8, 12, 13, 14, 17, 24, 52, 57, 62, 64, 65, 66, 67, 68 |', '',
- '## Phần kỹ sư điền', '', '| Mục | Giá trị |', '|---|---|', '| Người review | |', '| Ngày | |', '| Waiver chấp nhận | |', '| Waiver từ chối và lý do | |', '']
+ '| Kết quả | cả 79 waiver khớp đúng một dòng có cảnh báo trên cả 6 cấu hình; không cảnh báo nào thiếu waiver; không waiver nào che cảnh báo ở file khác |',
+ '| Lý do đã sửa | 6, 7, 8, 12, 13, 14, 17, 23, 51, 56, 61, 63, 64, 65, 66, 67 |', '| Đã xóa | Waiver 23 cũ (`cva6_icache.sv:167`), không còn che cảnh báo nào; các số từ 24 trở đi giảm 1 |', '',
+ '## Phần kỹ sư điền', '', '| Mục | Giá trị |', '|---|---|', '| Người review | Chủ dự án, quyết định qua chat (AI ghi lại, chưa có tên riêng) |', '| Ngày | 2026-12-24 |', '| Waiver chấp nhận | Cả 79 |', '| Waiver từ chối và lý do | Không có |', '']
 for title, note, verdict, ns in GROUPS:
     o += ['## %s (%d)' % (title, len(ns)), '', '%s. Ý kiến AI: **%s**.' % (note, verdict), '', '| # | Luật | Vị trí | Cảnh báo | Lý do |', '|---|---|---|---|---|']
     for n in ns:

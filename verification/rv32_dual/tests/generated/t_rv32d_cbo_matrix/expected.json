@@ -138,6 +138,57 @@
    }
   },
   {
+   "id": "CK-CBM-07",
+   "req": "REQ-XL-012",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "write_line",
+      "addr": 2147745984,
+      "window": [
+       146,
+       147
+      ],
+      "beats": 2,
+      "strobe_full": true,
+      "count": 1
+     },
+     {
+      "kind": "write_line",
+      "addr": 2147745792,
+      "window": [
+       144,
+       145
+      ],
+      "beats": 2,
+      "strobe_full": true,
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-CBM-08",
+   "req": "REQ-PMU-007",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      264,
+      0,
+      1
+     ],
+     "1": [
+      264,
+      1,
+      1
+     ]
+    },
+    "occurrences": []
+   }
+  },
+  {
    "id": "CK-CBM-06",
    "req": "REQ-MEM-005",
    "kind": "slot",

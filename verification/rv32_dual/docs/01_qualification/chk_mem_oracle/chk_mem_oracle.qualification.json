@@ -1,7 +1,7 @@
 {
   "model_id": "chk_mem_oracle",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "c6591320669c1b2713690882dac60f9d4abf2d63ed5bdf06e81565dc2c697c94",
+  "build_manifest_sha256": "14f7ba5ff89fb33edb885bdffc6d72414f0a7dc5d4b1703e667a948288e57911",
   "review": {
     "decision": "pending",
     "approver": "pending",

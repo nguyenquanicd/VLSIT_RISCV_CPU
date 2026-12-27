@@ -3,21 +3,39 @@
   "kind": "known_answer",
   "cases": [
     {
-      "name": "consistent synthetic smoke run -> PASS with 6 executed checks",
+      "name": "consistent synthetic smoke run -> PASS with 7 executed checks",
       "expected": [
         "0x0",
         "PASS",
-        "0x6"
+        "0x7"
       ],
       "observed": [
         "0x0",
         "PASS",
-        "0x6"
+        "0x7"
       ],
       "pass": true
     },
     {
       "name": "no_retry_after_err: one failed writeback, other lines written later",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "ckpt_overlap: 80 common cycles",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "axil_resps: one write OKAY, one read DECERR",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "name": "axil_window: two addresses, one access each",
       "expected": [],
       "observed": [],
       "pass": true

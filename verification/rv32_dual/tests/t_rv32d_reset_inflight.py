@@ -72,6 +72,9 @@ def build(p):
     p.check("CK-RST-01", REQS["CK-RST-01"], "stale", port="mem", need_reset=True)
     p.check("CK-RST-01b", REQS["CK-RST-01"], "stale", port="mmio", need_reset=True)
     p.check("CK-RST-02", REQS["CK-RST-02"], "axil_reads_eq", which="last", values={str(a): 0 for a in regs})
+    # OB-031: the sweep of phase 1 reads every CSR word once with an OKAY response and stable channels
+    p.check("CK-RST-09", "REQ-IF-001", "axil", csr_model=False)
+    p.check("CK-RST-09b", "REQ-IF-001", "axil_resps", values={str(a): ["OKAY", 2 if a in (0x0, 0x4, 0x8, 0xC, 0x10) else 1] for a in regs})
     p.check("CK-RST-03", REQS["CK-RST-03"], "slot", addr=SLOT(p, 1, "hartid"), expect=1)
     p.check("CK-RST-03b", REQS["CK-RST-03"], "slot", addr=SLOT(p, 0, "hartid"), expect=0)
     p.check("CK-RST-04", REQS["CK-RST-04"], "slot", addr=SLOT(p, 0, "keep"), expect=0xC0FFEE11)

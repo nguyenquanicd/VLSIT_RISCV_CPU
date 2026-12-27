@@ -64,6 +64,11 @@ def build(p):
     p.ckpt(0, 0x31)
     p.asm(0, "la t0, fa", "addi t0, t0, 7", "cbo_clean_site:", "cbo.clean (t0)", "la t2, marker", "li t3, 1", "sw t3, 0(t2)")
     p.asm(0, "retry_clean:")
+    # OB-012: after the ABORT hart 0 still owns the line: the re-read hits, so no read or write miss is counted
+    p.axil_block(0, 0x35, [p.axw(0x1000, p.pmu_evt_word(0x0101, 0)), p.axw(0x1004, p.pmu_evt_word(0x0100, 0))])
+    p.asm(0, "la t0, fa", "lw a2, 0(t0)", "lw t2, 4(t0)")   # a2: axil_block uses t4-t6
+    p.axil_block(0, 0x36, p.pmu_snapshot_ops([0, 1]))
+    p.store_slot(0, "a2", "fa_kept")
     p.ckpt(0, 0x32)
     p.asm(0, "la t0, fa", "cbo.clean (t0)")
     p.ckpt(0, 0x33)
@@ -101,4 +106,11 @@ def build(p):
         {"kind": "write_line", "addr": L("fa"), "window": [0x31, 0x32], "count": 1, "resp": 2}])
     p.check("CK-CBF-06", REQS["CK-CBF-06"], "traps", hart=1, subset=True, expected=[
         {"kind": "exception", "code": 7, "epc": L("cbo_clean_s"), "tval": L("fb", 3), "from": "S", "medeleg": 0x80}])
+    p.check("CK-CBF-08", "REQ-MEM-012", "pmu", config={"0": [0x0101, 0, 1], "1": [0x0100, 0, 1]}, occurrences=[])
+    p.check("CK-CBF-08b", "REQ-MEM-012", "slot", addr=SLOT(p, 0, "fa_kept"), expect=0x12345678)
+    p.check("CK-CBF-09", "PROTO-AXI4-A3.2", "axi_mem", rules=[
+        {"kind": "count", "dir": "w", "lo": L("fa"), "hi": L("fa", 15), "window": [0x31, 0x32], "n": 1},
+        {"kind": "count", "dir": "w", "lo": L("fb"), "hi": L("fb", 15), "window": [None, None], "n": 1},
+        {"kind": "structural", "window": [None, None], "complete": True}])
+    p.check("CK-CBF-09b", "PROTO-AXI4-A3.2", "sva", id="a_axi_mem_stable", need_cover=False)
     p.check("CK-CBF-07", "REQ-MEM-016", "mem_word", addr=L("fa", 4), expect=0x9abcdef0)

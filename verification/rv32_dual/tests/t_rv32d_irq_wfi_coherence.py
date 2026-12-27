@@ -53,7 +53,9 @@ def build(p):
     p.store_slot(0, "t2", "after_wake")
     p.flag_wait(1, "go", 1)
     p.delay(1, 2000)
+    p.axil_block(1, 0x150, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, 5)) for k, e in enumerate((0x0303, 0x0304, 0x0305, 0x0306))])
     p.asm(1, "la t0, wl", "lw t1, 0(t0)")
+    p.axil_block(1, 0x151, p.pmu_snapshot_ops([0, 1, 2, 3]))
     p.store_slot(1, "t1", "peer")
     p.irq(1, 0, "meip", 1)
     p.end(0); p.end(1)
@@ -61,5 +63,8 @@ def build(p):
     p.check("CK-WFI-02", REQS["CK-WFI-02"], "trap_cause", hart=0, cause=0x8000000B, present=True)
     p.check("CK-WFI-03", REQS["CK-WFI-03"], "trap_cause", hart=1, cause=0x8000000B, present=False)
     p.check("CK-WFI-04", REQS["CK-WFI-04"], "slot", addr=SLOT(p, 0, "after_wake"), expect=0x0EE0F00D)
+    # OB-118: the sleeping owner answers one PREPARE and one COMMIT, returns its dirty line and does not abort
+    p.check("CK-WFI-07", "REQ-MEM-012", "pmu", config={str(k): [e, 5, 1] for k, e in enumerate((0x0303, 0x0304, 0x0305, 0x0306))},
+            occurrences=[{"cycle": 1, "event_id": e, "hart": None, "count": 1} for e in (0x0303, 0x0304, 0x0306)])
     p.check("CK-WFI-05", REQS["CK-WFI-05"], "pin", name="i_int_meip", index=0, rule="final", value=0)
     p.check("CK-WFI-06", "REQ-CLK-002", "tohost", code=1)

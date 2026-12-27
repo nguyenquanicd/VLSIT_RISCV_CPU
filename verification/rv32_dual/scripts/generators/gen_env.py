@@ -173,7 +173,9 @@ def region_params():
 def debug_rom_source():
     """Q-G0-07 A: park loop at HaltAddress 0x800 that writes a per-hart halted flag,
     waits for a per-hart resume flag and returns with dret; ExceptionAddress 0x808
-    records a debug-mode exception flag and parks. Flags live in the testbench
+    records a debug-mode exception flag and waits for the same resume flag. RESUME = 1 resumes with dret; any
+    other nonzero value is the address of a debug program, entered in Debug Mode with t0/t1 saved in
+    dscratch0/dscratch1 (used by t_rv32d_swp_debug). Flags live in the testbench
     MMIO control window (env/README.md): HALTED 0x10000400+4*hart,
     RESUME 0x10000300+4*hart, DBG_EXC 0x10000500+4*hart."""
     return """# AI-GENERATED debug ROM (Q-G0-07 A); base 0x800 = RV32 HDS 8.2 HaltAddress
@@ -188,8 +190,7 @@ exc_entry:                              # 0x808 ExceptionAddress
         add  t1, t1, t0                 # t1 = 0x10000000 + 4*hart
         li   t0, 1
         sw   t0, 0x500(t1)              # DBG_EXC[hart] = 1
-exc_park:
-        j    exc_park
+        j    wait_resume
 halt_entry:
         csrw dscratch0, t0
         csrw dscratch1, t1
@@ -204,6 +205,11 @@ wait_resume:
         beqz t0, wait_resume
         sw   zero, 0x300(t1)            # consume the resume request
         sw   zero, 0x400(t1)            # HALTED[hart] = 0
+        addi t0, t0, -1
+        beqz t0, resume                 # 1 = resume
+        addi t0, t0, 1
+        jr   t0                         # address of a debug program
+resume:
         csrr t0, dscratch0
         csrr t1, dscratch1
         dret

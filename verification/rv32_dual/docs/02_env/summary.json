@@ -1,17 +1,17 @@
 {
-  "date": "2026-12-23",
+  "date": "2026-12-25",
   "command": "python scripts/run_env_qualification.py --force",
   "suites": [
     {
       "id": "chk_axi_mem_sb",
       "counts": {
         "fault_detection": [
-          12,
-          12
+          18,
+          18
         ],
         "known_answer": [
-          4,
-          4
+          7,
+          7
         ],
         "boundary": [
           4,
@@ -106,8 +106,8 @@
       "id": "cov_collect",
       "counts": {
         "fault_detection": [
-          5,
-          5
+          6,
+          6
         ],
         "known_answer": [
           3,
@@ -131,12 +131,12 @@
       "id": "evaluate_run",
       "counts": {
         "fault_detection": [
-          11,
-          11
+          18,
+          18
         ],
         "known_answer": [
-          3,
-          3
+          6,
+          6
         ],
         "boundary": [
           1,

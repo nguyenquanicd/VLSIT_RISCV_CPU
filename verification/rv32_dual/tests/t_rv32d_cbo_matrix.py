@@ -56,6 +56,7 @@ def build(p):
         p.both("la t0, %s" % nm, "lw t1, 0(t0)")
     p.word("go", 0)
     p.flag_set(1, "go", 1); p.flag_wait(0, "go", 1)
+    p.axil_block(0, 0x8E, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(0x0108, k)) for k in (0, 1)])
     ck = 0x90
     for op, pre in (("clean", "c"), ("flush", "f"), ("inval", "i")):
         p.ckpt(0, ck)
@@ -63,6 +64,7 @@ def build(p):
             p.cbo(0, op, "%s_%s" % (pre, st))
         p.ckpt(0, ck + 1)
         ck += 2
+    p.axil_block(0, 0x8F, p.pmu_snapshot_ops([0, 1]))
     p.flag_set(0, "go", 2); p.flag_wait(1, "go", 2)
     p.ckpt(1, 0x9A)
     p.asm(1, "la t0, c_M", "lw t1, 0(t0)", "la t0, f_S", "lw t2, 0(t0)", "la t0, i_M", "lw t3, 0(t0)")
@@ -85,5 +87,13 @@ def build(p):
     p.check("CK-CBM-04", REQS["CK-CBM-04"], "axi_mem", rules=[{"kind": "no_write", "lo": L("i_M"), "hi": L("i_M", 15), "window": [0x94, 0x95]}])
     p.check("CK-CBM-04b", REQS["CK-CBM-04"], "slot", addr=SLOT(p, 1, "iM"), expect=0xA0000060)
     p.check("CK-CBM-05", REQS["CK-CBM-05"], "axi_mem", rules=[{"kind": "no_write", "lo": L("c_S"), "hi": L("c_S", 15), "window": [0x90, 0x91]}])
+    p.check("CK-CBM-07", "REQ-XL-012", "axi_mem", rules=[
+        {"kind": "write_line", "addr": L("f_M"), "window": [0x92, 0x93], "beats": 2, "strobe_full": True, "count": 1},
+        {"kind": "write_line", "addr": L("c_M"), "window": [0x90, 0x91], "beats": 2, "strobe_full": True, "count": 1}])
+    # REF-001 section 9 (CBO): "CBO operations shall not use HPDcache's local per-line CMO path". Event 0x0108 is the native
+    # HPDcache event of that path (Event_Map), so nine completed CBOs shall leave it at zero on both harts. The nine CBOs
+    # themselves are proven by CK-CBM-01..07.
+    p.check("CK-CBM-08", "REQ-PMU-007", "pmu", config={"0": [0x0108, 0, 1], "1": [0x0108, 1, 1]},
+            occurrences=[])
     p.check("CK-CBM-06", REQS["CK-CBM-06"], "slot", addr=SLOT(p, 1, "cM"), expect=vM("c_M"))
     p.check("CK-CBM-06b", REQS["CK-CBM-06"], "axi_mem", rules=[{"kind": "no_read", "lo": L("c_M"), "hi": L("c_M", 15), "window": [0x9A, 0x9B]}])

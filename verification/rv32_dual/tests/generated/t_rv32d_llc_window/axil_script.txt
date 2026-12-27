@@ -1,0 +1,273 @@
+WAITCK 140
+R 5000
+R 5004
+R 5008
+R 500c
+R 5010
+R 5014
+R 5018
+R 501c
+R 5020
+R 5024
+R 5028
+R 502c
+R 5030
+R 5034
+R 5038
+R 503c
+R 5040
+R 5044
+R 5048
+R 504c
+R 5050
+R 5054
+R 5058
+R 505c
+R 5060
+R 5064
+R 5068
+R 506c
+R 5070
+R 5074
+R 5078
+R 507c
+R 5080
+R 5084
+R 5088
+R 508c
+R 5090
+R 5094
+R 5098
+R 509c
+R 50a0
+R 50a4
+R 50a8
+R 50ac
+R 50b0
+R 50b4
+R 50b8
+R 50bc
+R 50c0
+R 50c4
+R 50c8
+R 50cc
+R 50d0
+R 50d4
+R 50d8
+R 50dc
+R 50e0
+R 50e4
+R 50e8
+R 50ec
+R 50f0
+R 50f4
+R 50f8
+R 50fc
+R 5800
+R 5ffc
+W 5000 0 f -3
+W 5004 0 f 3
+W 5008 0 f -3
+W 500c 0 f 0
+W 5010 0 f -3
+W 5014 0 f 0
+W 5018 0 f 0
+W 501c 0 f 0
+W 5020 0 f 3
+W 5024 0 f 0
+W 5028 0 f -3
+W 502c 0 f -3
+W 5030 0 f 0
+W 5034 0 f -3
+W 5038 0 f 0
+W 503c 0 f 0
+W 5040 0 f 3
+W 5044 0 f -3
+W 5048 0 f 3
+W 504c 0 f 0
+W 5050 0 f 0
+W 5054 0 f 3
+W 5058 0 f -3
+W 505c 0 f 3
+W 5060 0 f -3
+W 5064 0 f 0
+W 5068 0 f -3
+W 506c 0 f -3
+W 5070 0 f -3
+W 5074 0 f 3
+W 5078 0 f 3
+W 507c 0 f -3
+W 5080 0 f 0
+W 5084 0 f 3
+W 5088 0 f -3
+W 508c 0 f 0
+W 5090 0 f 3
+W 5094 0 f -3
+W 5098 0 f 3
+W 509c 0 f -3
+W 50a0 0 f 0
+W 50a4 0 f 0
+W 50a8 0 f 3
+W 50ac 0 f -3
+W 50b0 0 f 0
+W 50b4 0 f -3
+W 50b8 0 f 3
+W 50bc 0 f -3
+W 50c0 0 f 0
+W 50c4 0 f 0
+W 50c8 0 f -3
+W 50cc 0 f 0
+W 50d0 0 f 3
+W 50d4 0 f 3
+W 50d8 0 f -3
+W 50dc 0 f -3
+W 50e0 0 f 3
+W 50e4 0 f 3
+W 50e8 0 f 0
+W 50ec 0 f -3
+W 50f0 0 f 3
+W 50f4 0 f 0
+W 50f8 0 f 3
+W 50fc 0 f 3
+W 5800 0 f 3
+W 5ffc 0 f 0
+W 5000 ffffffff f 3
+W 5004 ffffffff f 3
+W 5008 ffffffff f -3
+W 500c ffffffff f 0
+W 5010 ffffffff f 0
+W 5014 ffffffff f 3
+W 5018 ffffffff f 0
+W 501c ffffffff f 3
+W 5020 ffffffff f 0
+W 5024 ffffffff f 3
+W 5028 ffffffff f -3
+W 502c ffffffff f 0
+W 5030 ffffffff f -3
+W 5034 ffffffff f 3
+W 5038 ffffffff f 0
+W 503c ffffffff f 0
+W 5040 ffffffff f 3
+W 5044 ffffffff f -3
+W 5048 ffffffff f 0
+W 504c ffffffff f 3
+W 5050 ffffffff f 3
+W 5054 ffffffff f 3
+W 5058 ffffffff f 3
+W 505c ffffffff f 0
+W 5060 ffffffff f -3
+W 5064 ffffffff f 0
+W 5068 ffffffff f 3
+W 506c ffffffff f 3
+W 5070 ffffffff f -3
+W 5074 ffffffff f -3
+W 5078 ffffffff f 3
+W 507c ffffffff f 0
+W 5080 ffffffff f 0
+W 5084 ffffffff f 0
+W 5088 ffffffff f 3
+W 508c ffffffff f -3
+W 5090 ffffffff f 0
+W 5094 ffffffff f -3
+W 5098 ffffffff f 0
+W 509c ffffffff f 3
+W 50a0 ffffffff f 3
+W 50a4 ffffffff f 3
+W 50a8 ffffffff f 3
+W 50ac ffffffff f 0
+W 50b0 ffffffff f 3
+W 50b4 ffffffff f -3
+W 50b8 ffffffff f -3
+W 50bc ffffffff f 3
+W 50c0 ffffffff f -3
+W 50c4 ffffffff f -3
+W 50c8 ffffffff f -3
+W 50cc ffffffff f 3
+W 50d0 ffffffff f 3
+W 50d4 ffffffff f -3
+W 50d8 ffffffff f 0
+W 50dc ffffffff f 3
+W 50e0 ffffffff f 0
+W 50e4 ffffffff f 3
+W 50e8 ffffffff f 0
+W 50ec ffffffff f 0
+W 50f0 ffffffff f 0
+W 50f4 ffffffff f 3
+W 50f8 ffffffff f 3
+W 50fc ffffffff f 3
+W 5800 ffffffff f 3
+W 5ffc ffffffff f -3
+WAIT 4000
+R 5000
+R 5004
+R 5008
+R 500c
+R 5010
+R 5014
+R 5018
+R 501c
+R 5020
+R 5024
+R 5028
+R 502c
+R 5030
+R 5034
+R 5038
+R 503c
+R 5040
+R 5044
+R 5048
+R 504c
+R 5050
+R 5054
+R 5058
+R 505c
+R 5060
+R 5064
+R 5068
+R 506c
+R 5070
+R 5074
+R 5078
+R 507c
+R 5080
+R 5084
+R 5088
+R 508c
+R 5090
+R 5094
+R 5098
+R 509c
+R 50a0
+R 50a4
+R 50a8
+R 50ac
+R 50b0
+R 50b4
+R 50b8
+R 50bc
+R 50c0
+R 50c4
+R 50c8
+R 50cc
+R 50d0
+R 50d4
+R 50d8
+R 50dc
+R 50e0
+R 50e4
+R 50e8
+R 50ec
+R 50f0
+R 50f4
+R 50f8
+R 50fc
+R 5800
+R 5ffc
+R 5001
+R 5002
+R 5013
+W 5001 0 f 0
+W 5002 0 f 0
+W 5013 0 f 0
+END

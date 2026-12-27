@@ -81,6 +81,90 @@
    }
   },
   {
+   "id": "CK-MIO-07",
+   "req": "REQ-IF-011",
+   "kind": "axi_mmio",
+   "params": {
+    "rules": [
+     {
+      "kind": "count",
+      "dir": "r",
+      "lo": 268437508,
+      "hi": 268437511,
+      "window": [
+       null,
+       null
+      ],
+      "n": 2
+     },
+     {
+      "kind": "count",
+      "dir": "w",
+      "lo": 268437508,
+      "hi": 268437511,
+      "window": [
+       null,
+       null
+      ],
+      "n": 1
+     },
+     {
+      "kind": "count",
+      "dir": "r",
+      "lo": 268437764,
+      "hi": 268437767,
+      "window": [
+       null,
+       null
+      ],
+      "n": 2
+     },
+     {
+      "kind": "count",
+      "dir": "w",
+      "lo": 268437764,
+      "hi": 268437767,
+      "window": [
+       null,
+       null
+      ],
+      "n": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-MIO-07b",
+   "req": "REQ-IF-011",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "count",
+      "dir": "r",
+      "lo": 268435456,
+      "hi": 536870911,
+      "window": [
+       null,
+       null
+      ],
+      "n": 0
+     },
+     {
+      "kind": "count",
+      "dir": "w",
+      "lo": 268435456,
+      "hi": 536870911,
+      "window": [
+       null,
+       null
+      ],
+      "n": 0
+     }
+    ]
+   }
+  },
+  {
    "id": "CK-MIO-06",
    "req": "REQ-IF-002",
    "kind": "axi_mem",

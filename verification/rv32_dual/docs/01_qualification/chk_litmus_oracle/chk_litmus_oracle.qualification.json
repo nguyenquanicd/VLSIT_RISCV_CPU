@@ -1,7 +1,7 @@
 {
   "model_id": "chk_litmus_oracle",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "000b1a8470501a19af51028fed2dcbc85df4f308cffabb0468fcbed7a714750c",
+  "build_manifest_sha256": "fc33602d13f43dcf5078b0eeccd1ba38b48336cbc35790ca119dd140eddb3684",
   "review": {
     "decision": "pending",
     "approver": "pending",

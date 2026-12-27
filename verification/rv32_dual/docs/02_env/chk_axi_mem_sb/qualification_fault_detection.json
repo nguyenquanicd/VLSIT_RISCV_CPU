@@ -73,6 +73,42 @@
       "expected": "detected",
       "observed": "detected: 1 atomic(s) without R data at end of run",
       "pass": true
+    },
+    {
+      "name": "count: a read missing",
+      "expected": "detected",
+      "observed": "detected: 1 r transaction(s) to 0x80003000-0x8000300f, expected 2",
+      "pass": true
+    },
+    {
+      "name": "count: a read repeated",
+      "expected": "detected",
+      "observed": "detected: 2 r transaction(s) to 0x80003000-0x8000300f, expected 1",
+      "pass": true
+    },
+    {
+      "name": "atomic_shape: 8-byte atomic",
+      "expected": "detected",
+      "observed": "detected: 0x40000210: len 0 size 3, expected len 0 size 2",
+      "pass": true
+    },
+    {
+      "name": "atomic_shape: no atomic seen (vacuous)",
+      "expected": "detected",
+      "observed": "detected: only 0 atomic/exclusive transaction(s), expected >= 1",
+      "pass": true
+    },
+    {
+      "name": "drained: a B response lost",
+      "expected": "detected",
+      "observed": "detected: write 0x80005000 issued at cycle 95 has no B response",
+      "pass": true
+    },
+    {
+      "name": "drained: no error response (vacuous)",
+      "expected": "detected",
+      "observed": "detected: no error response in the window",
+      "pass": true
     }
   ]
 }

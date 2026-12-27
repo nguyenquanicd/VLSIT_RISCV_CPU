@@ -1,7 +1,7 @@
 {
   "model_id": "chk_isa_kat",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "a3a812ddd7a6b2a704edca801a8b61baf71783467553e1bcd56e7afdeb265035",
+  "build_manifest_sha256": "f71e4528bb6c9bc310200d779277f595b40e9214f2552cbbac0077ad59b13fba",
   "review": {
     "decision": "pending",
     "approver": "pending",

@@ -3,6 +3,7 @@
  "seed": 1,
  "configuration": "CFG-RV32-2-P0",
  "slots": {
+  "0:pp_total": "0x80080000",
   "1:w1": "0x80081000",
   "1:w2": "0x80081004",
   "1:w3": "0x80081008"
@@ -88,6 +89,193 @@
       "count": 1
      }
     ]
+   }
+  },
+  {
+   "id": "CK-DOW-08",
+   "req": "REQ-MEM-005",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      771,
+      5,
+      1
+     ],
+     "3": [
+      769,
+      5,
+      1
+     ],
+     "2": [
+      775,
+      5,
+      1
+     ],
+     "6": [
+      774,
+      5,
+      1
+     ]
+    },
+    "occurrences": [
+     {
+      "cycle": 1,
+      "event_id": 769,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 771,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 774,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 775,
+      "hart": null,
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-DOW-09",
+   "req": "REQ-MEM-012",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      771,
+      5,
+      1
+     ],
+     "1": [
+      772,
+      5,
+      1
+     ],
+     "5": [
+      773,
+      5,
+      1
+     ]
+    },
+    "occurrences": [
+     {
+      "cycle": 1,
+      "event_id": 771,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 772,
+      "hart": null,
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-DOW-09b",
+   "req": "REQ-MEM-012",
+   "kind": "slot",
+   "params": {
+    "addr": 2148012040,
+    "expect": 2291772091
+   }
+  },
+  {
+   "id": "CK-DOW-10",
+   "req": "REQ-PMU-007",
+   "kind": "pmu",
+   "params": {
+    "config": {
+     "0": [
+      771,
+      5,
+      1
+     ],
+     "1": [
+      772,
+      5,
+      1
+     ],
+     "2": [
+      775,
+      5,
+      1
+     ],
+     "3": [
+      769,
+      5,
+      1
+     ],
+     "4": [
+      770,
+      5,
+      1
+     ],
+     "5": [
+      773,
+      5,
+      1
+     ],
+     "6": [
+      774,
+      5,
+      1
+     ]
+    },
+    "occurrences": [
+     {
+      "cycle": 1,
+      "event_id": 769,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 771,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 772,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 774,
+      "hart": null,
+      "count": 1
+     },
+     {
+      "cycle": 1,
+      "event_id": 775,
+      "hart": null,
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-DOW-11",
+   "req": "REQ-XL-009",
+   "kind": "slot",
+   "params": {
+    "addr": 2148007936,
+    "expect": 8
    }
   },
   {

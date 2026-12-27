@@ -8,6 +8,14 @@ R 4000
 R 4004
 R 4008
 R 400c
+W 4000 ffffffff f 0
+W 4004 ffffffff f 0
+W 4008 ffffffff f 0
+W 400c ffffffff f 0
+R 4000
+R 4004
+R 4008
+R 400c
 WAITCK 73
 R 4000
 R 4004

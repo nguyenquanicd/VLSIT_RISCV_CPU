@@ -115,6 +115,112 @@
    }
   },
   {
+   "id": "CK-REG-07",
+   "req": "REQ-IF-009",
+   "kind": "axi_mmio",
+   "params": {
+    "rules": [
+     {
+      "lo": 268438016,
+      "hi": 268438019,
+      "window": [
+       208,
+       209
+      ],
+      "n": 0,
+      "kind": "count",
+      "dir": "w"
+     },
+     {
+      "lo": 268438016,
+      "hi": 268438019,
+      "window": [
+       208,
+       209
+      ],
+      "n": 0,
+      "kind": "count",
+      "dir": "r"
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-REG-07b",
+   "req": "REQ-IF-009",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "lo": 268438016,
+      "hi": 268438019,
+      "window": [
+       208,
+       209
+      ],
+      "n": 0,
+      "kind": "count",
+      "dir": "w"
+     },
+     {
+      "lo": 268438016,
+      "hi": 268438019,
+      "window": [
+       208,
+       209
+      ],
+      "n": 0,
+      "kind": "count",
+      "dir": "r"
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-REG-07c",
+   "req": "REQ-IF-009",
+   "kind": "traps",
+   "params": {
+    "hart": 0,
+    "match": "epc",
+    "expected": [
+     {
+      "kind": "exception",
+      "code": 7,
+      "epc": 2147484396,
+      "tval": 268438016
+     }
+    ]
+   }
+  },
+  {
+   "id": "CK-REG-08",
+   "req": "REQ-XL-006",
+   "kind": "sva",
+   "params": {
+    "id": "a_axi_addr_hi_zero"
+   }
+  },
+  {
+   "id": "CK-REG-08b",
+   "req": "REQ-XL-006",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "write_present",
+      "lo": 1073742080,
+      "hi": 1073742083,
+      "window": [
+       208,
+       209
+      ],
+      "data32": 119
+     }
+    ]
+   }
+  },
+  {
    "id": "CK-REG-05",
    "req": "REQ-IF-011",
    "kind": "axi_mem",

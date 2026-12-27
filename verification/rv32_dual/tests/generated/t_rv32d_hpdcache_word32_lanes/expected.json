@@ -159,6 +159,26 @@
    }
   },
   {
+   "id": "CK-W32-06",
+   "req": "REQ-MEM-015",
+   "kind": "axi_mem",
+   "params": {
+    "rules": [
+     {
+      "kind": "write_line",
+      "addr": 2147746048,
+      "window": [
+       161,
+       162
+      ],
+      "beats": 2,
+      "strobe_full": true,
+      "data": "e3e2e1e0e75ae5e4ebea3412efeeedec"
+     }
+    ]
+   }
+  },
+  {
    "id": "CK-W32-04",
    "req": "REQ-MEM-001",
    "kind": "slot",

@@ -225,8 +225,24 @@ wait_flag_1:
 delay_2:
         addi t6, t6, -1
         bnez t6, delay_2
+        li t6, 0x150
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 5
+wait_axil_3:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_3
         la t0, wl
         lw t1, 0(t0)
+        li t6, 0x151
+        lui t5, 0x10000
+        sw t6, 0x200(t5)
+        lui t5, 0x10000
+        li t6, 18
+wait_axil_4:
+        lw t4, 0x600(t5)
+        bltu t4, t6, wait_axil_4
         sw t1, 0(s11)
         li t6, 0x10002
         lui t5, 0x10000

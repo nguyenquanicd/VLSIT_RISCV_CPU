@@ -55,9 +55,9 @@ def build(p):
     p.asm(0, "la t0, lineL", "li t1, 0x11", "sb t1, 4(t0)", "li t1, 0x2233", "sh t1, 6(t0)", "li t1, 0x44556677", "sw t1, 8(t0)", "li t1, 0x8899aabb", "sw t1, 12(t0)")
     p.flag_set(0, "turn", 1)
     p.flag_wait(1, "turn", 1)
-    p.axil_block(1, 0x40, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, 5)) for k, e in enumerate((0x0303, 0x0304, 0x0307))])
+    p.axil_block(1, 0x40, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, 5)) for k, e in enumerate((0x0303, 0x0304, 0x0307, 0x0301, 0x0302, 0x0305, 0x0306))])
     p.asm(1, "la t0, lineL", "lw t1, 4(t0)", "lw t2, 8(t0)", "lw t3, 12(t0)")
-    p.axil_block(1, 0x41, p.pmu_snapshot_ops([0, 1, 2]))
+    p.axil_block(1, 0x41, p.pmu_snapshot_ops(list(range(7))))
     # after the snapshot: a signature store misses and would add its own CCU grant
     p.store_slot(1, "t1", "w1"); p.store_slot(1, "t2", "w2"); p.store_slot(1, "t3", "w3")
     # ping-pong on word 0: hart 0 increments on turn==2, hart 1 on turn==3; 4 rounds each
@@ -70,6 +70,8 @@ def build(p):
         p.flag_set(h, "turn", 3 - h)
         p.asm(h, "addi s1, s1, -1", "bnez s1, %s" % lp)
     p.flag_wait(0, "turn", 2)
+    p.asm(0, "la t0, lineL", "lw t1, 0(t0)")
+    p.store_slot(0, "t1", "pp_total")
     p.ckpt(0, 0x42); p.cbo(0, "clean", "lineL"); p.ckpt(0, 0x43)
     p.end(0); p.end(1)
     p.check("CK-DOW-01", REQS["CK-DOW-01"], "slot", addr=SLOT(p, 1, "w2"), expect=0x44556677)
@@ -78,6 +80,16 @@ def build(p):
             "data": "08000000" + "11003322" + "77665544" + "bbaa9988"}])
     p.check("CK-DOW-03", REQS["CK-DOW-03"], "pmu", config={"0": [0x0303, 5, 1], "1": [0x0304, 5, 1], "2": [0x0307, 5, 1]},
             occurrences=[{"cycle": 1, "event_id": e, "hart": None, "count": 1} for e in (0x0303, 0x0304, 0x0307)])
+    # one GetS of hart 1 to the line hart 0 holds in M (REF-001 5.3 dirty-owner read; event units from workbook Event_Map):
+    # one directory hit and no miss, one PREPARE and one COMMIT response (the recorded owner only), no ABORT, one dirty-line return, one grant
+    ids = {"0": [0x0303, 5, 1], "1": [0x0304, 5, 1], "2": [0x0307, 5, 1], "3": [0x0301, 5, 1], "4": [0x0302, 5, 1], "5": [0x0305, 5, 1], "6": [0x0306, 5, 1]}
+    occ = [{"cycle": 1, "event_id": e, "hart": None, "count": 1} for e in (0x0301, 0x0303, 0x0304, 0x0306, 0x0307)]
+    pick = lambda ks: {"config": {k: ids[k] for k in ks}, "occurrences": [o for o in occ if o["event_id"] in [ids[k][0] for k in ks]]}
+    p.check("CK-DOW-08", "REQ-MEM-005", "pmu", **pick("0326"))
+    p.check("CK-DOW-09", "REQ-MEM-012", "pmu", **pick("015"))
+    p.check("CK-DOW-09b", "REQ-MEM-012", "slot", addr=SLOT(p, 1, "w3"), expect=0x8899AABB)
+    p.check("CK-DOW-10", "REQ-PMU-007", "pmu", **pick("0123456"))
+    p.check("CK-DOW-11", "REQ-XL-009", "slot", addr=SLOT(p, 0, "pp_total"), expect=8)
     p.check("CK-DOW-04", REQS["CK-DOW-04"], "sva", id="a_axi_addr_hi_zero")
     p.check("CK-DOW-05", REQS["CK-DOW-05"], "axi_mem", rules=[{"kind": "write_line", "addr": 0x80041000, "window": [0x42, 0x43], "beats": 2, "strobe_full": True}])
     p.check("CK-DOW-07", "REQ-MEM-001", "tohost", code=1)

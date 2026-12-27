@@ -49,7 +49,10 @@ from rv32d_lib import L, SLOT  # noqa: E402
 
 def build(p):
     cfg = [(0x0007, s, 1) for s in range(8)] + [(0x0500, 0, 1), (0x0206, 5, 1), (0x0308, 5, 1), (0x0007, 4, 0)]
-    p.axil_block(0, 0x110, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, s, en)) for k, (e, s, en) in enumerate(cfg)])
+    edge = p.pmu_evt_word(0x0007, 0, 0)            # last of 16 counters, disabled; entries 16-31 are reserved
+    rsv = [g + o for g in (0x1000, 0x2000, 0x3000) for o in (0x40, 0x7C)]
+    p.axil_block(0, 0x110, [p.axw(0x1000 + 4 * k, p.pmu_evt_word(e, s, en)) for k, (e, s, en) in enumerate(cfg)] +
+                 [p.axw(0x103C, edge), p.axr(0x103C), p.axr(0x203C), p.axr(0x303C)] + [x for a in rsv for x in (p.axw(a, 0xFFFFFFFF), p.axr(a))])
     p.word("go", 0)
     p.flag_set(0, "go", 1); p.flag_wait(1, "go", 1)
     for h, n in ((0, 4), (1, 6)):
@@ -67,5 +70,7 @@ def build(p):
     p.check("CK-PMS-03", REQS["CK-PMS-03"], "pmu", config={k: v for k, v in full.items() if int(k) in (8, 9, 11)}, occurrences=occ)
     p.check("CK-PMS-04", REQS["CK-PMS-04"], "axil_reads_stable", addrs=[0x2000 + 4 * k for k in range(11)], between=[0x111, None])
     p.check("CK-PMS-05", REQS["CK-PMS-05"], "axil_reads_eq", which="last", values={"0": 0x2})
+    p.check("CK-PMS-08", "REQ-IF-008", "axil_resps", values=dict([(str(a), ["DECERR", 2]) for a in rsv] + [(str(0x103C), ["OKAY", 2]), (str(0x203C), ["OKAY", 1]), (str(0x303C), ["OKAY", 1])]))
+    p.check("CK-PMS-08b", "REQ-IF-008", "axil_reads_eq", which="last", values=dict([(str(a), 0) for a in rsv + [0x203C, 0x303C]] + [(str(0x103C), edge)]))
     p.check("CK-PMS-06", REQS["CK-PMS-06"], "pmu_bound", counter=10, max_from="cycles")
     p.check("CK-PMS-07", REQS["CK-PMS-07"], "sva", id="a_int_pmu_no_cause")

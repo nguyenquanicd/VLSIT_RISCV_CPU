@@ -12,11 +12,14 @@ cover: mode cover
 depth 24
 
 [engines]
-smtbmc boolector
+# abc pdr: unbounded proof that finds its own invariants (k-induction alone does not close)
+~cover: abc pdr
+cover: smtbmc boolector
 
 [script]
-read -formal m_vlsit_riscv_axil_decode.sv m_vlsit_axil_reg_bridge.sv
-read -formal -sv fv_axil_props.sv fv_tops.sv
+# read_slang: the built-in Yosys front end does not parse the unpacked array parameters and assignment patterns used here
+plugin -i slang
+read_slang --top fv_top_axil m_vlsit_riscv_axil_decode.sv m_vlsit_axil_reg_bridge.sv fv_axil_props.sv fv_tops.sv
 prep -top fv_top_axil
 
 [files]
