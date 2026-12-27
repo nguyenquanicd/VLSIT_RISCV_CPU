@@ -4,8 +4,8 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 17 |
-| Date | 2026-12-23 |
+| Version | 28 |
+| Date | 2026-12-27 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
 | Companion documents | `docs/00_plan/verification_plan.md`, `docs/00_plan/vplan.csv`, `tests/testlist.yaml`, `docs/02_env/` run records |
@@ -30,7 +30,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | coherence_fix flows do not elaborate: the shared HPDcache wrapper passes three parameters the older hpdcache.sv does not have | Low | Tool or flow issue | Update document | Update document | Closed |
 | BUG-003 | Static runner treated Verilator exit code as the only elaboration rejection (false CK-ELB-05 fail) | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-004 | RTL lint is not clean under -Wall on any of the six configurations | Medium | Specification ambiguity | Update document | Update document | Closed |
-| BUG-005 | Lint waiver file and its justification table disagree; no recorded review of the 80 waivers | Low | Specification defect | Update document | Update document | Open |
+| BUG-005 | Lint waiver file and its justification table disagree; no recorded review of the 79 waivers | Low | Specification defect | Update document | Update document | Closed |
 | BUG-008 | After a store or AMO miss, every later load miss requests M ownership | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-009 | A load that receives an AXI error traps with cause 19 instead of 5 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-010 | The error response of an uncached or unmapped store is lost | High | RTL defect | Fix RTL | Fix RTL | Closed |
@@ -47,19 +47,30 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-021 | Deadlock when two harts store to the same Shared line | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-022 | TC-09 no longer stalls an MMIO read after the BUG-010 fix | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-023 | `hpmcounter3h` always reads 0 on RV32; the other high shadows use an index out of range | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-024 | Twelve RV64-only scalar-crypto encodings execute on RV32 instead of trapping | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-025 | With mstatush.MBE = 1 an AMO returns its old value without byte reversal | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-026 | pmpaddr of a NAPOT entry always reads bit 0 = 1 | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-027 | An ebreak that enters Debug Mode also overwrites mepc, mcause, mtval and mstatus | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-028 | Embedded assertion commit_and_flush stops the simulation when a store is single-stepped | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-029 | Single step over a trapping instruction stops one instruction too late | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-030 | A load of a line that its own hart modified and its L1 evicted ends in an access fault | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-031 | A load that hits the TLB ignores a cleared MXR bit | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-032 | AXI4-Lite manager BFM silently cuts scripts after 255 operations | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-033 | Single step over mret or sret saves the wrong dpc | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-034 | FENCE.I never completes when it blocks a waiting younger load | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 23 |
-| Critical | 1 |
+| Bugs | 34 |
+| Critical | 3 |
 | High | 2 |
-| Medium | 5 |
-| Low | 15 |
+| Medium | 11 |
+| Low | 18 |
 | Pending confirmation | 0 |
-| Engineer confirmed | 23 |
-| Closed | 22 |
+| Engineer confirmed | 34 |
+| Closed | 34 |
 
 ---
 
@@ -203,8 +214,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Update document |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-23 |
-| Resolution | Recorded by the AI agent from the owner's decision: row 3 of `rtl/rv32_profile/lint/rv32_upstream_waivers.md` corrected from line 834 to 841 (one-line diff, CRLF kept). Rerun (`runs/20261223_bug002_after/t_rv32d_elab_lint_matrix/results.json`): the justification mismatch is gone; CK-LNT-05 now reports only the missing human review record (`docs/02_env/waiver_review.json`: reviewer, date, waiver indices), which only the reviewing engineer can write. With the 12 lines of BUG-004 there are now 80 waivers to review. Row 3 and the new rows: commit `8816ed1`. 2026-12-23, preparation by the AI agent: lint without the waivers on six configurations shows 79 waivers that each match their warning and one, 23, that hides nothing now; 16 reasons that did not describe the waived line were corrected in the `.md`; advisory verdicts for the reviewer are in `docs/bug_fix/BUG-005/waiver_review_sheet.md`. The human review is still open |
-| Status | Open |
+| Resolution | Recorded by the AI agent from the owner's decision: row 3 of `rtl/rv32_profile/lint/rv32_upstream_waivers.md` corrected from line 834 to 841 (one-line diff, CRLF kept). Rerun (`runs/20261223_bug002_after/t_rv32d_elab_lint_matrix/results.json`): the justification mismatch is gone; CK-LNT-05 now reports only the missing human review record (`docs/02_env/waiver_review.json`: reviewer, date, waiver indices), which only the reviewing engineer can write. With the 12 lines of BUG-004 there are now 80 waivers to review. Row 3 and the new rows: commit `8816ed1`. 2026-12-23, preparation by the AI agent: lint without the waivers on six configurations shows 79 waivers that each match their warning and one, 23, that hides nothing now; 16 reasons that did not describe the waived line were corrected in the `.md`; advisory verdicts for the reviewer are in `docs/bug_fix/BUG-005/waiver_review_sheet.md`. 2026-12-24: waiver 23 (`cva6_icache.sv:167`) removed because it hid nothing; later rows moved up by one, 79 waivers left. Audit repeated: all 79 match a warning on six configurations, no warning without a waiver. Lint matrix `20261224_bug005_79waivers_r2`: CK-LNT-01 to 04 pass, 0 errors and 0 warnings on six configurations (the first run, without `_r2`, lost CFG-RV32-4-P2 to the RAM guard). CK-LNT-05 failed there only for the missing review record. 2026-12-24: the project owner accepted all 79 waivers in chat after the review sheet was presented; recorded by the AI agent in `docs/02_env/waiver_review.json` (no personal name given). Lint matrix `20261224_bug005_reviewed`: CK-LNT-01 to 05 pass |
+| Status | Closed |
 
 ---
 
@@ -725,7 +736,326 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-24 |
-| Resolution | Plan approved by the owner in chat, 2026-12-24, recorded by the AI agent. Two lines changed in each of the two `perf_counters.sv` files. t_rv32d_counters_pmu, extended with a read of `hpmcounter3h`, 2 harts, profile 0: `20261224_bug023_before_p0` FAIL (CK-CNT-03 only), `20261224_bug023_after_p0` PASS; t_rv32d_smoke, t_rv32d_boot_identity and t_rv32d_pmu_scope_snapshot PASS. The fixed files are byte-identical to the trial copies, so the trial results above apply to both clusters. Lint: no new message on the rv32, rv64, pipe32 and pipe64 branches; lint matrix 0 errors, 0 warnings on six configurations. Not run: 4 harts and profiles 1 and 2 after the fix, 64-bit simulation. Commit `39c91cb` |
+| Resolution | Plan approved by the owner in chat, 2026-12-24, recorded by the AI agent. Two lines changed in each of the two `perf_counters.sv` files. t_rv32d_counters_pmu, extended with a read of `hpmcounter3h`, 2 harts, profile 0: `20261224_bug023_before_p0` FAIL (CK-CNT-03 only), `20261224_bug023_after_p0` PASS; t_rv32d_smoke, t_rv32d_boot_identity and t_rv32d_pmu_scope_snapshot PASS. The fixed files are byte-identical to the trial copies, so the trial results above apply to both clusters. Lint: no new message on the rv32, rv64, pipe32 and pipe64 branches; lint matrix 0 errors, 0 warnings on six configurations. Full regression, 28 tests, 2 harts: 28 of 28 PASS on profiles 0, 1 and 2 (`20261224_bug023_full_p0_a1`, `_p1_a1` and `_a2`, `_p2_a1` and `_a2`; `_a2` holds the tests that the RAM guard or a pause stopped in `_a1`). Not run: 4 harts and 64-bit simulation after the fix. Commit `39c91cb` |
+| Status | Closed |
+
+---
+
+### BUG-024 Twelve RV64-only scalar-crypto encodings execute on RV32 instead of trapping
+
+| Field | Value |
+|---|---|
+| ID | BUG-024 |
+| Title | The decoder accepts aes64es, aes64esm, aes64ds, aes64dsm, aes64ks2, aes64ks1i, aes64im, sha512sum0, sha512sum1, sha512sig0 and sha512sig1 with XLEN = 32 |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_illegal, check CK-SIL-02; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_swpC_p0_a1/t_rv32d_swp_illegal/results.json`, first failing record slot 0x80060340 |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_illegal`, profile 0, seed 1 |
+| Symptom | 12 encodings (aes64ks1i with two round numbers) write a result and raise no exception; the 20 other RV64-only bit-manipulation encodings and all RV64-only I/M/A encodings of the test trap correctly |
+| Expected | REQ-XL-003 of the RV32 HDS: RV64-only instructions raise an illegal-instruction exception. The scalar cryptography extension defines aes64* and the one-operand sha512* instructions for RV64 only |
+| Root-cause analysis | `rtl/common/modified/cva6/core/decoder.sv:913`, `:921`, `:929`, `:993`, `:1001` (OP group) and `:1194`, `:1197`, `:1212` to `:1221` (OP-IMM group) test only `CVA6Cfg.ZKN`; the RV32-only neighbours test `IS_XLEN32`. The RV32 and the pipeline builds use the same file |
+| Evidence | Run above; expected cause 2 with tval = encoding, got no trap in all 12 records. Software effect: code built for RV64 or a wrong binary runs with undefined results instead of trapping |
+| Classification | RTL defect |
+| Confidence | FACT: simulated, and the condition is read in the source |
+| Severity | Medium: architectural non-conformance; legal RV32 code never contains these encodings |
+| Proposed action | Fix RTL: add `CVA6Cfg.IS_XLEN64` to the conditions. Fail before / pass after: t_rv32d_swp_illegal. A fix plan needs the approval of the owner. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | Real defect in the shared decoder; local change without timing effect expected |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_swp_illegal, `20261225_bug024_before2_p0_a3` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-025 With mstatush.MBE = 1 an AMO returns its old value without byte reversal
+
+| Field | Value |
+|---|---|
+| ID | BUG-025 |
+| Title | In big-endian M mode the write data of an AMO is byte-reversed but the value returned in rd is not |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_csr, check CK-SCS-08; CFG-RV32-2, profile 0. Since 2026-12-25 the check expects MBE = 0, as proposed |
+| Seed | 1 |
+| Log | `runs/20261224_swpC_p0_a1/t_rv32d_swp_csr/results.json`, slot 0x80061e80 |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_csr`, profile 0, seed 1 |
+| Symptom | After `sw` of 0x11223344 with MBE = 1, `amoadd.w rd, zero` returns 0x44332211; `lw`, `lh`, `lhu`, `sw`, `sh` in the same mode are correct |
+| Expected | RISC-V privileged specification, mstatush.MBE: controls the endianness of all explicit M-mode data accesses, which includes AMOs. The CSR reads back 1, so the mode is implemented |
+| Root-cause analysis | `rtl/common/modified/cva6/core/store_unit.sv:298` to `:309` reverses the AMO operand; the result path `rtl/common/modified/cva6/core/commit_stage.sv:341` takes `amo_resp_i.result` unchanged. The cache also performs the arithmetic on the reversed operand and memory word, so AMOADD, AMOMIN and AMOMAX with a carry or an ordering compute a wrong sum or choice (from reading the source; not simulated) |
+| Evidence | Run above |
+| Classification | RTL defect |
+| Confidence | FACT for the returned value (simulated); HYPOTHESIS for the arithmetic |
+| Severity | Medium: only software that sets MBE is affected; the HDS does not mention big-endian operation |
+| Proposed action | Owner decision: either `Fix RTL` (reverse in the AMO path and compute on native order) or make MBE read-only 0, which the ISA allows and which is the smaller change. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | Big-endian mode is only partly implemented; making MBE read-only 0 removes the case |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent (MBE read-only 0). Fail before, pass after: t_rv32d_swp_csr, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-026 pmpaddr of a NAPOT entry always reads bit 0 = 1
+
+| Field | Value |
+|---|---|
+| ID | BUG-026 |
+| Title | A NAPOT entry programmed for 8 bytes (pmpaddr bit 0 = 0) reads back as a 16-byte entry |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_csr, check CK-SCS-06m; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_swpC_p0_a1/t_rv32d_swp_csr/results.json`, slot 0x800619d0 |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_csr`, profile 0, seed 1 |
+| Symptom | Written 0x20010404, read 0x20010405; the match itself uses 8 bytes (the permission items of the same entry pass) |
+| Expected | Privileged specification, PMP: with grain G >= 2 the bits G-2:0 of a NAPOT entry read as ones. The implementation has an 8-byte grain (G = 1), for which no bit is read-only one |
+| Root-cause analysis | `rtl/common/modified/cva6/core/csr_regfile.sv:1016` to `:1022` forces bit 0 to 1 for NA4 and NAPOT on a read; the same code is in `rtl/pipe_profile/common/modified/cva6/core/csr_regfile.sv:1073` to `:1078` |
+| Evidence | Run above |
+| Classification | RTL defect |
+| Confidence | FACT: simulated |
+| Severity | Low: only a read-modify-write of an 8-byte NAPOT entry silently doubles its size; the protection itself is correct |
+| Proposed action | Fix RTL: return the stored bit for NAPOT. Fail before / pass after: t_rv32d_swp_csr. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | Inherited from upstream; small read-path error |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_swp_csr, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-027 An ebreak that enters Debug Mode also overwrites mepc, mcause, mtval and mstatus
+
+| Field | Value |
+|---|---|
+| ID | BUG-027 |
+| Title | With dcsr.ebreakm = 1 an M-mode ebreak enters Debug Mode and performs a trap to M mode at the same time |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_debug, check CK-SDB-04; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_diag_step_store/results.json`, slots 0x80060220 to 0x80060240 |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_debug`, profile 0, seed 1 |
+| Symptom | mepc, mcause and mtval were 0 before the ebreak; after dret they hold the ebreak address, 3 and the ebreak address |
+| Expected | RISC-V Debug Specification 0.13.2 (REF-007), Debug Mode entry: the hart saves pc and mode in dpc and dcsr; no trap is taken, so the trap CSRs keep their value. REQ-DBG-001 |
+| Root-cause analysis | `rtl/common/modified/cva6/core/csr_regfile.sv`: the trap branch (M-mode part `:2220` to `:2245`) runs for every valid exception outside Debug Mode, also for a BREAKPOINT that `:2286` to `:2313` turns into a Debug Mode entry; same structure in `rtl/pipe_profile/common/modified/cva6/core/csr_regfile.sv:2417` and `:2483` |
+| Evidence | Run above; mstatus.MIE/MPIE/MPP are written by the same branch (from reading the source) |
+| Classification | RTL defect |
+| Confidence | FACT for mepc, mcause, mtval; INFERENCE for mstatus |
+| Severity | Medium: a software breakpoint inside a trap handler destroys the state of the handler; code without a debugger is not affected |
+| Proposed action | Fix RTL: do not write the trap CSRs when the breakpoint enters Debug Mode. Fail before / pass after: t_rv32d_swp_debug. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | Real defect of the debug entry |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_swp_debug, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-028 Embedded assertion commit_and_flush stops the simulation when a store is single-stepped
+
+| Field | Value |
+|---|---|
+| ID | BUG-028 |
+| Title | `store_buffer.sv` asserts that commit and flush never coincide; a single-stepped store does both and is correct |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_debug, first version with a stepped `sw`; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_swpC_p0_a1/t_rv32d_swp_debug/sim.log`, line with `store_buffer.sv:366` |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_debug`, profile 0, seed 1 |
+| Symptom | Simulation stops with `$stop` at the first stepped store |
+| Expected | The debug specification lets a store be stepped; the store completes |
+| Root-cause analysis | `rtl/common/modified/cva6/core/csr_regfile.sv:2331` requests Debug Mode in the clock in which the stepped instruction commits, the controller flushes in the same clock (`controller.sv:240`), and `rtl/common/modified/cva6/core/store_buffer.sv:364` to `:366` forbids this. The logic moves the committed entry to the commit queue before it clears the speculative queue (`:176` to `:201`), so no store is lost. `uc_store_not_flushed` has the same limit for an uncached store (from reading the source; not simulated) |
+| Evidence | Diagnostic run `runs/20261224_diag_step_store` with the same binary and program and `+verilator+error+limit+50`: one assertion message, the stepped store is in memory (value 41 read back). t_rv32d_debug_step_store stops at the same assertion in `runs/20261225_bug024_before2_p0_a1` |
+| Classification | RTL defect |
+| Confidence | FACT: simulated |
+| Severity | Low: simulation only; synthesis ignores the assertion |
+| Proposed action | Fix RTL (assertion only): allow the coincidence when the flush comes from the single-step entry. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | The data path is right, the assertion is too strict; it blocks any simulation with a debugger that steps stores |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_debug_step_store, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-029 Single step over a trapping instruction stops one instruction too late
+
+| Field | Value |
+|---|---|
+| ID | BUG-029 |
+| Title | With dcsr.step = 1 a stepped ecall enters Debug Mode only after the first instruction of the trap handler has executed |
+| Level | block |
+| Found by | Directed sweep written for the code-coverage review, 2026-12-24 |
+| Testcase | t_rv32d_swp_debug, check CK-SDB-03; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_diag_step_store/results.json`, slot 0x80060178 |
+| Reproduction | From `verification/rv32_dual`: `VLSIT_COV=1 python scripts/run_dut.py` with test `t_rv32d_swp_debug`, profile 0, seed 1 |
+| Symptom | dpc = handler + 4 instead of the handler address |
+| Expected | RISC-V Debug Specification 0.13.2, single step: if the instruction causes an exception, Debug Mode is entered again immediately after the pc is changed to the trap handler and the cause registers are updated. REQ-DBG-001 |
+| Root-cause analysis | `rtl/common/modified/cva6/core/csr_regfile.sv:2331` starts the entry only with `commit_ack_i[0]`; an instruction with an exception is not acknowledged as committed, so the branch for `ex_i.valid` (`:2342`) is not reached and the next committed instruction ends the step; same code in `rtl/pipe_profile/common/modified/cva6/core/csr_regfile.sv:2528`. Second symptom: dcsr.prv takes the mode before the stepped instruction, not the mode after it |
+| Evidence | Run above; the seven other stepped instructions (ALU, taken branch, load, store, call, mul, CSR) give the right dpc. t_rv32d_debug_step_mode FAIL in `runs/20261225_bug024_before2_p0_a1`. Second symptom, simulated 2026-12-25 (`docs/bug_fix/BUG-024/mret_probe`): after a stepped mret to U mode dcsr.prv = 3 instead of 0, and after dret the U code runs in M mode (its ecall gives cause 11 instead of 8) |
+| Classification | RTL defect |
+| Confidence | FACT for the symptom; INFERENCE for the cause |
+| Severity | Medium: the debugger misses the first handler instruction; no effect without a debugger |
+| Proposed action | Fix RTL: enter Debug Mode also when the stepped instruction raises an exception. Fail before / pass after: t_rv32d_swp_debug. Trial on copied RTL, 2026-12-25: 43 of 43 tests PASS on profile 0; plan `docs/bug_fix/BUG-024/fix_plan.md` |
+| Conclusion | Real defect of the single-step function. The dpc after a stepped mret or sret was still wrong after this fix: BUG-033 |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_swp_debug, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Fail before, pass after: t_rv32d_debug_step_mode, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-030 A load of a line that its own hart modified and its L1 evicted ends in an access fault
+
+| Field | Value |
+|---|---|
+| ID | BUG-030 |
+| Title | After store, dirty L1 eviction and reload, the fabric grants the stale directory state M to the load; the HPDcache refuses it and the hart takes a load access fault (cause 5) on normal memory |
+| Level | block |
+| Found by | t_rv32d_dir_capacity, written for the code-coverage work, 2026-12-24 |
+| Testcase | t_rv32d_evicted_owner (minimal reproducer); also t_rv32d_dir_capacity and t_rv32d_swp_mmu; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_swpD_p0_a4/t_rv32d_dir_capacity`; coverage campaign `runs/20261224_covF_p0_a*/t_rv32d_evicted_owner` |
+| Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py` with test `t_rv32d_evicted_owner`, profile 0, seed 1 |
+| Symptom | mcause 5, mtval = the address of the load, no error response on any bus. The line stays unreadable for that hart until it is stored to again or another hart takes it |
+| Expected | REQ-MEM-008: a dirty L1 eviction may leave a stale-positive holder bit; base 10.2.2: a read miss completes with the data of the LLC, and with no other holder the grant is E |
+| Root-cause analysis | `rtl/common/vlsit/coherence/m_vlsit_riscv_coh_fabric.sv:1238` copies the recorded state into the grant when the requester is the only recorded holder, so a load gets M. `hpdcache_miss_handler.sv:373-376` accepts only S or E for a load and goes to MISS_REQ_OWN_ERROR. **Regression:** the defect in the fabric is older, but before commit `514147f` (BUG-008) every load after a store wrongly asked for M and accepted it. The one-line BUG-008 change made the loads correct and exposed this path. The 28 tests of that campaign never reloaded an evicted own line |
+| Evidence | Grant monitor on an unmodified build: request kind 1 and grant M at 277665 ns, load request at 284325 ns, grant M refused at 284455 ns (line 0x80226040). t_rv32d_evicted_owner: 20 refused grants. Trial builds on copied RTL: without the BUG-008 line the test passes; with E granted instead of the stale M it passes and no grant is refused |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Critical: a normal load of the own data faults after an ordinary cache eviction; every program whose data exceed the L1 can hit it. Present on `main` since `514147f` |
+| Proposed action | Fix RTL: grant E when the recorded state is M and the requester is the only holder; plan `docs/bug_fix/BUG-030/fix_plan.md`. Fail before / pass after: t_rv32d_evicted_owner |
+| Conclusion | Real defect, exposed by the BUG-008 fix; to be fixed before any use of `main` |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. The fabric grants E instead of a recorded M to a load of the only holder, in the shared and the pipe copy. t_rv32d_evicted_owner: `20261224_covF_p0_a1` FAIL, `20261225_bug030_p0_a1` PASS. Regression on the changed RTL, 41 tests, 2 harts: 38 of 41 PASS on profiles 0, 1 and 2 (`20261225_bug030_p0_a1`, `_p1_a1`, `_p2_a1`); t_rv32d_swp_csr, t_rv32d_swp_debug and t_rv32d_swp_illegal fail only on BUG-024 to BUG-027 and BUG-029. Lint of the rv32, rv64, pipe32 and pipe64 branches: same number of warnings, one message changed (fewer unused bits of `dtlb_pte_q`). Later regression with BUG-024 to BUG-029 also fixed: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-031 A load that hits the TLB ignores a cleared MXR bit
+
+| Field | Value |
+|---|---|
+| ID | BUG-031 |
+| Title | An execute-only page that entered the DTLB while mstatus.MXR = 1 stays readable after MXR is cleared |
+| Level | block |
+| Found by | Sv32 permission sweep written for the code-coverage work, 2026-12-24 |
+| Testcase | t_rv32d_swp_mmu, check CK-SMM-01; CFG-RV32-2 |
+| Seed | 1 |
+| Log | trial run with the BUG-030 fix, `C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/data/trial4/fixA/runs/r1/t_rv32d_swp_mmu/results.json`, slots 0x801009d0 and 0x80100a10; on the present RTL BUG-030 ends the test earlier |
+| Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py` with test `t_rv32d_swp_mmu`, profile 0, seed 1, after the BUG-030 fix |
+| Symptom | U-mode load of an execute-only user page with MXR = 0 returns data; expected cause 13 |
+| Expected | RISC-V Privileged ISA, supervisor chapter: changes of SUM and MXR take effect immediately, without SFENCE.VMA; with MXR = 0 only loads from readable pages succeed. REQ-XL-005 |
+| Root-cause analysis | `rtl/common/modified/cva6/core/cva6_mmu/cva6_mmu.sv:670`: the hit path of a load tests U/SUM and the address form but not R or X/MXR; the read permission is tested only in the page table walk (`cva6_ptw.sv`). The same code is in `rtl/pipe_profile`; it comes from upstream CVA6 |
+| Evidence | The two failing probes of page 7 (8 record words); the other 1930 of the 1938 record words of the test are right |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: loss of the execute-only protection until the TLB entry is replaced; only software that switches MXR is affected |
+| Proposed action | Fix RTL: repeat the read-permission test of the walk on a DTLB hit; plan `docs/bug_fix/BUG-030/fix_plan.md`, part 2. Fail before / pass after: t_rv32d_swp_mmu |
+| Conclusion | Real defect against the privileged ISA |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-25 |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. The load path tests R, or X with MXR, also on a DTLB hit, in the shared and the pipe copy. t_rv32d_swp_mmu: FAIL on the trial build with only the BUG-030 fix (see Log), `20261225_bug030_p0_a1` PASS. Regression on the changed RTL, 41 tests, 2 harts: 38 of 41 PASS on profiles 0, 1 and 2 (`20261225_bug030_p0_a1`, `_p1_a1`, `_p2_a1`); t_rv32d_swp_csr, t_rv32d_swp_debug and t_rv32d_swp_illegal fail only on BUG-024 to BUG-027 and BUG-029. Lint of the rv32, rv64, pipe32 and pipe64 branches: same number of warnings, one message changed (fewer unused bits of `dtlb_pte_q`). Later regression with BUG-024 to BUG-029 also fixed: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-032 AXI4-Lite manager BFM silently cuts scripts after 255 operations
+
+| Field | Value |
+|---|---|
+| ID | BUG-032 |
+| Title | `bfm_axil_mgr` stops reading its script at 255 operations without a message |
+| Level | tool |
+| Found by | t_rv32d_llc_window (272 operations) ended in the watchdog, 2026-12-24 |
+| Testcase | t_rv32d_llc_window; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261224_swpE_p0_a1/t_rv32d_llc_window`: the last access is operation 255 |
+| Reproduction | Run a test whose `axil_script.txt` has more than 255 lines on the BFM before the change |
+| Symptom | The remaining accesses are not issued and hart 0 waits for ever |
+| Expected | The BFM executes the complete script or stops the run with a message |
+| Root-cause analysis | `env/bfm/bfm_axil_mgr.sv:47` (commit b3d0539): loop condition `n_ops < 255`; arrays of 256 entries at `env/bfm/bfm_axil_mgr.sv:28` to `:31` |
+| Evidence | Failing run: the script has 273 lines. The last access is `R 50d8`, line 255; the DUT answers it at cycle 31896 (DECERR). All 132 writes and 121 reads that were issued have a response, so no request waits for the DUT. The BFM never raises ARVALID for line 256 (`R 50dc`). With the 1024-entry BFM the same test passes in `20261224_covF_p0_a1`, which still ran on the RTL without the BUG-030 fix. Longest script of the earlier tests is shorter than the limit, so no earlier result is affected |
+| Classification | Testbench defect |
+| Confidence | FACT |
+| Severity | Low: testbench only |
+| Proposed action | Update the BFM: 1024 entries, `$fatal` when a script is longer |
+| Conclusion | Testbench limit, no effect on earlier results |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-27 |
+| Resolution | Confirmed by the owner in chat as a testbench defect, 2026-12-27, recorded by the AI agent. `env/bfm/bfm_axil_mgr.sv`: 1024 entries, `$fatal` when a script is longer. t_rv32d_llc_window, profile 0, seed 1: `20261224_swpE_p0_a1` FAIL, `20261224_covF_p0_a1` PASS; also PASS on profiles 0, 1 and 2 in the 63-test regression on the present RTL (`20261227_c86ee47_p0_a1`, `_p1_a1`, `_p2_*`). Commit `610c948` |
+| Status | Closed |
+
+---
+
+### BUG-033 Single step over mret or sret saves the wrong dpc
+
+| Field | Value |
+|---|---|
+| ID | BUG-033 |
+| Title | After a single step over mret or sret, dpc = address of the xRET + 4 instead of the return target |
+| Level | block |
+| Found by | Directed test of a sub-agent for the code-coverage review, 2026-12-26 |
+| Testcase | t_rv32d_cvc_debug_xret, checks CK-CDX-03, -04, -05; CFG-RV32-2, profile 0 (also FAIL on profiles 1 and 2) |
+| Seed | 1 |
+| Log | `runs/20261226_cvc_p0_a1/t_rv32d_cvc_debug_xret/results.json`, first failing slot 0x80060028 |
+| Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py run t_rv32d_cvc_debug_xret --profile 0 --run-id rerun1` |
+| Symptom | All 7 cases (4 mret, 3 sret) store xRET + 4 in dpc: first case 0x80000370, expected 0x80000378. After resume the hart runs the instructions behind the xRET in the new mode. dcsr.prv and dcsr.cause are correct |
+| Expected | REQ-DBG-001; RISC-V Debug 0.13.2, single step and dpc: dpc holds the address of the next instruction to be executed |
+| Root-cause analysis | `rtl/common/modified/cva6/core/csr_regfile.sv:2363` tests `eret_o`, which is still at its default 0 there: mret and sret assign it later in the same block (`:2440`, `:2464`). The branch that loads the return target never runs. The pipe copy has the same code (`:2560`). The code was the same before the BUG-029 fix |
+| Evidence | Run above. t_rv32d_debug_step_mode of BUG-029 did not see it, because its mret returns to the next address |
+| Classification | RTL defect |
+| Confidence | FACT: simulated, and the order of the assignments is read in the source |
+| Severity | Medium: wrong result in a debugger, no effect without single step |
+| Proposed action | Fix RTL: test `mret` and `sret` instead of `eret_o`. Trial on copied RTL: 63 of 63 tests PASS on profile 0. Plan `docs/bug_fix/BUG-034/fix_plan.md` |
+| Conclusion | Real defect; the BUG-029 fix corrected the mode but not the address |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-26 |
+| Resolution | Plan approved by the owner in chat, 2026-12-26, recorded by the AI agent. Fail before, pass after: t_rv32d_cvc_debug_xret, `20261226_cvc_p0_a1` FAIL, `20261226_bug034_p0_a1` PASS. Regression on the fixed RTL, 63 tests, 2 harts, seed 1: 63 of 63 PASS on profile 0 (`20261226_bug034_p0_a1`), profile 1 (`20261226_bug034_p1_a1` to `_a5`, `20261226_bug034r_p1_a1`, `20261226_bug034s2_p1_a1`) and profile 2 (`20261226_bug034_p2_a1` to `_a3`). Repeats are for tests that the runner stopped for low memory. Six of the 63 programs were generated again from their current sources and pass on the three profiles (`20261226_bug034g_p0_a1`, `_p1_a1`, `_p2_a1`). Lint of four branches: 0 errors, no new message caused by the fix (`docs/bug_fix/BUG-034/fix_plan.md`). Lint matrix and port audit PASS (`20261226_bug034_static`). Pipe profile, 32-bit, 2 harts, PIPE 0: ASID-SW and ASID-BACK with non-global pages, TC-01 to TC-10 and PMP-NAPOT PASS. ASID-BACK is no proof for BUG-001b: it also passes with the original arbiter, so it no longer reaches that case. BUG-001b and BUG-034 are proven absent in the arbiter by formal (N = 2, 3, 5; `docs/bug_fix/BUG-034/formal/results.json`); the original arbiter and the BUG-001b version fail one property each. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts and 64-bit simulation, synthesis. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Status | Closed |
+
+---
+
+### BUG-034 FENCE.I never completes when it blocks a waiting younger load
+
+| Field | Value |
+|---|---|
+| ID | BUG-034 |
+| Title | The HPDcache arbiter keeps waiting for a load that FENCE.I has blocked; the hart stops for ever |
+| Level | block |
+| Found by | Directed tests of a sub-agent for the code-coverage review, 2026-12-26 |
+| Testcase | t_rv32d_cvl_fencei_younger_load (one hart), t_rv32d_cvl_fencei_storm, t_rv32d_cvl_probe_race; CFG-RV32-2, profile 0. The first test also hangs on profiles 1 and 2 |
+| Seed | 1 |
+| Log | `runs/20261226_cvl_p0_a1/t_rv32d_cvl_fencei_younger_load/results.json`; the other two tests are in the same run folder; the watchdog ends each run |
+| Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py run t_rv32d_cvl_fencei_younger_load --profile 0 --run-id rerun1` |
+| Symptom | A FENCE.I with misses in flight and younger loads behind it never retires. No bus error is involved. Hart 0, hart 1 or both stop |
+| Expected | REQ-MEM-018: FENCE.I completes or takes cause 24. REQ-MEM-020: no circular wait |
+| Root-cause analysis | 1. A younger load waits at port 1 and `rtl/common/modified/hpdcache/rtl/src/common/hpdcache_fxarb.sv` stores its grant. 2. FENCE.I masks the load (`rtl/rv32_profile/hpdcache/hpdcache.sv:580`). 3. `gnt_o = wait_q ? (gnt_q & req_i) : gnt` becomes 0. 4. `ready` needs a granted request (`rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv:1398`), so `wait_q` never clears and the FENCE.I request on port 3 gets no grant. The `gnt_q & req_i` term is the BUG-001b fix (commit `801b224`, DEC-049) |
+| Evidence | Monitor on copied present RTL, `docs/bug_fix/BUG-034/observation/obs_present_rtl.txt`: in all four hangs held = 00010, req = 01000, gnt_o = 00000, ready = 0 for 2000 clocks |
+| Classification | RTL defect |
+| Confidence | FACT: simulated and observed inside the arbiter. That the BUG-001b fix introduced it is read in the source, not simulated |
+| Severity | Critical: ordinary software that uses FENCE.I can stop a hart; only reset recovers it. The shared file is also used by the 64-bit and pipe profiles, not simulated there |
+| Proposed action | Fix RTL: choose again when the holder of the grant has withdrawn. Trial on copied RTL: 63 of 63 tests PASS on profile 0. Plan `docs/bug_fix/BUG-034/fix_plan.md` |
+| Conclusion | Real deadlock, side effect of an earlier fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-26 |
+| Resolution | Plan approved by the owner in chat, 2026-12-26, recorded by the AI agent. Fail before, pass after: t_rv32d_cvl_fencei_younger_load, t_rv32d_cvl_fencei_storm and t_rv32d_cvl_probe_race, `20261226_cvl_p0_a1` FAIL, `20261226_bug034_p0_a1` PASS. HDS 0.52 and RV32 HDS 0.23 describe the new behavior. Regression on the fixed RTL, 63 tests, 2 harts, seed 1: 63 of 63 PASS on profile 0 (`20261226_bug034_p0_a1`), profile 1 (`20261226_bug034_p1_a1` to `_a5`, `20261226_bug034r_p1_a1`, `20261226_bug034s2_p1_a1`) and profile 2 (`20261226_bug034_p2_a1` to `_a3`). Repeats are for tests that the runner stopped for low memory. Six of the 63 programs were generated again from their current sources and pass on the three profiles (`20261226_bug034g_p0_a1`, `_p1_a1`, `_p2_a1`). Lint of four branches: 0 errors, no new message caused by the fix (`docs/bug_fix/BUG-034/fix_plan.md`). Lint matrix and port audit PASS (`20261226_bug034_static`). Pipe profile, 32-bit, 2 harts, PIPE 0: ASID-SW and ASID-BACK with non-global pages, TC-01 to TC-10 and PMP-NAPOT PASS. ASID-BACK is no proof for BUG-001b: it also passes with the original arbiter, so it no longer reaches that case. BUG-001b and BUG-034 are proven absent in the arbiter by formal (N = 2, 3, 5; `docs/bug_fix/BUG-034/formal/results.json`); the original arbiter and the BUG-001b version fail one property each. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts and 64-bit simulation, synthesis. Commits `009dae1` (RTL) and `610c948` (tests, records) |
 | Status | Closed |
 
 ---
