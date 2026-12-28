@@ -4,8 +4,8 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 28 |
-| Date | 2026-12-27 |
+| Version | 29 |
+| Date | 2026-12-28 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
 | Companion documents | `docs/00_plan/verification_plan.md`, `docs/00_plan/vplan.csv`, `tests/testlist.yaml`, `docs/02_env/` run records |
@@ -58,17 +58,18 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-032 | AXI4-Lite manager BFM silently cuts scripts after 255 operations | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-033 | Single step over mret or sret saves the wrong dpc | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-034 | FENCE.I never completes when it blocks a waiting younger load | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-035 | Assertion a_dbg_mode reports a failure for each Debug Mode entry by single step | Low | Testbench defect | Update document | Pending | Open |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 34 |
+| Bugs | 35 |
 | Critical | 3 |
 | High | 2 |
 | Medium | 11 |
-| Low | 18 |
-| Pending confirmation | 0 |
+| Low | 19 |
+| Pending confirmation | 1 |
 | Engineer confirmed | 34 |
 | Closed | 34 |
 
@@ -881,7 +882,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | Project owner (user), chat decision |
 | Date | 2026-12-25 |
-| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_debug_step_store, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records) |
+| Resolution | Plan approved by the owner in chat, 2026-12-25, recorded by the AI agent. Fail before, pass after: t_rv32d_debug_step_store, `20261225_bug024_before2_p0_a1` FAIL, `20261225_bug024r_p0_a1` PASS. Regression on the fixed RTL, 43 tests, 2 harts, seed 1: 43 of 43 PASS on profiles 0, 1 and 2 (`20261225_bug024r_p0_a1`/`_a2`, `20261225_bug024_p1_a1`, `20261225_bug024_p2_a1`/`_a2`; an `_a2` run repeats tests that the runner stopped in `_a1` for low memory). Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, one new message (unused parameter `MSTATUSH_MBE`). Pipe profile, 32-bit, 2 harts, PIPE 0: general suite 13 of 13 PASS, no test aimed at this bug. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts, 64-bit simulation, PIPE 1 to 3. Commits `009dae1` (RTL) and `610c948` (tests, records). Supplement, 2026-12-28, plan approved by the owner in chat: the corrected assertion checks only that the store is not lost, no longer that commit and flush coincide only in a single step. New assertion `store_commit_flush_only_in_step` in `rtl/common/modified/cva6/core/cva6.sv:2259` and `rtl/pipe_profile/common/modified/cva6/core/cva6.sv:2362`, simulation only, no logic change. Lint of the rv32, rv64, pipe32 and pipe64 branches: 0 errors, no new message (`docs/bug_fix/BUG-028/lint_after_*.log`, local files, not in git). PASS on profile 0, 2 harts, seed 1: t_rv32d_debug_step_store, t_rv32d_swp_debug and t_rv32d_smoke (`20261228_b028_rv32_t1`); t_rv32d_debug_step_store with the 32-bit pipe RTL, PIPE 0 (`20261228_b028_pipe_t1`). Deliberate fault on a scratch copy (step flag held at 0, `docs/bug_fix/BUG-028/assert_check.py`): the assertion stops the simulation in both RTL sets (`20261228_b028_rv32_mut_t1`, `20261228_b028_pipe_mut_t1`); the same binaries without the fault PASS (`20261228_b028_rv32_ctl_t1`, `20261228_b028_pipe_ctl_t1`). Not run for the supplement: the other tests, profiles 1 and 2, 4 harts, 64-bit simulation, PIPE 1 to 3. Supplement commit `01a874f` |
 | Status | Closed |
 
 ---
@@ -1057,6 +1058,35 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-26 |
 | Resolution | Plan approved by the owner in chat, 2026-12-26, recorded by the AI agent. Fail before, pass after: t_rv32d_cvl_fencei_younger_load, t_rv32d_cvl_fencei_storm and t_rv32d_cvl_probe_race, `20261226_cvl_p0_a1` FAIL, `20261226_bug034_p0_a1` PASS. HDS 0.52 and RV32 HDS 0.23 describe the new behavior. Regression on the fixed RTL, 63 tests, 2 harts, seed 1: 63 of 63 PASS on profile 0 (`20261226_bug034_p0_a1`), profile 1 (`20261226_bug034_p1_a1` to `_a5`, `20261226_bug034r_p1_a1`, `20261226_bug034s2_p1_a1`) and profile 2 (`20261226_bug034_p2_a1` to `_a3`). Repeats are for tests that the runner stopped for low memory. Six of the 63 programs were generated again from their current sources and pass on the three profiles (`20261226_bug034g_p0_a1`, `_p1_a1`, `_p2_a1`). Lint of four branches: 0 errors, no new message caused by the fix (`docs/bug_fix/BUG-034/fix_plan.md`). Lint matrix and port audit PASS (`20261226_bug034_static`). Pipe profile, 32-bit, 2 harts, PIPE 0: ASID-SW and ASID-BACK with non-global pages, TC-01 to TC-10 and PMP-NAPOT PASS. ASID-BACK is no proof for BUG-001b: it also passes with the original arbiter, so it no longer reaches that case. BUG-001b and BUG-034 are proven absent in the arbiter by formal (N = 2, 3, 5; `docs/bug_fix/BUG-034/formal/results.json`); the original arbiter and the BUG-001b version fail one property each. Regression repeated on the present RTL (HEAD `c86ee47`, which changed `load_unit.sv` after the builds of 2026-12-26, plus the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034): 63 of 63 PASS on profile 0 (`20261227_c86ee47_p0_a1`), profile 1 (`20261227_c86ee47_p1_a1`) and profile 2 (`20261227_c86ee47_p2_a1`, `_a2`, `20261227_c86ee47r_p2_a4`), 2 harts, seed 1; the other attempts were stopped by the runner for low memory. Lint of the four branches: no new message. Lint matrix and port audit PASS (`20261227_c86ee47_static2`), after two accepted waivers of `load_unit.sv` were moved to their new line numbers (686 to 747, 691 to 752). Not run: 4 harts and 64-bit simulation, synthesis. Commits `009dae1` (RTL) and `610c948` (tests, records) |
 | Status | Closed |
+
+---
+
+### BUG-035 Assertion a_dbg_mode reports a failure for each Debug Mode entry by single step
+
+| Field | Value |
+|---|---|
+| ID | BUG-035 |
+| Title | The testbench assertion accepts only an entry caused by the external debug request; the message does not change the verdict |
+| Level | block |
+| Found by | Log review of the BUG-028 supplement runs, 2026-12-28 |
+| Testcase | t_rv32d_debug_step_store, t_rv32d_debug_step_mode, t_rv32d_swp_debug, t_rv32d_cvc_debug_dcsr, t_rv32d_cvc_debug_xret; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20261228_b028_rv32_t1/t_rv32d_debug_step_store/sim.log:3`, `ASSERTION a_dbg_mode FAILED` |
+| Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py run t_rv32d_debug_step_store --profile 0 --run-id rerun1` |
+| Symptom | One failure message for each stepped entry, but the verdict is PASS |
+| Expected | RISC-V Debug Specification 0.13.2: with dcsr.step = 1 the hart enters Debug Mode again after one instruction, without an external request. REQ-DBG-001 |
+| Root-cause analysis | 1. `env/assertions/sva_top_bind.sv:140` accepts an entry only after `i_hart_debug_req` of this hart; `:143` clears the stored request when the hart leaves Debug Mode, so the entry after a step has none. 2. `scripts/evaluate_run.py:140` reads an assertion record only when the test lists that assertion; these five tests do not list it |
+| Evidence | `runs/20261227_c86ee47_p0_a1`, 63 tests: only these five tests report a failure of `a_dbg_mode` (4 of 5, 4 of 5, 15 of 16, 5 of 6 and 14 of 15 entries, in the order of the Testcase row). The only other failing record is `a_boot_hi_zero` in t_rv32d_boot_addr_hi_nonzero, a test that drives a nonzero high boot address |
+| Classification | Testbench defect |
+| Confidence | FACT for the messages and the counts; the cause is read from the source |
+| Severity | Low: no effect on the RTL. The checks of the five tests on dpc, dcsr and memory are separate and PASS. Risk: a failure of an assertion that a test does not list is not seen in the verdict |
+| Proposed action | Update document (testbench): accept an entry while a step is pending, and let the evaluator report FAIL for each failing assertion that the test does not expect. Then run the five tests, t_rv32d_debug_halt and t_rv32d_boot_addr_hi_nonzero |
+| Conclusion | False message of the testbench; no sign of an RTL defect |
+| Engineer Confirmation | Pending |
+| Engineer | |
+| Date | |
+| Resolution | |
+| Status | Open |
 
 ---
 
