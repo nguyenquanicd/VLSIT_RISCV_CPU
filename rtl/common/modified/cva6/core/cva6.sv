@@ -2250,6 +2250,13 @@ module cva6
     assert (!(CVA6Cfg.SuperscalarEn && CVA6Cfg.EnableAccelerator))
     else $fatal(1, "Accelerator is not supported by superscalar pipeline");
   end
+
+  // The store buffer accepts a commit in the clock of a flush (BUG-028). Only a single step may cause this case.
+  store_commit_flush_only_in_step :
+  assert property (@(posedge clk_i) disable iff (!rst_ni)
+                   flush_ctrl_ex && lsu_commit_commit_ex && !(ExternalCmo && cmo_entry_valid_o) |->
+                   single_step_csr_commit || single_step_acc_commit)
+  else $error("[Commit] A store commits in the clock of a flush outside a single step");
   //pragma translate_on
 
 endmodule  // ariane
