@@ -157,6 +157,18 @@
 },
 {
 "file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
+"line": 153,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
+"line": 244,
+"point": "elsif",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
 "line": 283,
 "point": "if",
 "disposition": "reachable or not proven"
@@ -1099,61 +1111,61 @@
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 328,
+"line": 378,
 "point": "case",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 330,
+"line": 380,
 "point": "else",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 512,
+"line": 562,
 "point": "if",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 597,
+"line": 658,
 "point": "if",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 599,
+"line": 660,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 603,
+"line": 664,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 607,
+"line": 668,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 610,
+"line": 671,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 656,
+"line": 717,
 "point": "case",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
-"line": 659,
+"line": 720,
 "point": "case",
 "disposition": "reachable or not proven"
 },
@@ -1526,6 +1538,12 @@
 {
 "file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
 "line": 1141,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
+"line": 1166,
 "point": "if",
 "disposition": "reachable or not proven"
 },
@@ -2539,7 +2557,25 @@
 },
 {
 "file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
+"line": 71,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
 "line": 72,
+"point": "if",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
+"line": 72,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
+"line": 90,
 "point": "else",
 "disposition": "reachable or not proven"
 },
