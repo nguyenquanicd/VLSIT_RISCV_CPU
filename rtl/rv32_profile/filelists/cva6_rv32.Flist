@@ -145,7 +145,7 @@ ${VLSIT_RISCV_ROOT}/rtl/common/modified/cva6/core/controller.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/zcmt_decoder.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/csr_buffer.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/modified/cva6/core/csr_regfile.sv
-${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/trigger_module.sv
+${VLSIT_RISCV_ROOT}/rtl/common/modified/cva6/core/trigger_module.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/modified/cva6/core/decoder.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/modified/cva6/core/ex_stage.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/instr_realign.sv

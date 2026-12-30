@@ -86,7 +86,7 @@ ${VLSIT_RISCV_ROOT}/rtl/common/third_party/culsans_cva6_pinned/vendor/openhwgrou
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/culsans_cva6_pinned/vendor/openhwgroup/cvfpu/src/fpu_div_sqrt_mvp/hdl/preprocess_mvp.sv
 
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/include/config_pkg.sv
-${VLSIT_RISCV_ROOT}/rtl/rv32_profile/cva6/cv32a6_imafc_sv32_hpdcache_wb_config_pkg.sv
+${VLSIT_RISCV_ROOT}/rtl/pipe_profile/cva6/cv32a6_imafc_sv32_hpdcache_wb_config_pkg.sv
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/include/riscv_pkg.sv
 // Note: depends on fpnew_pkg, above
 ${VLSIT_RISCV_ROOT}/rtl/common/third_party/cva6/core/include/ariane_pkg.sv

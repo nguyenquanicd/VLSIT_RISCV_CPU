@@ -27,6 +27,8 @@
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-030/031: retain FENCE.I through coherent clean completion and precise fault.
 // Change: Distinguish cause 24 from DEBUG_REQUEST; allow cause-24 delegation and normal trap CSRs.
+// 2026-12-30 - VLSI Technology page:
+// Debug Mode entry by a trigger reports dcsr.cause = 2; tinfo lists only the trigger types that are built.
 module csr_regfile
   import ariane_pkg::*;
 #(
@@ -373,6 +375,15 @@ module csr_regfile
   logic [CVA6Cfg.XLEN-1:0] tdata2_from_tm;
   logic [CVA6Cfg.XLEN-1:0] tdata2_to_tm;
   logic [CVA6Cfg.XLEN-1:0] tdata3_from_tm;
+  // tinfo: version 1 (Sdtrig 1.0) and the trigger types that are built
+  localparam logic [31:0] TinfoValue = {
+    8'd1, 8'd0, 1'b1, 8'd0, CVA6Cfg.SdtrigMcontrol6, CVA6Cfg.SdtrigEtrigger, CVA6Cfg.SdtrigItrigger, CVA6Cfg.SdtrigIcount, 3'd0
+  };
+  // Internal cause of a trigger with action 1, the same value as in trigger_module.sv; dcsr.cause = 2
+  localparam logic [4:0] TriggerDebugRequest = 5'd25;
+  localparam logic [2:0] CauseTrigger = 3'h2;
+  logic trigger_halt;
+  assign trigger_halt = CVA6Cfg.Sdtrig && (ex_i.cause == CVA6Cfg.XLEN'(TriggerDebugRequest));
   logic [CVA6Cfg.XLEN-1:0] tdata3_to_tm;
   logic [CVA6Cfg.XLEN-1:0] tselect_to_tm;
   logic [CVA6Cfg.XLEN-1:0] tselect_from_tm;
@@ -506,9 +517,7 @@ module csr_regfile
         else read_access_exception = 1'b1;
         riscv::CSR_TINFO: begin
           if (CVA6Cfg.Sdtrig) begin
-            csr_rdata = {
-              {CVA6Cfg.XLEN - 32{1'b0}}, 8'h1, 8'h0, 16'b1000_0000_0111_1000
-            };  // trigger info:icount = 3, itrigger = 4, etrigger = 5, mcontrol6 = 6, disable = 15
+            csr_rdata = CVA6Cfg.XLEN'(TinfoValue);
           end else begin
             read_access_exception = 1'b1;
           end
@@ -2143,7 +2152,7 @@ module csr_regfile
       endcase
     end
     trap_taken = ex_i.valid && !ebreak_to_debug &&
-                 (!CVA6Cfg.DebugEn || (!debug_mode_q && (ex_i.cause != riscv::DEBUG_REQUEST || maintenance_fault_i)));
+                 (!CVA6Cfg.DebugEn || (!debug_mode_q && ((ex_i.cause != riscv::DEBUG_REQUEST && !trigger_halt) || maintenance_fault_i)));
     // Exception is taken and we are not in debug mode
     // exceptions in debug mode don't update any fields
     if (trap_taken) begin
@@ -2331,7 +2340,7 @@ module csr_regfile
       end
 
       // we've got a debug request
-      if (ex_i.valid && ex_i.cause == riscv::DEBUG_REQUEST && !maintenance_fault_i) begin
+      if (ex_i.valid && (ex_i.cause == riscv::DEBUG_REQUEST || trigger_halt) && !maintenance_fault_i) begin
         dcsr_d.prv = priv_lvl_o;
         dcsr_d.v = (!CVA6Cfg.RVH) ? 1'b0 : v_q;
         // save the PC
@@ -2340,8 +2349,8 @@ module csr_regfile
         debug_mode_d = 1'b1;
         // jump to the base address
         set_debug_pc_o = 1'b1;
-        // save the cause as external debug request
-        dcsr_d.cause = ariane_pkg::CauseRequest;
+        // save the cause: trigger or external debug request
+        dcsr_d.cause = trigger_halt ? CauseTrigger : ariane_pkg::CauseRequest;
       end
 
       // single step enable and we just retired an instruction or took its trap (BUG-029)
