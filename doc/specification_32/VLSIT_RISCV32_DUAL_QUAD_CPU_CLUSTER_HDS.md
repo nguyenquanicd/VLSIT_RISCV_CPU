@@ -26,6 +26,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.14, 2026-12-01.** Section 8.4.15 describes S2, S5, S7 and S11 in full (path, change, reason, cost); Section 14.2 lists the corrective changes BUG-001a (TLB multiple-hit assertion, verification only) and BUG-001b (HPDcache fixed-arbiter grant, REF-001 DEC-049 and Section 14.9); the timing reports are consolidated in `project_support/reports/RV32_TIMING_REPORT.md`.
 
+**Revision 0.24, 2026-12-30.** Hardware triggers (`Sdtrig` = 1) in `rtl/rv32_profile`: six rows of the configuration table in Section 8.2 change, and `t_rv32d_swp_csr` checks the trigger CSRs instead of an illegal instruction. The store unit keeps a store that is directly before a store that matches a trigger. The pipeline profile (`rtl/pipe_profile`) has its own configuration package and keeps `Sdtrig` = 0, because option G10 requires it.
+
 **Revision 0.23, 2026-12-26.** The file table entry of `hpdcache_fxarb.sv` follows the correction of BUG-034 (REF-001 Section 14.9 and DEC-049).
 
 **Revision 0.22, 2026-12-03.** Sections 8.4.28 and 8.4.29 add the timing options `PARA_TIMING_G23` (LLC internal handshakes: tag-store blocking from the look-ahead index, registers on refill->merge, the miss path and AW/AR), `PARA_TIMING_G23R` (spill register on the LLC R channel, with G7) and `PARA_TIMING_G8B` (probe admission without the stage-0 accept), with Figures 8.4-AD and 8.4-AE; 8.4.1, 8.4.2, 8.4.17 and 8.4.18 updated.
@@ -367,19 +369,19 @@ The table below lists every field of `cva6_cfg` as it resolves in each package. 
 | CachedRegionLength | 1024'({64'h40000000}) | 1024'({64'h40000000}) | Same |  |
 | MaxOutstandingStores | 7 | 7 | Same |  |
 | DebugEn | 1 | 1 | Same |  |
-| Sdtrig | 0 | 0 | Same |  |
-| SdtrigMcontrol6 | 0 | 0 | Same |  |
-| SdtrigMcontrol6ExecAddr | 0 | 0 | Same |  |
+| Sdtrig | 0 | 1 | Changed | Four hardware triggers for an external debugger (030_RISCV_Debug TBD-005). |
+| SdtrigMcontrol6 | 0 | 1 | Changed | Trigger type 6 (address match). |
+| SdtrigMcontrol6ExecAddr | 0 | 1 | Changed | Hardware breakpoint. |
 | SdtrigMcontrol6ExecData | 0 | 0 | Same |  |
-| SdtrigMcontrol6Store | 0 | 0 | Same |  |
-| SdtrigMcontrol6LoadAddr | 0 | 0 | Same |  |
+| SdtrigMcontrol6Store | 0 | 1 | Changed | Watchpoint on the store address; no data match. |
+| SdtrigMcontrol6LoadAddr | 0 | 1 | Changed | Watchpoint on the load address. |
 | SdtrigMcontrol6LoadData | 0 | 0 | Same |  |
 | SdtrigIcount | 0 | 0 | Same |  |
 | SdtrigEtrigger | 0 | 0 | Same |  |
 | SdtrigItrigger | 0 | 0 | Same |  |
 | SdtrigNrTriggers | 4 | 4 | Same |  |
 | SdtrigTriggerChaining | 0 | 0 | Same |  |
-| SdtrigSupportedActions | 2'b01 | 2'b01 | Same |  |
+| SdtrigSupportedActions | 2'b01 | 2'b11 | Changed | Action 0 (breakpoint exception) and action 1 (enter Debug Mode, dcsr.cause 2; needs dmode = 1). |
 | SdtrigSupportedMatch | 10'b00_0000_0001 | 10'b00_0000_0001 | Same |  |
 | SdtrigSupportTextra | 0 | 0 | Same |  |
 | AxiBurstWriteEn | 0 | 0 | Same |  |

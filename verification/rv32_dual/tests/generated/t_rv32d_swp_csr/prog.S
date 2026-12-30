@@ -200,7 +200,7 @@ hart0_main:
         la t0, swp_trap
         csrw mtvec, t0
         li t0, 0x80060000
-        li t1, 1976
+        li t1, 2084
 swp_zero:
         sw zero, 0(t0)
         addi t0, t0, 4
@@ -959,7 +959,7 @@ next_100:
         li s5, 0
         .align 2
 site_101:
-        csrr a0, 0x7a0
+        csrr a0, 0x7a3
         .align 2
 next_102:
         addi s8, s8, 16
@@ -967,7 +967,7 @@ next_102:
         li s5, 0
         .align 2
 site_103:
-        csrw 0x7a0, zero
+        csrw 0x7a3, zero
         .align 2
 next_104:
         addi s8, s8, 16
@@ -975,7 +975,7 @@ next_104:
         li s5, 0
         .align 2
 site_105:
-        csrr a0, 0x7a1
+        csrr a0, 0x7b0
         .align 2
 next_106:
         addi s8, s8, 16
@@ -983,7 +983,7 @@ next_106:
         li s5, 0
         .align 2
 site_107:
-        csrw 0x7a1, zero
+        csrw 0x7b0, zero
         .align 2
 next_108:
         addi s8, s8, 16
@@ -991,7 +991,7 @@ next_108:
         li s5, 0
         .align 2
 site_109:
-        csrr a0, 0x7a2
+        csrr a0, 0x7b1
         .align 2
 next_110:
         addi s8, s8, 16
@@ -999,7 +999,7 @@ next_110:
         li s5, 0
         .align 2
 site_111:
-        csrw 0x7a2, zero
+        csrw 0x7b1, zero
         .align 2
 next_112:
         addi s8, s8, 16
@@ -1007,7 +1007,7 @@ next_112:
         li s5, 0
         .align 2
 site_113:
-        csrr a0, 0x7a3
+        csrr a0, 0x7b2
         .align 2
 next_114:
         addi s8, s8, 16
@@ -1015,7 +1015,7 @@ next_114:
         li s5, 0
         .align 2
 site_115:
-        csrw 0x7a3, zero
+        csrw 0x7b2, zero
         .align 2
 next_116:
         addi s8, s8, 16
@@ -1023,7 +1023,7 @@ next_116:
         li s5, 0
         .align 2
 site_117:
-        csrr a0, 0x7b0
+        csrr a0, 0x7b3
         .align 2
 next_118:
         addi s8, s8, 16
@@ -1031,7 +1031,7 @@ next_118:
         li s5, 0
         .align 2
 site_119:
-        csrw 0x7b0, zero
+        csrw 0x7b3, zero
         .align 2
 next_120:
         addi s8, s8, 16
@@ -1039,7 +1039,7 @@ next_120:
         li s5, 0
         .align 2
 site_121:
-        csrr a0, 0x7b1
+        csrr a0, 0xE12
         .align 2
 next_122:
         addi s8, s8, 16
@@ -1047,7 +1047,7 @@ next_122:
         li s5, 0
         .align 2
 site_123:
-        csrw 0x7b1, zero
+        csrr a0, 0x3FF
         .align 2
 next_124:
         addi s8, s8, 16
@@ -1055,7 +1055,7 @@ next_124:
         li s5, 0
         .align 2
 site_125:
-        csrr a0, 0x7b2
+        csrw 0x3FF, zero
         .align 2
 next_126:
         addi s8, s8, 16
@@ -1063,7 +1063,7 @@ next_126:
         li s5, 0
         .align 2
 site_127:
-        csrw 0x7b2, zero
+        csrr a0, 0x7C2
         .align 2
 next_128:
         addi s8, s8, 16
@@ -1071,7 +1071,7 @@ next_128:
         li s5, 0
         .align 2
 site_129:
-        csrr a0, 0x7b3
+        csrw 0x7C2, zero
         .align 2
 next_130:
         addi s8, s8, 16
@@ -1079,7 +1079,7 @@ next_130:
         li s5, 0
         .align 2
 site_131:
-        csrw 0x7b3, zero
+        csrw mvendorid, zero
         .align 2
 next_132:
         addi s8, s8, 16
@@ -1087,7 +1087,7 @@ next_132:
         li s5, 0
         .align 2
 site_133:
-        csrr a0, 0x7A4
+        csrw marchid, zero
         .align 2
 next_134:
         addi s8, s8, 16
@@ -1095,7 +1095,7 @@ next_134:
         li s5, 0
         .align 2
 site_135:
-        csrr a0, 0xE12
+        csrw mimpid, zero
         .align 2
 next_136:
         addi s8, s8, 16
@@ -1103,7 +1103,7 @@ next_136:
         li s5, 0
         .align 2
 site_137:
-        csrr a0, 0x3FF
+        csrw mhartid, zero
         .align 2
 next_138:
         addi s8, s8, 16
@@ -1111,7 +1111,7 @@ next_138:
         li s5, 0
         .align 2
 site_139:
-        csrw 0x3FF, zero
+        csrw cycle, zero
         .align 2
 next_140:
         addi s8, s8, 16
@@ -1119,7 +1119,7 @@ next_140:
         li s5, 0
         .align 2
 site_141:
-        csrr a0, 0x7C2
+        csrw instret, zero
         .align 2
 next_142:
         addi s8, s8, 16
@@ -1127,7 +1127,7 @@ next_142:
         li s5, 0
         .align 2
 site_143:
-        csrw 0x7C2, zero
+        csrw time, zero
         .align 2
 next_144:
         addi s8, s8, 16
@@ -1135,7 +1135,7 @@ next_144:
         li s5, 0
         .align 2
 site_145:
-        csrw mvendorid, zero
+        csrw cycleh, zero
         .align 2
 next_146:
         addi s8, s8, 16
@@ -1143,7 +1143,7 @@ next_146:
         li s5, 0
         .align 2
 site_147:
-        csrw marchid, zero
+        csrw hpmcounter3, zero
         .align 2
 next_148:
         addi s8, s8, 16
@@ -1151,65 +1151,152 @@ next_148:
         li s5, 0
         .align 2
 site_149:
-        csrw mimpid, zero
-        .align 2
-next_150:
-        addi s8, s8, 16
-        la s6, next_152
-        li s5, 0
-        .align 2
-site_151:
-        csrw mhartid, zero
-        .align 2
-next_152:
-        addi s8, s8, 16
-        la s6, next_154
-        li s5, 0
-        .align 2
-site_153:
-        csrw cycle, zero
-        .align 2
-next_154:
-        addi s8, s8, 16
-        la s6, next_156
-        li s5, 0
-        .align 2
-site_155:
-        csrw instret, zero
-        .align 2
-next_156:
-        addi s8, s8, 16
-        la s6, next_158
-        li s5, 0
-        .align 2
-site_157:
-        csrw time, zero
-        .align 2
-next_158:
-        addi s8, s8, 16
-        la s6, next_160
-        li s5, 0
-        .align 2
-site_159:
-        csrw cycleh, zero
-        .align 2
-next_160:
-        addi s8, s8, 16
-        la s6, next_162
-        li s5, 0
-        .align 2
-site_161:
-        csrw hpmcounter3, zero
-        .align 2
-next_162:
-        addi s8, s8, 16
-        la s6, next_164
-        li s5, 0
-        .align 2
-site_163:
         csrw hpmcounter31h, zero
         .align 2
-next_164:
+next_150:
+        li a1, -1
+        csrw 0x7A0, a1
+        csrr a0, 0x7A0
+        sltiu a0, a0, 4
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A0, a1
+        csrr a0, 0x7A0
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0xa5a5a5a0
+        csrw 0x7A2, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrr a0, 0x7A4
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x68001000
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x1
+        csrw 0x7A0, a1
+        csrr a0, 0x7A0
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0xa5a5a5a1
+        csrw 0x7A2, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrr a0, 0x7A4
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x68001000
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x2
+        csrw 0x7A0, a1
+        csrr a0, 0x7A0
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0xa5a5a5a2
+        csrw 0x7A2, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrr a0, 0x7A4
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x68001000
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x3
+        csrw 0x7A0, a1
+        csrr a0, 0x7A0
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0xa5a5a5a3
+        csrw 0x7A2, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrr a0, 0x7A4
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x68001000
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0x0
+        csrw 0x7A1, a1
+        csrr a0, 0x7A1
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        li a1, 0
+        csrw 0x7A0, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrw 0x7A2, zero
+        li a1, 1
+        csrw 0x7A0, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrw 0x7A2, zero
+        li a1, 2
+        csrw 0x7A0, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrw 0x7A2, zero
+        li a1, 3
+        csrw 0x7A0, a1
+        csrr a0, 0x7A2
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        csrw 0x7A2, zero
+        csrw 0x7A0, zero
         li a1, 5
         csrw mcountinhibit, a1
         csrr a0, mcountinhibit
@@ -1766,20 +1853,76 @@ next_164:
         csrw pmpcfg0, t0
         csrw mcounteren, zero
         csrw scounteren, zero
-        la t0, mode_165
+        la t0, mode_151
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_165:
+mode_151:
+        addi s8, s8, 16
+        la s6, next_153
+        li s5, 1
+        .align 2
+site_152:
+        csrr a0, mstatus
+        .align 2
+next_153:
+        addi s8, s8, 16
+        la s6, next_155
+        li s5, 1
+        .align 2
+site_154:
+        csrr a0, mhartid
+        .align 2
+next_155:
+        addi s8, s8, 16
+        la s6, next_157
+        li s5, 1
+        .align 2
+site_156:
+        csrr a0, mepc
+        .align 2
+next_157:
+        addi s8, s8, 16
+        la s6, next_159
+        li s5, 1
+        .align 2
+site_158:
+        csrr a0, pmpcfg0
+        .align 2
+next_159:
+        addi s8, s8, 16
+        la s6, next_161
+        li s5, 1
+        .align 2
+site_160:
+        csrr a0, mcounteren
+        .align 2
+next_161:
+        addi s8, s8, 16
+        la s6, next_163
+        li s5, 1
+        .align 2
+site_162:
+        csrr a0, 0x7A0
+        .align 2
+next_163:
+        addi s8, s8, 16
+        la s6, next_165
+        li s5, 1
+        .align 2
+site_164:
+        csrr a0, 0x7A1
+        .align 2
+next_165:
         addi s8, s8, 16
         la s6, next_167
         li s5, 1
         .align 2
 site_166:
-        csrr a0, mstatus
+        csrr a0, 0x7A2
         .align 2
 next_167:
         addi s8, s8, 16
@@ -1787,7 +1930,7 @@ next_167:
         li s5, 1
         .align 2
 site_168:
-        csrr a0, mhartid
+        csrr a0, 0x7A4
         .align 2
 next_169:
         addi s8, s8, 16
@@ -1795,7 +1938,7 @@ next_169:
         li s5, 1
         .align 2
 site_170:
-        csrr a0, mepc
+        csrr a0, cycle
         .align 2
 next_171:
         addi s8, s8, 16
@@ -1803,7 +1946,7 @@ next_171:
         li s5, 1
         .align 2
 site_172:
-        csrr a0, pmpcfg0
+        csrr a0, instret
         .align 2
 next_173:
         addi s8, s8, 16
@@ -1811,7 +1954,7 @@ next_173:
         li s5, 1
         .align 2
 site_174:
-        csrr a0, mcounteren
+        csrr a0, hpmcounter3
         .align 2
 next_175:
         addi s8, s8, 16
@@ -1819,7 +1962,7 @@ next_175:
         li s5, 1
         .align 2
 site_176:
-        csrr a0, cycle
+        csrr a0, cycleh
         .align 2
 next_177:
         addi s8, s8, 16
@@ -1827,7 +1970,7 @@ next_177:
         li s5, 1
         .align 2
 site_178:
-        csrr a0, instret
+        csrr a0, instreth
         .align 2
 next_179:
         addi s8, s8, 16
@@ -1835,7 +1978,7 @@ next_179:
         li s5, 1
         .align 2
 site_180:
-        csrr a0, hpmcounter3
+        csrr a0, hpmcounter31
         .align 2
 next_181:
         addi s8, s8, 16
@@ -1843,33 +1986,9 @@ next_181:
         li s5, 1
         .align 2
 site_182:
-        csrr a0, cycleh
-        .align 2
-next_183:
-        addi s8, s8, 16
-        la s6, next_185
-        li s5, 1
-        .align 2
-site_184:
-        csrr a0, instreth
-        .align 2
-next_185:
-        addi s8, s8, 16
-        la s6, next_187
-        li s5, 1
-        .align 2
-site_186:
-        csrr a0, hpmcounter31
-        .align 2
-next_187:
-        addi s8, s8, 16
-        la s6, next_189
-        li s5, 1
-        .align 2
-site_188:
         mret
         .align 2
-next_189:
+next_183:
         li a1, 0x5A
         csrw sscratch, a1
         csrr a0, sscratch
@@ -1890,25 +2009,49 @@ next_189:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_191
+        la s6, next_185
         li s5, 0
         .align 2
-site_190:
+site_184:
         ecall
         .align 2
-next_191:
-        la t0, mode_192
+next_185:
+        la t0, mode_186
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_192:
+mode_186:
+        addi s8, s8, 16
+        la s6, next_188
+        li s5, 1
+        .align 2
+site_187:
+        csrr a0, mstatus
+        .align 2
+next_188:
+        addi s8, s8, 16
+        la s6, next_190
+        li s5, 1
+        .align 2
+site_189:
+        csrr a0, sstatus
+        .align 2
+next_190:
+        addi s8, s8, 16
+        la s6, next_192
+        li s5, 1
+        .align 2
+site_191:
+        csrr a0, sepc
+        .align 2
+next_192:
         addi s8, s8, 16
         la s6, next_194
         li s5, 1
         .align 2
 site_193:
-        csrr a0, mstatus
+        csrr a0, satp
         .align 2
 next_194:
         addi s8, s8, 16
@@ -1916,7 +2059,7 @@ next_194:
         li s5, 1
         .align 2
 site_195:
-        csrr a0, sstatus
+        csrr a0, scounteren
         .align 2
 next_196:
         addi s8, s8, 16
@@ -1924,7 +2067,7 @@ next_196:
         li s5, 1
         .align 2
 site_197:
-        csrr a0, sepc
+        csrr a0, cycle
         .align 2
 next_198:
         addi s8, s8, 16
@@ -1932,7 +2075,7 @@ next_198:
         li s5, 1
         .align 2
 site_199:
-        csrr a0, satp
+        csrr a0, instret
         .align 2
 next_200:
         addi s8, s8, 16
@@ -1940,7 +2083,7 @@ next_200:
         li s5, 1
         .align 2
 site_201:
-        csrr a0, scounteren
+        csrr a0, hpmcounter3
         .align 2
 next_202:
         addi s8, s8, 16
@@ -1948,7 +2091,7 @@ next_202:
         li s5, 1
         .align 2
 site_203:
-        csrr a0, cycle
+        csrr a0, cycleh
         .align 2
 next_204:
         addi s8, s8, 16
@@ -1956,7 +2099,7 @@ next_204:
         li s5, 1
         .align 2
 site_205:
-        csrr a0, instret
+        csrr a0, instreth
         .align 2
 next_206:
         addi s8, s8, 16
@@ -1964,7 +2107,7 @@ next_206:
         li s5, 1
         .align 2
 site_207:
-        csrr a0, hpmcounter3
+        csrr a0, hpmcounter31
         .align 2
 next_208:
         addi s8, s8, 16
@@ -1972,7 +2115,7 @@ next_208:
         li s5, 1
         .align 2
 site_209:
-        csrr a0, cycleh
+        mret
         .align 2
 next_210:
         addi s8, s8, 16
@@ -1980,7 +2123,7 @@ next_210:
         li s5, 1
         .align 2
 site_211:
-        csrr a0, instreth
+        sret
         .align 2
 next_212:
         addi s8, s8, 16
@@ -1988,7 +2131,7 @@ next_212:
         li s5, 1
         .align 2
 site_213:
-        csrr a0, hpmcounter31
+        sfence.vma
         .align 2
 next_214:
         addi s8, s8, 16
@@ -1996,43 +2139,27 @@ next_214:
         li s5, 1
         .align 2
 site_215:
-        mret
+        csrw 0x7A1, zero
         .align 2
 next_216:
         addi s8, s8, 16
         la s6, next_218
-        li s5, 1
-        .align 2
-site_217:
-        sret
-        .align 2
-next_218:
-        addi s8, s8, 16
-        la s6, next_220
-        li s5, 1
-        .align 2
-site_219:
-        sfence.vma
-        .align 2
-next_220:
-        addi s8, s8, 16
-        la s6, next_222
         li s5, 0
         .align 2
-site_221:
+site_217:
         ecall
         .align 2
-next_222:
+next_218:
         li a1, -1
         csrw mcounteren, a1
-        la t0, mode_223
+        la t0, mode_219
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_223:
+mode_219:
         csrr a0, cycle
         csrr a1, instret
         csrr a2, hpmcounter3
@@ -2041,25 +2168,41 @@ mode_223:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_225
+        la s6, next_221
         li s5, 0
         .align 2
-site_224:
+site_220:
         ecall
         .align 2
-next_225:
-        la t0, mode_226
+next_221:
+        la t0, mode_222
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_226:
+mode_222:
+        addi s8, s8, 16
+        la s6, next_224
+        li s5, 1
+        .align 2
+site_223:
+        csrr a0, cycle
+        .align 2
+next_224:
+        addi s8, s8, 16
+        la s6, next_226
+        li s5, 1
+        .align 2
+site_225:
+        csrr a0, instret
+        .align 2
+next_226:
         addi s8, s8, 16
         la s6, next_228
         li s5, 1
         .align 2
 site_227:
-        csrr a0, cycle
+        csrr a0, hpmcounter3
         .align 2
 next_228:
         addi s8, s8, 16
@@ -2067,7 +2210,7 @@ next_228:
         li s5, 1
         .align 2
 site_229:
-        csrr a0, instret
+        csrr a0, cycleh
         .align 2
 next_230:
         addi s8, s8, 16
@@ -2075,7 +2218,7 @@ next_230:
         li s5, 1
         .align 2
 site_231:
-        csrr a0, hpmcounter3
+        csrr a0, instreth
         .align 2
 next_232:
         addi s8, s8, 16
@@ -2083,41 +2226,25 @@ next_232:
         li s5, 1
         .align 2
 site_233:
-        csrr a0, cycleh
+        csrr a0, hpmcounter31
         .align 2
 next_234:
         addi s8, s8, 16
         la s6, next_236
-        li s5, 1
-        .align 2
-site_235:
-        csrr a0, instreth
-        .align 2
-next_236:
-        addi s8, s8, 16
-        la s6, next_238
-        li s5, 1
-        .align 2
-site_237:
-        csrr a0, hpmcounter31
-        .align 2
-next_238:
-        addi s8, s8, 16
-        la s6, next_240
         li s5, 0
         .align 2
-site_239:
+site_235:
         ecall
         .align 2
-next_240:
+next_236:
         li a1, -1
         csrw scounteren, a1
-        la t0, mode_241
+        la t0, mode_237
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_241:
+mode_237:
         csrr a0, cycle
         csrr a1, instret
         csrr a2, hpmcounter3
@@ -2126,29 +2253,45 @@ mode_241:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_243
+        la s6, next_239
         li s5, 0
         .align 2
-site_242:
+site_238:
         ecall
         .align 2
-next_243:
+next_239:
         li a1, 0x700000
         csrs mstatus, a1
-        la t0, mode_244
+        la t0, mode_240
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_244:
+mode_240:
+        addi s8, s8, 16
+        la s6, next_242
+        li s5, 1
+        .align 2
+site_241:
+        csrr a0, satp
+        .align 2
+next_242:
+        addi s8, s8, 16
+        la s6, next_244
+        li s5, 1
+        .align 2
+site_243:
+        csrw satp, zero
+        .align 2
+next_244:
         addi s8, s8, 16
         la s6, next_246
         li s5, 1
         .align 2
 site_245:
-        csrr a0, satp
+        sfence.vma
         .align 2
 next_246:
         addi s8, s8, 16
@@ -2156,7 +2299,7 @@ next_246:
         li s5, 1
         .align 2
 site_247:
-        csrw satp, zero
+        wfi
         .align 2
 next_248:
         addi s8, s8, 16
@@ -2164,55 +2307,39 @@ next_248:
         li s5, 1
         .align 2
 site_249:
-        sfence.vma
+        sret
         .align 2
 next_250:
         addi s8, s8, 16
         la s6, next_252
-        li s5, 1
-        .align 2
-site_251:
-        wfi
-        .align 2
-next_252:
-        addi s8, s8, 16
-        la s6, next_254
-        li s5, 1
-        .align 2
-site_253:
-        sret
-        .align 2
-next_254:
-        addi s8, s8, 16
-        la s6, next_256
         li s5, 0
         .align 2
-site_255:
+site_251:
         ecall
         .align 2
-next_256:
-        la t0, mode_257
+next_252:
+        la t0, mode_253
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_257:
+mode_253:
         addi s8, s8, 16
-        la s6, next_259
+        la s6, next_255
         li s5, 1
         .align 2
-site_258:
+site_254:
         wfi
         .align 2
-next_259:
+next_255:
         addi s8, s8, 16
-        la s6, next_261
+        la s6, next_257
         li s5, 0
         .align 2
-site_260:
+site_256:
         ecall
         .align 2
-next_261:
+next_257:
         li a1, 0x700000
         csrc mstatus, a1
         li a1, 0x0
@@ -2226,84 +2353,84 @@ next_261:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_262
+        la t0, mode_258
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_262:
+mode_258:
+        addi s8, s8, 16
+        la s6, next_260
+        li s5, 1
+        .align 2
+site_259:
+        cbo.inval (a3)
+        .align 2
+next_260:
+        addi s8, s8, 16
+        la s6, next_262
+        li s5, 1
+        .align 2
+site_261:
+        cbo.clean (a3)
+        .align 2
+next_262:
         addi s8, s8, 16
         la s6, next_264
         li s5, 1
         .align 2
 site_263:
-        cbo.inval (a3)
+        cbo.flush (a3)
         .align 2
 next_264:
         addi s8, s8, 16
         la s6, next_266
-        li s5, 1
-        .align 2
-site_265:
-        cbo.clean (a3)
-        .align 2
-next_266:
-        addi s8, s8, 16
-        la s6, next_268
-        li s5, 1
-        .align 2
-site_267:
-        cbo.flush (a3)
-        .align 2
-next_268:
-        addi s8, s8, 16
-        la s6, next_270
         li s5, 0
         .align 2
-site_269:
+site_265:
         ecall
         .align 2
-next_270:
-        la t0, mode_271
+next_266:
+        la t0, mode_267
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_271:
+mode_267:
+        addi s8, s8, 16
+        la s6, next_269
+        li s5, 1
+        .align 2
+site_268:
+        cbo.inval (a3)
+        .align 2
+next_269:
+        addi s8, s8, 16
+        la s6, next_271
+        li s5, 1
+        .align 2
+site_270:
+        cbo.clean (a3)
+        .align 2
+next_271:
         addi s8, s8, 16
         la s6, next_273
         li s5, 1
         .align 2
 site_272:
-        cbo.inval (a3)
+        cbo.flush (a3)
         .align 2
 next_273:
         addi s8, s8, 16
         la s6, next_275
-        li s5, 1
-        .align 2
-site_274:
-        cbo.clean (a3)
-        .align 2
-next_275:
-        addi s8, s8, 16
-        la s6, next_277
-        li s5, 1
-        .align 2
-site_276:
-        cbo.flush (a3)
-        .align 2
-next_277:
-        addi s8, s8, 16
-        la s6, next_279
         li s5, 0
         .align 2
-site_278:
+site_274:
         ecall
         .align 2
-next_279:
+next_275:
         li a1, 0x70
         csrw menvcfg, a1
         li a1, 0x0
@@ -2315,14 +2442,14 @@ next_279:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_280
+        la t0, mode_276
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_280:
+mode_276:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2336,51 +2463,51 @@ mode_280:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_282
+        la s6, next_278
         li s5, 0
         .align 2
-site_281:
+site_277:
         ecall
         .align 2
-next_282:
-        la t0, mode_283
+next_278:
+        la t0, mode_279
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_283:
+mode_279:
+        addi s8, s8, 16
+        la s6, next_281
+        li s5, 1
+        .align 2
+site_280:
+        cbo.inval (a3)
+        .align 2
+next_281:
+        addi s8, s8, 16
+        la s6, next_283
+        li s5, 1
+        .align 2
+site_282:
+        cbo.clean (a3)
+        .align 2
+next_283:
         addi s8, s8, 16
         la s6, next_285
         li s5, 1
         .align 2
 site_284:
-        cbo.inval (a3)
+        cbo.flush (a3)
         .align 2
 next_285:
         addi s8, s8, 16
         la s6, next_287
-        li s5, 1
+        li s5, 0
         .align 2
 site_286:
-        cbo.clean (a3)
+        ecall
         .align 2
 next_287:
-        addi s8, s8, 16
-        la s6, next_289
-        li s5, 1
-        .align 2
-site_288:
-        cbo.flush (a3)
-        .align 2
-next_289:
-        addi s8, s8, 16
-        la s6, next_291
-        li s5, 0
-        .align 2
-site_290:
-        ecall
-        .align 2
-next_291:
         li a1, 0x50
         csrw menvcfg, a1
         li a1, 0x50
@@ -2392,14 +2519,14 @@ next_291:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_292
+        la t0, mode_288
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_292:
+mode_288:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2413,19 +2540,19 @@ mode_292:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_294
+        la s6, next_290
         li s5, 0
         .align 2
-site_293:
+site_289:
         ecall
         .align 2
-next_294:
-        la t0, mode_295
+next_290:
+        la t0, mode_291
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_295:
+mode_291:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2439,13 +2566,13 @@ mode_295:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_297
+        la s6, next_293
         li s5, 0
         .align 2
-site_296:
+site_292:
         ecall
         .align 2
-next_297:
+next_293:
         li a1, 0x70
         csrw menvcfg, a1
         li a1, 0x70
@@ -2457,14 +2584,14 @@ next_297:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_298
+        la t0, mode_294
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_298:
+mode_294:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2478,19 +2605,19 @@ mode_298:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_300
+        la s6, next_296
         li s5, 0
         .align 2
-site_299:
+site_295:
         ecall
         .align 2
-next_300:
-        la t0, mode_301
+next_296:
+        la t0, mode_297
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_301:
+mode_297:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2504,13 +2631,13 @@ mode_301:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_303
+        la s6, next_299
         li s5, 0
         .align 2
-site_302:
+site_298:
         ecall
         .align 2
-next_303:
+next_299:
         li a1, 0x40
         csrw menvcfg, a1
         li a1, 0x70
@@ -2522,22 +2649,22 @@ next_303:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_304
+        la t0, mode_300
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_304:
+mode_300:
         addi s8, s8, 16
-        la s6, next_306
+        la s6, next_302
         li s5, 1
         .align 2
-site_305:
+site_301:
         cbo.inval (a3)
         .align 2
-next_306:
+next_302:
         cbo.clean (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2547,27 +2674,27 @@ next_306:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_308
+        la s6, next_304
         li s5, 0
         .align 2
-site_307:
+site_303:
         ecall
         .align 2
-next_308:
-        la t0, mode_309
+next_304:
+        la t0, mode_305
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_309:
+mode_305:
         addi s8, s8, 16
-        la s6, next_311
+        la s6, next_307
         li s5, 1
         .align 2
-site_310:
+site_306:
         cbo.inval (a3)
         .align 2
-next_311:
+next_307:
         cbo.clean (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2577,13 +2704,13 @@ next_311:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_313
+        la s6, next_309
         li s5, 0
         .align 2
-site_312:
+site_308:
         ecall
         .align 2
-next_313:
+next_309:
         li a1, 0x30
         csrw menvcfg, a1
         li a1, 0x40
@@ -2595,80 +2722,80 @@ next_313:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_314
+        la t0, mode_310
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_314:
+mode_310:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_316
+        la s6, next_312
         li s5, 1
         .align 2
-site_315:
+site_311:
         cbo.clean (a3)
         .align 2
-next_316:
+next_312:
         addi s8, s8, 16
-        la s6, next_318
+        la s6, next_314
         li s5, 1
         .align 2
-site_317:
+site_313:
         cbo.flush (a3)
         .align 2
-next_318:
+next_314:
         addi s8, s8, 16
-        la s6, next_320
+        la s6, next_316
         li s5, 0
         .align 2
-site_319:
+site_315:
         ecall
         .align 2
-next_320:
-        la t0, mode_321
+next_316:
+        la t0, mode_317
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_321:
+mode_317:
+        addi s8, s8, 16
+        la s6, next_319
+        li s5, 1
+        .align 2
+site_318:
+        cbo.inval (a3)
+        .align 2
+next_319:
+        addi s8, s8, 16
+        la s6, next_321
+        li s5, 1
+        .align 2
+site_320:
+        cbo.clean (a3)
+        .align 2
+next_321:
         addi s8, s8, 16
         la s6, next_323
         li s5, 1
         .align 2
 site_322:
-        cbo.inval (a3)
+        cbo.flush (a3)
         .align 2
 next_323:
         addi s8, s8, 16
         la s6, next_325
-        li s5, 1
-        .align 2
-site_324:
-        cbo.clean (a3)
-        .align 2
-next_325:
-        addi s8, s8, 16
-        la s6, next_327
-        li s5, 1
-        .align 2
-site_326:
-        cbo.flush (a3)
-        .align 2
-next_327:
-        addi s8, s8, 16
-        la s6, next_329
         li s5, 0
         .align 2
-site_328:
+site_324:
         ecall
         .align 2
-next_329:
+next_325:
         li a1, 0x70
         csrw menvcfg, a1
         li a1, 0x10
@@ -2680,14 +2807,14 @@ next_329:
         sw a0, 0(s8)
         addi s8, s8, 16
         sw a2, 0(s8)
-        la t0, mode_330
+        la t0, mode_326
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         li t0, 0x800
         csrs mstatus, t0
         mret
-mode_330:
+mode_326:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
@@ -2701,47 +2828,47 @@ mode_330:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_332
+        la s6, next_328
         li s5, 0
         .align 2
-site_331:
+site_327:
         ecall
         .align 2
-next_332:
-        la t0, mode_333
+next_328:
+        la t0, mode_329
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_333:
+mode_329:
         cbo.inval (a3)
         lw a0, 4(a3)
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_335
+        la s6, next_331
         li s5, 1
         .align 2
-site_334:
+site_330:
         cbo.clean (a3)
         .align 2
-next_335:
+next_331:
         addi s8, s8, 16
-        la s6, next_337
+        la s6, next_333
         li s5, 1
         .align 2
-site_336:
+site_332:
         cbo.flush (a3)
         .align 2
-next_337:
+next_333:
         addi s8, s8, 16
-        la s6, next_339
+        la s6, next_335
         li s5, 0
         .align 2
-site_338:
+site_334:
         ecall
         .align 2
-next_339:
+next_335:
         li a1, 0x70
         csrw menvcfg, a1
         csrw senvcfg, a1
@@ -2751,24 +2878,24 @@ next_339:
         csrw medeleg, t0
         li a4, 0
         la s4, sdel_next
-        la t0, mode_340
+        la t0, mode_336
         csrw mepc, t0
         li t0, 0x1800
         csrc mstatus, t0
         mret
-mode_340:
+mode_336:
         .align 2
 sdel_site:
         .word 0xFFFFFFFF
 sdel_next:
         addi s8, s8, 16
-        la s6, next_342
+        la s6, next_338
         li s5, 0
         .align 2
-site_341:
+site_337:
         ecall
         .align 2
-next_342:
+next_338:
         addi s8, s8, 16
         sw a4, 0(s8)
         la a0, sdel_site
@@ -2934,7 +3061,7 @@ sdel_end:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_344
+        la s6, next_340
         li s5, 0
         la a3, pm
         addi a3, a3, 16
@@ -2942,6 +3069,118 @@ sdel_end:
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_339:
+        sw a1, 0(a3)
+        .align 2
+next_340:
+        li t0, 0x21800
+        csrc mstatus, t0
+        la a3, pm
+        addi a3, a3, 20
+        li a1, 0x9005
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        addi s8, s8, 16
+        la s6, next_342
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 20
+        li a1, 0x9005
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_341:
+        sw a1, 0(a3)
+        .align 2
+next_342:
+        li t0, 0x21800
+        csrc mstatus, t0
+        la a3, pm
+        addi a3, a3, 24
+        li a1, 0x9006
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 24
+        li a1, 0x9006
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 12
+        li a1, 0x9003
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 12
+        li a1, 0x9003
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 16
+        li a1, 0x9004
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        addi s8, s8, 16
+        la s6, next_344
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 16
+        li a1, 0x9004
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_343:
@@ -2955,7 +3194,7 @@ next_344:
         li a1, 0x9005
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         lw a0, 0(a3)
         li t0, 0x21800
@@ -2971,125 +3210,13 @@ next_344:
         li a1, 0x9005
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_345:
         sw a1, 0(a3)
         .align 2
 next_346:
-        li t0, 0x21800
-        csrc mstatus, t0
-        la a3, pm
-        addi a3, a3, 24
-        li a1, 0x9006
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 24
-        li a1, 0x9006
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 12
-        li a1, 0x9003
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 12
-        li a1, 0x9003
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 16
-        li a1, 0x9004
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        addi s8, s8, 16
-        la s6, next_348
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 16
-        li a1, 0x9004
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_347:
-        sw a1, 0(a3)
-        .align 2
-next_348:
-        li t0, 0x21800
-        csrc mstatus, t0
-        la a3, pm
-        addi a3, a3, 20
-        li a1, 0x9005
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        addi s8, s8, 16
-        la s6, next_350
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 20
-        li a1, 0x9005
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_349:
-        sw a1, 0(a3)
-        .align 2
-next_350:
         li t0, 0x21800
         csrc mstatus, t0
         la a3, pm
@@ -3160,11 +3287,45 @@ next_350:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_352
+        la s6, next_348
         li s5, 0
         la a3, pm
         addi a3, a3, 32
         li a1, 0x9008
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_347:
+        lw a0, 0(a3)
+        .align 2
+next_348:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_350
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 32
+        li a1, 0x9008
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_349:
+        sw a1, 0(a3)
+        .align 2
+next_350:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_352
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 60
+        li a1, 0x900f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3180,8 +3341,8 @@ next_352:
         la s6, next_354
         li s5, 0
         la a3, pm
-        addi a3, a3, 32
-        li a1, 0x9008
+        addi a3, a3, 60
+        li a1, 0x900f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3193,15 +3354,67 @@ site_353:
 next_354:
         li t0, 0x21800
         csrc mstatus, t0
+        la a3, pm
+        addi a3, a3, 64
+        li a1, 0x9010
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 64
+        li a1, 0x9010
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 28
+        li a1, 0x9007
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 28
+        li a1, 0x9007
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_356
         li s5, 0
         la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
+        addi a3, a3, 32
+        li a1, 0x9008
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_355:
@@ -3214,11 +3427,11 @@ next_356:
         la s6, next_358
         li s5, 0
         la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
+        addi a3, a3, 32
+        li a1, 0x9008
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_357:
@@ -3227,64 +3440,12 @@ site_357:
 next_358:
         li t0, 0x21800
         csrc mstatus, t0
-        la a3, pm
-        addi a3, a3, 64
-        li a1, 0x9010
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 64
-        li a1, 0x9010
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 28
-        li a1, 0x9007
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 28
-        li a1, 0x9007
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_360
         li s5, 0
         la a3, pm
-        addi a3, a3, 32
-        li a1, 0x9008
+        addi a3, a3, 60
+        li a1, 0x900f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3300,8 +3461,8 @@ next_360:
         la s6, next_362
         li s5, 0
         la a3, pm
-        addi a3, a3, 32
-        li a1, 0x9008
+        addi a3, a3, 60
+        li a1, 0x900f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3311,40 +3472,6 @@ site_361:
         sw a1, 0(a3)
         .align 2
 next_362:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_364
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_363:
-        lw a0, 0(a3)
-        .align 2
-next_364:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_366
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_365:
-        sw a1, 0(a3)
-        .align 2
-next_366:
         li t0, 0x21800
         csrc mstatus, t0
         la a3, pm
@@ -3418,11 +3545,45 @@ next_366:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_368
+        la s6, next_364
         li s5, 0
         la a3, pm
         addi a3, a3, 64
         li a1, 0x9010
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_363:
+        lw a0, 0(a3)
+        .align 2
+next_364:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_366
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 64
+        li a1, 0x9010
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_365:
+        sw a1, 0(a3)
+        .align 2
+next_366:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_368
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 92
+        li a1, 0x9017
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3438,8 +3599,8 @@ next_368:
         la s6, next_370
         li s5, 0
         la a3, pm
-        addi a3, a3, 64
-        li a1, 0x9010
+        addi a3, a3, 92
+        li a1, 0x9017
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3451,15 +3612,67 @@ site_369:
 next_370:
         li t0, 0x21800
         csrc mstatus, t0
+        la a3, pm
+        addi a3, a3, 96
+        li a1, 0x9018
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 96
+        li a1, 0x9018
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 60
+        li a1, 0x900f
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 60
+        li a1, 0x900f
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_372
         li s5, 0
         la a3, pm
-        addi a3, a3, 92
-        li a1, 0x9017
+        addi a3, a3, 64
+        li a1, 0x9010
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_371:
@@ -3472,11 +3685,11 @@ next_372:
         la s6, next_374
         li s5, 0
         la a3, pm
-        addi a3, a3, 92
-        li a1, 0x9017
+        addi a3, a3, 64
+        li a1, 0x9010
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_373:
@@ -3485,64 +3698,12 @@ site_373:
 next_374:
         li t0, 0x21800
         csrc mstatus, t0
-        la a3, pm
-        addi a3, a3, 96
-        li a1, 0x9018
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 96
-        li a1, 0x9018
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20800
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 60
-        li a1, 0x900f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_376
         li s5, 0
         la a3, pm
-        addi a3, a3, 64
-        li a1, 0x9010
+        addi a3, a3, 92
+        li a1, 0x9017
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3558,8 +3719,8 @@ next_376:
         la s6, next_378
         li s5, 0
         la a3, pm
-        addi a3, a3, 64
-        li a1, 0x9010
+        addi a3, a3, 92
+        li a1, 0x9017
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3569,40 +3730,6 @@ site_377:
         sw a1, 0(a3)
         .align 2
 next_378:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_380
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 92
-        li a1, 0x9017
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_379:
-        lw a0, 0(a3)
-        .align 2
-next_380:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_382
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 92
-        li a1, 0x9017
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_381:
-        sw a1, 0(a3)
-        .align 2
-next_382:
         li t0, 0x21800
         csrc mstatus, t0
         la a3, pm
@@ -3676,11 +3803,45 @@ next_382:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_384
+        la s6, next_380
         li s5, 0
         la a3, pm
         addi a3, a3, 136
         li a1, 0x9022
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_379:
+        lw a0, 0(a3)
+        .align 2
+next_380:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_382
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 136
+        li a1, 0x9022
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20800
+        csrs mstatus, t0
+        .align 2
+site_381:
+        sw a1, 0(a3)
+        .align 2
+next_382:
+        li t0, 0x21800
+        csrc mstatus, t0
+        addi s8, s8, 16
+        la s6, next_384
+        li s5, 0
+        la a3, pm
+        addi a3, a3, 188
+        li a1, 0x902f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3696,8 +3857,8 @@ next_384:
         la s6, next_386
         li s5, 0
         la a3, pm
-        addi a3, a3, 136
-        li a1, 0x9022
+        addi a3, a3, 188
+        li a1, 0x902f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20800
@@ -3709,15 +3870,41 @@ site_385:
 next_386:
         li t0, 0x21800
         csrc mstatus, t0
+        la a3, pm
+        addi a3, a3, 128
+        li a1, 0x9020
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        lw a0, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
+        la a3, pm
+        addi a3, a3, 128
+        li a1, 0x9020
+        li t0, 0x21800
+        csrc mstatus, t0
+        li t0, 0x20000
+        csrs mstatus, t0
+        sw a1, 0(a3)
+        li t0, 0x21800
+        csrc mstatus, t0
+        lw a0, 0(a3)
+        addi s8, s8, 16
+        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_388
         li s5, 0
         la a3, pm
-        addi a3, a3, 188
-        li a1, 0x902f
+        addi a3, a3, 136
+        li a1, 0x9022
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_387:
@@ -3730,11 +3917,11 @@ next_388:
         la s6, next_390
         li s5, 0
         la a3, pm
-        addi a3, a3, 188
-        li a1, 0x902f
+        addi a3, a3, 136
+        li a1, 0x9022
         li t0, 0x21800
         csrc mstatus, t0
-        li t0, 0x20800
+        li t0, 0x20000
         csrs mstatus, t0
         .align 2
 site_389:
@@ -3743,38 +3930,12 @@ site_389:
 next_390:
         li t0, 0x21800
         csrc mstatus, t0
-        la a3, pm
-        addi a3, a3, 128
-        li a1, 0x9020
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        lw a0, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
-        la a3, pm
-        addi a3, a3, 128
-        li a1, 0x9020
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        sw a1, 0(a3)
-        li t0, 0x21800
-        csrc mstatus, t0
-        lw a0, 0(a3)
-        addi s8, s8, 16
-        sw a0, 0(s8)
         addi s8, s8, 16
         la s6, next_392
         li s5, 0
         la a3, pm
-        addi a3, a3, 136
-        li a1, 0x9022
+        addi a3, a3, 188
+        li a1, 0x902f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3790,8 +3951,8 @@ next_392:
         la s6, next_394
         li s5, 0
         la a3, pm
-        addi a3, a3, 136
-        li a1, 0x9022
+        addi a3, a3, 188
+        li a1, 0x902f
         li t0, 0x21800
         csrc mstatus, t0
         li t0, 0x20000
@@ -3801,40 +3962,6 @@ site_393:
         sw a1, 0(a3)
         .align 2
 next_394:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_396
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 188
-        li a1, 0x902f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_395:
-        lw a0, 0(a3)
-        .align 2
-next_396:
-        li t0, 0x21800
-        csrc mstatus, t0
-        addi s8, s8, 16
-        la s6, next_398
-        li s5, 0
-        la a3, pm
-        addi a3, a3, 188
-        li a1, 0x902f
-        li t0, 0x21800
-        csrc mstatus, t0
-        li t0, 0x20000
-        csrs mstatus, t0
-        .align 2
-site_397:
-        sw a1, 0(a3)
-        .align 2
-next_398:
         li t0, 0x21800
         csrc mstatus, t0
         csrw pmpcfg0, zero
@@ -4033,13 +4160,13 @@ next_398:
         li t0, 0x800
         csrs mstatus, t0
         addi s8, s8, 16
-        la s6, next_400
+        la s6, next_396
         li s5, 0
         .align 2
-site_399:
+site_395:
         mret
         .align 2
-next_400:
+next_396:
         la t0, pm
         addi t0, t0, 240
         srli t0, t0, 2
@@ -4051,11 +4178,27 @@ next_400:
         addi a3, a3, 240
         li a1, 1
         addi s8, s8, 16
+        la s6, next_398
+        li s5, 0
+        .align 2
+site_397:
+        lw a0, 0(a3)
+        .align 2
+next_398:
+        addi s8, s8, 16
+        la s6, next_400
+        li s5, 0
+        .align 2
+site_399:
+        sw a1, 0(a3)
+        .align 2
+next_400:
+        addi s8, s8, 16
         la s6, next_402
         li s5, 0
         .align 2
 site_401:
-        lw a0, 0(a3)
+        lr.w a0, (a3)
         .align 2
 next_402:
         addi s8, s8, 16
@@ -4063,25 +4206,9 @@ next_402:
         li s5, 0
         .align 2
 site_403:
-        sw a1, 0(a3)
-        .align 2
-next_404:
-        addi s8, s8, 16
-        la s6, next_406
-        li s5, 0
-        .align 2
-site_405:
-        lr.w a0, (a3)
-        .align 2
-next_406:
-        addi s8, s8, 16
-        la s6, next_408
-        li s5, 0
-        .align 2
-site_407:
         amoadd.w a0, a1, (a3)
         .align 2
-next_408:
+next_404:
         csrw pmpcfg0, zero
         csrr a0, pmpcfg0
         csrr a1, pmpaddr0
@@ -4111,13 +4238,13 @@ next_408:
         addi s8, s8, 16
         sw a0, 0(s8)
         addi s8, s8, 16
-        la s6, next_410
+        la s6, next_406
         li s5, 0
         .align 2
-site_409:
+site_405:
         lw a0, 0(a3)
         .align 2
-next_410:
+next_406:
         la a3, be
         li a4, 0x20
         li a7, 0x11223344
@@ -4157,7 +4284,7 @@ next_410:
         addi s8, s8, 16
         sw a0, 0(s8)
         li t0, 0x80060000
-        li t1, 494
+        li t1, 521
 swp_flush:
         cbo.flush (t0)
         addi t0, t0, 16

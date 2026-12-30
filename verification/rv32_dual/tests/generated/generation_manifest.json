@@ -3433,7 +3433,7 @@
   {
    "test": "t_rv32d_swp_csr",
    "source": "tests/t_rv32d_swp_csr.py",
-   "source_sha256": "04eded5e68c4a2c87a14e718447a444a7a2e755e78a0860217cfe39ac40b4749",
+   "source_sha256": "66c1b8ed567e15c8f2e905167c09220e5cf975098e95b15e499abfd873c52a8b",
    "reqs": [
     "REQ-MEM-015",
     "REQ-XL-003",
@@ -3445,6 +3445,8 @@
     "CK-SCS-01m",
     "CK-SCS-02",
     "CK-SCS-03",
+    "CK-SCS-10",
+    "CK-SCS-10m",
     "CK-SCS-05",
     "CK-SCS-05m",
     "CK-SCS-04",
@@ -3464,11 +3466,11 @@
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/dump_ranges.txt",
-     "sha256": "a0ab0c33745d2fe691155fcdce52c7f935a20183054d8f429fccbb50c347ca76"
+     "sha256": "919fad50c01b647330e13310678ab0b9a58fb4e76aeb11f36528ee08ae86c712"
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/expected.json",
-     "sha256": "9d56f07347f53bd86da91120fcbc32f6c3405e1f59d35fb491e357c3715a7a84"
+     "sha256": "4be744583d19ee3cc53f309776431efab2db304a80bec78f1743b1af157d990b"
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/mem_rules.txt",
@@ -3484,15 +3486,15 @@
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/prog.S",
-     "sha256": "62cba1a10a2380ca30476bc7e13718babc2ae6d4c0b493062dd279d66c260a56"
+     "sha256": "0c271d79177f2c8ae41961e2be351e58780483ee1a2d2e124d7d81d451258523"
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/prog.memh",
-     "sha256": "5f519d868381a091995de2c3398c60de749d00cd48467a6528e4a7d5dfc86b4a"
+     "sha256": "fe8809b9eea53434dfba94a7577c6fc0ecd8c18e0329286113d6fbd37c2b400b"
     },
     {
      "path": "tests/generated/t_rv32d_swp_csr/symbols.json",
-     "sha256": "b74900cd7a64f548e3d92d6d255f03f48280d6dc256f13a19bf56340051604bc"
+     "sha256": "4d366196cf0b9b017d60323b9f8543a59f1f69485ccea805aa5214a594c127c0"
     }
    ]
   },

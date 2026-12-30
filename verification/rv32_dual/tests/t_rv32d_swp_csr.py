@@ -10,7 +10,7 @@ RISC-V ISA specifications, the RV32 HDS and the independent models only (R-103).
 | Requirements and features | REQ-XL-003, REQ-XL-005, REQ-XL-013, REQ-SYS-003; function rv32_isa_mode |
 | DUT configuration and preconditions | CFG-RV32-2 (any timing profile) |
 | Software flow | boot; hart 0 reads and writes the CSRs in M mode, enters S and U mode, and records one result or trap per item |
-| Stimulus | every machine and supervisor CSR; CSRs of absent extensions (H, Sdtrig, Zcmt); read-only CSRs written; debug CSRs outside Debug Mode; mcounteren/scounteren, TVM, TW, TSR, menvcfg/senvcfg, mcountinhibit; PMP matching modes and lock; big-endian data access |
+| Stimulus | every machine and supervisor CSR; CSRs of absent extensions (H, Zcmt) and the absent Sdtrig CSR tdata3; the Sdtrig CSRs of the build (four mcontrol6 triggers); read-only CSRs written; debug CSRs outside Debug Mode; mcounteren/scounteren, TVM, TW, TSR, menvcfg/senvcfg, mcountinhibit; PMP matching modes and lock; big-endian data access |
 | Expected outcome | legal accesses return the written value or the value fixed by the privileged ISA; every other access raises cause 2; PMP refusals raise 1, 5 or 7 |
 | Defect/fault targeted | missing access check, wrong field mask, wrong PMP match, wrong counter enable |
 | Checker/oracle | evaluate_run kinds slots/slots_mask; expected values computed by the generator from the ISA models |
@@ -28,6 +28,7 @@ RISC-V ISA specifications, the RV32 HDS and the independent models only (R-103).
 | CK-SCS-07 | REQ-MEM-015 | menvcfg/senvcfg control of cbo.* in S and U mode |
 | CK-SCS-08 | REQ-XL-003 | mstatush.MBE is read-only 0: loads, stores and AMOs stay little-endian |
 | CK-SCS-09 | REQ-XL-005 | trap delegation and mret/sret state |
+| CK-SCS-10 | REQ-XL-003 | Sdtrig CSRs in M mode: tselect and tdata1 are WARL, tdata2 holds the written value, dmode is read-only outside Debug Mode, tinfo shows version 1 and type 6; cause 2 in S and U mode |
 """
 TEST = 't_rv32d_swp_csr'
 SEED = 1
@@ -83,15 +84,29 @@ def build(p):
     s.a("csrr a0, 0x31A", "csrw 0x31A, zero", "csrr a0, 0x310"); s.rec("CK-SCS-01", X3, "a0", 0, 0x20)
     for c in ("0x7C0", "0x7C1"):                                      # cache-enable registers of CVA6: write back the value read
         s.a("csrr a0, %s" % c, "csrw %s, a0" % c, "csrr a1, %s" % c, "sub a0, a0, a1"); s.rec("CK-SCS-01", X3, "a0", 0)
-    # ---- absent extensions: Zcmt jvt; H; Sdtrig; debug CSRs outside Debug Mode
+    # ---- absent extensions: Zcmt jvt; H; tdata3 (no textra); debug CSRs outside Debug Mode
     absent = [0x017, 0x5A8] + [0x200, 0x204, 0x205, 0x240, 0x241, 0x242, 0x243, 0x244, 0x280, 0x600, 0x602, 0x603, 0x604, 0x606, 0x607, 0x60A, 0x643, 0x644, 0x645, 0x64A, 0x680, 0x34A, 0x34B]
-    absent += [0x7A0, 0x7A1, 0x7A2, 0x7A3, 0x7B0, 0x7B1, 0x7B2, 0x7B3]
+    absent += [0x7A3, 0x7B0, 0x7B1, 0x7B2, 0x7B3]
     for c in absent:
         ill("CK-SCS-02", X3, "csrr a0, 0x%x" % c); ill("CK-SCS-02", X3, "csrw 0x%x, zero" % c)
-    ill("CK-SCS-02", X3, "csrr a0, 0x7A4"); ill("CK-SCS-02", X3, "csrr a0, 0xE12"); ill("CK-SCS-02", X3, "csrr a0, 0x3FF"); ill("CK-SCS-02", X3, "csrw 0x3FF, zero")
+    ill("CK-SCS-02", X3, "csrr a0, 0xE12"); ill("CK-SCS-02", X3, "csrr a0, 0x3FF"); ill("CK-SCS-02", X3, "csrw 0x3FF, zero")
     s.trap("CK-SCS-02", X3, [0, ILLEGAL], ["csrr a0, 0x7C2"]); s.trap("CK-SCS-02", X3, [0, ILLEGAL], ["csrw 0x7C2, zero"])
     for c in ("mvendorid", "marchid", "mimpid", "mhartid", "cycle", "instret", "time", "cycleh", "hpmcounter3", "hpmcounter31h"):
         ill("CK-SCS-03", X3, "csrw %s, zero" % c)
+    # ---- Sdtrig: four triggers of type 6 (mcontrol6); an idle trigger reads type 6 with every enable bit 0
+    TR = "CK-SCS-10"
+    s.a("li a1, -1", "csrw 0x7A0, a1", "csrr a0, 0x7A0", "sltiu a0, a0, 4"); s.rec(TR, X3, "a0", 1)       # WARL: always a trigger that exists
+    for i in range(4):
+        rw("0x7A0", i, cid=TR)
+        rw("0x7A1", 0, 0x60000000, cid=TR)
+        rw("0x7A2", 0xA5A5A5A0 + i, cid=TR)
+        s.a("csrr a0, 0x7A4"); s.rec(TR, X3, "a0", 0x01000040, 0xFF00007F)                                # version 1; types 0 to 6: only 6
+        rw("0x7A1", 0x68001000, 0x60000000, 0xF8000007, cid=TR)                                           # dmode (bit 27) needs Debug Mode; nothing enabled
+        rw("0x7A1", 0, 0x60000000, cid=TR)
+    for i in range(4):                                                                                    # one register per trigger
+        s.a("li a1, %d" % i, "csrw 0x7A0, a1", "csrr a0, 0x7A2"); s.rec(TR, X3, "a0", 0xA5A5A5A0 + i)
+        s.a("csrw 0x7A2, zero")
+    s.a("csrw 0x7A0, zero")
     # ---- counters
     s.a("li a1, 5", "csrw mcountinhibit, a1", "csrr a0, mcountinhibit"); s.rec("CK-SCS-05", X13, "a0", 5, 5)
     s.a("csrr a0, mcycle", "csrr a2, minstret", "nop", "nop", "csrr a1, mcycle", "csrr a3, minstret", "sub a0, a1, a0", "sub a2, a3, a2")
@@ -113,6 +128,8 @@ def build(p):
     s.enter(1)
     for c in ("mstatus", "mhartid", "mepc", "pmpcfg0", "mcounteren"):
         ill("CK-SCS-04", X5, "csrr a0, %s" % c, stay=True)
+    for c in ("0x7A0", "0x7A1", "0x7A2", "0x7A4"):
+        ill("CK-SCS-10", X3, "csrr a0, %s" % c, stay=True)
     for c in ctr:
         ill("CK-SCS-05", X13, "csrr a0, %s" % c, stay=True)
     ill("CK-SCS-04", X5, "mret", stay=True)
@@ -125,6 +142,7 @@ def build(p):
         ill("CK-SCS-04", X5, "csrr a0, %s" % c, stay=True)
     for i in ("mret", "sret", "sfence.vma"):
         ill("CK-SCS-04", X5, i, stay=True)
+    ill("CK-SCS-10", X3, "csrw 0x7A1, zero", stay=True)
     s.leave("CK-SCS-04", X5, 0)
     s.a("li a1, -1", "csrw mcounteren, a1")
     s.enter(1)
