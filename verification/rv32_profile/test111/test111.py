@@ -18,8 +18,8 @@ ROOT = HERE.parents[2]
 os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 sys.path.insert(0, str(ROOT / 'scripts'))
 import flat_filelist  # noqa: E402  (report C.26 A9)
-VROOT = os.environ.get('VERILATOR_ROOT', 'C:/Users/PC/Tools/oss-cad-suite/share/verilator')
-VBIN = os.environ.get('VERILATOR_BIN', 'C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe')
+VROOT = os.environ.get('VERILATOR_ROOT', 'tools/oss-cad-suite/share/verilator')
+VBIN = os.environ.get('VERILATOR_BIN', 'tools/oss-cad-suite/bin/verilator_bin.exe')
 INC = ['rtl/common/third_party/axi_llc_locked/common_cells/include', 'rtl/common/third_party/axi_llc_locked/axi/include',
        'rtl/common/third_party/apb/include', 'rtl/common/third_party/register_interface/include',
        'rtl/common/third_party/tech_cells_generic/include', 'rtl/common/third_party/axi_llc/include']

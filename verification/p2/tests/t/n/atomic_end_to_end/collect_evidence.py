@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORT = ROOT / 'verification/non_coherence_cluster/reports/atomic_coherence'
-RENDER = Path('C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
+RENDER = Path('tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
 
 
 def sha(path):

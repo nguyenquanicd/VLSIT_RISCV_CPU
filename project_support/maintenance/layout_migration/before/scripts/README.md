@@ -37,7 +37,7 @@ CSR sinh từ workbook được duyệt.
 
 Run from the project root. The builder requires Python 3 and the installed
 VLSIT RTL hierarchy-diagram library and scripts at
-`C:\Users\PC\.codex\skills\vlsit-rtl-hierarchy-diagram`. / Chạy từ thư mục gốc
+`tools/.codex/skills/vlsit-rtl-hierarchy-diagram`. / Chạy từ thư mục gốc
 dự án. Builder cần Python 3 và thư viện/script VLSIT RTL hierarchy-diagram đã
 cài tại đường dẫn trên.
 

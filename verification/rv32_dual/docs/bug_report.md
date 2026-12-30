@@ -87,12 +87,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Verilator 5.055 lint (`scripts/lint_env.sh`, rule `USEBEFOREDECL`) after the tool update from 5.053 to 5.055 on 2026-12-22 |
 | Testcase | Not a testcase: environment lint of `tb/tb_top.sv` and every SV component (part 1 of `scripts/lint_env.sh`) |
 | Seed | not random |
-| Log | `C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/logs/lint_env_v5055.log` (first `%Error` line: `env/bfm\bfm_axil_mgr.sv:27:25`) |
-| Reproduction | From `verification/rv32_dual`: `VERILATOR_ROOT=C:/Tools/oss-cad-suite/share/verilator VERILATOR_BIN=C:/Tools/oss-cad-suite/bin/verilator_bin.exe bash scripts/lint_env.sh C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/logs/lint_env_v5055.log` on the file before the fix |
+| Log | `work/logs/lint_env_v5055.log` (first `%Error` line: `env/bfm\bfm_axil_mgr.sv:27:25`) |
+| Reproduction | From `verification/rv32_dual`: `VERILATOR_ROOT=tools/oss-cad-suite/share/verilator VERILATOR_BIN=tools/oss-cad-suite/bin/verilator_bin.exe bash scripts/lint_env.sh work/logs/lint_env_v5055.log` on the file before the fix |
 | Symptom | `%Error-USEBEFOREDECL: env/bfm\bfm_axil_mgr.sv:27:25: Reference to signal 'pc' before its declaration (IEEE 1800-2023 6.5)`; lint part 1 exit 1, overall exit 1. Verilator 5.053 (`docs/02_env/lint_env.log`) did not report it |
 | Expected | IEEE 1800-2023 Section 6.5: a net or variable is declared before it is referenced in the module body |
 | Root-cause analysis | `env/bfm/bfm_axil_mgr.sv:27` held `assign ops_done = 32'(pc);` while `pc` is declared at `env/bfm/bfm_axil_mgr.sv:33` (`int n_ops, pc, ...`). Verilator 5.053 accepted the forward reference; 5.055 enforces Section 6.5 as an error. The behaviour of the BFM is unchanged by the order: `ops_done` mirrors `pc` in both cases |
-| Evidence | Lint log above; after moving the assignment below the declaration (`env/bfm/bfm_axil_mgr.sv:33`), `C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/logs/lint_env_v5055_after_fix.log` reports 0 warnings, 0 errors, overall exit 0 |
+| Evidence | Lint log above; after moving the assignment below the declaration (`env/bfm/bfm_axil_mgr.sv:33`), `work/logs/lint_env_v5055_after_fix.log` reports 0 warnings, 0 errors, overall exit 0 |
 | Classification | Testbench defect |
 | Confidence | FACT (shown by the two lint runs) |
 | Severity | Low: blocks the build with Verilator 5.055; no change of BFM behaviour, so no earlier evidence is affected (no simulation had run) |
@@ -114,7 +114,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Verilator 5.055 elaboration of `tb_top` with `rtl/rv32_profile/filelist_rv32.f` (`scripts/run_dut.py build --profile 0`), rule `USEBEFOREDECL` |
 | Testcase | Not a testcase: pilot build of CFG-RV32-2 profile 0 |
 | Seed | not random |
-| Log | `C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/logs/pilot_build_p0_attempt1_verilate.log:15` (first of 24 `%Error-USEBEFOREDECL` lines, then `%Error: Exiting due to 24 error(s)`) |
+| Log | `work/logs/pilot_build_p0_attempt1_verilate.log:15` (first of 24 `%Error-USEBEFOREDECL` lines, then `%Error: Exiting due to 24 error(s)`) |
 | Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py build --profile 0 --jobs 2` with the `-Wwarn-USEBEFOREDECL` line removed from `scripts/run_dut.py` |
 | Symptom | Verilate exit 1 after 17 s. Errors per file: `rtl/common/modified/axi_llc/src/hit_miss_detect/axi_llc_tag_store.sv` 11, `rtl/common/modified/cva6/core/commit_stage.sv` 3 (first at line 173), `rtl/common/modified/cva6/core/cva6.sv` 3 (first at line 497), `rtl/common/modified/axi_llc/src/axi_llc_top.sv` 2 (first at line 701), `rtl/common/modified/axi_llc_locked/axi/src/axi_demux_simple.sv` 2 (lines 284, 405), `rtl/common/modified/cva6/core/store_unit.sv` 2 (lines 143, 144), `rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl.sv` 1 (line 415) |
 | Expected | IEEE 1800-2023 Section 6.5: a net or variable is declared before it is referenced. The plan's tool baseline is Verilator 5.053 (`docs/00_plan/verification_plan.md:405`), which accepted these references |
@@ -955,7 +955,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Found by | Sv32 permission sweep written for the code-coverage work, 2026-12-24 |
 | Testcase | t_rv32d_swp_mmu, check CK-SMM-01; CFG-RV32-2 |
 | Seed | 1 |
-| Log | trial run with the BUG-030 fix, `C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/data/trial4/fixA/runs/r1/t_rv32d_swp_mmu/results.json`, slots 0x801009d0 and 0x80100a10; on the present RTL BUG-030 ends the test earlier |
+| Log | trial run with the BUG-030 fix, `work/data/trial4/fixA/runs/r1/t_rv32d_swp_mmu/results.json`, slots 0x801009d0 and 0x80100a10; on the present RTL BUG-030 ends the test earlier |
 | Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py` with test `t_rv32d_swp_mmu`, profile 0, seed 1, after the BUG-030 fix |
 | Symptom | U-mode load of an execute-only user page with MXR = 0 returns data; expected cause 13 |
 | Expected | RISC-V Privileged ISA, supervisor chapter: changes of SUM and MXR take effect immediately, without SFENCE.VMA; with MXR = 0 only loads from readable pages succeed. REQ-XL-005 |

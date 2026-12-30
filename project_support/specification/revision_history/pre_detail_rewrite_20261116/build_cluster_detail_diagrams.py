@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "doc" / "specification" / "figures" / "detail_level2"
-SKILL = Path(r"C:\Users\PC\.codex\skills\vlsit-rtl-hierarchy-diagram")
+SKILL = Path(r"tools/.codex/skills/vlsit-rtl-hierarchy-diagram")
 LIBRARY = SKILL / "assets" / "VLSIT_DRAWIO_LIB_V1.drawio.xml"
 GENERATOR = SKILL / "scripts" / "vlsit_drawio_frame_diagram.py"
 VALIDATOR = SKILL / "scripts" / "vlsit_library_symbols.py"

@@ -90,7 +90,7 @@ def main():
 
   for area,build in (('A-05',f'victim_cpu_{h}h_2slots'),('A-04',f'holder_cpu_{h}h')):
 
-   path=Path('C:/HQuan/.test_tmp')/build/'model_inputs.json'
+   path=Path('references/.test_tmp')/build/'model_inputs.json'
 
    inputs=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
 

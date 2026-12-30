@@ -1,6 +1,6 @@
 {
- "top": "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/pipe_profile/filelist_pipe_rv32.f",
- "checkout": "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU",
+ "top": "rtl/pipe_profile/filelist_pipe_rv32.f",
+ "checkout": ".",
  "filelists": [
   {
    "path": "rtl/pipe_profile/filelist_pipe_rv32.f",

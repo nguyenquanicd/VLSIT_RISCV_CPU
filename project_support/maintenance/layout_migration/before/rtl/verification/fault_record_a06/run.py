@@ -27,11 +27,11 @@ def main():
     p.add_argument('--jobs', type=int, default=2)
     p.add_argument('--run-only', action='store_true')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
-    build = Path('C:/HQuan/.test_tmp') / f'fault_record_cpu_{args.harts}h'
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
+    build = Path('work/.test_tmp') / f'fault_record_cpu_{args.harts}h'
     report = ROOT / 'rtl/reports/fault_record_a06'
     report.mkdir(parents=True, exist_ok=True)
     build.mkdir(parents=True, exist_ok=True)

@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'figures' / 'cluster_architecture'
-SKILL = Path(r'C:\Users\PC\.codex\skills\vlsit-rtl-hierarchy-diagram')
+SKILL = Path(r'tools/.codex/skills/vlsit-rtl-hierarchy-diagram')
 DOC = ROOT / 'VLSIT_RISCV_CPU_Cluster_Architecture.md'
 
 

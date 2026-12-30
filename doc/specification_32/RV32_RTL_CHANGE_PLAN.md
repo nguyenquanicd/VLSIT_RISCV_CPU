@@ -12,7 +12,7 @@ Rules: vlsit-rtl-generator `rule.md` and `VLSIT_RTL_Design_Rule.md` v2.
 |---|---|---|
 | Rule check of `rtl/common/vlsit/cpu` | `vlsit_rtl_check.py check rtl/common/vlsit/cpu` | **FAIL, pre-existing**: TYP-07 x5 in `m_vlsit_riscv_cpu_tile.sv` lines 46-62 (parameter arrays declared `[0:15]`), same in `m_vlsit_riscv_cpu_tile_array.sv`; WARN HIE-02, NAM-08 (`PARA_DIR_SYNC_READ`) |
 | Lint of the 64-bit TOP | not rerun (the project lint script writes into `lint/`) | Last recorded runs clean: `lint/non_coherence_cluster/full_integration/hds035_top_2h.log`, `hds035_top_4h.log` (Verilator 5.053) |
-| Lint tools | `vlsit_lint_rtl.py tools` | Verilator and slang available (`C:\Tools\oss-cad-suite`) |
+| Lint tools | `vlsit_lint_rtl.py tools` | Verilator and slang available (`tools/oss-cad-suite`) |
 
 The same `[0:15]` declarations exist in 7 files (tile, tile array, address decode, cluster core, AXI TOP, SoC wrapper, and the `build_config_with_addr_regions` function). They are not caused by this change; see question Q4.
 
@@ -133,7 +133,7 @@ Not in this plan: the simulation testbench of rule R-022 (at least ten integrate
 
 **Q1. Output folder (rule R-009, R-018).**
 - A (recommended): `rtl/rv32_profile/` with subfolders `cva6/`, `cpu/`, `filelists/`; example: F2 at `rtl/rv32_profile/cpu/m_vlsit_riscv_cpu_tile.sv`. Keeps the 64-bit build untouched.
-- B: a folder outside the repository, for example `C:\HQuan\rv32_out`. Nothing in the repository changes, but the files are not versioned.
+- B: a folder outside the repository, for example `references/rv32_out`. Nothing in the repository changes, but the files are not versioned.
 - C: your own choice.
 
 **Q2. Header values (rule R-007).** Use the values of the existing headers: Project "VLSIT RISC-V CPU Cluster", Author "Quan Nguyen (user)"?

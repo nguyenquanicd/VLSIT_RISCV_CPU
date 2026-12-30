@@ -6,9 +6,9 @@
 TB=${1:?testbench}; shift
 RTL="$*"
 OSS_P=${OSS_CAD_POSIX:-/c/Tools/oss-cad-suite}
-GCC_P=${MSYS_UCRT_POSIX:-/c/Users/PC/Tools/msys64/ucrt64}
+GCC_P=${MSYS_UCRT_POSIX:-tools/msys64/ucrt64}
 PATH="$GCC_P/bin:$OSS_P/bin:$PATH"; export PATH
-VERILATOR_ROOT=${VERILATOR_ROOT_WIN:-'C:\Tools\oss-cad-suite\share\verilator'}; export VERILATOR_ROOT
+VERILATOR_ROOT=${VERILATOR_ROOT_WIN:-'tools/oss-cad-suite/share/verilator'}; export VERILATOR_ROOT
 INC=$OSS_P/share/verilator/include
 WORK=${WORK:-$(mktemp -d)}
 mkdir -p "$WORK"

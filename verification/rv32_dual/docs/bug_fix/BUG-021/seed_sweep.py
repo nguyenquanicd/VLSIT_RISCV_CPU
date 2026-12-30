@@ -2,7 +2,7 @@
 import json,subprocess,sys,shutil
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-V=Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual'); W=Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/data/hang')
+V=Path('verification/rv32_dual'); W=Path('work/data/hang')
 sys.path.insert(0,str(V/'scripts')); import run_dut as R
 exe,prof,tag,rng=sys.argv[1:5]; test=sys.argv[5] if len(sys.argv)>5 else 't_rv32d_mesi_random_litmus'; a,b=map(int,rng.split('-'))
 src=json.load(open(V/f'runs/20261223_bug008_after_p1/{test}/command.json'))['argv'][1:]

@@ -47,5 +47,5 @@ Options / Tùy chọn: `--profile 0/1/2`, `--fault n`, `--timeout cycles`, `--ta
 - Status: TC-01 to TC-10 PASS with 2 and 4 harts on the 32-bit cluster; TC-04 to 07, 09, 10 PASS on the 64-bit cluster. Not done: TC-11 (PMU), TC-12 (profiles 1/2), constrained-random test. / Chưa làm: TC-11, TC-12, test ngẫu nhiên.
 - TC-01, 02, 03, 08 are RV32-specific and are not run in 64-bit mode. / Các TC này chỉ dành cho RV32.
 - `build/`, `runs/`, waveforms (`*.vcd`), `*.log` and `trace_hart_*.dasm` are tool outputs and are ignored by Git; rerun to regenerate. / Output của tool, không commit.
-- Tools: Verilator 5.053 and MSYS2 g++ at the paths set in `run.py` (`C:/Users/PC/Tools/...`); edit them on another machine. Verilator is 2-state, so X propagation is not checked. / Verilator 2 trạng thái, không kiểm X.
+- Tools: Verilator 5.053 and MSYS2 g++ at the paths set in `run.py` (`tools/...`); edit them on another machine. Verilator is 2-state, so X propagation is not checked. / Verilator 2 trạng thái, không kiểm X.
 - Do not run several builds in parallel on a loaded machine: compilation can run out of memory. Use `--jobs 3`. / Tránh build song song để không hết bộ nhớ.

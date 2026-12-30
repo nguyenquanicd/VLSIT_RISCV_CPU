@@ -24,10 +24,10 @@ def main():
     p.add_argument('--run-only', action='store_true')
     p.add_argument('--model-only', action='store_true', help='Generate and check model diagnostics without compiling C++')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
     build = (ROOT / 'verification/coherence_fix/build') / f'fence_cpu_{args.harts}h'
     report = ROOT / 'verification/coherence_fix/reports/fence_i_end_to_end'
     report.mkdir(parents=True, exist_ok=True)

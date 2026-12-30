@@ -1,8 +1,8 @@
 param(
-  [string]$Verilator = "C:\Tools\oss-cad-suite\bin\verilator_bin.exe",
-  [string]$VerilatorRoot = "C:\Tools\oss-cad-suite\share\verilator",
-  [string]$Cxx = "C:\Users\PC\Tools\msys64\ucrt64\bin\g++.exe",
-  [string]$BuildRoot = "C:\HQuan\.test_tmp\riscv_coh_tile_array"
+  [string]$Verilator = "tools/oss-cad-suite/bin/verilator_bin.exe",
+  [string]$VerilatorRoot = "tools/oss-cad-suite/share/verilator",
+  [string]$Cxx = "tools/msys64\ucrt64\bin\g++.exe",
+  [string]$BuildRoot = "references/.test_tmp/riscv_coh_tile_array"
 )
 
 $ErrorActionPreference = "Stop"

@@ -67,7 +67,7 @@ verilator --lint-only --timing --timescale 1ns/1ps --top-module m_vlsit_riscv_cl
 
 The 32-bit build needs [`rv32_upstream_waivers.vlt`](rtl/rv32_profile/lint/rv32_upstream_waivers.vlt) (68 per-line waivers of upstream XLEN/Sv39 constant patterns, each justified in [`rv32_upstream_waivers.md`](rtl/rv32_profile/lint/rv32_upstream_waivers.md)). Change `-GPARA_CPU_NUM=4` and `-GPARA_TIMING_PROFILE=1|2` for the other configurations. / Bản 32-bit cần file waiver; đổi `-G` để lint cấu hình khác.
 
-**Simulate / Mô phỏng.** Verilator-based testbenches (Verilator 5.053 and MSYS2 g++ at the paths set in each `run.py`, currently `C:/Users/PC/Tools/...`; edit them on another machine):
+**Simulate / Mô phỏng.** Verilator-based testbenches (Verilator 5.053 and MSYS2 g++ at the paths set in each `run.py`, currently `tools/...`; edit them on another machine):
 
 | Goal / Mục đích | Command (from the folder) / Lệnh |
 |---|---|

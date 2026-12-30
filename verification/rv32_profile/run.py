@@ -19,7 +19,7 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
-TOOLS = Path('C:/Users/PC/Tools')
+TOOLS = Path('tools/Tools')
 VERILATOR = TOOLS / 'oss-cad-suite/bin/verilator_bin.exe'
 VROOT = TOOLS / 'oss-cad-suite/share/verilator'
 GXX = TOOLS / 'msys64/ucrt64/bin/g++.exe'

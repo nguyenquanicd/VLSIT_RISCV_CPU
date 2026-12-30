@@ -11,7 +11,7 @@ make lint
 make sim
 ```
 
-The simulation build enables Verilator's parallel C++ compilation mode so the generated makefile does not require the optional Python-based source includer. The default build output is under `C:/HQuan/.test_tmp/riscv_hpd_probe_engine`.
+The simulation build enables Verilator's parallel C++ compilation mode so the generated makefile does not require the optional Python-based source includer. The default build output is under `references/.test_tmp/riscv_hpd_probe_engine`.
 
 ## Testbench HPDcache Probe Engine
 

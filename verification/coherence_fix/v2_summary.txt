@@ -1,8 +1,8 @@
-BUILD rv32 2h: built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\rv32_profile\build\rv32_2h_p0\Vtb_rv32_cluster.exe in 148s
-BUILD rv32 4h: built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\rv32_profile\build\rv32_4h_p0\Vtb_rv32_cluster.exe in 298s
-BUILD rv64 2h: built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\rv32_profile\build\rv64_2h_p0\Vtb_rv32_cluster.exe in 191s
-BUILD rv64 4h: built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\rv32_profile\build\rv64_4h_p0\Vtb_rv32_cluster.exe in 309s
-BUILD base64 4h: built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\rv32_profile\build\rv64_4h_p0_base\Vtb_rv32_cluster.exe in 372s
+BUILD rv32 2h: built verification/rv32_profile/build/rv32_2h_p0/Vtb_rv32_cluster.exe in 148s
+BUILD rv32 4h: built verification/rv32_profile/build/rv32_4h_p0/Vtb_rv32_cluster.exe in 298s
+BUILD rv64 2h: built verification/rv32_profile/build/rv64_2h_p0/Vtb_rv32_cluster.exe in 191s
+BUILD rv64 4h: built verification/rv32_profile/build/rv64_4h_p0/Vtb_rv32_cluster.exe in 309s
+BUILD base64 4h: built verification/rv32_profile/build/rv64_4h_p0_base/Vtb_rv32_cluster.exe in 372s
 "tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "fault": 0, "boot_hi": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0
 "tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "fault": 0, "boot_hi": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0
 "tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "fault": 0, "boot_hi": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0

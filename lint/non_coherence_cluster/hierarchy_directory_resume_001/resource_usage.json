@@ -3,14 +3,14 @@
   "commands": [
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_directory_resume_001/corrected_args.f",
+        "lint/non_coherence_cluster/hierarchy_directory_resume_001/corrected_args.f",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_directory_resume_001/obj",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/verification/p2/snapshots/dda0fdfd09b81cffd369c44cd47bfc7ed8b60c82f62598ad7dc77033f873aad5/dut/source/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv"
+        "lint/non_coherence_cluster/hierarchy_directory_resume_001/obj",
+        "verification/p2/snapshots/dda0fdfd09b81cffd369c44cd47bfc7ed8b60c82f62598ad7dc77033f873aad5/dut/source/rtl/common/vlsit/coherence/m_vlsit_riscv_sharer_directory.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_directory_resume_001\\directory.log",
+      "log": "lint/non_coherence_cluster/hierarchy_directory_resume_001/directory.log",
       "start_ns": 1795211089528524400,
       "start_available_bytes": 588046336,
       "run_initial_available_bytes": 588046336,

@@ -114,7 +114,7 @@ def main() -> int:
     parser.add_argument("--hart-count", type=int, choices=(2, 4), default=4)
     parser.add_argument(
         "--verilator",
-        default=r"C:\Users\PC\Tools\oss-cad-suite\bin\verilator_bin.exe",
+        default=r"tools/oss-cad-suite/bin/verilator_bin.exe",
     )
     parser.add_argument("--timeout", type=int, default=420,
                         help="maximum runtime in seconds (default: 420)")

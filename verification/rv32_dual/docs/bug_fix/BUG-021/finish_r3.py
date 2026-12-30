@@ -2,8 +2,8 @@
 # A test is repeated only when the runner itself stopped it (resource_usage.json stop_reason) - never because it FAILED.
 import ctypes, json, subprocess, sys, time
 from pathlib import Path
-V = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual')
-S = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths')
+V = Path('verification/rv32_dual')
+S = Path('work/')
 sys.path.insert(0, str(V / 'scripts'))
 import run_dut as R
 RTL = [V.parents[1] / 'rtl/common/modified' / p for p in ('hpdcache/rtl/src/hpdcache_miss_handler.sv',

@@ -10,9 +10,9 @@ ROOT=Path(__file__).resolve().parents[1]
 os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
 OUT=ROOT / 'verification/common/reports/lint_cleanup'
 TB=ROOT / 'verification/common/cmo_metadata'
-TOOL=Path('C:/Users/PC/Tools/oss-cad-suite')
+TOOL=Path('tools/oss-cad-suite')
 INC=TOOL/'share/verilator/include'
-GXX=Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+GXX=Path('tools/msys64/ucrt64/bin/g++.exe')
 env=os.environ.copy();env['VERILATOR_ROOT']=str(INC.parent)
 
 def run_one(name, original, sources):

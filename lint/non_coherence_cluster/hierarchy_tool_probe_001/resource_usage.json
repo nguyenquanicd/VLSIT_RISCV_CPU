@@ -3,7 +3,7 @@
   "commands": [
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "--binary",
         "--hierarchical",
         "-j",
@@ -24,11 +24,11 @@
         "-o",
         "Vtb.exe",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/obj",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/parts.vlt",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/obj",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/parts.vlt",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_tool_probe_001\\build.log",
+      "log": "lint/non_coherence_cluster/hierarchy_tool_probe_001/build.log",
       "start_ns": 1795210332811629300,
       "start_available_bytes": 2045726720,
       "run_initial_available_bytes": 2045726720,

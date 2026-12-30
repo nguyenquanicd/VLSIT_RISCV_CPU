@@ -16,9 +16,9 @@ os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VL
 HPDCACHE = ROOT / 'rtl/common/third_party/hpdcache_cva6_pinned'
 OUT = ROOT / 'verification/common/reports/hpdcache_ownership_sim'
 TB_SOURCE = ROOT / 'verification/common/hpdcache_ownership/tb_m_vlsit_riscv_hpd_ownership.sv'
-VERILATOR = Path("C:/Tools/oss-cad-suite/bin/verilator_bin.exe")
-VERILATOR_ROOT = Path("C:/Tools/oss-cad-suite/share/verilator")
-CXX = Path("C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe")
+VERILATOR = Path("tools/oss-cad-suite/bin/verilator_bin.exe")
+VERILATOR_ROOT = Path("tools/oss-cad-suite/share/verilator")
+CXX = Path("tools/msys64/ucrt64/bin/g++.exe")
 
 
 def run(command: list[str], cwd: Path | None = None, timeout: int = 1800) -> subprocess.CompletedProcess[str]:

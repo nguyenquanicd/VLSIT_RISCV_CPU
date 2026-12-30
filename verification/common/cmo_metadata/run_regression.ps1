@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 
 $TestDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = (Resolve-Path (Join-Path $TestDir '..\..\..')).Path
-$Verilator = 'C:\Users\PC\Tools\oss-cad-suite\bin\verilator_bin.exe'
-$Gxx = 'C:\Users\PC\Tools\msys64\ucrt64\bin\g++.exe'
-$VerilatorInclude = 'C:\Users\PC\Tools\oss-cad-suite\share\verilator\include'
+$Verilator = 'tools/oss-cad-suite/bin/verilator_bin.exe'
+$Gxx = 'tools/msys64\ucrt64\bin\g++.exe'
+$VerilatorInclude = 'tools/oss-cad-suite/share/verilator/include'
 $Top = if ($StoreUnit) { 'tb_store_unit_cmo_metadata' } else { 'tb_store_buffer_cmo_metadata' }
 $Filelist = if ($StoreUnit) { 'filelist_store_unit.f' } else { 'filelist.f' }
 if ($Arbiter) {
@@ -20,7 +20,7 @@ if ($LlcPending) { $Top = 'tb_llc_pending'; $Filelist = 'filelist_llc_pending.f'
 if ($Retirement) { $Top = 'tb_cmo_retirement'; $Filelist = 'filelist_retirement.f' }
 if ($Ccu) { $Top = 'tb_cmo_ccu'; $Filelist = 'filelist_ccu.f' }
 $BuildStamp = Get-Date -Format 'yyyyMMdd_HHmmss_ffff'
-$BuildDir = Join-Path 'C:\HQuan\.test_tmp' "${Top}_${BuildStamp}"
+$BuildDir = Join-Path 'references/.test_tmp' "${Top}_${BuildStamp}"
 $Executable = Join-Path $BuildDir "V${Top}.exe"
 
 foreach ($RequiredTool in @($Verilator, $Gxx, (Join-Path $VerilatorInclude 'verilated.cpp'))) {

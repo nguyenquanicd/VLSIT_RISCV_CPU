@@ -19,7 +19,7 @@ Update / Cập nhật (2026-12-23): 28 simulation tests pass on profiles 0, 1 an
 | Tool | Version | Status / Trạng thái |
 |---|---|---|
 | Python | 3.12 (`python --version`), standard library only | used / đã dùng |
-| Verilator | 5.055 devel rev v5.054-681-gd0b4a4a45 (`C:/Tools/oss-cad-suite`), baseline since 2026-12-23 (BUG-001); 5.053 before | lint, build and simulation used / đã dùng. `scripts/lint_env.sh` needs `VERILATOR_BIN` and `VERILATOR_ROOT` when the tool is elsewhere |
+| Verilator | 5.055 devel rev v5.054-681-gd0b4a4a45 (`tools/oss-cad-suite`), baseline since 2026-12-23 (BUG-001); 5.053 before | lint, build and simulation used / đã dùng. `scripts/lint_env.sh` needs `VERILATOR_BIN` and `VERILATOR_ROOT` when the tool is elsewhere |
 | Icarus Verilog | installed version to be recorded at first use | planned (BFM self-tests) |
 | SymbiYosys + Boolector/Bitwuzla | to be recorded at first use | planned (component formal) |
 | RISC-V GCC toolchain | not used; replaced by `models/asm_rv32` (RISK-04, G1) | n/a |
@@ -54,8 +54,8 @@ Python parts need none. Lint uses VERILATOR_ROOT (and optionally VERILATOR_BIN).
 
 | Name / Tên | Purpose / Mục đích | Required / Bắt buộc | Effective value or source / Giá trị hoặc nguồn | Secret / Bí mật |
 |---|---|---|---|---|
-| VERILATOR_ROOT | Verilator data directory for lint | lint only | C:/Users/PC/Tools/oss-cad-suite/share/verilator (default in scripts/lint_env.sh) | no |
-| VERILATOR_BIN | Verilator executable override | optional | C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe | no |
+| VERILATOR_ROOT | Verilator data directory for lint | lint only | tools/oss-cad-suite/share/verilator (default in scripts/lint_env.sh) | no |
+| VERILATOR_BIN | Verilator executable override | optional | tools/oss-cad-suite/bin/verilator_bin.exe | no |
 
 EN: Include relevant PATH/library/model/seed variables, overrides and setup order.
 Record the effective non-secret values in env/replay_manifest.json. For secrets,

@@ -3,9 +3,9 @@ Usage: python proto_patch.py [OUT_DIR]"""
 import io
 import sys
 
-R = 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/'
+R = '.'
 P = (sys.argv[1] if len(sys.argv) > 1 else
-     'C:/Users/PC/AppData/Local/Temp/claude/5bf4706331dddb42/50058722-0bf5-4908-b8ac-430db263d4c1/scratchpad/proto/')
+     'tools/Temp/claude/5bf4706331dddb42/50058722-0bf5-4908-b8ac-430db263d4c1/scratchpad/proto/')
 
 
 def patch(src, dst, pairs):

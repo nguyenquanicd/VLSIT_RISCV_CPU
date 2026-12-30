@@ -38,7 +38,7 @@ Hệ quả: **kết quả này là đường cơ sở (baseline) của bản 32-
 
 #### A.0.2 Kết luận chính
 
-1. **Mục tiêu và ràng buộc.** Script DC đặt `CLK_FREQ800 = 600 MHz` và `CLK_MARGIN = 0,3` (chế độ "synthesis only"), nên chu kỳ tổng hợp là 1000 / (600 × 1,3) = **1,282 ns** (tương đương 780 MHz), không phải 1,667 ns. Chế độ sign-off (`LEGACY_SIGNOFF`) dùng margin 0,1, tức 1,515 ns. [đo, từ `command.log`]
+1. **Mục tiêu và ràng buộc.** Script DC đặt `CLK_FREQ800 = 600 MHz` và `CLK_MARGIN = 0,3` (chế độ "synthesis only"), nên chu kỳ tổng hợp là 1000 / (600 × 1,3) = **1,282 ns** (tương đương 780 MHz), không phải 1,667 ns. Chế độ sign-off (`VLSIT_SIGNOFF`) dùng margin 0,1, tức 1,515 ns. [đo, từ `command.log`]
 2. **Kết quả.** Profile 1 tốt nhất về WNS: **−0,455 ns** (tp0 −0,621; tp2 −0,482). Số endpoint vi phạm 43.266 / 38.198 / 39.242. Critical path (độ trễ tuyệt đối) **1,77 / 1,66 / 1,68 ns**.
 3. **Bản 32-bit nhanh hơn bản 64-bit 13 đến 17%** (critical path 1,66 đến 1,68 so với 1,94 đến 2,01 ns của 64-bit ở 600). Dự đoán cũ trong báo cáo 64-bit, mục 6, rằng 32-bit "khó tốt hơn 1,9 đến 2,0 ns" là **sai** (mục 5).
 4. **Ba nguyên nhân gốc chiếm phần lớn vi phạm** [đo]: (a) đường `pmpaddr_q` → bộ kiểm tra PMP của PTW → ghi entry TLB (**24 đến 32%** mẫu 10.000 endpoint); (b) CCU fabric → sharer directory (**31,7 / 36,9 / 14,6%**); (c) **AES (Zkn) chạy combinational một chu kỳ rồi đi thẳng vào scoreboard và bypass operand (7,2 đến 7,7%)**, phát hiện mới, báo cáo 64-bit không tách ra.
@@ -143,7 +143,7 @@ Slack ở chu kỳ T ≈ slack đo ở 1,282 ns + (T − 1,282) (ước lượng
 | Mức | Chu kỳ T | WNS tp0 | WNS tp1 | WNS tp2 | Số endpoint vi phạm |
 |---|---:|---:|---:|---:|---|
 | Ràng buộc hiện tại (margin 30%) | 1,282 | −0,621 | −0,455 | −0,482 | 43.266 / 38.198 / 39.242 (đo) |
-| Sign-off (margin 10%, `LEGACY_SIGNOFF`) | 1,515 | −0,388 | −0,222 | −0,249 | lớn hơn mẫu; **chưa biết** (mẫu 10.000 đã bão hòa) |
+| Sign-off (margin 10%, `VLSIT_SIGNOFF`) | 1,515 | −0,388 | −0,222 | −0,249 | lớn hơn mẫu; **chưa biết** (mẫu 10.000 đã bão hòa) |
 | 600 MHz không margin | 1,667 | −0,236 | −0,070 | −0,097 | tp0 10.000+; **tp1 8.766; tp2 6.955** (đếm chính xác trong mẫu, vì endpoint thứ 10.000 có slack −0,371 và −0,304, đều cao hơn −0,385) |
 
 Số endpoint của hàng cuối là **số đo được**, không phải ước lượng: đó là mọi endpoint có slack dưới −0,385 ở 1,282 ns, và mẫu 10.000 đã bao trùm hết chúng ở tp1 và tp2.
@@ -954,7 +954,7 @@ Verification status: PARTIAL. The RTL is implemented and lint-clean for every pr
 | Top module | `m_vlsit_riscv_cluster_axi_top`, shared by the 64-bit and the 32-bit cluster (the filelist selects the core). Candidates found by the scan: see `top_candidates` of the scan output |
 | Specification | REF-001 `doc/specification/VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS.md` rev 0.40 (64-bit) and `doc/specification_32/VLSIT_RISCV32_DUAL_QUAD_CPU_CLUSTER_HDS.md` rev 0.4 (32-bit); CSR workbook `doc/specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx` |
 | Requirement source | User request of 2026-11-28 in chat, derived from the timing analysis `project_support/reports/timing_analysis_2026-11-28/TIMING_ANALYSIS_REPORT.md` (section 5); the three profile names and the orthogonal parameter `PARA_TIMING_PIPE` were approved by the user on 2026-11-28 |
-| Task-start snapshot | `C:\Users\PC\AppData\Local\Temp\claude\5bf4706331dddb42\50058722-0bf5-4908-b8ac-430db263d4c1\scratchpad\pipe\baseline` (the tree under `rtl/` is unmodified relative to git HEAD, so the snapshot is also recoverable from git) |
+| Task-start snapshot | `tools/Temp/claude/5bf4706331dddb42/50058722-0bf5-4908-b8ac-430db263d4c1/scratchpad/pipe/baseline` (the tree under `rtl/` is unmodified relative to git HEAD, so the snapshot is also recoverable from git) |
 | Tools available | Verilator 5.053 (used by the existing lint and simulation flows of this repository); presence to be confirmed with `vlsit_ip_verify.py tools` after approval. Python 3.12 found. No equivalence-checking tool is known to be installed |
 | Analysis limits | Text-level scan; compiler directives and generate blocks are not elaborated. The scan sees the 64-bit and the 32-bit tile because both trees were scanned; where a module is defined twice the first definition is used (`m_vlsit_riscv_cpu_tile`, `m_vlsit_riscv_hpd_probe_engine`, `hpdcache`, `fpnew_divsqrt_th_64_multi`). Third-party leaf modules (`lzc`, `spill_register`, `pmp*`, `multiplier`, `hpdcache_*`, `axi_*`) are outside the scanned tree and listed as unresolved. Sections 4 and 5 analyse in detail only the instances and modules on the change path; every other instance is listed in sections 2 and 5 by the scan but is not re-analysed because the plan does not touch it |
 | Pre-existing working-tree changes | None under `rtl/` (confirmed again at the end of the task: `git status` shows only the new untracked folders `rtl/pipe_profile/`, `verification/pipe_profile/` and the two report folders). The working tree has one untracked folder outside `rtl/` (`project_support/reports/timing_analysis_2026-11-28/`) |
@@ -6389,7 +6389,7 @@ Status: implemented and verified functionally; BUG-002 is a pre-existing defect 
 
 ### C.13 Timing options G4 (two-stage multiplier) and G5 (table S-box) (separate plan, version 1)
 
-Status of this item: **plan version 1, awaiting user sign-off; no RTL has been edited for it.** The user asked on 2026-11-29: "Mở lại S6, làm G4 và AES composite S-box. AES thì tham khảo design trong repo này `C:\HQuan\102_MyGithub\AES-128-256`, nếu thực sự tốt thì dùng cách tương tự, viết chi tiết cách sửa", and later "Không cần chạy yosys, hãy tập trung phân tích giải pháp trước". The request reopens S6 (dropped on 2026-11-28) as a new option. Target: keep the 30 % synthesis margin (1.282 ns) and avoid performance loss where possible.
+Status of this item: **plan version 1, awaiting user sign-off; no RTL has been edited for it.** The user asked on 2026-11-29: "Mở lại S6, làm G4 và AES composite S-box. AES thì tham khảo design trong repo này `../AES-128-256`, nếu thực sự tốt thì dùng cách tương tự, viết chi tiết cách sửa", and later "Không cần chạy yosys, hãy tập trung phân tích giải pháp trước". The request reopens S6 (dropped on 2026-11-28) as a new option. Target: keep the 30 % synthesis margin (1.282 ns) and avoid performance loss where possible.
 
 #### C.13.1 Requirement
 
@@ -8285,7 +8285,7 @@ User, 2026-12-02: "Tôi đã review kết quả bạn làm, có rất nhiều l�
 
 | Item | Value |
 |---|---|
-| Review | `C:/Users/PC/.codex/worktrees/539b/VLSIT_RISCV_CPU/doc/specification_32/review/vlsit_impl_2026-12-02.md` (static review of HDS rev 0.17; verdict "Not ready for sign-off", 2.07 / 5) |
+| Review | `tools/.codex/worktrees/539b/VLSIT_RISCV_CPU/doc/specification_32/review/vlsit_impl_2026-12-02.md` (static review of HDS rev 0.17; verdict "Not ready for sign-off", 2.07 / 5) |
 | Method | every finding was checked against the RTL and the documents of this working tree; light lint runs were made where they settle a claim; no large build (user instruction 2026-12-02: only small jobs on this host) |
 
 #### C.26.2 Finding-by-finding analysis
@@ -8298,7 +8298,7 @@ User, 2026-12-02: "Tôi đã review kết quả bạn làm, có rất nhiều l�
 | F-004 (Major) | cluster PMU test TC-11 not implemented | true: no TC-11 in `verification/rv32_profile/tests.py`; core counters are covered by TC-02 and CNT-RW | **Agree** | the cluster PMU path (event vector, AXI4-Lite selectors, snapshot) has no directed test in the RV32 bench |
 | F-005 (Major) | timing closure unproven; the 800 MHz run fails setup | true (Part F) | **Agree, with one correction** | the run had a constraint file (`asic/blocks/cluster_rv32_pipe/sdc/constraint.sdc` on the synthesis server, written out as `outputs/*.function.sdc` in the zip), so "no project SDC" means "not in the repository". The remaining items (all options, uncertainty, `dont_use`, wire model, CTS/route) are listed in F.5 and need the server flow |
 | F-006 (Minor) | HDS and companion documents contradict the RTL state | true: HDS §4 says CFG-RV32-2/4 "Specified, no RTL yet"; `README.md:47` says "draft 0.4" | **Agree** | documentation only |
-| F-007 (Minor) | filelists contain machine-specific absolute paths | true: `filelist_pipe_rv32.f`, `cva6_rv32_pipe.Flist` and the RV32 filelists use `C:/HQuan/...` | **Agree** | the synthesis server already uses its own filelists, so the risk is real for any third machine |
+| F-007 (Minor) | filelists contain machine-specific absolute paths | true: `filelist_pipe_rv32.f`, `cva6_rv32_pipe.Flist` and the RV32 filelists use `references/...` | **Agree** | the synthesis server already uses its own filelists, so the risk is real for any third machine |
 | F-008 (Major) | no current evidence for TEST-110 (port/CSR comparison) and TEST-114 (lint of 3 profiles x 2 hart counts) | TEST-114: lint run now on the pipeline RV32 filelist, TP0/TP1/TP2 x 2/4 harts, PIPE0 and all options (PIPE3): **12 of 12 with 0 warnings and 0 errors** (2026-12-02). The task-start filelist `rtl/rv32_profile/filelist_rv32.f` was not linted in this pass. TEST-110: no script exists | **Partly agree** | TEST-114 now has current evidence for the pipeline build; TEST-110 still needs a script. The CSR block is the same source file in both builds, so the CSR map is identical by construction; the script must still prove it |
 | Sections 7, 14 | no CDC/RDC or DFT evidence | true | **Agree (scope statement missing)** | the HDS must list the clock and reset domains of the TOP ports and refer CDC/RDC and DFT to the SoC plan |
 
@@ -8355,7 +8355,7 @@ The user approved plan version 1 on 2026-12-02 ("APPROVE"). Every job ran on thi
 | A8 | HDS rev 0.19: Section 4 statuses, Section 15.6 (scripted evidence), Section 20.1 open items (new OPEN-X32-PMU, OPEN-X32-SDC, OPEN-X32-PATH); `doc/specification_32/README.md` status line; status note on `verification/rv32_profile/REPORT.md` (history kept) |
 | A10 | HDS Section 7.1: the TOP has one clock input and one reset input (checked in RTL); Section 16: DFT ownership. Correction of C.26.2: the HDS already had Sections 7 and 16 referring to REF-001, so the review's CDC/RDC/DFT point was a missing statement of the RV32 facts, not a missing section |
 | A9 | The user chose option (b) on 2026-12-02. New `scripts/flat_filelist.py`:
-- follows every nested `-f`/`-F` of a top filelist and rewrites the workstation root (`C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU`, plus `--old-root` or `VLSIT_OLD_ROOTS`) to the current checkout;
+- follows every nested `-f`/`-F` of a top filelist and rewrites the workstation root (`.`, plus `--old-root` or `VLSIT_OLD_ROOTS`) to the current checkout;
 - fails on any missing source;
 - writes one flat filelist per build, plus a manifest with the repository-relative path and sha256 of every filelist and source and one `sources_sha256`;
 - leaves the shared filelists unchanged.

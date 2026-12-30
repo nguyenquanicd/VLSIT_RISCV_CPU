@@ -8,7 +8,7 @@ Arbiter CMO lưu một request được chọn round-robin, giữ PC/VA/PA/op kh
 
 ## Resolved tool timeout — 2026-11-15 / Đã xử lý timeout công cụ
 
-Using the existing Verilator `v5.052-119-g014c9820d` binary at `C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe` resolves the parameter-elaboration timeout observed with `v5.052-352-gc265bd444` at `C:/Tools`. The real-package store-unit test now completes model generation, C++ compilation, and simulation with exit code zero: `PASS: store-unit back-to-back CBO VA/op/PA alignment`. See `store_unit_sim_fixed.log` and `alternate_verilator.log`. The exact internal cause in the later binary has not been proven.
+Using the existing Verilator `v5.052-119-g014c9820d` binary at `tools/oss-cad-suite/bin/verilator_bin.exe` resolves the parameter-elaboration timeout observed with `v5.052-352-gc265bd444` at `tools`. The real-package store-unit test now completes model generation, C++ compilation, and simulation with exit code zero: `PASS: store-unit back-to-back CBO VA/op/PA alignment`. See `store_unit_sim_fixed.log` and `alternate_verilator.log`. The exact internal cause in the later binary has not been proven.
 
 Bản Verilator sẵn có `v5.052-119-g014c9820d` xử lý được ca elaborate bị timeout ở bản `v5.052-352-gc265bd444`. Test store unit dùng package thật hiện hoàn tất sinh model, compile C++ và mô phỏng, exit code 0. Đây là bằng chứng sửa lỗi căn chỉnh VA; không phải bằng chứng hoàn tất retirement hay maintenance đầu-cuối. Các ghi chú timeout bên dưới là lịch sử.
 

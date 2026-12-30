@@ -1,10 +1,10 @@
 === TP2 PIPE3
-verilate rc=0 (15s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3\verilate.log
+verilate rc=0 (15s) verification/pipe_profile/build/rv32_2h_tp2_pipe3/verilate.log
 compiled 25/88 (46s)
 compiled 50/88 (72s)
 compiled 75/88 (99s)
 compiled 88/88 (113s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3\Vtb_rv32_cluster.exe in 113s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe3/Vtb_rv32_cluster.exe in 113s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -30,12 +30,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g0010\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp2_pipe3_g0010/verilate.log
 compiled 25/88 (37s)
 compiled 50/88 (63s)
 compiled 75/88 (86s)
 compiled 88/88 (99s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g0010\Vtb_rv32_cluster.exe in 99s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe3_g0010/Vtb_rv32_cluster.exe in 99s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -61,12 +61,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g0001\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp2_pipe3_g0001/verilate.log
 compiled 25/88 (38s)
 compiled 50/88 (64s)
 compiled 75/88 (90s)
 compiled 88/88 (103s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g0001\Vtb_rv32_cluster.exe in 103s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe3_g0001/Vtb_rv32_cluster.exe in 103s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -92,12 +92,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g1011\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp2_pipe3_g1011/verilate.log
 compiled 25/88 (38s)
 compiled 50/88 (62s)
 compiled 75/88 (86s)
 compiled 88/88 (100s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g1011\Vtb_rv32_cluster.exe in 100s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe3_g1011/Vtb_rv32_cluster.exe in 100s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -123,12 +123,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 339}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g1111\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp2_pipe3_g1111/verilate.log
 compiled 25/89 (36s)
 compiled 50/89 (63s)
 compiled 75/89 (89s)
 compiled 89/89 (102s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe3_g1111\Vtb_rv32_cluster.exe in 103s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe3_g1111/Vtb_rv32_cluster.exe in 103s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -182,12 +182,12 @@ matrix rv32 2 harts TP2 PIPE3, options (G2 G3) ['0000', '0010', '0001', '1011', 
   latency MUL-STREAM G0000=50[PASS (+0 cycles, reference)]  G0010=66[PASS (+16 cycles, expected +0..+32)]  G0001=50[PASS (+0 cycles, expected +0..+0)]  G1011=66[PASS (+16 cycles, expected +0..+32)]  G1111=66[PASS (+16 cycles, expected +0..+32)]
 RESULT: EXPECTATION NOT MET
 === TP2 PIPE0
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp2_pipe0/verilate.log
 compiled 25/87 (35s)
 compiled 50/87 (62s)
 compiled 75/87 (87s)
 compiled 87/87 (99s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0\Vtb_rv32_cluster.exe in 100s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe0/Vtb_rv32_cluster.exe in 100s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -213,12 +213,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g0010\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp2_pipe0_g0010/verilate.log
 compiled 25/87 (38s)
 compiled 50/87 (63s)
 compiled 75/87 (88s)
 compiled 87/87 (100s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g0010\Vtb_rv32_cluster.exe in 101s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe0_g0010/Vtb_rv32_cluster.exe in 101s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -244,12 +244,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g0001\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp2_pipe0_g0001/verilate.log
 compiled 25/86 (38s)
 compiled 50/86 (63s)
 compiled 75/86 (90s)
 compiled 86/86 (99s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g0001\Vtb_rv32_cluster.exe in 99s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe0_g0001/Vtb_rv32_cluster.exe in 99s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -275,12 +275,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g1011\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp2_pipe0_g1011/verilate.log
 compiled 25/86 (37s)
 compiled 50/86 (62s)
 compiled 75/86 (89s)
 compiled 86/86 (98s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g1011\Vtb_rv32_cluster.exe in 99s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe0_g1011/Vtb_rv32_cluster.exe in 99s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -306,12 +306,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 336}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g1111\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp2_pipe0_g1111/verilate.log
 compiled 25/85 (38s)
 compiled 50/85 (61s)
 compiled 75/85 (88s)
 compiled 85/85 (98s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp2_pipe0_g1111\Vtb_rv32_cluster.exe in 98s
+built verification/pipe_profile/build/rv32_2h_tp2_pipe0_g1111/Vtb_rv32_cluster.exe in 98s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 2, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -365,12 +365,12 @@ matrix rv32 2 harts TP2 PIPE0, options (G2 G3) ['0000', '0010', '0001', '1011', 
   latency MUL-STREAM G0000=50[PASS (+0 cycles, reference)]  G0010=66[PASS (+16 cycles, expected +0..+32)]  G0001=50[PASS (+0 cycles, expected +0..+0)]  G1011=66[PASS (+16 cycles, expected +0..+32)]  G1111=66[PASS (+16 cycles, expected +0..+32)]
 RESULT: ALL EXPECTATIONS MET
 === TP0 PIPE3
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe3/verilate.log
 compiled 25/89 (37s)
 compiled 50/89 (62s)
 compiled 75/89 (88s)
 compiled 89/89 (102s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3\Vtb_rv32_cluster.exe in 102s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe3/Vtb_rv32_cluster.exe in 102s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -396,12 +396,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g0010\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp0_pipe3_g0010/verilate.log
 compiled 25/89 (37s)
 compiled 50/89 (62s)
 compiled 75/89 (87s)
 compiled 89/89 (101s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g0010\Vtb_rv32_cluster.exe in 101s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe3_g0010/Vtb_rv32_cluster.exe in 101s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -427,12 +427,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g0001\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe3_g0001/verilate.log
 compiled 25/89 (38s)
 compiled 50/89 (64s)
 compiled 75/89 (90s)
 compiled 89/89 (104s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g0001\Vtb_rv32_cluster.exe in 104s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe3_g0001/Vtb_rv32_cluster.exe in 104s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -458,12 +458,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g1011\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe3_g1011/verilate.log
 compiled 25/89 (37s)
 compiled 50/89 (63s)
 compiled 75/89 (89s)
 compiled 89/89 (103s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g1011\Vtb_rv32_cluster.exe in 103s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe3_g1011/Vtb_rv32_cluster.exe in 103s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -489,12 +489,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 315}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g1111\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp0_pipe3_g1111/verilate.log
 compiled 25/90 (37s)
 compiled 50/90 (61s)
 compiled 75/90 (89s)
 compiled 90/90 (103s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe3_g1111\Vtb_rv32_cluster.exe in 103s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe3_g1111/Vtb_rv32_cluster.exe in 103s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 3, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -548,12 +548,12 @@ matrix rv32 2 harts TP0 PIPE3, options (G2 G3) ['0000', '0010', '0001', '1011', 
   latency MUL-STREAM G0000=50[PASS (+0 cycles, reference)]  G0010=66[PASS (+16 cycles, expected +0..+32)]  G0001=50[PASS (+0 cycles, expected +0..+0)]  G1011=66[PASS (+16 cycles, expected +0..+32)]  G1111=66[PASS (+16 cycles, expected +0..+32)]
 RESULT: ALL EXPECTATIONS MET
 === TP0 PIPE0
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe0/verilate.log
 compiled 25/89 (37s)
 compiled 50/89 (62s)
 compiled 75/89 (91s)
 compiled 89/89 (104s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0\Vtb_rv32_cluster.exe in 105s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe0/Vtb_rv32_cluster.exe in 105s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -579,12 +579,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g0010\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe0_g0010/verilate.log
 compiled 25/89 (37s)
 compiled 50/89 (63s)
 compiled 75/89 (90s)
 compiled 89/89 (103s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g0010\Vtb_rv32_cluster.exe in 103s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe0_g0010/Vtb_rv32_cluster.exe in 103s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -610,12 +610,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g0001\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp0_pipe0_g0001/verilate.log
 compiled 25/88 (37s)
 compiled 50/88 (64s)
 compiled 75/88 (91s)
 compiled 88/88 (103s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g0001\Vtb_rv32_cluster.exe in 104s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe0_g0001/Vtb_rv32_cluster.exe in 104s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -641,12 +641,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 18}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 50}}
-verilate rc=0 (12s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g1011\verilate.log
+verilate rc=0 (12s) verification/pipe_profile/build/rv32_2h_tp0_pipe0_g1011/verilate.log
 compiled 25/88 (37s)
 compiled 50/88 (60s)
 compiled 75/88 (86s)
 compiled 88/88 (99s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g1011\Vtb_rv32_cluster.exe in 99s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe0_g1011/Vtb_rv32_cluster.exe in 99s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}
@@ -672,12 +672,12 @@ built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32
 {"tc": "LD-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"ld.chain.address": 2147812352, "ld.chain.cycles": 312}}
 {"tc": "AES-LAT", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"aes.chain.result": 253635900, "aes.chain.cycles": 34}}
 {"tc": "MUL-STREAM", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 1, "verdict": "FAIL", "passed": 1, "failed": 1, "seconds": 0, "cycles": {"stream.result": 2337395455, "stream.cycles": 66}}
-verilate rc=0 (13s) C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g1111\verilate.log
+verilate rc=0 (13s) verification/pipe_profile/build/rv32_2h_tp0_pipe0_g1111/verilate.log
 compiled 25/89 (38s)
 compiled 50/89 (61s)
 compiled 75/89 (88s)
 compiled 89/89 (101s)
-built C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\verification\pipe_profile\build\rv32_2h_tp0_pipe0_g1111\Vtb_rv32_cluster.exe in 101s
+built verification/pipe_profile/build/rv32_2h_tp0_pipe0_g1111/Vtb_rv32_cluster.exe in 101s
 {"tc": "TC-01", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 34, "failed": 0, "seconds": 0}
 {"tc": "TC-02", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 78, "failed": 0, "seconds": 0}
 {"tc": "TC-03", "xlen": 32, "harts": 2, "profile": 0, "pipe": 0, "rc": 0, "verdict": "PASS", "passed": 76, "failed": 0, "seconds": 0}

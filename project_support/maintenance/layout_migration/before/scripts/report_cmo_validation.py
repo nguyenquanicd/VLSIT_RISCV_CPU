@@ -86,11 +86,11 @@ make focused
 make all
 ```
 
-The [single Makefile](../../verification/cmo_end_to_end/Makefile) contains focused checks, success/error runs for 2/4 harts and TOP lint commands. `run.py` uses native Verilator code generation and direct g++ compilation, avoiding the local MSYS make runtime failure. Model objects stay under `C:/HQuan/.test_tmp/cmo_cpu_2h` and `cmo_cpu_4h`; committed evidence stays here.
+The [single Makefile](../../verification/cmo_end_to_end/Makefile) contains focused checks, success/error runs for 2/4 harts and TOP lint commands. `run.py` uses native Verilator code generation and direct g++ compilation, avoiding the local MSYS make runtime failure. Model objects stay under `references/.test_tmp/cmo_cpu_2h` and `cmo_cpu_4h`; committed evidence stays here.
 
 Makefile chứa lệnh test khối, test đầu-cuối và lint. Build tạm ở `.test_tmp`; log và VCD lưu riêng khỏi source RTL.
 
-Tools: Verilator 5.053 devel `v5.052-119-g014c9820d (mod)`, installed in `C:/Users/PC/Tools/oss-cad-suite`; g++ from `C:/Users/PC/Tools/msys64/ucrt64/bin`. The newer installed Verilator stalls during parameter elaboration; runners select the working version. [source_hashes.json](source_hashes.json) records the delivered modified/VLSIT source hashes.
+Tools: Verilator 5.053 devel `v5.052-119-g014c9820d (mod)`, installed in `tools/oss-cad-suite`; g++ from `tools/msys64/ucrt64/bin`. The newer installed Verilator stalls during parameter elaboration; runners select the working version. [source_hashes.json](source_hashes.json) records the delivered modified/VLSIT source hashes.
 
 ## Scope and rule evidence / Phạm vi và bằng chứng rule
 

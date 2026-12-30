@@ -10,7 +10,7 @@ Two specification statements are themselves derived from earlier RTL work (RV32 
 
 | # | File | Parts read | SHA-256 |
 |---|---|---|---|
-| 1 | `C:\Users\PC\.claude\skills\vlsit-verification-generator\rule.md` | whole file (rules R-100-R-286) | not recorded (skill file) |
+| 1 | `tools/.claude/skills/vlsit-verification-generator/rule.md` | whole file (rules R-100-R-286) | not recorded (skill file) |
 | 2 | `...\reference\vlsit_verification_plan.md` | whole file | - |
 | 3 | `...\reference\vlsit_test_design_guide.md` | whole file | - |
 | 4 | `...\reference\vlsit_large_ip_verification.md` | whole file (processor profile) | - |

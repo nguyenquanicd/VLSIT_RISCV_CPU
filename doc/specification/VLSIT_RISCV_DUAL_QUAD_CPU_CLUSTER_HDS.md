@@ -142,7 +142,7 @@ Values below are proposal baselines from this specification, not measured worklo
 | REF-006 | RISC-V ISA specifications implemented by the selected CVA6 configuration | Privileged and unprivileged architecture behavior; see the official [Machine Interrupt `mip`/`mie` specification](https://docs.riscv.org/reference/isa/priv/machine.html) for writable SSIP/STIP state and external pending-source behavior | Exact ratified revision and enabled extension list must be pinned with the RTL commit |
 | REF-007 | RISC-V Debug Specification 0.13.2 | External DM-to-hart integration concepts | DTM/DM implementation is outside this IP |
 | REF-008 | PULP axi_llc architecture document | Static geometry, AXI4-Lite service interface, BIST/flush/counters | Runtime SPM controls shall be disabled by this IP |
-| REF-009 | CSR_Generation.py v3.4, commit c40f319 | AXI4-Lite CSR generation and field behavior | Local repository C:\HQuan\102_MyGithub\APB-CSR-Generator; canonical bus behavior is generator source/spec, not stale APB-only skill note |
+| REF-009 | CSR_Generation.py v3.4, commit c40f319 | AXI4-Lite CSR generation and field behavior | Local repository ../APB-CSR-Generator; canonical bus behavior is generator source/spec, not stale APB-only skill note |
 | REF-010 | PULP Culsans repository, current public master as observed 2026-11-06 | CVA6 coherence reference implementation | Pins a PlanV CVA6 fork; not proof of compatibility with upstream CVA6 + HPDcache |
 | REF-011 | OpenHW CVA6 CSR performance-counter documentation | Candidate per-hart event names and event IDs | Event availability must be rechecked against the exact selected CVA6 configuration and commit; not a cluster selector map |
 | REF-012 | RISC-V Unprivileged ISA, 2024-04-11, CMO Sections 19.3.2, 19.4.2, 19.4, 19.6, 19.7.1–19.7.3 | Clean/flush/invalidate semantics, coherent-agent scope, CBIE behavior, Store/AMO exception class and faulting effective address | [Official RISC-V specification PDF](https://docs.riscv.org/reference/isa/v20240411/_attachments/riscv-unprivileged.pdf) |
@@ -158,7 +158,7 @@ The ACE standard was approved for web-based use, not local conversion. Therefore
 
 **Language:** This specification is written in English (skill rule R-005). The Vietnamese counterparts of its paragraphs are kept in the companion file [VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS_vi.md](VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS_vi.md), grouped by section heading. The English text is normative.
 
-**Naming rule:** VLSIT RTL Design Rule v2, selected by the user; path C:\HQuan\102_MyGithub\VLSIT_RTL_Generator_AI_Model\spec_template\VLSIT_RTL_Design_Rule.md; names use m_ module prefix, i_/o_ port prefix, protocol tags such as axi, axil, and ace, PARA_ parameters, and zero-based indices.
+**Naming rule:** VLSIT RTL Design Rule v2, selected by the user; path ../spec_template/VLSIT_RTL_Design_Rule.md; names use m_ module prefix, i_/o_ port prefix, protocol tags such as axi, axil, and ace, PARA_ parameters, and zero-based indices.
 
 
 ### 2.3 Compliance declaration

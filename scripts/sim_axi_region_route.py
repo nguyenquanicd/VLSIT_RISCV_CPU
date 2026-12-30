@@ -16,9 +16,9 @@ os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VL
 OUT = ROOT / 'verification/common/reports/axi_region_route'
 TB = ROOT / 'verification/common/axi_region_route/tb_m_vlsit_riscv_axi_route_region.sv'
 ADDR_DECODER = ROOT / 'rtl/common/vlsit/address_map/m_vlsit_riscv_addr_decode.sv'
-VERILATOR = Path("C:/Tools/oss-cad-suite/bin/verilator_bin.exe")
-VERILATOR_ROOT = Path("C:/Tools/oss-cad-suite/share/verilator")
-CXX = Path("C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe")
+VERILATOR = Path("tools/oss-cad-suite/bin/verilator_bin.exe")
+VERILATOR_ROOT = Path("tools/oss-cad-suite/share/verilator")
+CXX = Path("tools/msys64/ucrt64/bin/g++.exe")
 
 
 def run(command: list[str], timeout: int = 600) -> subprocess.CompletedProcess[str]:

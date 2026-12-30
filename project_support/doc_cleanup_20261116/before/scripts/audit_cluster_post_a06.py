@@ -27,7 +27,7 @@ def clean(text):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     manifests = [ROOT / 'rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
-                 BASE / 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f', BASE / 'C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f']
+                 BASE / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f', BASE / 'rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f']
     sources = {}
     seen_manifests = set()
     def read_manifest(manifest):

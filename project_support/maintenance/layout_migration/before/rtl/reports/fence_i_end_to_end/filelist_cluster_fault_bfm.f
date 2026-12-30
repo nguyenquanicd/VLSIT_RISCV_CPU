@@ -35,5 +35,5 @@
 ../../vlsit/m_vlsit_riscv_cluster_axi_top.sv
 
 ../../vlsit/m_vlsit_riscv_cmo_controller.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/verification/fence_i_end_to_end/m_vlsit_axi_llc_native.sv
-C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/verification/fence_i_end_to_end/m_vlsit_axi_llc.sv
+rtl/verification/fence_i_end_to_end/m_vlsit_axi_llc_native.sv
+rtl/verification/fence_i_end_to_end/m_vlsit_axi_llc.sv

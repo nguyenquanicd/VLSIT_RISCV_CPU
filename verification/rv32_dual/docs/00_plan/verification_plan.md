@@ -1210,7 +1210,7 @@ Each metric is reported separately (R-206); none is averaged.
 ## 11. Consistency check
 
 ```sh
-python C:\Users\PC\.claude\skills\vlsit-verification-generator\scripts\vlsit_verify_plan.py check docs\00_plan\vplan.csv --spec-index docs\00_plan\requirements.txt
+python tools/.claude/skills/vlsit-verification-generator/scripts/vlsit_verify_plan.py check docs\00_plan\vplan.csv --spec-index docs\00_plan\requirements.txt
 ```
 
 Result of the run on 2026-11-27 (exact output):

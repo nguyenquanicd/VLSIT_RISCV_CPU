@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()  # filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it
-V = Path('C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe')
-VROOT = 'C:/Users/PC/Tools/oss-cad-suite/share/verilator'
+V = Path('tools/oss-cad-suite/bin/verilator_bin.exe')
+VROOT = 'tools/oss-cad-suite/share/verilator'
 INC = [f'+incdir+rtl/common/third_party/{p}' for p in (
     'axi_llc_locked/common_cells/include', 'axi_llc_locked/axi/include', 'apb/include', 'register_interface/include',
     'tech_cells_generic/include', 'axi_llc/include')]

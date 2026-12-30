@@ -66,7 +66,7 @@ Diagnostic event outputs from the directory, scheduler, and transaction table ar
 
 ## 7. Validation results
 
-The following checks were run after Plan V4 approval. The task-start RTL snapshot was captured before the first source-copy edit. Python used: `C:\Users\PC\AppData\Local\Programs\Python\Python312\python.exe`.
+The following checks were run after Plan V4 approval. The task-start RTL snapshot was captured before the first source-copy edit. Python used: `python`.
 
 | Check | Command / action | Expected evidence | Status |
 |---|---|---|---|

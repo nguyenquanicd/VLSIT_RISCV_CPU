@@ -60,7 +60,7 @@ make retirement pending
 make all
 ```
 
-Commands include native Verilator generation and g++ compilation. Fresh build directories under `C:/HQuan/.test_tmp` prevent obsolete generated C++ specializations from entering later builds. Logs and testbenches remain in the project.
+Commands include native Verilator generation and g++ compilation. Fresh build directories under `references/.test_tmp` prevent obsolete generated C++ specializations from entering later builds. Logs and testbenches remain in the project.
 
 Lệnh chạy dùng Verilator và g++ native. Mỗi build dùng thư mục mới trong `.test_tmp`, tránh biên dịch nhầm C++ cũ sau khi specialization thay đổi. Log và testbench vẫn lưu trong dự án.
 

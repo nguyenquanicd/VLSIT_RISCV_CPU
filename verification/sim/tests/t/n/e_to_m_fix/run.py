@@ -21,10 +21,10 @@ def main():
     p.add_argument('--jobs', type=int, default=2)
     p.add_argument('--run-only', action='store_true')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
     build = (ROOT / 'verification/non_coherence_cluster/build') / f'e_to_m_unit_{args.harts}h'
     report = ROOT / 'verification/non_coherence_cluster/reports/e_to_m_fix/unit'
     report.mkdir(parents=True, exist_ok=True)

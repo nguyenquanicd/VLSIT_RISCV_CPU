@@ -23,11 +23,11 @@ def main():
     p.add_argument('--jobs', type=int, default=2)
     p.add_argument('--run-only', action='store_true')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
-    build = Path('C:/HQuan/.test_tmp') / (f'victim_escape_{args.slots}slots' + ('_'+args.mutant if args.mutant else ''))
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
+    build = Path('references/.test_tmp') / (f'victim_escape_{args.slots}slots' + ('_'+args.mutant if args.mutant else ''))
     report = ROOT / (f'rtl/reports/ccu_victim_escape/unit_{args.slots}' + ('_'+args.mutant if args.mutant else ''))
     report.mkdir(parents=True, exist_ok=True)
     build.mkdir(parents=True, exist_ok=True)

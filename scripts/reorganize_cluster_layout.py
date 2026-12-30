@@ -254,7 +254,7 @@ def apply(rebase=False):
             index=len(Path(new).parts)-1
             text=re.sub(r'(?m)^(\s*(?:ROOT|PROJECT_ROOT|PROJECT_DIR)\s*=\s*)Path\(__file__\)\.resolve\(\)\.parents\[\d+\]',lambda x:x[1]+'Path(__file__).resolve().parents['+str(index)+']',text)
             text=re.sub(r'(?m)^(\s*ROOT\s*=\s*)OUT\.parents\[\d+\]',lambda x:x[1]+'OUT.parents['+str(len(Path(new).parts)-2)+']',text)
-            text=text.replace("Path('C:/HQuan/.test_tmp')", "(ROOT / 'verification/non_coherence_cluster/build')")
+            text=text.replace("Path('references/.test_tmp')", "(ROOT / 'verification/non_coherence_cluster/build')")
             if path.name=='Makefile':
                 text=re.sub(r'(?<![A-Za-z0-9_/])(?:\.\./)+(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+',lambda x:mapped(x[0]),text)
         rewritten=text.encode('utf-8')

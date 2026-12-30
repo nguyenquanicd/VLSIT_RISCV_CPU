@@ -3,8 +3,8 @@ import json, shutil, subprocess, sys, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-V = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual')
-S = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths')
+V = Path('verification/rv32_dual')
+S = Path('work/')
 sys.path.insert(0, str(V / 'scripts'))
 import run_dut as R
 ROM = (V / 'env/generated/debug_rom.memh').as_posix()

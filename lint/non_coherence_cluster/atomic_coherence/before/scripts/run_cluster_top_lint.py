@@ -44,7 +44,7 @@ def make_arguments(verilator: str, hart_count: int) -> list[str]:
     args.extend(
         [
             "-f",
-            "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist",
+            "rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist",
             "-f",
             "filelist_llc_unique.f",
             "-f",
@@ -116,7 +116,7 @@ def main() -> int:
     parser.add_argument("--hart-count", type=int, choices=(2, 4), default=4)
     parser.add_argument(
         "--verilator",
-        default=r"C:\Users\PC\Tools\oss-cad-suite\bin\verilator_bin.exe",
+        default=r"tools/oss-cad-suite/bin/verilator_bin.exe",
     )
     parser.add_argument("--timeout", type=int, default=420,
                         help="maximum runtime in seconds (default: 420)")

@@ -123,7 +123,7 @@ def main():
  dest=OUT/'waveforms';dest.mkdir(exist_ok=True)
  figure=dict(signal=signals,head=dict(text='A-06 / TEST-054 measured first fault, later event, reset'),foot=dict(text='Actual samples 2 ns after rising edges; times (ns): '+','.join(str(t) for t,_ in frames)+'. Not an AXI latency bound.'),config=dict(hscale=2))
  file=dest/'first_fault_4h.json';file.write_text(json.dumps(figure,indent=2)+'\n')
- subprocess.run([sys.executable,'C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py','render',str(file),'--out',str(file.with_suffix('.svg')),'--force'],check=True)
+ subprocess.run([sys.executable,'tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py','render',str(file),'--out',str(file.with_suffix('.svg')),'--force'],check=True)
  print(f'PASS: {len(rows)} evidence entries, 58 real CPU cases, {len(changes)} changed/new production RTL files; source identities and protocol activation verified.')
  return 0
 if __name__=='__main__':raise SystemExit(main())

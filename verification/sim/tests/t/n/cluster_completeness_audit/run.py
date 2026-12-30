@@ -21,10 +21,10 @@ def main():
     p.add_argument('--jobs', type=int, default=2)
     p.add_argument('--run-only', action='store_true')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
     build = (ROOT / 'verification/non_coherence_cluster/build') / f'audit_e_to_m_cpu_{args.harts}h'
     report = ROOT / 'verification/non_coherence_cluster/reports/cluster_completeness_audit'
     report.mkdir(parents=True, exist_ok=True)
@@ -43,8 +43,8 @@ def main():
                    '--top-module',top,f'-GHARTS={args.harts}',
                    '--output-split','10000','--Mdir',str(build)]
         command += [f'+incdir+{x.as_posix()}' for x in INCLUDE_DIRS]
-        command += ['-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
-                    '-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f','-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f',
+        command += ['-f','rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
+                    '-f','rtl/non_coherence_cluster/filelists/full_integration/filelist_llc_unique.f','-f','rtl/non_coherence_cluster/filelists/full_integration/filelist_vlsit_cluster.f',
                     str(Path(__file__).with_name('tb_cmo_end_to_end.sv'))]
         model_log = report / f'model_{args.harts}h.log'
         print(f'Generating {args.harts}-hart instruction model: {model_log}', flush=True)

@@ -1,7 +1,7 @@
 # Review và phản biện chuyên sâu — VLSIT RISC-V Dual/Quad CPU Cluster
 
 > **Ngày review:** 2026-11-11
-> **Đối tượng:** toàn dự án `C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU` (HDS v0.19, Plan V3/V4, RTL `rtl/common/vlsit`, delta `rtl_v019_delta`, workbook CSR, logs, repro)
+> **Đối tượng:** toàn dự án `.` (HDS v0.19, Plan V3/V4, RTL `rtl/common/vlsit`, delta `rtl_v019_delta`, workbook CSR, logs, repro)
 > **Phương pháp:** đọc toàn bộ spec + tài liệu; **thẩm định trực tiếp bằng tool** — chạy lại 4 repro trên cây chính, chạy Verilator lên top, chạy `vlsit_spec_tool.py check`, so hash MD5 cây chính ↔ baseline ↔ candidate, đọc trọn 6 module RTL trọng điểm.
 
 ## 0. Kết luận ngắn
@@ -200,4 +200,4 @@ DUP-ACK: duplicate ack ... ready=0 after 10 cycles (never consumed)
 
 ---
 
-*Môi trường thẩm định: Verilator 5.053 (`C:\Tools\oss-cad-suite\bin\verilator_bin.exe`), Git Bash + MSYS2 ucrt64 g++, Python 3.12 (`vlsit_spec_tool.py`). Review này chỉ ghi nhận và phản biện — không sửa bất kỳ file nào của dự án.*
+*Môi trường thẩm định: Verilator 5.053 (`tools/oss-cad-suite/bin/verilator_bin.exe`), Git Bash + MSYS2 ucrt64 g++, Python 3.12 (`vlsit_spec_tool.py`). Review này chỉ ghi nhận và phản biện — không sửa bất kỳ file nào của dự án.*

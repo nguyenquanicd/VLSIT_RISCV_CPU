@@ -37,7 +37,7 @@ def main():
             'Warning diagnostics: 0' in sections[-1] and
             not re.search(r'%Warning|%Error|%Fatal',text))
   rows.append(dict(test=f'Completed current regression driver {h}h',passed=complete,log=driver.relative_to(ROOT).as_posix()))
-  inputs_path=Path(f'C:/HQuan/.test_tmp/holder_cpu_{h}h/model_inputs.json')
+  inputs_path=Path(f'references/.test_tmp/holder_cpu_{h}h/model_inputs.json')
   identity=False
   if inputs_path.exists():
    inputs=json.loads(inputs_path.read_text())
@@ -80,7 +80,7 @@ def main():
  bad=[r['test'] for r in rows if not r['passed']]
  if bad:print('FAIL/missing: '+', '.join(bad));return 1
  # Use the actual scalar/vector VCD values, retaining nonuniform event times.
- render=Path('C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
+ render=Path('tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
  out=OUT/'waveforms';out.mkdir(exist_ok=True)
  for case in ('dirty_eviction','clean_eviction','amo_refill_error','lr_refill_error'):
   source=OUT/f'service_4h_{case}.vcd';state={};frames=[];stamp=None

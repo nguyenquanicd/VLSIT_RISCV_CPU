@@ -1,9 +1,9 @@
 # Trial of the proposed RTL fixes on copies in the session folder; the project RTL is not touched.
 import sys
 from pathlib import Path
-sys.path.insert(0, 'C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual/scripts')
+sys.path.insert(0, 'verification/rv32_dual/scripts')
 import run_dut as R
-S = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths'); T = S / 'data/trial2'; T.mkdir(parents=True, exist_ok=True)
+S = Path('work/'); T = S / 'data/trial2'; T.mkdir(parents=True, exist_ok=True)
 def copy(rel, pairs):
     s = (R.ROOT / rel).read_bytes().decode()
     for a, b, n in pairs:

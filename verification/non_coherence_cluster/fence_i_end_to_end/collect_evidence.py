@@ -4,7 +4,7 @@ import json,re,shutil,subprocess,sys
 ROOT=Path(__file__).resolve().parents[3]
 SOURCE=ROOT / 'verification/non_coherence_cluster/reports/fence_i_end_to_end'
 OUT=Path(__file__).with_name('waveforms_sim')
-RENDER=Path('C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
+RENDER=Path('tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
 
 def read_vcd(path):
     frames=[]; state={}; stamp=None

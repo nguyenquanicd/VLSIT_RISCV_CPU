@@ -1,6 +1,6 @@
 {
   "date": "2026-11-16",
-  "root": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU",
+  "root": ".",
   "files": [
     {
       "old_path": "doc/architecture/VLSIT_RISCV_CPU_Cluster_Architecture.md",

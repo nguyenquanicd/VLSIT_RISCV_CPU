@@ -34,7 +34,7 @@ From `verification/non_coherence_cluster/cmo_end_to_end`, run:
 make victim-regression
 ```
 
-All commands remain in the existing single [Makefile](../../../verification/non_coherence_cluster/cmo_end_to_end/Makefile). Standalone runners and program listings are in [verification/ccu_victim_escape](../../verification/non_coherence_cluster/ccu_victim_escape/README.md). Build artifacts remain under `C:/HQuan/.test_tmp`; source, images, logs and evidence stay in the project.
+All commands remain in the existing single [Makefile](../../../verification/non_coherence_cluster/cmo_end_to_end/Makefile). Standalone runners and program listings are in [verification/ccu_victim_escape](../../verification/non_coherence_cluster/ccu_victim_escape/README.md). Build artifacts remain under `references/.test_tmp`; source, images, logs and evidence stay in the project.
 
 Native tool: OSS CAD Suite Verilator 5.053 devel (`v5.052-119-g014c9820d mod`) with its matching runtime; MSYS2 UCRT64 g++ compiles generated C++. Native model warnings are fatal; no new warning suppression or waiver is added. The VLSIT rule checker has the pre-existing HIE-02 notice for this functional fabric containing submodules; it is not the structural TOP. [Rule baseline](rule_baseline.md), [final rule report](rule_check.md), [manual review](manual_review.md).
 

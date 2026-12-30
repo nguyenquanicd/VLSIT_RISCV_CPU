@@ -1,7 +1,7 @@
 # BUG-010: edits of the three RTL files. Usage: trial3_edit.py <output folder>  (or --in-place, only after approval)
 import sys
 from pathlib import Path
-ROOT = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU'); C = 'rtl/common/modified/cva6/core/'
+ROOT = Path('.'); C = 'rtl/common/modified/cva6/core/'
 E = {}
 E[C + 'store_buffer.sv'] = [
 ("""  assign store_buffer_empty_o = (""", """  // BUG-010: an uncached store stays in the speculative queue until the memory answers, so that an

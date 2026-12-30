@@ -56,7 +56,7 @@ def main():
  bad=[r['test'] for r in rows if not r['passed']]
  if bad:print('FAIL/missing: '+', '.join(bad));return 1
  # Use the actual scalar/vector VCD values, retaining nonuniform event times.
- render=Path('C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
+ render=Path('tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py')
  out=OUT/'waveforms';out.mkdir(exist_ok=True)
  for error in (0,2,3):
   source=OUT/f'service_4h_error{error}.vcd';state={};frames=[];stamp=None

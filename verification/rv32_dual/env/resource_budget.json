@@ -8,7 +8,7 @@
     "ram_total_bytes": 33652277248,
     "ram_available_bytes": 6315257856,
     "ram_status": "measured",
-    "ram_measurement_reason": "Measured on the host of the 2026-12-22 clone (C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU). This is a different host from the 2026-11-27 measurement (16 GB RAM, Windows 10.0.26300), so the earlier values are kept only as history.",
+    "ram_measurement_reason": "Measured on the host of the 2026-12-22 clone (.). This is a different host from the 2026-11-27 measurement (16 GB RAM, Windows 10.0.26300), so the earlier values are kept only as history.",
     "disk_path_or_volume": "C:",
     "disk_free_bytes": 707631693824,
     "disk_free_history": "0.84 GiB at 2026-11-27T19:30:15+07:00 and 1.93 GiB at 2026-11-27T19:52:37+07:00 (previous host); 659 GiB at 2026-12-23T03:50:29+07:00 (current host)",

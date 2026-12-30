@@ -7,12 +7,12 @@
 # Output: log files in verification/pipe_profile and the file bug001b_chain.done when finished.
 set -u
 LOG="$1"; mkdir -p "$LOG"
-PY="C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe"
-export VERILATOR_ROOT="C:/Users/PC/Tools/oss-cad-suite/share/verilator"
-V="C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe"
+PY="python"
+export VERILATOR_ROOT="tools/oss-cad-suite/share/verilator"
+V="tools/oss-cad-suite/bin/verilator_bin.exe"
 INC="+incdir+rtl/common/third_party/axi_llc_locked/common_cells/include +incdir+rtl/common/third_party/axi_llc_locked/axi/include +incdir+rtl/common/third_party/apb/include +incdir+rtl/common/third_party/register_interface/include +incdir+rtl/common/third_party/tech_cells_generic/include +incdir+rtl/common/third_party/axi_llc/include"
 P=verification/pipe_profile
-# Filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it. Windows form (C:/...) for the native Verilator.
+# Filelists name paths as ${VLSIT_RISCV_ROOT}/...; Verilator expands it. Windows form (...) for the native Verilator.
 export VLSIT_RISCV_ROOT="$(pwd -W 2>/dev/null || pwd)"
 TCS="TC-01 TC-02 TC-03 TC-04 TC-05 TC-06 TC-07 TC-08 TC-09 TC-10 PMP-NAPOT ASID-SW FP-LAT MUL-LAT CVT-LAT LD-LAT"
 rm -f $P/bug001b_chain.done

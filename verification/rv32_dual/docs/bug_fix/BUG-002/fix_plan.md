@@ -81,7 +81,7 @@ None: no behaviour, port, parameter or register changes. Bug report BUG-002 Evid
 | 4 | t_rv32d_boot_identity | CFG-RV32-2-P0, seed 1 | as above (`runs/20261223_smoke_p0`) |
 | 5 | t_rv32d_elab_port_audit | CFG-RV32-2-P0 | interface and package unchanged |
 
-Not run: 64-bit and pipe simulations (their runners name tools under `C:/Users/PC/Tools`); those branches are covered by elaboration and lint-diff only.
+Not run: 64-bit and pipe simulations (their runners name tools under `tools/Tools`); those branches are covered by elaboration and lint-diff only.
 
 ## 9. Files to change
 

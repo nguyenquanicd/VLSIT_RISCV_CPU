@@ -14,6 +14,6 @@ All commands are in the existing [Makefile](../../../../verification/non_coheren
 make fault-regression
 ```
 
-`run_regression.py` replays the full A-03/A-04/A-05/AMO/CBO/FENCE.I baseline, then five fault-record scenarios per hart count. CPU `--run-only` requires an exact production/bench/image fingerprint. `generate_cluster_fault_csr.py` verifies generated provenance by default and regenerates only when explicitly requested. [Reports and scope](../../../reports/fault_record_a06/README.md). Build artifacts stay under `C:/HQuan/.test_tmp`; checked-in source/images/logs permit replay.
+`run_regression.py` replays the full A-03/A-04/A-05/AMO/CBO/FENCE.I baseline, then five fault-record scenarios per hart count. CPU `--run-only` requires an exact production/bench/image fingerprint. `generate_cluster_fault_csr.py` verifies generated provenance by default and regenerates only when explicitly requested. [Reports and scope](../../../reports/fault_record_a06/README.md). Build artifacts stay under `references/.test_tmp`; checked-in source/images/logs permit replay.
 
 VI: Makefile chung chứa cả lệnh sinh/kiểm tra CSR và regression. Chỉ tái dùng CPU binary khi hash khớp; generated RTL không sửa tay. Chưa đo code coverage.

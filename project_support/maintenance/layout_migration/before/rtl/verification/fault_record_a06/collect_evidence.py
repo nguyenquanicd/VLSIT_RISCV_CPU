@@ -65,7 +65,7 @@ def main():
    else:good &= len(parts) in ((5,6) if area=='fault_record_a06' else (4,5)) and all('PASS:' in x for x in parts)
    rows.append(dict(test=f'Completed {area} driver {h}h',passed=good,log=driver.relative_to(ROOT).as_posix()))
   for label,build in (('A-06',f'fault_record_cpu_{h}h'),('A-05',f'victim_cpu_{h}h_2slots'),('A-04',f'holder_cpu_{h}h')):
-   file=Path('C:/HQuan/.test_tmp')/build/'model_inputs.json';inputs=json.loads(file.read_text()) if file.exists() else {}
+   file=Path('references/.test_tmp')/build/'model_inputs.json';inputs=json.loads(file.read_text()) if file.exists() else {}
    good=bool(inputs) and all(compatible(n,d) for n,d in inputs.items())
    target=OUT/f'model_inputs_{label}_{h}h.json';target.write_text(json.dumps(inputs,indent=2)+'\n')
    rows.append(dict(test=f'{label} model/bench/program compatibility {h}h',passed=good,log=target.relative_to(ROOT).as_posix()))
@@ -123,7 +123,7 @@ def main():
  dest=OUT/'waveforms';dest.mkdir(exist_ok=True)
  figure=dict(signal=signals,head=dict(text='A-06 / TEST-054 measured first fault, later event, reset'),foot=dict(text='Actual samples 2 ns after rising edges; times (ns): '+','.join(str(t) for t,_ in frames)+'. Not an AXI latency bound.'),config=dict(hscale=2))
  file=dest/'first_fault_4h.json';file.write_text(json.dumps(figure,indent=2)+'\n')
- subprocess.run([sys.executable,'C:/Users/PC/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py','render',str(file),'--out',str(file.with_suffix('.svg')),'--force'],check=True)
+ subprocess.run([sys.executable,'tools/.codex/skills/vlsit-asic-ip-microspec/scripts/vlsit_waveform_svg.py','render',str(file),'--out',str(file.with_suffix('.svg')),'--force'],check=True)
  print(f'PASS: {len(rows)} evidence entries, 58 real CPU cases, {len(changes)} changed/new production RTL files; source identities and protocol activation verified.')
  return 0
 if __name__=='__main__':raise SystemExit(main())

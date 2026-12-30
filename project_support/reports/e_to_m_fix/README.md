@@ -53,7 +53,7 @@ Test unit còn kiểm tra clean E, E→M chia sẻ, từ chối thiếu writebac
 ## Replay / Chạy lại
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make e-to-m-regression
 ```
 

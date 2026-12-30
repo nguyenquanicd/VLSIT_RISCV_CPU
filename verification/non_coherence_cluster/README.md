@@ -34,4 +34,4 @@ python run.py --harts 4 --case lrsc_contention --run-only   # reuse the last bui
 - Running a suite overwrites its files in `reports/` and its `build/` folder. To keep the recorded evidence, run a copy (as `verification/coherence_fix/` does). / Chạy suite sẽ ghi đè `reports/`; muốn giữ bằng chứng thì chạy bản sao.
 - `run.py` calls `scripts/lint_source_overrides.py`, which may rewrite the shared filelists in `rtl/common/filelists/` when `lint/config/lint_source_overrides.json` lists overrides. / Script có thể sửa filelist dùng chung.
 - After the 2026-11-27 merge, the atomic, CMO, FENCE.I and directory-holder suites pass with 2 and 4 harts on the fixed RTL; the other suites were not rerun. / Các suite khác chưa chạy lại sau khi merge.
-- Tool paths are absolute (`C:/Users/PC/Tools/...`); edit them on another machine.
+- Tool paths are absolute (`tools/...`); edit them on another machine.

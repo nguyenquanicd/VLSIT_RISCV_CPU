@@ -5,7 +5,7 @@ EN: Tests the legal local-store transition when the directory still records excl
 VI: Kiểm tra store cục bộ làm cache chuyển E→M trong khi directory vẫn ghi quyền E. CCU chỉ chấp nhận refinement từ owner E duy nhất, chờ dirty writeback và giữ state PREPARE thực cho ABORT. Vẫn kiểm tra tag/line/phase/holder/state. Test unit có cả clean E, E→M sharing, từ chối thiếu writeback, lỗi B→ABORT giữ M, retry và từ chối E→S không hợp lệ. Unit dùng bốn hart; test CPU thật dùng cả 2/4 hart.
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make e-to-m-regression
 ```
 

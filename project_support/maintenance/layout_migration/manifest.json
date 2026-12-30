@@ -1,5 +1,5 @@
 {
-  "root": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU",
+  "root": ".",
   "moves": {
     "rtl/lint_source_overrides.json": "lint/config/lint_source_overrides.json",
     "rtl/README.md": "doc/rtl_layout/README.md",

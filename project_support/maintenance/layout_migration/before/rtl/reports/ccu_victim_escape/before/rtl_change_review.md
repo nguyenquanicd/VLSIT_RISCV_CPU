@@ -13,7 +13,7 @@ Status: Plan V4 approved by the designer; RTL implementation is in progress. The
   goes in `rtl/vlsit`, and modified upstream copies go in `rtl/modified`.
 - Specification: `doc/specification/VLSIT_RISCV_DUAL_QUAD_CPU_CLUSTER_HDS.md`
   (version 0.18, draft, current RTL scope is the AXI profile).
-- Rule file: `C:/HQuan/102_MyGithub/VLSIT_RTL_Generator_AI_Model/spec_template/VLSIT_RTL_Design_Rule.md` (v2).
+- Rule file: `../spec_template/VLSIT_RTL_Design_Rule.md` (v2).
 - New-file header: Project `VLSIT RISC-V Dual/Quad CPU Cluster`; Author
   `Quan Nguyen (user)`; use the VLSIT RTL Generator AI Flow and its GitHub page.
 - Reused upstream RTL headers and license notices remain untouched. A modified

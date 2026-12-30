@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "rtl/reports/axi_mem_mux"
 TB = ROOT / "rtl/verification/axi_mem_mux/tb_m_vlsit_riscv_axi_mem_mux.sv"
-VERILATOR = Path("C:/Tools/oss-cad-suite/bin/verilator_bin.exe")
-VERILATOR_ROOT = Path("C:/Tools/oss-cad-suite/share/verilator")
-CXX = Path("C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe")
+VERILATOR = Path("tools/oss-cad-suite/bin/verilator_bin.exe")
+VERILATOR_ROOT = Path("tools/oss-cad-suite/share/verilator")
+CXX = Path("tools/msys64/ucrt64/bin/g++.exe")
 
 
 def run(command: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:

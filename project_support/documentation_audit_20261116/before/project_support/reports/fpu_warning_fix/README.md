@@ -30,7 +30,7 @@ Evidence: [FPU comparison log](../../../verification/non_coherence_cluster/repor
 ## Replay / Chạy lại
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make fpu-warning-regression
 ```
 

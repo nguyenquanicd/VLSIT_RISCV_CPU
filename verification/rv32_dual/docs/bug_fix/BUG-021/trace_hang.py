@@ -1,10 +1,10 @@
 # usage: trace_hang.py <profile> <seed> [exe] [tag] ; rerun one litmus seed with the RTL's built-in +C23TRACE monitor
 import json, subprocess, sys
 from pathlib import Path
-V = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual')
+V = Path('verification/rv32_dual')
 sys.path.insert(0, str(V / 'scripts'))
 import run_dut as R
-H = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/data/hang')
+H = Path('work/data/hang')
 p, s = sys.argv[1:3]
 exe = sys.argv[3] if len(sys.argv) > 3 else str(V / f'build/p{p}/Vtb_top.exe')
 tag = sys.argv[4] if len(sys.argv) > 4 else f'new_p{p}'

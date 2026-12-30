@@ -30,7 +30,7 @@ Evidence: [FPU comparison log](wrap/simulation.log), [2-hart model](../fence_i_e
 ## Replay / Chạy lại
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make fpu-warning-regression
 ```
 

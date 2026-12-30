@@ -14,15 +14,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 PROF = ROOT / 'verification/rv32_profile'
-os.environ['PATH'] = 'C:\\msys64\\ucrt64\\bin;' + os.environ['PATH']
+os.environ['PATH'] = 'msys64/ucrt64/bin;' + os.environ['PATH']
 sys.path.insert(0, str(PROF))
 spec = importlib.util.spec_from_file_location('rv32_profile_run', PROF / 'run.py')
 R = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(R)
-R.VERILATOR = Path('C:/Tools/oss-cad-suite/bin/verilator_bin.exe')
-R.VROOT = Path('C:/Tools/oss-cad-suite/share/verilator')
-R.GXX = Path('C:/msys64/ucrt64/bin/g++.exe')
-FLOWS = {'cf_ctrl': 'C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths/data/bug006_ctrl/filelist_ctrl.f',      # control: cf_fix with the three BUG-010 files of 514147f~1
+R.VERILATOR = Path('tools/oss-cad-suite/bin/verilator_bin.exe')
+R.VROOT = Path('tools/oss-cad-suite/share/verilator')
+R.GXX = Path('msys64/ucrt64/bin/g++.exe')
+FLOWS = {'cf_ctrl': 'work/data/bug006_ctrl/filelist_ctrl.f',      # control: cf_fix with the three BUG-010 files of 514147f~1
          'now64': 'rtl/non_coherence_cluster/filelist.f',       # current 64-bit product cluster
          'cf_fix': 'rtl/coherence_fix/filelist_fix.f', 'cf_pre': 'rtl/coherence_fix/filelists/pre_merge/filelist_pre.f'}
 

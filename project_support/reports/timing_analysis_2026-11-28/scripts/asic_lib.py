@@ -2,7 +2,7 @@
 Streams large reports directly from the zip; no extraction needed."""
 import re, zipfile, os, json, collections
 
-BASE = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\006_RISCV_CPU'
+BASE = r'.'
 RUNS = {'600_tp1': 'hssc1200pl_2h_600_tp1.zip', '600_tp2': 'hssc1200pl_2h_600_tp2.zip',
         '800_tp1': 'hssc1200pl_2h_800_tp1.zip', '800_tp2': 'hssc1200pl_2h_800_tp2.zip'}
 PFX = ''

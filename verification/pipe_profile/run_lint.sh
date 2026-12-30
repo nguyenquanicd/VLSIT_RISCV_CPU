@@ -11,8 +11,8 @@
 # Exit code: 0 when every build has 0 warnings and 0 errors, 1 otherwise, 3 when Verilator is missing.
 set -u
 LOG="$1"; CORE="$2"; TPS="$3"; PIPES="$4"; CPU="${5:-2}"
-export VERILATOR_ROOT="C:/Users/PC/Tools/oss-cad-suite/share/verilator"
-V="C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe"
+export VERILATOR_ROOT="tools/oss-cad-suite/share/verilator"
+V="tools/oss-cad-suite/bin/verilator_bin.exe"
 [ -x "$V" ] || { echo "Verilator not found at $V"; exit 3; }
 mkdir -p "$LOG"
 INC="+incdir+rtl/common/third_party/axi_llc_locked/common_cells/include +incdir+rtl/common/third_party/axi_llc_locked/axi/include +incdir+rtl/common/third_party/apb/include +incdir+rtl/common/third_party/register_interface/include +incdir+rtl/common/third_party/tech_cells_generic/include +incdir+rtl/common/third_party/axi_llc/include"

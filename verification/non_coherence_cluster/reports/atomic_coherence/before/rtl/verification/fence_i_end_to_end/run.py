@@ -23,10 +23,10 @@ def main():
     p.add_argument('--run-only', action='store_true')
     p.add_argument('--model-only', action='store_true', help='Generate and check model diagnostics without compiling C++')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
     build = (ROOT / 'verification/non_coherence_cluster/build') / f'fence_cpu_{args.harts}h'
     report = ROOT / 'verification/non_coherence_cluster/reports/fence_i_end_to_end'
     report.mkdir(parents=True, exist_ok=True)
@@ -53,7 +53,7 @@ def main():
         flist = '\n'.join(x for x in flist.splitlines() if not x.endswith('/m_vlsit_axi_llc.sv'))
         shim_flist = report / 'filelist_cluster_fault_bfm.f'
         shim_flist.write_text(flist + '\n' + str(Path(__file__).with_name('m_vlsit_axi_llc_native.sv')).replace('\\','/') + '\n' + str(Path(__file__).with_name('m_vlsit_axi_llc.sv')).replace('\\','/') + '\n')
-        command += ['-f','C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
+        command += ['-f','rtl/common/filelists/cva6_flush_path/cva6_modified_cache.Flist',
                     '-f','filelist_llc_unique.f','-f',str(shim_flist),
                     str(Path(__file__).with_name('tb_fence_i_end_to_end.sv'))]
         model_log = report / f'model_{args.harts}h.log'

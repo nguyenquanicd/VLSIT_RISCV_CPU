@@ -9,9 +9,9 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'rtl/reports/lint_cleanup'
 TB=ROOT/'rtl/verification/cmo_metadata'
-TOOL=Path('C:/Users/PC/Tools/oss-cad-suite')
+TOOL=Path('tools/oss-cad-suite')
 INC=TOOL/'share/verilator/include'
-GXX=Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+GXX=Path('tools/msys64/ucrt64/bin/g++.exe')
 env=os.environ.copy();env['VERILATOR_ROOT']=str(INC.parent)
 
 def run_one(name, original, sources):
@@ -38,7 +38,7 @@ def run_one(name, original, sources):
         sources=sources[:2]+legacy+sources[2:]
     baseline.write_text(text,encoding='utf-8')
     top='tb_csr_payload_equivalence' if name=='csr_payload' else ('tb_'+module+'_equivalence' if name.startswith('fpu_') or name in ('wrap','alu') else 'tb_isolate_equivalence')
-    build=Path('C:/HQuan/.test_tmp/lint_refactor')/name/str(time.time_ns())
+    build=Path('references/.test_tmp/lint_refactor')/name/str(time.time_ns())
     build.mkdir(parents=True)
     args=[str(TOOL/'bin/verilator_bin.exe'),'--cc','--exe','--main','--timing','--assert',
           '-Wno-fatal','--top-module',top,'--Mdir',str(build)]

@@ -13,7 +13,7 @@
 Use the single replay Makefile in `../cmo_end_to_end`:
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make fence
 ```
 

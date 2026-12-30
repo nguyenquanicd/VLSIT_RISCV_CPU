@@ -1,7 +1,7 @@
 import json, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-V = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual'); S = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths')
+V = Path('verification/rv32_dual'); S = Path('work/')
 T = S / 'data/trial'; (T / 'env').mkdir(exist_ok=True); shutil.copytree(V / 'env/generated', T / 'env/generated', dirs_exist_ok=True)
 def one(d):
     r = T / 'runs' / sys.argv[1] / d.name

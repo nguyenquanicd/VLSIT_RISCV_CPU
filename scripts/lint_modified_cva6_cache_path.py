@@ -16,7 +16,7 @@ HPDCACHE = ROOT / 'rtl/common/third_party/hpdcache_cva6_pinned'
 CVFPU = ROOT / 'rtl/common/third_party/cvfpu'
 FPU_DIV_SQRT_MVP = ROOT / 'rtl/common/third_party/culsans_cva6_pinned/vendor/openhwgroup/cvfpu/src/fpu_div_sqrt_mvp'
 OUT = ROOT / 'lint/common/cva6_flush_path'
-VERILATOR_FALLBACK = Path("C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe")
+VERILATOR_FALLBACK = Path("tools/oss-cad-suite/bin/verilator_bin.exe")
 
 
 def _posix(path: Path) -> str:

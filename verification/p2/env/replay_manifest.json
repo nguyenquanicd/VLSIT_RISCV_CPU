@@ -10,7 +10,7 @@
       "purpose": "Resolve Windows runtime DLLs for Python, Verilator and UCRT64 GCC.",
       "required": true,
       "secret": false,
-      "value": "C:\\Users\\PC\\Tools\\msys64\\ucrt64\\bin;C:\\Users\\PC\\Tools\\msys64\\usr\\bin;C:\\Users\\PC\\Tools\\oss-cad-suite\\bin;C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python312;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0",
+      "value": "tools/msys64\\ucrt64\\bin;tools/msys64\\usr\\bin;tools/oss-cad-suite/bin;tools/Programs/Python/Python312;Windows/system32;Windows;Windows/System32/Wbem;Windows/System32/WindowsPowerShell/v1.0",
       "source": "env/toolchain.json",
       "setup_order": 0,
       "override": "The package helper replaces the shell PATH with this curated value."
@@ -20,7 +20,7 @@
       "purpose": "Identify the installed Verilator runtime tree.",
       "required": true,
       "secret": false,
-      "value": "C:\\Users\\PC\\Tools\\oss-cad-suite\\share\\verilator",
+      "value": "tools/oss-cad-suite/share/verilator",
       "source": "env/toolchain.json",
       "setup_order": 1,
       "override": "Exact installed tool root recorded in the package."
@@ -100,7 +100,7 @@
     {
       "name": "python",
       "version_argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "--version"
       ],
       "status": "observed",
@@ -111,7 +111,7 @@
     {
       "name": "verilator",
       "version_argv": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "--version"
       ],
       "status": "observed",
@@ -122,7 +122,7 @@
     {
       "name": "gxx",
       "version_argv": [
-        "C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe",
+        "tools/msys64/ucrt64/bin/g++.exe",
         "--version"
       ],
       "status": "observed",
@@ -133,7 +133,7 @@
     {
       "name": "verilator_coverage",
       "version_argv": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_coverage_bin_dbg.exe",
+        "tools/oss-cad-suite/bin/verilator_coverage_bin_dbg.exe",
         "--version"
       ],
       "status": "observed",
@@ -147,7 +147,7 @@
       "name": "plan validator",
       "stage": "setup",
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "scripts/vlsit_verify_plan.py",
         "check",
         "docs/00_plan/vplan.csv",
@@ -168,7 +168,7 @@
       "name": "compile isolated FENCE.I smoke models",
       "stage": "compile",
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "scripts/project_runner.py",
         "compile"
       ],
@@ -186,7 +186,7 @@
       "name": "simulate four initial FENCE.I cases",
       "stage": "simulate",
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "scripts/project_runner.py",
         "simulate"
       ],
@@ -204,7 +204,7 @@
       "name": "cold replay in a new run directory",
       "stage": "replay",
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "scripts/vlsit_sim_workspace.py",
         "replay",
         "--root",
@@ -263,7 +263,7 @@
     "runner": "scripts/project_runner.py",
     "compile": {
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "{snapshot}/scripts/project_runner.py",
         "compile"
       ],
@@ -271,7 +271,7 @@
     },
     "simulate": {
       "argv": [
-        "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe",
+        "python",
         "{snapshot}/scripts/project_runner.py",
         "simulate"
       ],

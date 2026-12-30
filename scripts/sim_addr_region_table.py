@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RTL = ROOT / 'rtl/common/vlsit/address_map/m_vlsit_riscv_addr_decode.sv'
 TB = ROOT / 'verification/common/addr_region_table/tb_m_vlsit_riscv_addr_decode.sv'
 OUT = ROOT / 'verification/common/reports/addr_region_table'
-VERILATOR = Path("C:/Tools/oss-cad-suite/bin/verilator_bin.exe")
-VERILATOR_ROOT = Path("C:/Tools/oss-cad-suite/share/verilator")
-CXX = Path("C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe")
+VERILATOR = Path("tools/oss-cad-suite/bin/verilator_bin.exe")
+VERILATOR_ROOT = Path("tools/oss-cad-suite/share/verilator")
+CXX = Path("tools/msys64/ucrt64/bin/g++.exe")
 
 
 def run(command: list[str], timeout: int = 120) -> subprocess.CompletedProcess[str]:

@@ -11,7 +11,7 @@ VI: Test giữ các kiểm tra CBO theo spec, chỉ đổi stimulus: khởi tạ
 Replay through the shared Makefile / Chạy qua Makefile dùng chung:
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make audit-e-to-m2
 make audit-e-to-m4
 ```

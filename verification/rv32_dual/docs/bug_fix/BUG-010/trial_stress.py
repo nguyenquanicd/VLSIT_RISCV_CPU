@@ -3,7 +3,7 @@
 import json, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-V = Path('C:/HQuan/012_MyGithub/VLSIT_RISCV_CPU/verification/rv32_dual'); S = Path('C:/AIUsage/sessions/2026-12-22_vlsit-riscv-filelist-paths')
+V = Path('verification/rv32_dual'); S = Path('work/')
 sys.path[:0] = [str(V / 'scripts/generators'), str(V / 'scripts')]
 from rv32d_lib import Prog, L, SLOT
 import run_dut as R

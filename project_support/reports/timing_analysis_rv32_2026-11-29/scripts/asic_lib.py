@@ -2,7 +2,7 @@
 Streams large reports directly from the zip; no extraction needed."""
 import re, zipfile, os, json, collections
 
-BASE = r'C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU'
+BASE = r'.'
 RUNS = {'tp0': 'rv32_2h_600_tp0.zip', 'tp1': 'rv32_2h_600_tp1.zip', 'tp2': 'rv32_2h_600_tp2.zip'}
 PFX = ''
 

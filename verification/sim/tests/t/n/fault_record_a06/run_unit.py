@@ -23,10 +23,10 @@ def main():
     p.add_argument('--run-only', action='store_true')
     p.add_argument('--report-dir', type=Path, help='override output directory; keep historical evidence intact')
     args = p.parse_args()
-    toolroot = Path('C:/Users/PC/Tools/oss-cad-suite')
+    toolroot = Path('tools/oss-cad-suite')
     verilator = toolroot / 'bin/verilator_bin.exe'
     runtime = toolroot / 'share/verilator/include'
-    compiler = Path('C:/Users/PC/Tools/msys64/ucrt64/bin/g++.exe')
+    compiler = Path('tools/msys64/ucrt64/bin/g++.exe')
     build = (ROOT / 'verification/non_coherence_cluster/build') / (f'fault_record_unit_{args.harts}h'+('_mutant' if args.mutant else ''))
     report = ROOT / ('verification/non_coherence_cluster/reports/fault_record_a06/unit_mutant' if args.mutant else 'verification/non_coherence_cluster/reports/fault_record_a06/unit')
     if args.report_dir is not None:

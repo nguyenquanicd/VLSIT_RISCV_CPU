@@ -6,8 +6,8 @@
 # Part 2: formal harnesses, -Wall with three documented waivers: DECLFILENAME (several checker modules per
 #         file), PROCASSINIT (past_valid formal idiom), UNUSEDSIGNAL (formal tops leave unobserved outputs).
 set -u
-export VERILATOR_ROOT="${VERILATOR_ROOT:-/c/Users/PC/Tools/oss-cad-suite/share/verilator}"
-V="${VERILATOR_BIN:-/c/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe}"
+export VERILATOR_ROOT="${VERILATOR_ROOT:-tools/oss-cad-suite/share/verilator}"
+V="${VERILATOR_BIN:-tools/oss-cad-suite/bin/verilator_bin.exe}"
 LOG="${1:-docs/02_env/lint_env.log}"
 mkdir -p "$(dirname "$LOG")"
 SIM=("$V" --lint-only --timing --timescale 1ns/1ps -Wall +define+RV32D_LINT_ONLY +incdir+tb +incdir+tb/generated

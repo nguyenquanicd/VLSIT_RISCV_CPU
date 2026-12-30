@@ -12,8 +12,8 @@
 # Usage (from verification/rv32_dual, any shell):
 #   python scripts/run_dut.py build [--profile 0] [--jobs 2] [--resume]
 #   python scripts/run_dut.py run <test> [<test> ...] [--profile 0] [--seed N] [--wave] [--timeout-s 3600]
-# Tools: VLSIT_TOOLS (default C:/Tools) holding oss-cad-suite/; VLSIT_GXX (default
-# C:/msys64/ucrt64/bin/g++.exe). VLSIT_RISCV_ROOT is set to the repository root.
+# Tools: VLSIT_TOOLS (default tools) holding oss-cad-suite/; VLSIT_GXX (default
+# msys64/ucrt64/bin/g++.exe). VLSIT_RISCV_ROOT is set to the repository root.
 # Code coverage (line, toggle, expression): set VLSIT_COV=1 for build and run.
 # Outputs: build/p<profile>/ (Verilator objects, executable, build.json, ignored by
 # git) and runs/<run_id>/<test>/ (inputs copied from tests/generated/<test>,
@@ -36,11 +36,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]           # verification/rv32_dual
 ROOT = HERE.parents[1]                               # repository root
 os.environ['VLSIT_RISCV_ROOT'] = ROOT.as_posix()      # filelists name paths as ${VLSIT_RISCV_ROOT}/...
-TOOLS = Path(os.environ.get('VLSIT_TOOLS', 'C:/Tools'))
+TOOLS = Path(os.environ.get('VLSIT_TOOLS', 'tools'))
 VERILATOR = TOOLS / 'oss-cad-suite/bin/verilator_bin.exe'
 VROOT = TOOLS / 'oss-cad-suite/share/verilator'
-GXX = Path(os.environ.get('VLSIT_GXX', 'C:/msys64/ucrt64/bin/g++.exe'))
-TMP = os.environ.get('VLSIT_TMP', 'C:/AIUsage/tmp')
+GXX = Path(os.environ.get('VLSIT_GXX', 'msys64/ucrt64/bin/g++.exe'))
+TMP = os.environ.get('VLSIT_TMP', 'work/tmp')
 FILELIST = ROOT / 'rtl/rv32_profile/filelist_rv32.f'
 WAIVERS = ROOT / 'rtl/rv32_profile/lint/rv32_upstream_waivers.vlt'
 RTL_INCDIRS = [ROOT / p for p in (

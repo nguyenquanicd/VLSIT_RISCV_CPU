@@ -1,5 +1,5 @@
 {
-  "generator": "C:/HQuan/102_MyGithub/APB-CSR-Generator/CSR_Generation.py",
+  "generator": "../APB-CSR-Generator/CSR_Generation.py",
   "version": "3.5",
   "workbook": "doc/specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx",
   "sheet": "AXIL_QUEUED",

@@ -3,7 +3,7 @@
   "commands": [
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "--cc",
         "--exe",
         "--main",
@@ -15,11 +15,11 @@
         "--top-module",
         "tb",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/parts.vlt",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/parts.vlt",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_tool_probe_003\\plan.log",
+      "log": "lint/non_coherence_cluster/hierarchy_tool_probe_003/plan.log",
       "start_ns": 1795210437168475000,
       "start_available_bytes": 2227306496,
       "run_initial_available_bytes": 2227306496,
@@ -63,14 +63,14 @@
     },
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf__hierMkJsonArgs.f",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf__hierMkJsonArgs.f",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_tool_probe_003\\Vleaf.log",
+      "log": "lint/non_coherence_cluster/hierarchy_tool_probe_003/Vleaf.log",
       "start_ns": 1795210455210291200,
       "start_available_bytes": 776220672,
       "run_initial_available_bytes": 2227306496,
@@ -99,14 +99,14 @@
     },
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf__hierMkJsonArgs.f",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf__hierMkJsonArgs.f",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_tool_probe_003\\Vleaf_retry.log",
+      "log": "lint/non_coherence_cluster/hierarchy_tool_probe_003/Vleaf_retry.log",
       "start_ns": 1795210477519851200,
       "start_available_bytes": 2417713152,
       "run_initial_available_bytes": 2227306496,
@@ -164,15 +164,15 @@
     },
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vtb__hierMkJsonArgs.f",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vtb__hierMkJsonArgs.f",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf/leaf.sv",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_003/obj/Vleaf/leaf.sv",
+        "lint/non_coherence_cluster/hierarchy_tool_probe_001/tb.sv"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_tool_probe_003\\Vtb_retry.log",
+      "log": "lint/non_coherence_cluster/hierarchy_tool_probe_003/Vtb_retry.log",
       "start_ns": 1795210477860023000,
       "start_available_bytes": 2388865024,
       "run_initial_available_bytes": 2227306496,

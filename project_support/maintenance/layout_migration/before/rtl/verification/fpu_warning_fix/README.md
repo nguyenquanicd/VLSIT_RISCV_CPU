@@ -11,7 +11,7 @@ Reference FPU gốc độc lập kiểm tra kết quả, flags, tag, READY, outp
 Run the single replay Makefile / Chạy Makefile dùng chung:
 
 ```powershell
-cd C:\HQuan\102_MyGithub\VLSIT_RISCV_CPU\rtl\verification\cmo_end_to_end
+cd rtl/verification/cmo_end_to_end
 make fpu-warning-regression
 ```
 

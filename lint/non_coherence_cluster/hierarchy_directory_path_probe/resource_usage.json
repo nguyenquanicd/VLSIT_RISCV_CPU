@@ -3,15 +3,15 @@
   "commands": [
     {
       "command": [
-        "C:/Users/PC/Tools/oss-cad-suite/bin/verilator_bin.exe",
+        "tools/oss-cad-suite/bin/verilator_bin.exe",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_directory_path_probe/corrected_args.f",
+        "lint/non_coherence_cluster/hierarchy_directory_path_probe/corrected_args.f",
         "--Mdir",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_directory_path_probe/obj",
+        "lint/non_coherence_cluster/hierarchy_directory_path_probe/obj",
         "-f",
-        "C:/HQuan/102_MyGithub/VLSIT_RISCV_CPU/lint/non_coherence_cluster/hierarchy_directory_path_probe/sources.f"
+        "lint/non_coherence_cluster/hierarchy_directory_path_probe/sources.f"
       ],
-      "log": "C:\\HQuan\\102_MyGithub\\VLSIT_RISCV_CPU\\lint\\non_coherence_cluster\\hierarchy_directory_path_probe\\directory.log",
+      "log": "lint/non_coherence_cluster/hierarchy_directory_path_probe/directory.log",
       "start_ns": 1795210948555465100,
       "start_available_bytes": 972238848,
       "run_initial_available_bytes": 972238848,
