@@ -293,12 +293,13 @@ def suite_eval():
     s.detected("traps match=epc: trap missing at the site", traps([(5, 0x80000200)]))
     s.detected("traps match=epc: trap taken twice at the site", traps([(5, 0x80000100), (5, 0x80000100)]))
     def m_sva(l): l["sva.ndjson"][0]["fails"] = 2
+    def m_unl(l): l["sva.ndjson"].append({"type": "sva", "id": "a_dbg_mode", "fails": 1, "attempts": 5, "covers": 5})
     def m_vac(l): l["sva.ndjson"][1]["covers"] = 0
     def m_slot(l): l["mem_dump.ndjson"] = dump({int(json.load(open(os.path.join(ROOT, "tests", "generated", "t_rv32d_smoke", "expected.json")))["slots"]["1:peer"], 0): 0})
     def m_wd(l): l["watchdog.ndjson"].append({"type": "watchdog", "event": "expired", "tohost_done": 1, "cycle": 999})
     def m_code(l): l["watchdog.ndjson"][1]["code"] = "0xbad0"
     def m_noread(l): l["axi_mem.ndjson"] = []
-    for name, m in (("assertion failure", m_sva), ("vacuous assertion (0 covers)", m_vac), ("wrong signature value", m_slot),
+    for name, m in (("assertion failure", m_sva), ("failure of an assertion that the test does not list", m_unl), ("vacuous assertion (0 covers)", m_vac), ("wrong signature value", m_slot),
                     ("watchdog expired", m_wd), ("hart reported fail code", m_code), ("boot fetch missing", m_noread)):
         rc, res = run(mutate=m)
         s.detected(name, [] if res["verdict"] == "PASS" else ["verdict %s" % res["verdict"]])

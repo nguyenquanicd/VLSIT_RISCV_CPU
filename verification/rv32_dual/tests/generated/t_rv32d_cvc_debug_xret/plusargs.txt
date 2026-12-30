@@ -1,5 +1,6 @@
 +AXIL_MON=axil.ndjson
 +AXIL_SCRIPT=axil_script.txt
++DBG_SW_ENTRIES=14
 +MEM_DUMP=dump_ranges.txt
 +MEM_DUMP_OUT=mem_dump.ndjson
 +MEM_ERR=mem_rules.txt

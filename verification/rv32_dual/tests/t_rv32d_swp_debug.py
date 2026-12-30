@@ -37,6 +37,7 @@ RESUME, HALTREQ = 0x300, 0x104
 
 def build(p):
     R = "REQ-DBG-001"
+    p.plusargs["DBG_SW_ENTRIES"] = 15              # entries without a halt request: 4 + 1 + 1 + 1 ebreaks outside Debug Mode, 8 steps (a_dbg_mode)
     s = Sweep(p)
     s.pmp_open()
     def arm(label):

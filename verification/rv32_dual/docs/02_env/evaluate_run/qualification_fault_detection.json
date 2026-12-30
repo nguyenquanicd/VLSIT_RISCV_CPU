@@ -81,6 +81,12 @@
       "pass": true
     },
     {
+      "name": "failure of an assertion that the test does not list",
+      "expected": "detected",
+      "observed": "detected: verdict FAIL",
+      "pass": true
+    },
+    {
       "name": "vacuous assertion (0 covers)",
       "expected": "detected",
       "observed": "detected: verdict FAIL",

@@ -507,7 +507,7 @@
   {
    "test": "t_rv32d_cvc_debug_dcsr",
    "source": "tests/t_rv32d_cvc_debug_dcsr.py",
-   "source_sha256": "d0e7eb1094d226fc59ed91d953c341d47de80392b74ab9a2b8d06280a01e378a",
+   "source_sha256": "d70373e37363c4361e9f0af2d8653e503ad508f1f3d1019053aa6d32a1f317ee",
    "reqs": [
     "REQ-DBG-001"
    ],
@@ -542,7 +542,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_cvc_debug_dcsr/plusargs.txt",
-     "sha256": "14d1312d330b21b804399d28d444174604e2396bbe83a026000265249a322811"
+     "sha256": "c41381a8fc843a60ff0f5fe303885cf63b5a47c7f79ef8e35759aa1c8726677a"
     },
     {
      "path": "tests/generated/t_rv32d_cvc_debug_dcsr/prog.S",
@@ -561,7 +561,7 @@
   {
    "test": "t_rv32d_cvc_debug_xret",
    "source": "tests/t_rv32d_cvc_debug_xret.py",
-   "source_sha256": "ed6fec8c4de95a458e385ad7784659c8826a72bc913d06111cc827ef5566c3f1",
+   "source_sha256": "6128c4beacfd8772826c5dad42d1e90874145107a8f1ca35f3c895e1290a305b",
    "reqs": [
     "REQ-DBG-001"
    ],
@@ -596,7 +596,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_cvc_debug_xret/plusargs.txt",
-     "sha256": "39a6b8a5f85c6cc57f04288f887b6c2c6e320bc6ec23d7e39f7a5aeaa4f53ed1"
+     "sha256": "f2eafe788617da26cf16d0d7dbb233fa823f091e3e27c6ce466df13d52abba86"
     },
     {
      "path": "tests/generated/t_rv32d_cvc_debug_xret/prog.S",
@@ -1752,7 +1752,7 @@
   {
    "test": "t_rv32d_debug_step_mode",
    "source": "tests/t_rv32d_debug_step_mode.py",
-   "source_sha256": "f73445223e6b0449ac9a49696523f21c4a0e541aa4698d8b45140549f1512a3e",
+   "source_sha256": "c7591ea2261741bacfb921bc4674ded1d2fc5e2df8144ec9075103d480f9fd6e",
    "reqs": [
     "REQ-DBG-001"
    ],
@@ -1787,7 +1787,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_debug_step_mode/plusargs.txt",
-     "sha256": "77612839e93440118cd093c5345102bf9ad8b40f15328dcca8e39a28ed14d5f0"
+     "sha256": "d3c3aba60e101fb47f9c244cad346ccdefc8c728d56742a4ab70eb2437cc9401"
     },
     {
      "path": "tests/generated/t_rv32d_debug_step_mode/prog.S",
@@ -1806,7 +1806,7 @@
   {
    "test": "t_rv32d_debug_step_store",
    "source": "tests/t_rv32d_debug_step_store.py",
-   "source_sha256": "7be76210093f1733272612a24eb4049b947ab180a7bfcfd1ca5800b331210b16",
+   "source_sha256": "f310554306b27cf409d2d21a7019230d5083149e4f8967e8bc2a87dd6b9bdfb3",
    "reqs": [
     "REQ-DBG-001"
    ],
@@ -1841,7 +1841,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_debug_step_store/plusargs.txt",
-     "sha256": "d67000101c4032516b41b4bc684d519429c9d859bc02a008a1a533df6a7b6765"
+     "sha256": "5e4c61e26306f772de5d88277258d95b83c5408c06e512d21e535cebc15a885a"
     },
     {
      "path": "tests/generated/t_rv32d_debug_step_store/prog.S",
@@ -3499,7 +3499,7 @@
   {
    "test": "t_rv32d_swp_debug",
    "source": "tests/t_rv32d_swp_debug.py",
-   "source_sha256": "89be5507f1d8aaa0fcbf17225a70990740be1b878f6c18fb928a6cf4f5b8581c",
+   "source_sha256": "242000095baa3a1e0c5403b9e66c56ed5450fbb22b3dc271afbc1175dfa68fa8",
    "reqs": [
     "REQ-DBG-001"
    ],
@@ -3534,7 +3534,7 @@
     },
     {
      "path": "tests/generated/t_rv32d_swp_debug/plusargs.txt",
-     "sha256": "aef1f733f0922314c47d16cb65594277f55a1349ff3d0dc0d787905e6db3e50c"
+     "sha256": "c75ae721f8f761ca8c5210373d53e282038709592034f785660d8d4e0001cb73"
     },
     {
      "path": "tests/generated/t_rv32d_swp_debug/prog.S",

@@ -308,6 +308,14 @@ def main(argv=None):
             res.append({"id": c["id"], "req": c["req"], "kind": c["kind"], "status": "pass" if not errs else "fail", "errors": errs})
         except Missing as m:
             res.append({"id": c["id"], "req": c["req"], "kind": c["kind"], "status": "not_run", "errors": [str(m)]})
+    # BUG-035: every always-on assertion counts, not only those that the test lists as a check. Listed ones are judged above.
+    listed = {c["params"]["id"] for c in exp["checks"] if c["kind"] == "sva"}
+    try:
+        res += [{"id": "SVA-ALL", "req": "R-241", "kind": "sva_unlisted", "status": "fail",
+                 "errors": ["assertion %s failed %d time(s) and the test does not list it" % (r["id"], r["fails"])]}
+                for r in run.log("sva") if r["fails"] > 0 and r["id"] not in listed]
+    except Missing as m:
+        res.append({"id": "SVA-ALL", "req": "R-241", "kind": "sva_unlisted", "status": "not_run", "errors": [str(m)]})
     for b in exp.get("blocked_checks", []):
         res.append({"id": b["id"], "req": b["req"], "kind": "blocked", "status": "blocked", "errors": [b["reason"]]})
     ids = {r["id"] for r in res if r["status"] != "blocked"}

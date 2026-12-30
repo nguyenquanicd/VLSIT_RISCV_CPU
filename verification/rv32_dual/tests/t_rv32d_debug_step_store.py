@@ -36,6 +36,7 @@ from rv32d_lib import L
 def build(p):
     R = "REQ-DBG-001"
     p.plusargs.update({"TIMEOUT_CYCLES": 200000})              # a lost step waits in the debug ROM for ever
+    p.plusargs["DBG_SW_ENTRIES"] = 4              # entries without a halt request: 1 ebreak, 3 steps (a_dbg_mode)
     s = Sweep(p)
     s.pmp_open()
     dbg = []

@@ -1,7 +1,7 @@
 {
   "checker_id": "cov_collect",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "d5c04f8356c810dd191c4fb1aa99367e8bc6ad790f6227f98eba8a554730df56",
+  "build_manifest_sha256": "72c3f2f7e25195128efd6af837c67412a18567e063db4e07e3b14312a99d4861",
   "review": {
     "decision": "pending",
     "approver": "pending",

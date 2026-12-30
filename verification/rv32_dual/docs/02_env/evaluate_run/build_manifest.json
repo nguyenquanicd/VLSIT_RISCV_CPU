@@ -4,11 +4,11 @@
   "sources": [
     {
       "path": "scripts/evaluate_run.py",
-      "sha256": "f8e4d5b4b3a51c1454597102aec915710af0222e7996064e326674c1075e57e2"
+      "sha256": "bdf60dec49de762e8ced994838f1470797ba1a1d667d15b9a32a32a60bbdfbfe"
     },
     {
       "path": "env/qual/qual_env.py",
-      "sha256": "3f012a4672854ad9f8f2c4977989daae17bb0117d3e5fc16ab5a7daed02dac28"
+      "sha256": "a73eb835b61c345582e66db49ce96284d833884a8145cda4ac205df9dcaa3167"
     }
   ],
   "correlated_error_note": "Synthetic logs and the checker were written by the same AI author from models/README.md; faults injected are hand-chosen defect classes, not an exhaustive mutation set."

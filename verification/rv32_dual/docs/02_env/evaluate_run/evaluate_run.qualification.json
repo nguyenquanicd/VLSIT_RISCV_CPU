@@ -1,7 +1,7 @@
 {
   "checker_id": "evaluate_run",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "f2a7386b783453d8ac36f7eab1892611470cb7297f30886b59aef46cc089d09b",
+  "build_manifest_sha256": "f49ba9461afea7cfa512392d11c6285b0962490bc9a37e54676a51ac83c0a495",
   "review": {
     "decision": "pending",
     "approver": "pending",
@@ -14,10 +14,10 @@
       "command": "python scripts/run_env_qualification.py --force",
       "exit_code": 0,
       "expected": "detected",
-      "observed": "18/18",
+      "observed": "19/19",
       "evidence": {
         "path": "docs/02_env/evaluate_run/qualification_fault_detection.json",
-        "sha256": "b47a78d41417bb1832e501f7c8a0cba4ca2ca945a63a7832aa365d7f60899fe9"
+        "sha256": "51767ae28d7df452527f2ac798bf822b6b45b512163165d403cefb6e347b1015"
       }
     },
     {

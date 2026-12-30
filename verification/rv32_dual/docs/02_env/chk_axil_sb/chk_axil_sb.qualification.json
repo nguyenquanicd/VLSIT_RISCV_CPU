@@ -1,7 +1,7 @@
 {
   "checker_id": "chk_axil_sb",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "4a97a2a7b5b43d37551564bba08dc4b2339bef621e454cb8d165a2e107f07869",
+  "build_manifest_sha256": "8393d93c2ced8fe5851b3e37ea31d7a66b8da694209ec91707374522a2543c0f",
   "review": {
     "decision": "pending",
     "approver": "pending",

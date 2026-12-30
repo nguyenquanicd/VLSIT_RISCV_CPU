@@ -1,7 +1,7 @@
 {
   "checker_id": "chk_axi_mem_sb",
   "label": "AI-generated qualification record; not human-reviewed",
-  "build_manifest_sha256": "72a2dc60ee0994ee3633069b3cea946bda2a5a3980a4c634e799aefc20cc0484",
+  "build_manifest_sha256": "f76a92d40969377c954714a19cee2b69f885b205394c02d7a769d655dd9a0580",
   "review": {
     "decision": "pending",
     "approver": "pending",
