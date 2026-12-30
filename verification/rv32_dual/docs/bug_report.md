@@ -4,7 +4,7 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `c80a1de` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 29 |
+| Version | 30 |
 | Date | 2026-12-28 |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
@@ -58,7 +58,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-032 | AXI4-Lite manager BFM silently cuts scripts after 255 operations | Low | Testbench defect | Update document | Update document | Closed |
 | BUG-033 | Single step over mret or sret saves the wrong dpc | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-034 | FENCE.I never completes when it blocks a waiting younger load | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-035 | Assertion a_dbg_mode reports a failure for each Debug Mode entry by single step | Low | Testbench defect | Update document | Pending | Open |
+| BUG-035 | Assertion a_dbg_mode reports a failure for each Debug Mode entry by ebreak or single step | Low | Testbench defect | Update document | Update document | Closed |
 
 ## 2. Summary
 
@@ -69,9 +69,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 2 |
 | Medium | 11 |
 | Low | 19 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 34 |
-| Closed | 34 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 35 |
+| Closed | 35 |
 
 ---
 
@@ -1061,7 +1061,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 
 ---
 
-### BUG-035 Assertion a_dbg_mode reports a failure for each Debug Mode entry by single step
+### BUG-035 Assertion a_dbg_mode reports a failure for each Debug Mode entry by ebreak or single step
 
 | Field | Value |
 |---|---|
@@ -1073,20 +1073,20 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Seed | 1 |
 | Log | `runs/20261228_b028_rv32_t1/t_rv32d_debug_step_store/sim.log:3`, `ASSERTION a_dbg_mode FAILED` |
 | Reproduction | From `verification/rv32_dual`: `python scripts/run_dut.py run t_rv32d_debug_step_store --profile 0 --run-id rerun1` |
-| Symptom | One failure message for each stepped entry, but the verdict is PASS |
-| Expected | RISC-V Debug Specification 0.13.2: with dcsr.step = 1 the hart enters Debug Mode again after one instruction, without an external request. REQ-DBG-001 |
-| Root-cause analysis | 1. `env/assertions/sva_top_bind.sv:140` accepts an entry only after `i_hart_debug_req` of this hart; `:143` clears the stored request when the hart leaves Debug Mode, so the entry after a step has none. 2. `scripts/evaluate_run.py:140` reads an assertion record only when the test lists that assertion; these five tests do not list it |
+| Symptom | One failure message for each entry by ebreak or single step, but the verdict is PASS |
+| Expected | RISC-V Debug Specification 0.13.2: with dcsr.step = 1 the hart enters Debug Mode again after one instruction, without an external request; with dcsr.ebreakm/s/u = 1 an ebreak enters Debug Mode. REQ-DBG-001 |
+| Root-cause analysis | 1. `env/assertions/sva_top_bind.sv:140` accepts an entry only after `i_hart_debug_req` of this hart; `:143` clears the stored request when the hart leaves Debug Mode, so an entry by a step or an ebreak has none. 2. `scripts/evaluate_run.py:140` reads an assertion record only when the test lists that assertion; these five tests do not list it |
 | Evidence | `runs/20261227_c86ee47_p0_a1`, 63 tests: only these five tests report a failure of `a_dbg_mode` (4 of 5, 4 of 5, 15 of 16, 5 of 6 and 14 of 15 entries, in the order of the Testcase row). The only other failing record is `a_boot_hi_zero` in t_rv32d_boot_addr_hi_nonzero, a test that drives a nonzero high boot address |
 | Classification | Testbench defect |
 | Confidence | FACT for the messages and the counts; the cause is read from the source |
 | Severity | Low: no effect on the RTL. The checks of the five tests on dpc, dcsr and memory are separate and PASS. Risk: a failure of an assertion that a test does not list is not seen in the verdict |
-| Proposed action | Update document (testbench): accept an entry while a step is pending, and let the evaluator report FAIL for each failing assertion that the test does not expect. Then run the five tests, t_rv32d_debug_halt and t_rv32d_boot_addr_hi_nonzero |
+| Proposed action | Update document (testbench): accept an entry by ebreak or single step, and let the evaluator report FAIL for each failing assertion that the test does not expect. Then run the five tests, t_rv32d_debug_halt and t_rv32d_boot_addr_hi_nonzero |
 | Conclusion | False message of the testbench; no sign of an RTL defect |
-| Engineer Confirmation | Pending |
-| Engineer | |
-| Date | |
-| Resolution | |
-| Status | Open |
+| Engineer Confirmation | Update document |
+| Engineer | Project owner (user), chat decision |
+| Date | 2026-12-28 |
+| Resolution | Plan approved by the owner in chat, 2026-12-28, recorded by the AI agent. 1. `env/assertions/sva_top_bind.sv`: a test declares with `+DBG_SW_ENTRIES` how often hart 0 enters Debug Mode by ebreak or single step; one entry more, one entry less, or such an entry of another hart is a failure. 2. `scripts/evaluate_run.py`: a failing assertion that the test does not list, or a missing assertion log, gives FAIL (check SVA-ALL); evaluator self-test 19 of 19 faults detected, one of them new. 3. The five tests declare 4, 4, 15, 5 and 14 entries, in the order of the Testcase row, counted in their programs. Before: 4, 4, 15, 5 and 14 failure messages in `20261227_c86ee47_p0_a1`. After: the five tests, t_rv32d_debug_halt and t_rv32d_boot_addr_hi_nonzero PASS, profile 0, 2 harts, seed 1, without a failure of `a_dbg_mode` (`20261228_bug035_p0_a1`). Wrong declarations 0, 3 and 5 instead of 4 give FAIL (`20261228_bug035_neg_n0`, `_n3`, `_n5`; `docs/bug_fix/BUG-035/declare_check.py`). The 281 earlier regression and coverage runs of 2026-12-27 and 2026-12-28 that have an assertion log show no other unlisted failure. Not run: the other tests with the new testbench, profiles 1 and 2, a fault that sends hart 1 into Debug Mode. No RTL change. Commit `b2f716d` |
+| Status | Closed |
 
 ---
 
