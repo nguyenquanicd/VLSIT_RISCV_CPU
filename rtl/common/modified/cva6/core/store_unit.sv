@@ -25,6 +25,11 @@
 
 // 2026-11-15 - Quan Nguyen and Codex - VLSI Technology page:
 // DEC-038/A-02: preserve cached atomic errors and precise retirement fault state.
+// 2026-12-30 - VLSI Technology page:
+//   A store-address trigger (Sdtrig) that matches while the previous store is in its second cycle
+//   waits for one cycle. Before, the previous store was lost and never completed, so the hart
+//   stopped (030_RISCV_Debug BUG-043). The matching store is removed from the queue when it is
+//   reported, so that it does not run again before the flush.
 module store_unit
   import ariane_pkg::*;
 #(
@@ -172,7 +177,35 @@ module store_unit
   assign hs_ld_st_inst_o = CVA6Cfg.RVH ? lsu_ctrl_i.hs_ld_st_inst : 1'b0;
   assign hlvx_inst_o = CVA6Cfg.RVH ? lsu_ctrl_i.hlvx_inst : 1'b0;
   assign tinst_o = CVA6Cfg.RVH ? lsu_ctrl_i.tinst : '0;  // transformed instruction
-  assign trans_id_o      = (sdtrig_store_stall_i && valid_i) ? lsu_ctrl_i.trans_id : trans_id_q; // transaction id from previous cycle
+  // Store-address trigger (Sdtrig). sdtrig_store_stall_i is raised for one cycle, together with the
+  // matching store. The result port then belongs to the previous store when that one is in
+  // VALID_STORE, so the report waits in sdtrig_pend_q until the unit is idle.
+  logic                    sdtrig_match;
+  logic                    sdtrig_report;
+  logic                    sdtrig_pend_q;
+  logic [CVA6Cfg.XLEN-1:0] sdtrig_action_q;
+
+  assign sdtrig_match  = valid_i && (sdtrig_store_stall_i || sdtrig_pend_q);
+  assign sdtrig_report = sdtrig_match && (state_q == IDLE);
+
+  generate
+    if (CVA6Cfg.Sdtrig) begin : gen_sdtrig_pend
+      always_ff @(posedge clk_i or negedge rst_ni) begin : sdtrig_pend_ff
+        if (!rst_ni) begin
+          sdtrig_pend_q   <= 1'b0;
+          sdtrig_action_q <= '0;
+        end else begin
+          sdtrig_pend_q <= sdtrig_match && !pop_st_o && !flush_i;
+          if (sdtrig_store_stall_i) sdtrig_action_q <= sdtrig_store_action_i;
+        end
+      end
+    end else begin : gen_no_sdtrig_pend
+      assign sdtrig_pend_q   = 1'b0;
+      assign sdtrig_action_q = '0;
+    end
+  endgenerate
+
+  assign trans_id_o      = sdtrig_report ? lsu_ctrl_i.trans_id : trans_id_q; // transaction id from previous cycle
 
   always_comb begin : store_control
     translation_req_o      = 1'b0;
@@ -184,15 +217,15 @@ module store_unit
     trans_id_n             = lsu_ctrl_i.trans_id;
     state_d                = state_q;
 
-    if (sdtrig_store_stall_i && valid_i) begin
+    if (sdtrig_report) begin
       //validation of the store architecturally but do not store any result nor commit it
-      pop_st_o = 1'b0;
+      pop_st_o = 1'b1;
       valid_o = 1'b1;
       st_valid = 1'b0;
       translation_req_o = 1'b0;
       //generate exception    
       ex_o.valid = 1'b1;
-      ex_o.cause = sdtrig_store_action_i;
+      ex_o.cause = sdtrig_pend_q ? sdtrig_action_q : sdtrig_store_action_i;
       ex_o.tval = lsu_ctrl_i.vaddr;
 
       //stall store unit
@@ -222,12 +255,13 @@ module store_unit
         VALID_STORE: begin
           valid_o = 1'b1;
           // post this store to the store buffer if we are not flushing
-          if (!flush_i && !sdtrig_store_stall_i) st_valid = 1'b1;
+          if (!flush_i) st_valid = 1'b1;
 
           st_valid_without_flush = 1'b1;
 
           // we have another request and its not an AMO (the AMO buffer only has depth 1)
-          if ((valid_i && CVA6Cfg.RVA && !instr_is_amo) || (valid_i && !CVA6Cfg.RVA)) begin
+          // and no trigger matched it (it is reported in the next cycle)
+          if (!sdtrig_match && ((valid_i && CVA6Cfg.RVA && !instr_is_amo) || (valid_i && !CVA6Cfg.RVA))) begin
 
             translation_req_o = 1'b1;
             state_d = VALID_STORE;
