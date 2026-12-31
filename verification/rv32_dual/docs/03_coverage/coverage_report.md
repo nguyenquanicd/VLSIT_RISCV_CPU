@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Design and revision | `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2, RTL of commit `009dae1` (includes `c86ee47` and the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034), RV32 HDS rev 0.23 |
+| Design and revision | `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2, RTL of commit `c9181ff` (includes `92b904c` and the fixes of BUG-024 to BUG-031, BUG-033 and BUG-034), RV32 HDS rev 0.23 |
 | Campaign and scope | Verilator 5.055; 79 of 81 planned runs, all PASS: 61 of 63 programs with seed 1, and 18 runs with seeds 2 to 4 of six tests, profile 0. Two programs are missing, see "Limits of this result"; run list `coverage_inputs.json`. Functional: also lint, port audit, the 63 tests on profiles 0, 1 and 2 without code coverage, and the formal runs of 2026-12-24 and 2026-12-25 (made before these RTL fixes, not repeated) |
 | Author | AI agent Claude Opus 5.6 (claude-opus-5-6), 2026-12-28 |
 | Decision | G5 pending. No exclusion is approved |
@@ -31,7 +31,7 @@ A line or expression point is one source point; it is hit when any instance in a
 | Expression | 7525 / 10155 = 74.1 % | 7525 / 8505 = 88.5 % |
 | Toggle | 158543 / 301878 = 52.5 % | not analysed |
 
-The previous measurement, on the RTL before `c86ee47` with all 81 runs, gave line 5045 / 6711, expression 7530 / 10132 and toggle 159699 / 301740. Six line points were covered then and are not covered now: `axi_llc_w_master.sv:153`, `:244`, `m_vlsit_riscv_fault_record.sv:71`, `:72`, `:90` and `hpdcache_ctrl_pe.sv:1166`.
+The previous measurement, on the RTL before `92b904c` with all 81 runs, gave line 5045 / 6711, expression 7530 / 10132 and toggle 159699 / 301740. Six line points were covered then and are not covered now: `axi_llc_w_master.sv:153`, `:244`, `m_vlsit_riscv_fault_record.sv:71`, `:72`, `:90` and `hpdcache_ctrl_pe.sv:1166`.
 
 Approved exclusions: 0, so the adjusted values equal the raw values.
 
