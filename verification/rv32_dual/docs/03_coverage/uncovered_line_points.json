@@ -157,18 +157,6 @@
 },
 {
 "file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
-"line": 153,
-"point": "if",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
-"line": 244,
-"point": "elsif",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/modified/axi_llc/src/eviction_refill/axi_llc_w_master.sv",
 "line": 283,
 "point": "if",
 "disposition": "reachable or not proven"
@@ -577,43 +565,43 @@
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 1418,
+"line": 1427,
 "point": "if",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 1499,
+"line": 1508,
 "point": "case",
 "disposition": "E default branch"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 1823,
+"line": 1832,
 "point": "case",
 "disposition": "E default branch"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 2142,
+"line": 2151,
 "point": "case",
 "disposition": "E default branch"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 2326,
+"line": 2335,
 "point": "case",
 "disposition": "E default branch"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 2689,
+"line": 2698,
 "point": "else",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/csr_regfile.sv",
-"line": 2701,
+"line": 2710,
 "point": "else",
 "disposition": "reachable or not proven"
 },
@@ -688,6 +676,18 @@
 "line": 1836,
 "point": "case",
 "disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1870,
+"point": "elsif",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/decoder.sv",
+"line": 1878,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
 },
 {
 "file": "/rtl/common/modified/cva6/core/decoder.sv",
@@ -1111,6 +1111,30 @@
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 174,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 221,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 310,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 326,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
 "line": 378,
 "point": "case",
 "disposition": "reachable or not proven"
@@ -1126,6 +1150,18 @@
 "line": 562,
 "point": "if",
 "disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 579,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/load_unit.sv",
+"line": 584,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
 },
 {
 "file": "/rtl/common/modified/cva6/core/load_unit.sv",
@@ -1261,51 +1297,699 @@
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 126,
+"line": 131,
 "point": "case",
 "disposition": "E default branch"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 127,
+"line": 132,
 "point": "else",
 "disposition": "reachable or not proven"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 265,
-"point": "else",
-"disposition": "reachable or not proven"
+"line": 199,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 220,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
 "line": 299,
+"point": "else",
+"disposition": "reachable or not proven"
+},
+{
+"file": "/rtl/common/modified/cva6/core/store_unit.sv",
+"line": 333,
 "point": "if",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 301,
+"line": 335,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 302,
+"line": 336,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 304,
+"line": 338,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
 },
 {
 "file": "/rtl/common/modified/cva6/core/store_unit.sv",
-"line": 306,
+"line": 340,
 "point": "case",
 "disposition": "H byte reversal, MBE is read-only 0"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 87,
+"point": "block",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 93,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 94,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 97,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 98,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 103,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 104,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 107,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 108,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 111,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 112,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 115,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 116,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 119,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 120,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 123,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 124,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 129,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 130,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 133,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 134,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 137,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 163,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 164,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 165,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 166,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 167,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 168,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 169,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 170,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 171,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 172,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 406,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 407,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 408,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 409,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 434,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 435,
+"point": "block",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 437,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 438,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 438,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 451,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 458,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 458,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 488,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 488,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 490,
+"point": "elsif",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 492,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 492,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 493,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 493,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 499,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 532,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 534,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 535,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 535,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 536,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 536,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 541,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 541,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 542,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 542,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 549,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 549,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 552,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 573,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 573,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 575,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 576,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 577,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 577,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 580,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 581,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 582,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 582,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 583,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 583,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 586,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 593,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 595,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 635,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 636,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 636,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 637,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 637,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 642,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 642,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 645,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 663,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 664,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 666,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 667,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 667,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 669,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 806,
+"point": "elsif",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 812,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 813,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 813,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 815,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 815,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 818,
+"point": "if",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 818,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 886,
+"point": "else",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 1005,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 1009,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
+},
+{
+"file": "/rtl/common/modified/cva6/core/trigger_module.sv",
+"line": 1011,
+"point": "case",
+"disposition": "T hardware trigger, not exercised"
 },
 {
 "file": "/rtl/common/modified/cvfpu/src/fpnew_cast_multi.sv",
@@ -1538,12 +2222,6 @@
 {
 "file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
 "line": 1141,
-"point": "if",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/modified/hpdcache/rtl/src/hpdcache_ctrl_pe.sv",
-"line": 1166,
 "point": "if",
 "disposition": "reachable or not proven"
 },
@@ -2557,25 +3235,7 @@
 },
 {
 "file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
-"line": 71,
-"point": "if",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
 "line": 72,
-"point": "if",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
-"line": 72,
-"point": "else",
-"disposition": "reachable or not proven"
-},
-{
-"file": "/rtl/common/vlsit/diagnostics/m_vlsit_riscv_fault_record.sv",
-"line": 90,
 "point": "else",
 "disposition": "reachable or not proven"
 },

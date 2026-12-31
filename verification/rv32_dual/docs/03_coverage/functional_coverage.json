@@ -1,8 +1,14 @@
 {
  "catalog_size": 161,
- "hit": 159,
+ "hit": 153,
  "blocked": 14,
  "missing": [
+  "cg_lint_cfg@CFG-RV32-2-P0",
+  "cg_lint_cfg@CFG-RV32-2-P1",
+  "cg_lint_cfg@CFG-RV32-2-P2",
+  "cg_lint_cfg@CFG-RV32-4-P0",
+  "cg_lint_cfg@CFG-RV32-4-P1",
+  "cg_lint_cfg@CFG-RV32-4-P2",
   "cg_proc_authoring@CFG-RV32-2-P0",
   "cg_proc_replay@CFG-RV32-2-P0"
  ],
@@ -246,26 +252,6 @@
    "t_rv32d_debug_halt/seed1",
    "t_rv32d_debug_halt/seed1",
    "t_rv32d_debug_halt/seed1"
-  ],
-  "cg_fatal_llc_resp_x_order@CFG-RV32-2-P0": [
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1"
-  ],
-  "cg_fatal_reset@CFG-RV32-2-P0": [
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1"
-  ],
-  "cg_axil_fault_group@CFG-RV32-2-P0": [
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1"
-  ],
-  "cg_axi_err_id@CFG-RV32-2-P0": [
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1",
-   "t_rv32d_fatal_llc_eviction/seed1"
   ],
   "cg_fencei_dirty_code@CFG-RV32-2-P0": [
    "t_rv32d_fencei_smc/seed1",
@@ -645,6 +631,26 @@
    "t_rv32d_sv32_mmu/seed1",
    "t_rv32d_sv32_mmu/seed1"
   ],
+  "cg_fatal_llc_resp_x_order@CFG-RV32-2-P0": [
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1"
+  ],
+  "cg_fatal_reset@CFG-RV32-2-P0": [
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1"
+  ],
+  "cg_axil_fault_group@CFG-RV32-2-P0": [
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1"
+  ],
+  "cg_axi_err_id@CFG-RV32-2-P0": [
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1",
+   "t_rv32d_fatal_llc_eviction/seed1"
+  ],
   "cg_smoke_profile@CFG-RV32-2-P1": [
    "t_rv32d_smoke/seed1"
   ],
@@ -680,24 +686,6 @@
   ],
   "cg_smoke_bp@CFG-RV32-2-P2": [
    "t_rv32d_smoke/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-2-P0": [
-   "t_rv32d_elab_lint_matrix/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-2-P1": [
-   "t_rv32d_elab_lint_matrix/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-2-P2": [
-   "t_rv32d_elab_lint_matrix/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-4-P0": [
-   "t_rv32d_elab_lint_matrix/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-4-P1": [
-   "t_rv32d_elab_lint_matrix/seed1"
-  ],
-  "cg_lint_cfg@CFG-RV32-4-P2": [
-   "t_rv32d_elab_lint_matrix/seed1"
   ],
   "cg_port_rows@CFG-RV32-2-P0": [
    "t_rv32d_elab_port_audit/seed1"

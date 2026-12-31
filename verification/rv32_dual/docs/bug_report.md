@@ -4,7 +4,7 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `259ce42` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 31 |
+| Version | 32 |
 | Date | 2026-12-31 |
 | Commit IDs | The history of `main` was rewritten on 2026-12-30. On 2026-12-31 the commit IDs in this report were replaced by those of the present history; names of run folders keep the earlier ID (`20261227_c86ee47_*` ran RTL commit `92b904c`) |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
@@ -60,17 +60,18 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-033 | Single step over mret or sret saves the wrong dpc | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-034 | FENCE.I never completes when it blocks a waiting younger load | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-035 | Assertion a_dbg_mode reports a failure for each Debug Mode entry by ebreak or single step | Low | Testbench defect | Update document | Update document | Closed |
+| BUG-036 | RTL lint fails again after the hardware trigger change: 53 warnings in each of the six configurations | Medium | RTL defect | Fix RTL | Pending | Open |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 35 |
+| Bugs | 36 |
 | Critical | 3 |
 | High | 2 |
-| Medium | 11 |
+| Medium | 12 |
 | Low | 19 |
-| Pending confirmation | 0 |
+| Pending confirmation | 1 |
 | Engineer confirmed | 35 |
 | Closed | 35 |
 
@@ -1088,6 +1089,35 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-28 |
 | Resolution | Plan approved by the owner in chat, 2026-12-28, recorded by the AI agent. 1. `env/assertions/sva_top_bind.sv`: a test declares with `+DBG_SW_ENTRIES` how often hart 0 enters Debug Mode by ebreak or single step; one entry more, one entry less, or such an entry of another hart is a failure. 2. `scripts/evaluate_run.py`: a failing assertion that the test does not list, or a missing assertion log, gives FAIL (check SVA-ALL); evaluator self-test 19 of 19 faults detected, one of them new. 3. The five tests declare 4, 4, 15, 5 and 14 entries, in the order of the Testcase row, counted in their programs. Before: 4, 4, 15, 5 and 14 failure messages in `20261227_c86ee47_p0_a1`. After: the five tests, t_rv32d_debug_halt and t_rv32d_boot_addr_hi_nonzero PASS, profile 0, 2 harts, seed 1, without a failure of `a_dbg_mode` (`20261228_bug035_p0_a1`). Wrong declarations 0, 3 and 5 instead of 4 give FAIL (`20261228_bug035_neg_n0`, `_n3`, `_n5`; `docs/bug_fix/BUG-035/declare_check.py`). The 281 earlier regression and coverage runs of 2026-12-27 and 2026-12-28 that have an assertion log show no other unlisted failure. Regression with the new testbench, 2026-12-31, RTL `95dd956` (it has the hardware triggers and the `store_unit.sv` change of 2026-12-30), 2 harts, seed 1: 63 of 63 PASS on profile 0 (`20261231_95dd956_p0_a1` to `_a3`; `_a2` and `_a3` repeat tests that the runner stopped for low memory), profile 1 (`20261231_95dd956_p1_a1`) and profile 2 (`20261231_95dd956_p2_a1`). Not run: a fault that sends hart 1 into Debug Mode, 4 harts, 64-bit simulation, the pipe profile. No RTL change. Commit `f0fe55c` |
 | Status | Closed |
+
+---
+
+### BUG-036 RTL lint fails again after the hardware trigger change
+
+| Field | Value |
+|---|---|
+| ID | BUG-036 |
+| Title | Commit `301d159` (2026-12-30) puts `trigger_module.sv` into the RV32 build without clean lint, and shifts a waived line |
+| Level | block |
+| Found by | Lint repeated for the coverage measurement, 2026-12-31 |
+| Testcase | t_rv32d_elab_lint_matrix, checks CK-LNT-01 to CK-LNT-04; 2 and 4 harts, profiles 0, 1 and 2 |
+| Seed | not random |
+| Log | `runs/20261231_95dd956_static/t_rv32d_elab_lint_matrix/lint_CFG-RV32-2-P0.log:211` (MULTIDRIVEN) |
+| Reproduction | From `verification/rv32_dual`: `python scripts/static/lint_matrix.py --run-id rerun1` |
+| Symptom | 53 warnings, the same in each configuration: SELRANGE 30, WIDTHEXPAND 12, WIDTHTRUNC 9, MULTIDRIVEN 2. 51 are in `trigger_module.sv`, 2 in `csr_regfile.sv:432` |
+| Expected | REQ-XL-014: lint without unwaived warnings under `-Wall -Wno-style` (BUG-004 decision). IEEE 1800-2023 9.2.2.2 and 9.2.2.4: a variable written in always_comb or always_ff has no other driver |
+| Root-cause analysis | 1. MULTIDRIVEN: `trigger_module.sv:1096` and `:1097` assign `in_trap_handler_q` and `in_trap_handler_d` when `SdtrigIcount` = 0, but the always_ff (`:1042`, `:1071`) and the always_comb (`:247` to `:249`) also write them; the constant `if` around these writes does not remove the second driver. 2. SELRANGE: the XLEN = 64 branches (`:902` to `:993`) are elaborated on RV32. 3. WIDTH: 64-bit branches, the unused napot matches (`:100`, `:126`), the unused icount logic (`:330` to `:379`) and the read path (`:1001` to `:1021`). 4. `csr_regfile.sv:432` is the line waived as line 421 in `rv32_upstream_waivers.vlt:59` and `:60`; the change moved it by 11 lines |
+| Evidence | `runs/20261227_c86ee47_static2/t_rv32d_elab_lint_matrix` PASS before the change; `runs/20261231_95dd956_static/t_rv32d_elab_lint_matrix` FAIL on RTL `95dd956`. The regression and the 81 coverage runs on the same RTL PASS |
+| Classification | RTL defect |
+| Confidence | FACT for the warnings and their origin; that the function is not affected is an inference from reading the code |
+| Severity | Medium: no wrong function found. Both drivers of the two MULTIDRIVEN signals give 0 here and the 64-bit branches are not selected. Risk: a synthesis or lint tool may reject the double driver; no synthesis was run |
+| Proposed action | Fix RTL: remove the double driver, put the XLEN = 64 code under generate or size it by XLEN, and correct the width of the read path. Update the waiver line 421 to 432; a waiver for any rest needs human approval. Fail before / pass after: CK-LNT-01 to CK-LNT-04, then t_rv32d_swp_csr and t_rv32d_smoke |
+| Conclusion | The trigger change was merged without the lint check; six functional bins (`cg_lint_cfg`) are lost until it is fixed |
+| Engineer Confirmation | Pending |
+| Engineer | |
+| Date | |
+| Resolution | |
+| Status | Open |
 
 ---
 
