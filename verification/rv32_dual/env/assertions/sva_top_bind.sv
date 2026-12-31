@@ -8,8 +8,8 @@
 // (SVA-102, SVA-103), REF-001 REQ-IF-005, REQ-ERR-003, REQ-RST-001, REQ-DBG-001,
 // REQ-PMU-004 with Q-G0-10 (o_int_pmu low with no overflow cause).
 // Internal SVA-101/104/105 are NOT here (sva_internal_bind, blocked by Q-G0-13).
-// a_dbg_mode (BUG-035): an entry without a request of the hart is legal only for ebreak and single step (Debug
-// Specification 0.13.2, dcsr.cause 1 and 4). A test declares the exact number for hart 0 with +DBG_SW_ENTRIES=<n>;
+// a_dbg_mode (BUG-035): an entry without a request of the hart is legal only for ebreak, trigger and single step
+// (Debug Specification 0.13.2, dcsr.cause 1, 2 and 4). A test declares the exact number for hart 0 with +DBG_SW_ENTRIES=<n>;
 // one entry more, one entry less, or any such entry of another hart is a failure. Default 0.
 // Plusargs: +SVA_LOG=<file.ndjson>; +SVA_DISABLE=<id> is not supported on purpose.
 // -----------------------------------------------------------------------------
@@ -140,7 +140,7 @@ module sva_top_bind #(parameter int HARTS = 2) (
       // REQ-RST-001: outputs quiet on the first cycle after reset release
       chk(A_RST_OUTPUTS, !prev_rst_n, !int_fault && !int_pmu && dbg_mode == '0);
       if (!prev_rst_n) covers[A_RST_OUTPUTS]++;
-      // REQ-DBG-001: a hart enters debug mode only after its own request or by a declared ebreak or single step
+      // REQ-DBG-001: a hart enters debug mode only after its own request or by a declared ebreak, trigger or single step
       for (int h = 0; h < HARTS; h++) begin
         if (h == 0 && dbg_mode[h] && !prev_mode[h] && !(req_seen[h] || dbg_req[h])) dbg_sw_seen++;
         chk(A_DBG_MODE, dbg_mode[h] && !prev_mode[h], req_seen[h] || dbg_req[h] || (h == 0 && dbg_sw_seen <= dbg_sw_exp));

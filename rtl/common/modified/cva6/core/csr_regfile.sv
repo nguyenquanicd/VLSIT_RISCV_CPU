@@ -1094,6 +1094,8 @@ module csr_regfile
 
     eret_o                          = 1'b0;
     flush_o                         = 1'b0;
+    // WFI: instructions behind it are fetched again, so that a waking interrupt is attached to pc + 4
+    if (csr_op_i == WFI && !ex_i.valid) flush_o = 1'b1;
     update_access_exception         = 1'b0;
     virtual_update_access_exception = 1'b0;
 
@@ -1356,10 +1358,14 @@ module csr_regfile
           end
         end
         riscv::CSR_VSIE:
-        if (CVA6Cfg.RVH) mie_d = (mie_q & ~hideleg_q) | ((csr_wdata << 1) & hideleg_q);
+        if (CVA6Cfg.RVH) begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
+          mie_d = (mie_q & ~hideleg_q) | ((csr_wdata << 1) & hideleg_q);
+        end
         else update_access_exception = 1'b1;
         riscv::CSR_VSIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             // only the virtual supervisor software interrupt is write-able, iff delegated
             mask  = CVA6Cfg.XLEN'(riscv::MIP_VSSIP) & hideleg_q;
             mip_d = (mip_q & ~mask) | ((csr_wdata << 1) & mask);
@@ -1438,6 +1444,7 @@ module csr_regfile
         // if the corresponding bit in mideleg is set
         riscv::CSR_SIE: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = (CVA6Cfg.RVH) ? mideleg_q & ~HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0] : mideleg_q;
             // the mideleg makes sure only delegate-able register (and therefore also only implemented registers) are written
             mie_d = (mie_q & ~mask) | (csr_wdata & mask);
@@ -1448,6 +1455,7 @@ module csr_regfile
 
         riscv::CSR_SIP: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             // only the supervisor software interrupt is write-able, iff delegated
             mask  = CVA6Cfg.XLEN'(riscv::MIP_SSIP) & mideleg_q;
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
@@ -1545,6 +1553,7 @@ module csr_regfile
         end
         riscv::CSR_HIDELEG: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             hideleg_d = (hideleg_q & ~VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]) | (csr_wdata & VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]);
           end else begin
             update_access_exception = 1'b1;
@@ -1552,6 +1561,7 @@ module csr_regfile
         end
         riscv::CSR_HIE: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0];
             mie_d = (mie_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1560,6 +1570,7 @@ module csr_regfile
         end
         riscv::CSR_HIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = CVA6Cfg.XLEN'(riscv::MIP_VSSIP);
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1568,6 +1579,7 @@ module csr_regfile
         end
         riscv::CSR_HVIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0];
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1730,6 +1742,7 @@ module csr_regfile
         // we do not support user interrupt delegation
         riscv::CSR_MIDELEG: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask = CVA6Cfg.XLEN'(riscv::MIP_SSIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_STIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_SEIP);
@@ -1744,6 +1757,7 @@ module csr_regfile
         end
         // mask the register so that unsupported interrupts can never be set
         riscv::CSR_MIE: begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
           if (CVA6Cfg.RVH) begin
             mask = HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]
                     | CVA6Cfg.XLEN'(riscv::MIP_SSIP)
@@ -1806,6 +1820,7 @@ module csr_regfile
           mtval2_d = {{CVA6Cfg.XLEN - CVA6Cfg.GPLEN + 2{1'b0}}, csr_wdata[CVA6Cfg.GPLEN-3:0]};
         else update_access_exception = 1'b1;
         riscv::CSR_MIP: begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
           if (CVA6Cfg.RVH) begin
             mask = CVA6Cfg.XLEN'(riscv::MIP_SSIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_STIP)
@@ -1846,9 +1861,16 @@ module csr_regfile
         riscv::CSR_MCYCLEH:
         if (CVA6Cfg.IS_XLEN32) cycle_d[63:32] = csr_wdata[31:0];
         else update_access_exception = 1'b1;
-        riscv::CSR_MINSTRET: instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+        // the write replaces the increment of this instruction: no carry into the other half
+        riscv::CSR_MINSTRET: begin
+          instret_d = instret_q;
+          instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+        end
         riscv::CSR_MINSTRETH:
-        if (CVA6Cfg.IS_XLEN32) instret_d[63:32] = csr_wdata[31:0];
+        if (CVA6Cfg.IS_XLEN32) begin
+          instret_d = instret_q;
+          instret_d[63:32] = csr_wdata[31:0];
+        end
         else update_access_exception = 1'b1;
         //Event Selector
         riscv::CSR_MHPM_EVENT_3,
@@ -2086,7 +2108,8 @@ module csr_regfile
       vsstatus_d.uxl = riscv::XLEN_64;
     end
     // mark the floating point extension register as dirty
-    if (CVA6Cfg.FpPresent && (dirty_fp_state_csr || dirty_fp_state_i)) begin
+    if (CVA6Cfg.FpPresent && (dirty_fp_state_csr || dirty_fp_state_i ||
+        (csr_write_fflags_i && (|csr_wdata_i[4:0])))) begin
       mstatus_d.fs = riscv::Dirty;
       if (CVA6Cfg.RVH && v_q) begin
         vsstatus_d.fs = riscv::Dirty;

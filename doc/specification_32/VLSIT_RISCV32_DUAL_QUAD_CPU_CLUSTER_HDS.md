@@ -26,6 +26,8 @@ csr_spec: "../specification/VLSIT_RISCV_CPU_Cluster_CSR.xlsx"
 
 **Revision 0.14, 2026-12-01.** Section 8.4.15 describes S2, S5, S7 and S11 in full (path, change, reason, cost); Section 14.2 lists the corrective changes BUG-001a (TLB multiple-hit assertion, verification only) and BUG-001b (HPDcache fixed-arbiter grant, REF-001 DEC-049 and Section 14.9); the timing reports are consolidated in `project_support/reports/RV32_TIMING_REPORT.md`.
 
+**Revision 0.25, 2027-01-01.** New Section 14.7 (BUG-037 to BUG-041): writes of the interrupt CSRs flush the pipeline, WFI is followed directly by the waking interrupt, `mstatus.FS` follows the FP flags, a `minstret` write replaces the increment of its instruction (Sections 8.4.12 and 8.4.27 adapted), and load/store triggers compare the operation in the load/store unit.
+
 **Revision 0.24, 2026-12-30.** Hardware triggers (`Sdtrig` = 1) in `rtl/rv32_profile`: six rows of the configuration table in Section 8.2 change, and `t_rv32d_swp_csr` checks the trigger CSRs instead of an illegal instruction. The store unit keeps a store that is directly before a store that matches a trigger. The pipeline profile (`rtl/pipe_profile`) has its own configuration package and keeps `Sdtrig` = 0, because option G10 requires it.
 
 **Revision 0.23, 2026-12-26.** The file table entry of `hpdcache_fxarb.sv` follows the correction of BUG-034 (REF-001 Section 14.9 and DEC-049).
@@ -634,9 +636,9 @@ Verification: `G12-EQ` (operands equal to the original expression in every clock
 
 *Path.* `csr_regfile.sv` adds, every clock, the number of `commit_ack_i[i] & !ex_i.valid` (outside debug mode and when `mcountinhibit[2]` is clear) to the 64-bit `instret_q`, and replaces one half on a CSR write of MINSTRET or MINSTRETH. `commit_ack_i` carries the whole commit decision (CSR exception check, store buffer, commit head), so the commit decision and a 64-bit carry chain share one clock: 96 endpoints of `instret_q` (both tiles) in synthesis run tp2, worst −0.426 ns at 1.282 ns (about 10.5 cells too long; the reports hold no full path, so the split is estimated at about 28 to 30 cells of commit logic and about 10 to 12 cells of addition and write multiplexer).
 
-*Change.* `inc_n` (0 to 2) is today's increment of the clock, 0 in a clock that writes MINSTRET or MINSTRETH; it is registered in `inc_q`. The counter takes `instret_view = instret_q + inc_q`, an addition of registered values. On a write of MINSTRET it takes `{(instret_view + k)[63:32], csr_wdata}`, on a write of MINSTRETH `{csr_wdata, (instret_view + k)[31:0]}`, where `k` is 1 unless debug mode or `mcountinhibit[2]` blocks counting. CSR reads (MINSTRET, MINSTRETH, INSTRET, INSTRETH) and the RVFI port use `instret_view`.
+*Change.* `inc_n` (0 to 2) is today's increment of the clock, 0 in a clock that writes MINSTRET or MINSTRETH; it is registered in `inc_q`. The counter takes `instret_view = instret_q + inc_q`, an addition of registered values. On a write of MINSTRET it takes `{instret_view[63:32], csr_wdata}`, on a write of MINSTRETH `{csr_wdata, instret_view[31:0]}`: the write replaces the increment of the writing instruction (BUG-040, Section 14.7). CSR reads (MINSTRET, MINSTRETH, INSTRET, INSTRETH) and the RVFI port use `instret_view`.
 
-*Why the values are exact.* `instret_view` equals, in every clock, the value `instret_q` has without G10: without a write, `view(t+1) = view(t) + count(t)`, the same recurrence as today. In a write clock the CSR instruction is the commit head and retires alone (the commit stage does not commit a second instruction after a CSR head), so today's increment in that clock is exactly `k`; G10 applies `k` directly and does not register an increment, which reproduces both halves and the carry between them. Software therefore reads the same counter value in the same clock as without G10; no read is delayed. A simulation-only shadow counter computed with today's equation is compared with `instret_view` in every clock (`G10-EQ`).
+*Why the values are exact.* `instret_view` equals, in every clock, the value `instret_q` has without G10: without a write, `view(t+1) = view(t) + count(t)`, the same recurrence as today. In a write clock the CSR instruction is the commit head and retires alone (the commit stage does not commit a second instruction after a CSR head), and its increment is dropped with and without G10 (Section 14.7), so both halves are the same. Software therefore reads the same counter value in the same clock as without G10; no read is delayed. A simulation-only shadow counter computed with today's equation is compared with `instret_view` in every clock (`G10-EQ`).
 
 *Effect and cost.* The 96 counter endpoints are fed by `instret_q + inc_q` (about 12 cells); the commit decision now ends at the two `inc_q` bits, as long as the existing commit -> register-file write paths. The CSR read multiplexer gets the view adder at one input, in parallel with the CSR address decode [to be confirmed by synthesis]. Cost: two flip-flops per tile. Restriction: the icount trigger (`instr_count`) would see the registered counter; `Sdtrig` is 0 in this configuration and G10 raises an elaboration error otherwise. Parameter `PARA_TIMING_G10` (range check `gen_bad_g10`, carried as `VlsitG10` to `csr_regfile`). Verification: `G10-EQ`, test `CNT-RW` (reads at distances 0 to 9, user aliases, `mcountinhibit` set and clear, read right after a write, carry from the low to the high half, high write with a wrapping low half), committed traces identical with G10 off and on, regression and lint (`project_support/reports/RV32_TIMING_REPORT.md` Section C.17.8).
 
@@ -1002,7 +1004,7 @@ Parameter `PARA_TIMING_G16`. Verification: report Section C.27.
 At 600 MHz SS (PIPE 0), 24 counter clock-gate enables miss by about 12 cells.
 
 *Change.*
-- **G20a.** `mcycle`, `mhpmcounter3..8` and, with G10, `minstret` become two 32-bit halves `lo_q`, `hi_q` with a carry `c_q` pending into the high half. `mhpmcounter` also gets a pending increment `i_q`; `minstret` uses G10's `inc_q`. Software reads `view = {hi_q + (c_q | carry(lo_q + i_q)), lo_q + i_q}`. A write replaces one half of the view, applying the same rules as today (`perf_counters` counts nothing in a write clock; `mcycle` and `minstret` add the increment of the write clock).
+- **G20a.** `mcycle`, `mhpmcounter3..8` and, with G10, `minstret` become two 32-bit halves `lo_q`, `hi_q` with a carry `c_q` pending into the high half. `mhpmcounter` also gets a pending increment `i_q`; `minstret` uses G10's `inc_q`. Software reads `view = {hi_q + (c_q | carry(lo_q + i_q)), lo_q + i_q}`. A write replaces one half of the view, applying the same rules as without G20 (`perf_counters` and `minstret` count nothing in a write clock; `mcycle` adds the increment of the write clock).
 - **G20b** (PIPE_FULL). The 22 raw events and the 6 selectors are registered, and the selector follows them. The selected value is the same as the S11 register in every clock.
 - **G20c** (TP2 only). `perf_event_o` is the registered raw vector, and the coherence fabric registers its CCU event counts. The PMU uses both without its own sample register, so it counts them in the same clock as before.
 
@@ -1261,6 +1263,22 @@ The C910 unit follows the RISC-V NaN-boxing rule (ISA Volume I, "NaN Boxing of N
 | F4 | a misaligned LR raised a store/AMO address-misaligned exception | load address-misaligned (and the load page fault for an address overflow) | as F3 |
 
 Evidence and verification: `project_support/reports/RV32_TIMING_REPORT.md` Section C.25 (tests PTW-PMP, PF-PRIO, PF-AMO; measured before the fix in three configurations, all pass after; every other test unchanged).
+
+### 14.7 Interrupt CSRs, WFI, FP state, retired-instruction counter and load/store triggers (BUG-037 to BUG-041)
+
+These rules apply to `rtl/common/modified/cva6/core` and, except the last one, to its copy in `rtl/pipe_profile`. No parameter selects them.
+
+| Bug | Rule | Source | Implementation |
+|---|---|---|---|
+| BUG-037 | A write of mie, mip, mideleg, sie or sip (and of vsie, vsip, hie, hip, hvip and hideleg with H) takes effect for the next instruction: an interrupt that it enables is taken there, and one that it disables is not taken any more | Privileged ISA, interrupt conditions of mip and mie | `csr_regfile.sv` raises `flush_o` with the write, so younger instructions are decoded again |
+| BUG-038 | An enabled interrupt that ends WFI is taken with `mepc` = address of the WFI + 4 | Privileged ISA, Wait for Interrupt | WFI flushes the pipeline when it retires, and `cva6.sv` gives no instruction to the decoder while the hart waits. A debug request that ends WFI is taken at the same place |
+| BUG-039 | An instruction that raises an FP flag sets `mstatus.FS` to Dirty, also when its result goes to an integer register or nowhere | Privileged ISA, FS field | `csr_regfile.sv` also tests a non-zero flag write of the commit stage |
+| BUG-040 | A write of minstret or minstreth replaces the increment of the writing instruction; nothing carries into the other half | Privileged ISA, hardware performance monitor | `csr_regfile.sv`; also the G10 and G20 counters |
+| BUG-041 | A load or store trigger reports the matching instruction exactly once, also when it waits behind older loads and stores | Debug Specification, Sdtrig | `load_store_unit.sv` and `ex_stage.sv` give the trigger module the operation that the load or store unit works on, in its first cycle. Only builds with `Sdtrig` = 1 |
+
+*Cost.* An interrupt CSR write and a WFI each cost one refill of the pipeline. The trigger comparator is now behind the `lsu_bypass` output and in front of the store unit; its timing has not been measured. No synthesis was run.
+
+*Verification.* `t_rv32d_csr_irq_order`, `t_rv32d_trigger_lsu` and `t_rv32d_trigger_debug` in `verification/rv32_dual`.
 
 ## 15. Verification specification
 

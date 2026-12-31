@@ -397,10 +397,10 @@ module csr_regfile
 
   // G10 (VlsitG10 = 1): registered increment of instret. inc_q holds the number of instructions retired in the previous
   // clock; instret_view = instret_q + inc_q equals, in every clock, the value instret_q has without G10. CSR reads and
-  // RVFI use the view; a CSR write of MINSTRET/MINSTRETH applies the increment of its own clock (k) directly.
-  logic [63:0] instret_orig_d, instret_view, instret_view_k, instret_rd;
+  // RVFI use the view; a CSR write of MINSTRET/MINSTRETH replaces the increment of its own clock (BUG-040).
+  logic [63:0] instret_orig_d, instret_view, instret_rd;
   logic [1:0] g10_inc_raw, g10_inc_n, g10_inc_q;
-  logic g10_wr_lo, g10_wr_hi, g10_k;
+  logic g10_wr_lo, g10_wr_hi;
 
   // G20 (VlsitG20 = 1): mcycle and, with G10, minstret as two 32-bit halves with a registered carry c_q into the high
   // half. view = {hi_q + c_q, lo_q} (+ the pending G10 increment for minstret) equals the 64-bit counter of the
@@ -411,7 +411,7 @@ module csr_regfile
   logic [63:0] g20_cyc_view, cycle_rd;
   logic [31:0] g20_ins_lo_q, g20_ins_hi_q, g20_ins_lo_n, g20_ins_hi_n;
   logic g20_ins_c_q, g20_ins_c_n;
-  logic [32:0] g20_ins_sum, g20_ins_sum_k;
+  logic [32:0] g20_ins_sum;
   logic [63:0] g20_ins_view, g20_wdata64;
 
   riscv::pmpcfg_t [63:0] pmpcfg_q, pmpcfg_d, pmpcfg_next;
@@ -1097,28 +1097,19 @@ module csr_regfile
           g10_inc_raw = g10_inc_raw + 2'd1;
       end
     end
-    // a write of MINSTRET/MINSTRETH applies its own increment (k) in the same clock
+    // a write of MINSTRET/MINSTRETH replaces its own increment (BUG-040)
     g10_inc_n = (g10_wr_lo || g10_wr_hi) ? 2'd0 : g10_inc_raw;
   end
-  // In a write clock the CSR instruction is the commit head and retires alone (commit_stage: no second commit after a
-  // CSR head), so today's increment of that clock is 1 unless debug mode or mcountinhibit[2] blocks counting.
-  assign g10_k = !(CVA6Cfg.DebugEn && debug_mode_q) && !(CVA6Cfg.PerfCounterEn && mcountinhibit_q[2]);
+  // A write replaces the increment of the writing instruction, which retires alone.
   assign instret_view = instret_q + 64'(g10_inc_q);
-  assign instret_view_k = instret_view + 64'(g10_k);
   assign instret_rd = ((VlsitG10 != 0) && (VlsitG20 != 0)) ? g20_ins_view : (VlsitG10 != 0) ? instret_view : instret_q;
   always_comb begin : g10_instret_next
     if (VlsitG10 == 0) begin
       instret_d = instret_orig_d;
     end else begin
       instret_d = instret_view;
-      if (g10_wr_lo) begin
-        instret_d = instret_view_k;
-        instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
-      end
-      if (g10_wr_hi) begin
-        instret_d = instret_view_k;
-        instret_d[63:32] = csr_wdata[31:0];
-      end
+      if (g10_wr_lo) instret_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
+      if (g10_wr_hi) instret_d[63:32] = csr_wdata[31:0];
     end
   end
   if ((VlsitG10 != 0) && CVA6Cfg.Sdtrig) begin : gen_bad_g10_sdtrig
@@ -1152,9 +1143,8 @@ module csr_regfile
     end
   end
   assign cycle_rd = (VlsitG20 != 0) ? g20_cyc_view : cycle_q;
-  // minstret with G10: the pending increment g10_inc_q (0 to 2) is added to the low half; a write applies k (G10 rule)
+  // minstret with G10: the pending increment g10_inc_q (0 to 2) is added to the low half; a write replaces its own increment
   assign g20_ins_sum = {1'b0, g20_ins_lo_q} + 33'(g10_inc_q);
-  assign g20_ins_sum_k = g20_ins_sum + 33'(g10_k);
   assign g20_ins_view = {g20_ins_hi_q + 32'(g20_ins_c_q | g20_ins_sum[32]), g20_ins_sum[31:0]};
   always_comb begin : g20_ins_next
     g20_ins_lo_n = g20_ins_sum[31:0];
@@ -1163,11 +1153,11 @@ module csr_regfile
     if (g10_wr_lo) begin
       g20_ins_lo_n = csr_wdata[31:0];
       g20_ins_c_n  = 1'b0;
-      g20_ins_hi_n = CVA6Cfg.IS_XLEN32 ? (g20_ins_hi_q + 32'(g20_ins_c_q | g20_ins_sum_k[32])) : g20_wdata64[63:32];
+      g20_ins_hi_n = CVA6Cfg.IS_XLEN32 ? (g20_ins_hi_q + 32'(g20_ins_c_q | g20_ins_sum[32])) : g20_wdata64[63:32];
     end
     if (g10_wr_hi) begin
       g20_ins_hi_n = csr_wdata[31:0];
-      g20_ins_lo_n = g20_ins_sum_k[31:0];
+      g20_ins_lo_n = g20_ins_sum[31:0];
       g20_ins_c_n  = 1'b0;
     end
   end
@@ -1191,8 +1181,8 @@ module csr_regfile
   int unsigned g10_eq_errors = 0;
   logic [63:0] g10_shadow_d;
   always_comb begin
-    // today's equation applied to the shadow itself: add the increment, then replace the written half
-    g10_shadow_d = g10_shadow_q + 64'(g10_inc_raw);
+    // the reference equation applied to the shadow itself: add the increment, or replace the written half
+    g10_shadow_d = g10_shadow_q + ((g10_wr_lo || g10_wr_hi) ? 64'd0 : 64'(g10_inc_raw));
     if (g10_wr_lo) g10_shadow_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
     if (g10_wr_hi) g10_shadow_d[63:32] = csr_wdata[31:0];
   end
@@ -1270,6 +1260,8 @@ module csr_regfile
 
     eret_o                          = 1'b0;
     flush_o                         = 1'b0;
+    // WFI: instructions behind it are fetched again, so that a waking interrupt is attached to pc + 4
+    if (csr_op_i == WFI && !ex_i.valid) flush_o = 1'b1;
     update_access_exception         = 1'b0;
     virtual_update_access_exception = 1'b0;
 
@@ -1532,10 +1524,14 @@ module csr_regfile
           end
         end
         riscv::CSR_VSIE:
-        if (CVA6Cfg.RVH) mie_d = (mie_q & ~hideleg_q) | ((csr_wdata << 1) & hideleg_q);
+        if (CVA6Cfg.RVH) begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
+          mie_d = (mie_q & ~hideleg_q) | ((csr_wdata << 1) & hideleg_q);
+        end
         else update_access_exception = 1'b1;
         riscv::CSR_VSIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             // only the virtual supervisor software interrupt is write-able, iff delegated
             mask  = CVA6Cfg.XLEN'(riscv::MIP_VSSIP) & hideleg_q;
             mip_d = (mip_q & ~mask) | ((csr_wdata << 1) & mask);
@@ -1614,6 +1610,7 @@ module csr_regfile
         // if the corresponding bit in mideleg is set
         riscv::CSR_SIE: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = (CVA6Cfg.RVH) ? mideleg_q & ~HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0] : mideleg_q;
             // the mideleg makes sure only delegate-able register (and therefore also only implemented registers) are written
             mie_d = (mie_q & ~mask) | (csr_wdata & mask);
@@ -1624,6 +1621,7 @@ module csr_regfile
 
         riscv::CSR_SIP: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             // only the supervisor software interrupt is write-able, iff delegated
             mask  = CVA6Cfg.XLEN'(riscv::MIP_SSIP) & mideleg_q;
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
@@ -1721,6 +1719,7 @@ module csr_regfile
         end
         riscv::CSR_HIDELEG: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             hideleg_d = (hideleg_q & ~VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]) | (csr_wdata & VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]);
           end else begin
             update_access_exception = 1'b1;
@@ -1728,6 +1727,7 @@ module csr_regfile
         end
         riscv::CSR_HIE: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0];
             mie_d = (mie_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1736,6 +1736,7 @@ module csr_regfile
         end
         riscv::CSR_HIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = CVA6Cfg.XLEN'(riscv::MIP_VSSIP);
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1744,6 +1745,7 @@ module csr_regfile
         end
         riscv::CSR_HVIP: begin
           if (CVA6Cfg.RVH) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask  = VS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0];
             mip_d = (mip_q & ~mask) | (csr_wdata & mask);
           end else begin
@@ -1906,6 +1908,7 @@ module csr_regfile
         // we do not support user interrupt delegation
         riscv::CSR_MIDELEG: begin
           if (CVA6Cfg.RVS) begin
+            flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
             mask = CVA6Cfg.XLEN'(riscv::MIP_SSIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_STIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_SEIP);
@@ -1920,6 +1923,7 @@ module csr_regfile
         end
         // mask the register so that unsupported interrupts can never be set
         riscv::CSR_MIE: begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
           if (CVA6Cfg.RVH) begin
             mask = HS_DELEG_INTERRUPTS[CVA6Cfg.XLEN-1:0]
                     | CVA6Cfg.XLEN'(riscv::MIP_SSIP)
@@ -1982,6 +1986,7 @@ module csr_regfile
           mtval2_d = {{CVA6Cfg.XLEN - CVA6Cfg.GPLEN + 2{1'b0}}, csr_wdata[CVA6Cfg.GPLEN-3:0]};
         else update_access_exception = 1'b1;
         riscv::CSR_MIP: begin
+          flush_o = 1'b1;  // the next instruction is decoded with the new interrupt state
           if (CVA6Cfg.RVH) begin
             mask = CVA6Cfg.XLEN'(riscv::MIP_SSIP)
                     | CVA6Cfg.XLEN'(riscv::MIP_STIP)
@@ -2029,11 +2034,13 @@ module csr_regfile
         end
         else update_access_exception = 1'b1;
         riscv::CSR_MINSTRET: begin
+          instret_orig_d = instret_q;  // the write replaces the increment
           instret_orig_d[CVA6Cfg.XLEN-1:0] = csr_wdata;
           g10_wr_lo = 1'b1;
         end
         riscv::CSR_MINSTRETH:
         if (CVA6Cfg.IS_XLEN32) begin
+          instret_orig_d = instret_q;
           instret_orig_d[63:32] = csr_wdata[31:0];
           g10_wr_hi = 1'b1;
         end
@@ -2274,7 +2281,8 @@ module csr_regfile
       vsstatus_d.uxl = riscv::XLEN_64;
     end
     // mark the floating point extension register as dirty
-    if (CVA6Cfg.FpPresent && (dirty_fp_state_csr || dirty_fp_state_i)) begin
+    if (CVA6Cfg.FpPresent && (dirty_fp_state_csr || dirty_fp_state_i ||
+        (csr_write_fflags_i && (|csr_wdata_i[4:0])))) begin
       mstatus_d.fs = riscv::Dirty;
       if (CVA6Cfg.RVH && v_q) begin
         vsstatus_d.fs = riscv::Dirty;

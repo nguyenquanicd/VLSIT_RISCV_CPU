@@ -559,6 +559,7 @@ module ex_stage
     end
   end
 
+  logic sdtrig_lsu_valid;
   load_store_unit #(
       .ExternalCmo(ExternalCmo),
       .CVA6Cfg   (CVA6Cfg),
@@ -648,6 +649,7 @@ module ex_stage
       .cmo_entry_paddr_o,
       .cmo_entry_vaddr_o,
       //Trigger module command signals
+      .sdtrig_lsu_valid_o     (sdtrig_lsu_valid),
       .sdtrig_load_stall_i    (sdtrig_load_stall_i),
       .sdtrig_load_cancel_i   (sdtrig_load_cancel_i),
       .sdtrig_load_action_i   (sdtrig_load_action_i),
@@ -656,16 +658,15 @@ module ex_stage
   );
 
   //Sdtrig
+  assign sdtrig_lsu_inputs_valid_o = sdtrig_lsu_valid;  // 0 when Sdtrig is not built
   if(CVA6Cfg.SdtrigMcontrol6Store || CVA6Cfg.SdtrigMcontrol6LoadAddr || CVA6Cfg.SdtrigMcontrol6LoadData) begin
-    assign sdtrig_lsu_inputs_operand_a_o = CVA6Cfg.VLEN'(lsu_data.operand_a + lsu_data.imm);
-    assign sdtrig_lsu_inputs_operand_c_o = lsu_data.operand_b;
-    assign sdtrig_lsu_inputs_we_o = lsu_data.fu == STORE;
-    assign sdtrig_lsu_inputs_valid_o = |lsu_valid_i;
+    assign sdtrig_lsu_inputs_operand_a_o = rvfi_lsu_ctrl_o.vaddr;
+    assign sdtrig_lsu_inputs_operand_c_o = rvfi_lsu_ctrl_o.data;
+    assign sdtrig_lsu_inputs_we_o = rvfi_lsu_ctrl_o.fu == STORE;
   end else begin
     assign sdtrig_lsu_inputs_operand_a_o = '0;
     assign sdtrig_lsu_inputs_operand_c_o = '0;
     assign sdtrig_lsu_inputs_we_o = '0;
-    assign sdtrig_lsu_inputs_valid_o = '0;
   end
 
   if (CVA6Cfg.CvxifEn) begin : gen_cvxif

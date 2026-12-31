@@ -61,10 +61,10 @@ Generated 2026-11-25 from `rv32_2h_p0.log` after a line-by-line review (RV32 cha
 | 55 | WIDTHTRUNC | modified/cva6/core/mult.sv | 150 | Constant IS_XLEN64 selection of the RV64 word-op sign extension; not selected when XLEN=32. |
 | 56 | WIDTHTRUNC | third_party/cva6/core/frontend/instr_queue.sv | 382 | tval padding to 64 bits inside if (SuperscalarEn); SuperscalarEn = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23. |
 | 57 | WIDTHEXPAND | modified/cva6/core/perf_counters.sv | 225 | 64-bit counter written from a 32-bit CSR word; RV32 writes low/high halves separately (upstream). |
-| 58 | WIDTHEXPAND | modified/cva6/core/csr_regfile.sv | 421 | mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation. |
-| 59 | WIDTHTRUNC | modified/cva6/core/csr_regfile.sv | 421 | mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation. |
+| 58 | WIDTHEXPAND | modified/cva6/core/csr_regfile.sv | 432 | mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation. |
+| 59 | WIDTHTRUNC | modified/cva6/core/csr_regfile.sv | 432 | mstatus_extended / MSTATUSH handling: constant XLEN selection; RV32 arm value is correct after truncation. |
 | 60 | WIDTHCONCAT | third_party/cva6/core/frontend/frontend.sv | 377 | Unsized constant 1 in a fetch-address concatenation: the sum becomes 32 bits wide, the result 34 bits; the low 32 bits kept in npc_d are the next aligned address (upstream). Reason corrected for BUG-005, 2026-12-23. |
-| 61 | WIDTHEXPAND | modified/cva6/core/cva6.sv | 1394 | CMO maintenance-fault cause compared with 64-bit constant 24; exception cause is XLEN wide; zero extension is correct. |
+| 61 | WIDTHEXPAND | modified/cva6/core/cva6.sv | 1399 | CMO maintenance-fault cause compared with 64-bit constant 24; exception cause is XLEN wide; zero extension is correct. |
 | 62 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_shared_tlb.sv | 670 | Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23. |
 | 63 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 234 | Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23. |
 | 64 | SELRANGE | modified/cva6/core/cva6_mmu/cva6_tlb.sv | 250 | Second page-size level inside if (RVH); RVH = 0 in this configuration, so the branch is not selected (upstream). Reason corrected for BUG-005, 2026-12-23. |

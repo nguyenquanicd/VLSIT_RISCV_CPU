@@ -505,6 +505,66 @@
    ]
   },
   {
+   "test": "t_rv32d_csr_irq_order",
+   "source": "tests/t_rv32d_csr_irq_order.py",
+   "source_sha256": "396ca2b3738a46a10613d2ade4429775c742227f9c7a2da8bcecbbf475cc46cf",
+   "reqs": [
+    "REQ-IRQ-001",
+    "REQ-IRQ-003",
+    "REQ-XL-004",
+    "REQ-XL-013"
+   ],
+   "checks": [
+    "CK-CIO-01",
+    "CK-CIO-02",
+    "CK-CIO-03",
+    "CK-CIO-04",
+    "CK-CIO-05",
+    "CK-CIO-06",
+    "CK-CIO-07",
+    "CK-CIO-08"
+   ],
+   "blocked_checks": [],
+   "outputs": [
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/axil_script.txt",
+     "sha256": "8d109c0c834724e126dfb29b8c45f209940a320f55491ffcdff2b9566b1686af"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/dump_ranges.txt",
+     "sha256": "0fb779e71de5bb83c774cedf8e2203c51ec98a4f9a4f6aa6cf01392b12f6cf56"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/expected.json",
+     "sha256": "6bf5d556e2174951a89cd74aac44e06e50f698dcfa0111ddaf5eab11450c0c42"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/mem_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/mmio_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/plusargs.txt",
+     "sha256": "c1937d9baf7c2a89b8a7207b54bc5bb43ff5f31ea642894cb1d5445206b1b6f4"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/prog.S",
+     "sha256": "e87124f6233f21ef1eed32fd32cbf22ba7683c821a5927c488fecc0b70810bab"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/prog.memh",
+     "sha256": "ca37851d2445f2113be4e29f0428f0add8c7cfa73f3787169a8b65e11d2e6bbc"
+    },
+    {
+     "path": "tests/generated/t_rv32d_csr_irq_order/symbols.json",
+     "sha256": "05645b565a77a0a4d04d9bd64f2183ec0a60c0f571a909a0f4c4b7b296496609"
+    }
+   ]
+  },
+  {
    "test": "t_rv32d_cvc_debug_dcsr",
    "source": "tests/t_rv32d_cvc_debug_dcsr.py",
    "source_sha256": "d70373e37363c4361e9f0af2d8653e503ad508f1f3d1019053aa6d32a1f317ee",
@@ -3883,6 +3943,117 @@
     {
      "path": "tests/generated/t_rv32d_swp_mmu_walk/symbols.json",
      "sha256": "f61cef35e32319ff8ef3ed52e5c27423171b6babb3f0f65034879e73fc363e81"
+    }
+   ]
+  },
+  {
+   "test": "t_rv32d_trigger_debug",
+   "source": "tests/t_rv32d_trigger_debug.py",
+   "source_sha256": "85e41553d0e5cd6cac0f0a05344b2c2c525f36a6f80f2d88c23ed6dd98b48c51",
+   "reqs": [
+    "REQ-DBG-001",
+    "REQ-XL-003"
+   ],
+   "checks": [
+    "CK-TDB-01",
+    "CK-TDB-02",
+    "CK-TDB-03",
+    "CK-TDB-04",
+    "CK-TDB-05",
+    "CK-TDB-06"
+   ],
+   "blocked_checks": [],
+   "outputs": [
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/axil_script.txt",
+     "sha256": "8d109c0c834724e126dfb29b8c45f209940a320f55491ffcdff2b9566b1686af"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/dump_ranges.txt",
+     "sha256": "0fb779e71de5bb83c774cedf8e2203c51ec98a4f9a4f6aa6cf01392b12f6cf56"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/expected.json",
+     "sha256": "cae85e405f7dee1efe72044bd1c2b49d8f3c86018a1d2582e4314ed0328399b7"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/mem_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/mmio_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/plusargs.txt",
+     "sha256": "f0d56d36dc6ac6e77acd84fe076ceacab200c79e76dcee00a4fc35cb12cd4fa2"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/prog.S",
+     "sha256": "824d9935b7f6a6f5f1b4a0440c06c6451e34013c09b0ad46e42a0e68dd8c4dec"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/prog.memh",
+     "sha256": "06e13c3753d9ddedb9006c2a2dd8e682fd79fb8db474cefb092ca92b59e07f3a"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_debug/symbols.json",
+     "sha256": "a8011809e32c9384f5693940d55db80d027496eb9bdf5ba9bd173a82dbbe25da"
+    }
+   ]
+  },
+  {
+   "test": "t_rv32d_trigger_lsu",
+   "source": "tests/t_rv32d_trigger_lsu.py",
+   "source_sha256": "2b28655b542dad86f89873bdfe90d2d2c3e6c697372dbe98b70b804343d1a58a",
+   "reqs": [
+    "REQ-XL-003"
+   ],
+   "checks": [
+    "CK-TLS-01",
+    "CK-TLS-02",
+    "CK-TLS-03",
+    "CK-TLS-04",
+    "CK-TLS-05",
+    "CK-TLS-06"
+   ],
+   "blocked_checks": [],
+   "outputs": [
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/axil_script.txt",
+     "sha256": "8d109c0c834724e126dfb29b8c45f209940a320f55491ffcdff2b9566b1686af"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/dump_ranges.txt",
+     "sha256": "0fb779e71de5bb83c774cedf8e2203c51ec98a4f9a4f6aa6cf01392b12f6cf56"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/expected.json",
+     "sha256": "3208cecce5fe005314dc20fe00e54d7fee9b1e4916a72a6b60eb75edc220b29a"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/mem_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/mmio_rules.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/plusargs.txt",
+     "sha256": "997fab465990a25333348743543058ae3fdc650e0251e3e49ed08ac97a240d03"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/prog.S",
+     "sha256": "4d0b1616131bc6844b84d70fccd1b2a8ba4ef1a9b5fb20b6d26f519ca24538ae"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/prog.memh",
+     "sha256": "11ecd84b871e79dcccf97bb4bbf9dd54fe4424c29c9b09ad46932486772b4468"
+    },
+    {
+     "path": "tests/generated/t_rv32d_trigger_lsu/symbols.json",
+     "sha256": "ee9b1e2ed8e23d69f50e47dece67fc918d14d4ef9a770cdf58a1e5285fcecdd5"
     }
    ]
   }

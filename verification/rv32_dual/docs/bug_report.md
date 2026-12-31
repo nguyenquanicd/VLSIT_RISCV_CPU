@@ -4,8 +4,8 @@
 |---|---|
 | Document | `verification/rv32_dual/docs/bug_report.md` |
 | IP | VLSIT RISC-V RV32 dual-CPU cluster, top `m_vlsit_riscv_cluster_axi_top`, CFG-RV32-2 (2 harts); RTL baseline: repository commit `259ce42` plus the uncommitted `${VLSIT_RISCV_ROOT}` filelist conversion of 2026-12-22 |
-| Version | 32 |
-| Date | 2026-12-31 |
+| Version | 33 |
+| Date | 2027-01-01 |
 | Commit IDs | The history of `main` was rewritten on 2026-12-30. On 2026-12-31 the commit IDs in this report were replaced by those of the present history; names of run folders keep the earlier ID (`20261227_c86ee47_*` ran RTL commit `92b904c`) |
 | Status | Analysis for engineering decision. No row is decided until an engineer fills the Engineer Confirmation column. |
 | Author | AI agent Claude Opus 5.5 (claude-opus-5-5) up to version 6, Claude Opus 5.6 (claude-opus-5-6) from version 7; AI-generated (R-117) |
@@ -60,20 +60,25 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-033 | Single step over mret or sret saves the wrong dpc | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-034 | FENCE.I never completes when it blocks a waiting younger load | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-035 | Assertion a_dbg_mode reports a failure for each Debug Mode entry by ebreak or single step | Low | Testbench defect | Update document | Update document | Closed |
-| BUG-036 | RTL lint fails again after the hardware trigger change: 53 warnings in each of the six configurations | Medium | RTL defect | Fix RTL | Pending | Open |
+| BUG-036 | RTL lint fails again after the hardware trigger change: 53 warnings in each of the six configurations | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-037 | An interrupt is taken after its enable or pending bit is cleared | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-038 | The interrupt that ends WFI is taken several instructions too late | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-039 | mstatus.FS stays Clean when an instruction changes only fflags | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-040 | A write of minstret can carry into minstreth | Low | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-041 | A load or store trigger behind waiting operations reports the wrong instruction or nothing | High | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 36 |
+| Bugs | 41 |
 | Critical | 3 |
-| High | 2 |
-| Medium | 12 |
-| Low | 19 |
-| Pending confirmation | 1 |
-| Engineer confirmed | 35 |
-| Closed | 35 |
+| High | 4 |
+| Medium | 14 |
+| Low | 20 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 41 |
+| Closed | 41 |
 
 ---
 
@@ -1113,11 +1118,156 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Medium: no wrong function found. Both drivers of the two MULTIDRIVEN signals give 0 here and the 64-bit branches are not selected. Risk: a synthesis or lint tool may reject the double driver; no synthesis was run |
 | Proposed action | Fix RTL: remove the double driver, put the XLEN = 64 code under generate or size it by XLEN, and correct the width of the read path. Update the waiver line 421 to 432; a waiver for any rest needs human approval. Fail before / pass after: CK-LNT-01 to CK-LNT-04, then t_rv32d_swp_csr and t_rv32d_smoke |
 | Conclusion | The trigger change was merged without the lint check; six functional bins (`cg_lint_cfg`) are lost until it is fixed |
-| Engineer Confirmation | Pending |
-| Engineer | |
-| Date | |
-| Resolution | |
-| Status | Open |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. 1. `trigger_module.sv`: one driver per variable, 64-bit copies for the RV64 fields, explicit casts, `tdata3_o` default 0. 2. The waivers of `csr_regfile.sv` and `cva6.sv` follow the moved lines (421 to 432, 1394 to 1399); no waiver is added. Before: CK-LNT FAIL, 53 warnings in each configuration (`20261231_95dd956_static`). After: PASS, 0 warnings in six configurations (`20270101_036fix_static`). The old and the new module are proven equivalent in the RV32 configuration for all outputs except `tdata3_o`, which the old module does not drive (`docs/bug_fix/BUG-036/equiv/result.txt`; a deliberate change is detected). Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
+
+---
+
+### BUG-037 An interrupt is taken after its enable or pending bit is cleared
+
+| Field | Value |
+|---|---|
+| ID | BUG-037 |
+| Title | An instruction right behind a write of mie, mip, mideleg, sie or sip still traps with the interrupt that the write disabled |
+| Level | block |
+| Found by | External report of another CVA6 project (item I8a), checked on this RTL by a directed probe, 2026-12-31 |
+| Testcase | t_rv32d_csr_irq_order, checks CK-CIO-01 to CK-CIO-03; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20270101_old_rtl_p0_r2/t_rv32d_csr_irq_order/evaluate.log:1`, CK-CIO-01 fail |
+| Reproduction | From `verification/rv32_dual`, on RTL `fc4e86c`: `python scripts/run_dut.py run t_rv32d_csr_irq_order --profile 0 --run-id rerun1` |
+| Symptom | The trap comes when the bit is already 0 (slot = 0x8, expected 0), and it is not taken directly after the write that sets the bit |
+| Expected | RISC-V Privileged specification, mip and mie: an interrupt traps only while its bits in mip and mie are set, and the conditions are evaluated right after a write of these registers. REQ-IRQ-001 |
+| Root-cause analysis | The decoder attaches an interrupt when it decodes an instruction. In `csr_regfile.sv` the write items of mie, mip, mideleg, sie, sip and of vsie, vsip, hie, hip, hvip, hideleg do not raise `flush_o`, for example `csr_regfile.sv:1439` (sie), `csr_regfile.sv:1746` (mie) and `csr_regfile.sv:1808` (mip), so younger instructions already decoded keep the old interrupt state (lines of RTL `fc4e86c`) |
+| Evidence | Clear mie or mip after setting it, 8 cases: 4 traps with the bit already 0. An external interrupt around a clear of mie.MEIE, 70 delays, did not show it |
+| Classification | RTL defect |
+| Confidence | FACT for the wrong result, reproduced by the test; the cause is read from the source and confirmed by the fix |
+| Severity | High: software that masks an interrupt and enters a critical section can still be interrupted there |
+| Proposed action | Fix RTL: raise `flush_o` in the 11 write items of `csr_regfile.sv` (common and pipe) |
+| Conclusion | RTL defect of the CVA6 core; the test fails before and passes after the fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. Change: raise `flush_o` in the 11 write items of `csr_regfile.sv` (common and pipe). Before: CK-CIO-01, CK-CIO-02 and CK-CIO-03 FAIL (`runs/20270101_old_rtl_p0_r2`). After: PASS on profiles 0, 1 and 2. Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
+
+---
+
+### BUG-038 The interrupt that ends WFI is taken several instructions too late
+
+| Field | Value |
+|---|---|
+| ID | BUG-038 |
+| Title | Instructions behind WFI execute before the waking interrupt traps |
+| Level | block |
+| Found by | External report of another CVA6 project (item WFI), checked on this RTL by a directed probe, 2026-12-31 |
+| Testcase | t_rv32d_csr_irq_order, check CK-CIO-04; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20270101_old_rtl_p0_r2/t_rv32d_csr_irq_order/evaluate.log:4`, CK-CIO-04 fail |
+| Reproduction | From `verification/rv32_dual`, on RTL `fc4e86c`: `python scripts/run_dut.py run t_rv32d_csr_irq_order --profile 0 --run-id rerun1` |
+| Symptom | mepc is 36 bytes (9 instructions) behind the instruction after WFI; younger instructions have changed registers |
+| Expected | RISC-V Privileged specification, Wait for Interrupt: the interrupt is taken on the instruction after WFI, mepc = pc + 4. REQ-IRQ-003 |
+| Root-cause analysis | Instructions behind WFI are decoded before the hart sleeps and carry no interrupt. When the hart wakes, all of them commit before the interrupt reaches the commit stage. `csr_regfile.sv:2759` stops the hart without a flush, and `cva6.sv:905` still gives instructions to the decoder (lines of RTL `fc4e86c`) |
+| Evidence | Four cases, each mepc = pc + 4 + 36 |
+| Classification | RTL defect |
+| Confidence | FACT for the wrong result, reproduced by the test; the cause is read from the source and confirmed by the fix |
+| Severity | Medium: the interrupt is taken, but code that relies on mepc = pc + 4 or on no work after WFI is wrong |
+| Proposed action | Fix RTL: flush when WFI commits (`csr_regfile.sv`) and give no instruction to the decoder while the hart waits (`cva6.sv`), common and pipe |
+| Conclusion | RTL defect of the CVA6 core; the test fails before and passes after the fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. Change: flush when WFI commits (`csr_regfile.sv`) and give no instruction to the decoder while the hart waits (`cva6.sv`), common and pipe. Before: CK-CIO-04 FAIL (`runs/20270101_old_rtl_p0_r2`). After: PASS on profiles 0, 1 and 2. Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
+
+---
+
+### BUG-039 mstatus.FS stays Clean when an instruction changes only fflags
+
+| Field | Value |
+|---|---|
+| ID | BUG-039 |
+| Title | FS is not set to Dirty by an FP instruction with an integer result that raises a flag |
+| Level | block |
+| Found by | External report of another CVA6 project (item I7), checked on this RTL by a directed probe, 2026-12-31 |
+| Testcase | t_rv32d_csr_irq_order, check CK-CIO-06; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20270101_old_rtl_p0_r2/t_rv32d_csr_irq_order/evaluate.log:6`, CK-CIO-06 fail |
+| Reproduction | From `verification/rv32_dual`, on RTL `fc4e86c`: `python scripts/run_dut.py run t_rv32d_csr_irq_order --profile 0 --run-id rerun1` |
+| Symptom | mstatus.FS = 2 (Clean) after FCVT.W.S raises NX; expected 3 (Dirty) |
+| Expected | RISC-V Privileged specification, FS field: Dirty when the FP state, which includes fcsr, was changed since the last save. REQ-XL-004 |
+| Root-cause analysis | `csr_regfile.sv` sets Dirty for a written F register (`dirty_fp_state_i`) and for a write of an FP CSR, but not for a flag write of the commit stage (`csr_write_fflags_i`): `csr_regfile.sv:2089` (lines of RTL `fc4e86c`) |
+| Evidence | The flag itself is correct in fflags; only FS is wrong |
+| Classification | RTL defect |
+| Confidence | FACT for the wrong result, reproduced by the test; the cause is read from the source and confirmed by the fix |
+| Severity | Medium: an operating system that saves the FP state only when FS is Dirty loses the flags at a context switch |
+| Proposed action | Fix RTL: also set Dirty when the commit stage writes a non-zero flag (`csr_regfile.sv`, common and pipe) |
+| Conclusion | RTL defect of the CVA6 core; the test fails before and passes after the fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. Change: also set Dirty when the commit stage writes a non-zero flag (`csr_regfile.sv`, common and pipe). Before: CK-CIO-06 FAIL (`runs/20270101_old_rtl_p0_r2`). After: PASS on profiles 0, 1 and 2. Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
+
+---
+
+### BUG-040 A write of minstret can carry into minstreth
+
+| Field | Value |
+|---|---|
+| ID | BUG-040 |
+| Title | The increment of the writing instruction is added before one half of the counter is replaced |
+| Level | block |
+| Found by | External report of another CVA6 project (item I2), checked on this RTL by a directed probe, 2026-12-31 |
+| Testcase | t_rv32d_csr_irq_order, check CK-CIO-07; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20270101_old_rtl_p0_r2/t_rv32d_csr_irq_order/evaluate.log:7`, CK-CIO-07 fail |
+| Reproduction | From `verification/rv32_dual`, on RTL `fc4e86c`: `python scripts/run_dut.py run t_rv32d_csr_irq_order --profile 0 --run-id rerun1` |
+| Symptom | minstreth = 1 after minstret, holding 0xFFFFFFFF, is written; expected 0 |
+| Expected | RISC-V specification, Zicsr and Zicntr: a write of a counter CSR takes the place of its increment by the writing instruction. REQ-XL-013 |
+| Root-cause analysis | `csr_regfile.sv:1076` adds the increment to the 64-bit counter, and `csr_regfile.sv:1849` and `csr_regfile.sv:1851` then replace 32 bits (lines of RTL `fc4e86c`), so a carry or an increment stays in the other half. The G10 and G20 counters of the pipe copy reproduce the same behavior on purpose (`k` term) |
+| Evidence | The pipe test CNT-RW expected the old behavior; its expected values are changed with this fix |
+| Classification | RTL defect |
+| Confidence | FACT for the wrong result, reproduced by the test; the cause is read from the source and confirmed by the fix |
+| Severity | Low: an error of one count in 2^32 states, only for software that writes the counter |
+| Proposed action | Fix RTL: a write starts from the counter without the increment (`csr_regfile.sv`, common and pipe, with the G10 and G20 counters) |
+| Conclusion | RTL defect of the CVA6 core; the test fails before and passes after the fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. Change: a write starts from the counter without the increment (`csr_regfile.sv`, common and pipe, with the G10 and G20 counters). Before: CK-CIO-07 FAIL (`runs/20270101_old_rtl_p0_r2`). After: PASS on profiles 0, 1 and 2. Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
+
+---
+
+### BUG-041 A load or store trigger behind waiting operations reports the wrong instruction or nothing
+
+| Field | Value |
+|---|---|
+| ID | BUG-041 |
+| Title | The trigger compares the operation being issued, not the one that the load or store unit works on |
+| Level | block |
+| Found by | External report of another CVA6 project (item I15 and ST), checked on this RTL by a directed probe, 2026-12-31 |
+| Testcase | t_rv32d_trigger_lsu, checks CK-TLS-01, CK-TLS-02 and CK-TLS-04; t_rv32d_trigger_debug, checks CK-TDB-01 and CK-TDB-02; CFG-RV32-2, profile 0 |
+| Seed | 1 |
+| Log | `runs/20270101_old_rtl_p0_r3/t_rv32d_trigger_lsu/evaluate.log:1`, CK-TLS-01 fail |
+| Reproduction | From `verification/rv32_dual`, on RTL `fc4e86c`: `python scripts/run_dut.py run t_rv32d_trigger_lsu --profile 0 --run-id rerun1` |
+| Symptom | With older loads or stores waiting, a load trigger reports the load before the matching one, and a store trigger is lost |
+| Expected | RISC-V Debug Specification, Sdtrig, mcontrol6: the trigger fires on the instruction whose address matches. REQ-XL-003, REQ-DBG-001 |
+| Root-cause analysis | The compare inputs come from the issued operation in `ex_stage.sv:660` to `ex_stage.sv:663` (lines of RTL `fc4e86c`). The operation can still wait in `lsu_bypass` (`load_store_unit.sv:923`), while the load or store unit applies the match to the operation at its output |
+| Evidence | Load trigger 22 of 28 cases correct, store trigger 22 of 28, execute trigger 28 of 28 |
+| Classification | RTL defect |
+| Confidence | FACT for the wrong result, reproduced by the test; the cause is read from the source and confirmed by the fix |
+| Severity | High for debug: watchpoints are missed or stop at the wrong instruction. No effect while no trigger is set |
+| Proposed action | Fix RTL: compare the operation presented by the load/store unit, in its first cycle (`load_store_unit.sv`, `ex_stage.sv`, common only; the pipe and 64-bit builds have Sdtrig = 0) |
+| Conclusion | RTL defect of the CVA6 core; the test fails before and passes after the fix |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Project owner (user), chat decision |
+| Date | 2027-01-01 |
+| Resolution | Plan approved by the owner in chat ("Duyệt, sửa cả sáu"), 2027-01-01, recorded by the AI agent. Change: compare the operation presented by the load/store unit, in its first cycle (`load_store_unit.sv`, `ex_stage.sv`, common only; the pipe and 64-bit builds have Sdtrig = 0). Before: CK-TLS-01, CK-TLS-02, CK-TLS-04, CK-TDB-01 and CK-TDB-02 FAIL (`runs/20270101_old_rtl_p0_r3`, the last two in `runs/20270101_old_rtl_p0`). After: PASS on profiles 0, 1 and 2. Regression: 66 of 66 PASS on each of the profiles 0, 1 and 2, 2 harts, seed 1 (`20270101_036fix_p0_*`, `_p1_*`, `_p2_*`; runs stopped by the memory guard were repeated). Pipe32 build: 15 of 15 PASS with the default options and with PIPE 3, G10 and G20; the G10 and G20 shadow comparisons report 0 mismatches. Lint of pipe32, pipe64 and rv64: no new message. Not run: 4 harts and 64-bit simulation, synthesis, timing. Commit: pending |
+| Status | Closed |
 
 ---
 

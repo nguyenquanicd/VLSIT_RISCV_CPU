@@ -589,6 +589,8 @@ module cva6
   fetch_entry_t [CVA6Cfg.NrIssuePorts-1:0] fetch_entry_if_id;
   logic [CVA6Cfg.NrIssuePorts-1:0] fetch_valid_if_id;
   logic [CVA6Cfg.NrIssuePorts-1:0] fetch_ready_id_if;
+  logic [CVA6Cfg.NrIssuePorts-1:0] fetch_valid_id;  // nothing is decoded while WFI waits
+  logic [CVA6Cfg.NrIssuePorts-1:0] fetch_ready_id;
 
   // --------------
   // ID <-> ISSUE
@@ -944,6 +946,9 @@ module cva6
   // ---------
   // ID
   // ---------
+  assign fetch_valid_id    = halt_csr_ctrl ? '0 : fetch_valid_if_id;
+  assign fetch_ready_id_if = halt_csr_ctrl ? '0 : fetch_ready_id;
+
   id_stage #(
       .CVA6Cfg(CVA6Cfg),
       .branchpredict_sbe_t(branchpredict_sbe_t),
@@ -965,8 +970,8 @@ module cva6
       .debug_req_i,
 
       .fetch_entry_i      (fetch_entry_if_id),
-      .fetch_entry_valid_i(fetch_valid_if_id),
-      .fetch_entry_ready_o(fetch_ready_id_if),
+      .fetch_entry_valid_i(fetch_valid_id),
+      .fetch_entry_ready_o(fetch_ready_id),
 
       .issue_entry_o      (issue_entry_id_issue),
       .issue_entry_o_prev (issue_entry_id_issue_prev),
@@ -2314,7 +2319,7 @@ module cva6
 
       .flush_i            (flush_ctrl_if),
       .issue_instr_ack_i  (issue_instr_issue_id),
-      .fetch_entry_valid_i(fetch_valid_if_id),
+      .fetch_entry_valid_i(fetch_valid_id),
       .instruction_i      (rvfi_fetch_instr),
       .is_compressed_i    (rvfi_is_compressed),
 

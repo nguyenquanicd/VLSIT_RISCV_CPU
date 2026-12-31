@@ -924,8 +924,8 @@ def cnt_rw(p, harts):
     """CNT-RW. Objective: the retired-instruction counter reads and writes give the architectural values in every
     case (option G10 registers its increment). Expected values follow from the program: a read returns the number of
     instructions retired before it; instructions retired while mcountinhibit[2] is set are not counted; a write of
-    MINSTRET replaces the low half (the writing instruction is not counted in it) and a write of MINSTRETH replaces the
-    high half (the writing instruction is counted in the low half). Cases: back-to-back reads; reads around N
+    MINSTRET or MINSTRETH replaces that half and also the increment of the writing instruction, so the other half does not
+    change (BUG-040, HDS 14.7). Cases: back-to-back reads; reads around N
     independent ALU instructions (single and dual commit); inhibit set and clear; a read right after a write; a carry
     from the low to the high half; INSTRET and INSTRETH aliases."""
     from asm_rv32 import CSR
@@ -985,18 +985,18 @@ def cnt_rw(p, harts):
     p.csrr('t1', 'minstreth')
     p.check(0, 'cnt.carry_lo', 't0', 0x00000002)
     p.check(0, 'cnt.carry_hi', 't1', 6)
-    # 6. high write keeps counting in the low half: low = 0xFFFFFFFF before the high write -> the write's own count
-    #    wraps the low half, the carry is discarded by the high write
+    # 6. high write with low = 0xFFFFFFFF: the write is not counted, so the low half stays; the first read is counted
+    #    and carries into the high half before the second read
     p.li('t4', 7)
     p.li('t5', 0xFFFFFFFF)
     p.csrw('minstret', 't5')
     p.csrw('minstreth', 't4')
     p.csrr('t0', 'minstret')
     p.csrr('t1', 'minstreth')
-    p.check(0, 'cnt.whi_lo', 't0', 0x00000000)
-    p.check(0, 'cnt.whi_hi', 't1', 7)
+    p.check(0, 'cnt.whi_lo', 't0', 0xFFFFFFFF)
+    p.check(0, 'cnt.whi_hi', 't1', 8)
     p.csrr('t0', 'instreth')
-    p.check(0, 'cnt.alias_hi', 't0', 7)
+    p.check(0, 'cnt.alias_hi', 't0', 8)
     p.done()
     _idle_harts(p, harts)
 

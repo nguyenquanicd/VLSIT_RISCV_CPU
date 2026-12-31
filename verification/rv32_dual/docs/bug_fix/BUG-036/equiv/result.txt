@@ -1,0 +1,22 @@
+old: rtl/common/modified/cva6/core/trigger_module.sv at commit fc4e86c; new: the working tree
+25. Executing EQUIV_INDUCT pass.
+Found 298 unproven $equiv cells in module equiv:
+  Undef modelling: force def on 616 initial reg values and 192 inputs.
+  Proving existence of base case for step 1. (453386 clauses over 175637 variables)
+  Proving induction step 1. (969623 clauses over 372431 variables)
+  Proof for induction step holds. Entire workset of 298 cells proven!
+Proved 298 previously unproven $equiv cells.
+
+26. Executing EQUIV_STATUS pass.
+Found 435 $equiv cells in equiv:
+  Of those cells 435 are proven and 0 are unproven.
+  Equivalence successfully proven!
+
+End of script. Logfile hash: 55d1764139
+Yosys 0.72+51 (git sha1 8721d6128, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 2% 20x opt_expr (0 sec), 2% 16x opt_merge (0 sec), ...
+
+Negative control (write data of tdata2 changed on purpose):
+  Of those cells 431 are proven and 4 are unproven.
+Found a total of 4 unproven $equiv cells.
+ERROR: Found 4 unproven $equiv cells in 'equiv_status -assert'.

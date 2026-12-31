@@ -188,6 +188,7 @@ module load_store_unit
     output logic [CVA6Cfg.PLEN-1:0] cmo_entry_paddr_o,
     output logic [CVA6Cfg.VLEN-1:0] cmo_entry_vaddr_o,
     //Trigger module communication
+    output logic                         sdtrig_lsu_valid_o,
     input  logic                         sdtrig_load_stall_i,
     input  logic                         sdtrig_load_cancel_i,
     input  logic      [CVA6Cfg.XLEN-1:0] sdtrig_load_action_i,
@@ -939,5 +940,21 @@ module load_store_unit
   );
 
   assign rvfi_lsu_ctrl_o = lsu_ctrl;
+
+  // Load/store triggers compare the operation presented to the load or store unit (lsu_ctrl), in the
+  // first cycle in which it is presented. An operation can wait in lsu_bypass behind older ones, so
+  // the issue cycle does not identify it.
+  generate
+    if (CVA6Cfg.Sdtrig) begin : gen_sdtrig_valid
+      logic sdtrig_seen_q;
+      always_ff @(posedge clk_i or negedge rst_ni) begin : sdtrig_seen_ff
+        if (!rst_ni) sdtrig_seen_q <= 1'b0;
+        else sdtrig_seen_q <= lsu_ctrl.valid && !pop_ld && !pop_st && !flush_i;
+      end
+      assign sdtrig_lsu_valid_o = lsu_ctrl.valid && !sdtrig_seen_q;
+    end else begin : gen_no_sdtrig_valid
+      assign sdtrig_lsu_valid_o = 1'b0;
+    end
+  endgenerate
 
 endmodule
